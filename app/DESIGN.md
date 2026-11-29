@@ -204,7 +204,7 @@ next. The reason each one is visible is in the last column.
 
 | Input | Where | Why visible |
 |---|---|---|
-| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it. |
+| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |
@@ -321,6 +321,12 @@ a focused or structured beam excites each order with its own weight.
 
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
+While the engine loads in the browser it counts the download in megabytes:
+"Loading the engine: 12 of 25 MB, first visit only" (#112). The worker
+counts every file as it arrives against the size the server sends; a file
+without a size leaves the total out ("12 MB"), and the total grows as
+Pyodide asks for each package. Between downloads the line names the stage
+("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
 When the page and the engine it loaded come from different builds (a page
 from before a deploy, still cached, with the engine from after it, #96),
 the bar also says "levtrap was updated." with a Reload button. It stays on
@@ -428,6 +434,15 @@ touch screen. Islands have a 12 px radius and one shadow.
   thin "·" between values of a triple.
 * **Names:** parts are named by kind and numbered only when there are two
   ("Beam", then "Beam 1" and "Beam 2").
+* **A shared link** shows the page's title, "levtrap: optical and Paul traps
+  for levitated particles, in your browser", a one-sentence description and
+  a picture of the tweezer as the scene draws it (#112). The texts are in
+  `src/lib/site.ts`; `src/app/layout.tsx` turns them into the Open Graph and
+  Twitter tags, with absolute addresses on the public site. The icon is a
+  laser focus in the laser red holding a particle in the particle violet,
+  on graphite (`src/app/icon.svg`). `scripts/preview-image.mjs` draws
+  `public/og-image.png`, `apple-icon.png` and `favicon.ico` from the built
+  app; run it again when the scene's look changes.
 
 ## 10. Where every input of the old site goes
 

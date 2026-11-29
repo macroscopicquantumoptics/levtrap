@@ -13,19 +13,27 @@ T-matrix, point-matched focused Gaussian, LG and HG beams, and the
 closed-form force/torque expressions. The same package runs in the browser
 through [Pyodide](https://pyodide.org) and locally for research scripts.
 
-* **Website:** <https://macroscopicquantumoptics.github.io/levtrap/> (after the Pages workflow has run)
-* **Validation:** the OTT test values are reproduced: the `testExamples.m`
-  sphere benchmark (z_eq = 4.0234748e-7 m, k_z, k_x), the Gaussian/LG₀₃/HG₂₃
-  force curves, and the force/torque, T-matrix, translation and rotation
-  tests. Analytic checks cover an independent Bohren & Huffman Mie code,
-  energy conservation via a volume integral of the internal field, the
-  dipole limit, power scaling, symmetry and convergence. See `tests/` and
-  the progress log in `PLAN.md`.
+**Open it:** <https://macroscopicquantumoptics.github.io/levtrap/>. It runs
+in your browser; nothing to install.
+
+![levtrap: an optical tweezer holding a 100 nm silica sphere, with its trap frequencies, depth and verdict](app/design/screens/w1-2-answer-desktop-light.webp)
+
+## How to cite
+
+A citation for levtrap is coming. Until then, please cite the Optical
+Tweezers Toolbox (see [Credits and licence](#credits-and-licence)).
+
+## What it does
+
 * **Optical, Paul and hybrid traps on one screen:** any number of beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself; plots of the forces,
   potential, sweeps, radiation pattern and heating; setups saved as files or
   shared as links.
+* **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
+  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
+  density. Each material's values come with their source
+  (`src/levtrap/materials.py`).
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.
@@ -34,19 +42,48 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
   also run in OTT itself (MATLAB): levtrap's beam and forces agree with OTT's
   to about 1e-14 (`tests/test_ott_dark_trap.py`).
 
-> **levtrap 2.** The screen is `app/` (design in
-> [`app/DESIGN.md`](app/DESIGN.md)), served at the site's root; the engine's
-> entry point is `levtrap.solve.solve(setup)` (architecture in
-> [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), work in
-> [issue #6](https://github.com/macroscopicquantumoptics/levtrap/issues/6)).
-> The old site (`web/`) is retired; what it did and where that went is in
-> [`docs/PARITY.md`](docs/PARITY.md). Its addresses (`/next/`, `/classic/`,
-> `lens.html`) lead to the app.
+## Validation
+
+* **OTT:** the OTT test values are reproduced: the `testExamples.m`
+  sphere benchmark (z_eq = 4.0234748e-7 m, k_z, k_x), the Gaussian/LG₀₃/HG₂₃
+  force curves, and the force/torque, T-matrix, translation and rotation
+  tests.
+* **Analytic checks** cover an independent Bohren & Huffman Mie code,
+  energy conservation via a volume integral of the internal field, the
+  dipole limit, power scaling, symmetry and convergence. See `tests/` and
+  the progress log in `PLAN.md`.
+* **Published experiments:** trap frequencies and rates from papers, compared
+  with levtrap in [`docs/validation/`](docs/validation/README.md)
+  (references in `docs/validation/references.json`, checked by
+  `tests/test_literature.py`).
+
+## Licence
+
+levtrap is a derivative work of the Optical Tweezers Toolbox v1 and is
+distributed under the same licence: **CC BY-NC 4.0, non-commercial use
+only** ([LICENSE.md](LICENSE.md)). Details and the OTT citation are in
+[Credits and licence](#credits-and-licence).
+
+# For developers
+
+## levtrap 2
+
+The screen is `app/` (design in [`app/DESIGN.md`](app/DESIGN.md)), served at
+the site's root; the engine's entry point is `levtrap.solve.solve(setup)`
+(architecture in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), work in
+[issue #6](https://github.com/macroscopicquantumoptics/levtrap/issues/6)).
+The old site (`web/`) is retired; what it did and where that went is in
+[`docs/PARITY.md`](docs/PARITY.md). Its addresses (`/next/`, `/classic/`,
+`lens.html`) lead to the app. The website is deployed by the Pages workflow
+(see [CI and the website](#ci-and-the-website)).
 
 ## Quick start — web
 
 Open the website and pick a trap. The first visit downloads ~25 MB
-(Python, NumPy, SciPy); later visits use the browser cache.
+(Python, NumPy, SciPy); the line at the bottom of the screen counts the
+megabytes as they arrive ("Loading the engine: 12 of 25 MB, first visit
+only"). Later visits use the browser cache. A preset shows its recorded
+numbers at once, so the wait comes with the first edit.
 
 To run the screen locally from a clean clone, with the engine as native
 Python (fast, no Pyodide):

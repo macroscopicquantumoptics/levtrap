@@ -345,6 +345,10 @@ function Help({ status }: { status: EngineStatus | null }) {
             © The University of Queensland, licensed CC BY-NC 4.0: non-commercial use only.
           </p>
           <p className={styles.about}>
+            The engine runs in your browser. The first visit downloads it, and the line at the bottom counts the megabytes; later visits use
+            the browser&apos;s cache. Each particle material shows its n, k, density and their source.
+          </p>
+          <p className={styles.about}>
             <a href={REPO} target="_blank" rel="noreferrer">
               Source
             </a>{" "}
