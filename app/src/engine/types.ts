@@ -128,9 +128,13 @@ export interface BeamField extends FieldBase {
   coherent_with?: string | null;
 }
 
+export type PaulAxis = "x" | "y" | "z";
+
 export interface PaulField extends FieldBase {
   kind: "paul";
   geometry: "linear" | "ring";
+  /** the lab axis the trap's own axis (rods, ring normal, end caps) points along; default "z" */
+  axis?: PaulAxis;
   /** V, amplitude */
   rf_voltage: number;
   /** Hz */

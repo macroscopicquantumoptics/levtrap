@@ -8,7 +8,7 @@ import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts"
 import { toFieldText } from "../lib/units.ts";
 import { shownFrequency } from "./answer.ts";
 import type { FormulaId } from "./formulas.ts";
-import { environmentOf, subscript } from "./model.ts";
+import { environmentOf, paulAxisOf, subscript } from "./model.ts";
 
 export interface Explanation {
   /** "Trap frequency along x" */
@@ -274,7 +274,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
           rf,
           { symbol: "U", value: `${formatNumber(paul.dc_voltage ?? 0, 3, true)} V`, note: "DC offset on the electrodes" },
           ...(paul.geometry === "linear"
-            ? [{ symbol: String.raw`U_\mathrm{ec}`, value: `${formatNumber(paul.endcap_voltage ?? 0, 3, true)} V`, note: "end-cap voltage: the axial well" }]
+            ? [{ symbol: String.raw`U_\mathrm{ec}`, value: `${formatNumber(paul.endcap_voltage ?? 0, 3, true)} V`, note: `end-cap voltage: the well along the trap's axis (${paulAxisOf(paul)})` }]
             : []),
         ],
         model: model(result, "modes"),

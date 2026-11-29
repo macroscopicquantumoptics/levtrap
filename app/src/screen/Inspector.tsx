@@ -18,6 +18,7 @@ import {
   hasKind,
   modeLabel,
   partsOf,
+  paulAxisOf,
   positionOf,
   removeField,
   subscript,
@@ -840,10 +841,22 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
           ]}
           onChange={(geometry) => edit({ geometry })}
         />
+        <SelectField
+          id={`${prefix}-axis`}
+          label="Trap axis"
+          value={paulAxisOf(paul)}
+          options={[
+            { value: "z", label: "Along z (the beam)" },
+            { value: "y", label: "Along y (vertical)" },
+            { value: "x", label: "Along x" },
+          ]}
+          onChange={(axis) => edit({ axis })}
+          note={linear ? "The rods and end caps lie along this axis; the RF pair is on x, or on z when the axis is x." : "The ring's axis and its end caps lie along this axis."}
+        />
         <NumberField id={`${prefix}-rf_voltage`} label="RF voltage" value={paul.rf_voltage} quantity="voltage" unit="V" check={notNegative} onCommit={(v) => edit({ rf_voltage: v })} />
         <NumberField id={`${prefix}-rf_frequency`} label="RF frequency" value={paul.rf_frequency} quantity="frequency" unit="kHz" check={positive} onCommit={(v) => edit({ rf_frequency: v })} />
         <NumberField id={`${prefix}-r0`} label={<>Radius r₀</>} value={paul.r0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ r0: v })} />
-        <NumberField id={`${prefix}-z0`} label={<>Half-length z₀</>} value={paul.z0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ z0: v })} />
+        <NumberField id={`${prefix}-z0`} label={<>Half-length z₀{paulAxisOf(paul) === "z" ? "" : ` (along ${paulAxisOf(paul)})`}</>} value={paul.z0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ z0: v })} />
         {linear && <NumberField id={`${prefix}-endcap_voltage`} label="End-cap voltage" value={paul.endcap_voltage ?? 0} quantity="voltage" unit="V" onCommit={(v) => edit({ endcap_voltage: v })} />}
       </Fields>
       <Advanced changed={changed}>

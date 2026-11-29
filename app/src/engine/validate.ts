@@ -232,6 +232,7 @@ function paul(f: Json, path: string): Json {
   return {
     ...f,
     geometry: choice(get(f, "geometry", path), `${path}.geometry`, ["linear", "ring"]),
+    axis: choice(get(f, "axis", path, "z"), `${path}.axis`, ["x", "y", "z"]),
     rf_voltage: num(get(f, "rf_voltage", path), `${path}.rf_voltage`, { min: 0 }),
     rf_frequency: num(get(f, "rf_frequency", path), `${path}.rf_frequency`, { exclusiveMin: 0 }),
     dc_voltage: num(get(f, "dc_voltage", path, 0.0), `${path}.dc_voltage`),

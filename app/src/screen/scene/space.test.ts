@@ -88,6 +88,33 @@ test("linear Paul electrodes: rod surfaces r0 from the axis, RF on x, end caps a
   near(ext[2], z0 + 0.5 * r0);
 });
 
+test("a linear Paul trap along y: rods and end caps along y, RF on x, ground on z", () => {
+  const along = newPaulTrap("linear") as PaulField;
+  const paul: PaulField = { ...along, axis: "y" };
+  const { z0 } = paul;
+  const all = electrodes(paul);
+  for (const r of all) {
+    if (r.shape !== "rod") continue;
+    assert.equal(r.from[1], -r.to[1]); // each rod runs along y through the trap's middle
+    assert.ok(Math.abs(r.to[1]) > z0);
+  }
+  const rf = all.filter((e) => e.role === "rf");
+  assert.deepEqual(rf.map((r) => (r.shape === "rod" ? [Math.sign(r.from[0]), r.from[2]] : null)), [[1, 0], [-1, 0]]);
+  for (const r of all.filter((e) => e.role === "ground")) assert.equal(r.shape === "rod" && r.from[0], 0);
+  assert.deepEqual(all.map((e) => e.name), ["RF +x", "RF −x", "ground −z", "ground +z", "end cap −y", "end cap +y"]);
+  const caps = all.filter((e) => e.role === "endcap");
+  assert.deepEqual(caps.map((c) => (c.shape === "ring" ? [c.centre[1], c.axis] : null)), [[-z0, [0, 1, 0]], [z0, [0, 1, 0]]]);
+  // the box turns with it
+  const [ex, ey, ez] = electrodeExtent(along);
+  assert.deepEqual(electrodeExtent(paul), [ex, ez, ey]);
+});
+
+test("a Paul trap saved without an axis is drawn along z, as before the option", () => {
+  const paul = newPaulTrap("ring") as PaulField;
+  assert.equal(paul.axis, undefined);
+  assert.deepEqual(electrodes(paul), electrodes({ ...paul, axis: "z" }));
+});
+
 test("ring Paul electrodes: an RF ring of inner radius r0, end caps at ±z0", () => {
   const paul = newPaulTrap("ring") as PaulField;
   const [ring, ...caps] = electrodes(paul);

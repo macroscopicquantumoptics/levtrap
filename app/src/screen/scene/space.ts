@@ -8,7 +8,7 @@
  * at the same scale wherever it is, so the scale bar is true everywhere.
  */
 import type { BeamField, PaulField, Setup, Vec3 } from "../../engine/types.ts";
-import { directionOf, environmentOf, positionOf } from "../model.ts";
+import { directionOf, environmentOf, paulExtentToLab, paulToLab, positionOf } from "../model.ts";
 import { beamRadius, coneHalfAngle, cross, dot, norm, unit, waistRadius } from "./geometry.ts";
 
 /** Scene units per metre: the scene is drawn in micrometres. */
@@ -37,9 +37,30 @@ export type Electrode =
  * along z whose surfaces are r0 from the axis, the RF pair on x, the grounded
  * pair on y; two ring end caps at ±z0, inside the rods, open so that light
  * along z passes. Ring: an RF ring of inner radius r0 in the x-y plane and two
- * open end caps on its axis at ±z0.
+ * open end caps on its axis at ±z0. That is the trap along z (its `axis`);
+ * along x or y the whole trap is turned by `paulToLab`, and the names say
+ * the lab axes the electrodes then sit on.
  */
 export function electrodes(paul: PaulField): Electrode[] {
+  return trapFrameElectrodes(paul).map((e) => {
+    const name = e.name.replace(/([+−])([xyz])/, (_, sign: string, axis: string) => labAxisName(paul, sign, axis));
+    return e.shape === "rod"
+      ? { ...e, name, from: paulToLab(paul, e.from), to: paulToLab(paul, e.to) }
+      : { ...e, name, centre: paulToLab(paul, e.centre), axis: paulExtentToLab(paul, e.axis) };
+  });
+}
+
+/** "+", "y" (an axis of the trap's frame) -> "−z" (the lab axis it turns to). */
+function labAxisName(paul: PaulField, sign: string, axis: string): string {
+  const v: Vec3 = [0, 0, 0];
+  v["xyz".indexOf(axis)] = sign === "−" ? -1 : 1;
+  const lab = paulToLab(paul, v);
+  const i = lab.findIndex((c) => c !== 0);
+  return `${lab[i] < 0 ? "−" : "+"}${"xyz"[i]}`;
+}
+
+/** The electrodes in the trap's own frame: its axis is z. */
+function trapFrameElectrodes(paul: PaulField): Electrode[] {
   const { r0, z0 } = paul;
   if (paul.geometry === "linear") {
     const a = ROD_RATIO * r0;
@@ -56,16 +77,16 @@ export function electrodes(paul: PaulField): Electrode[] {
 /** Half the size of the box that holds a Paul trap's electrodes, per lab axis [m]. */
 export function electrodeExtent(paul: PaulField): Vec3 {
   let e: Vec3 = [0, 0, 0];
-  for (const el of electrodes(paul)) {
+  for (const el of trapFrameElectrodes(paul)) {
     const r = el.shape === "rod" ? el.radius : el.outer;
     const ends = el.shape === "rod" ? [el.from, el.to] : [el.centre];
     const along = el.shape === "rod" ? 0 : el.thickness / 2;
     for (const p of ends) {
-      // a rod or ring along z: its radius spreads in x and y
+      // in the trap's frame a rod or ring is along z: its radius spreads in x and y
       e = [Math.max(e[0], Math.abs(p[0]) + r), Math.max(e[1], Math.abs(p[1]) + r), Math.max(e[2], Math.abs(p[2]) + along)];
     }
   }
-  return e;
+  return paulExtentToLab(paul, e);
 }
 
 // --- beams ---------------------------------------------------------------------
@@ -174,7 +195,10 @@ const UP: Vec3 = [0, 1, 0];
  */
 export function viewDirection(view: ViewName, setup: Setup): Vec3 {
   const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
-  const axis = beam ? unit(directionOf(beam)) : ([0, 0, 1] as Vec3);
+  const paul = setup.trap.fields.find((f): f is PaulField => f.kind === "paul");
+  // without light, the Paul trap's axis takes the beam's place
+  const paulAxis: Vec3 = paul ? paulExtentToLab(paul, [0, 0, 1]) : [0, 0, 1];
+  const axis = beam ? unit(directionOf(beam)) : paulAxis;
   if (view === "along") {
     const d: Vec3 = [-axis[0], -axis[1], -axis[2]];
     // straight down the vertical is a degenerate view for a camera with y up: tilt it a hair

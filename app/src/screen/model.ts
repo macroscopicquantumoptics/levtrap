@@ -4,7 +4,7 @@
  * the engine as it is.
  */
 import { DEFAULT_SETUP } from "../engine/setup.ts";
-import type { BeamField, Environment, Field, Focus, GravityField, Particle, PaulField, Polarisation, Setup, Vec3 } from "../engine/types.ts";
+import type { BeamField, Environment, Field, Focus, GravityField, Particle, PaulAxis, PaulField, Polarisation, Setup, Vec3 } from "../engine/types.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
 
@@ -39,6 +39,27 @@ export const directionOf = (b: BeamField): Vec3 => b.direction ?? DEFAULT_DIRECT
 export const positionOf = (b: BeamField): Vec3 => b.position ?? [0, 0, 0];
 export const gravityOf = (g: GravityField): Vec3 => g.g ?? DEFAULT_G;
 export const environmentOf = (s: Setup): Required<Environment> => ({ ...DEFAULT_ENVIRONMENT, ...s.environment });
+
+/** The lab axis a Paul trap's own axis points along; z for setups saved before the option. */
+export const paulAxisOf = (p: PaulField): PaulAxis => p.axis ?? "z";
+
+/**
+ * A point or direction in the Paul trap's own frame (z its axis, x the RF pair
+ * of a linear trap) in the lab: the quarter turn that puts the trap's z on its
+ * `axis`, as levtrap.fields.paul.AXIS_ROTATIONS. Along y the RF pair stays on
+ * x and the grounded pair is on z; along x the RF pair is on z.
+ */
+export function paulToLab(p: PaulField, v: Vec3): Vec3 {
+  const [x, y, z] = v;
+  const axis = paulAxisOf(p);
+  const out: Vec3 = axis === "y" ? [x, z, -y] : axis === "x" ? [z, y, -x] : [x, y, z];
+  return out.map((c) => c || 0) as Vec3; // no −0
+}
+
+/** Sizes per trap axis (across, across, along) as sizes per lab axis. */
+export function paulExtentToLab(p: PaulField, v: Vec3): Vec3 {
+  return paulToLab(p, v).map(Math.abs) as Vec3;
+}
 
 export function focusSummary(focus: Focus): string {
   if (focus.kind === "parabolic_mirror") {
@@ -113,7 +134,7 @@ export function partsOf(setup: Setup): Part[] {
         id: `field:${index}`,
         kind: "paul",
         name: numbered("paul", "Paul trap", pauls),
-        summary: `${f.geometry} · ${formatSI(f.rf_frequency, "Hz", 3, true)} · ${formatSI(f.rf_voltage, "V", 3, true)}`,
+        summary: [f.geometry, ...(paulAxisOf(f) === "z" ? [] : [`axis ${paulAxisOf(f)}`]), formatSI(f.rf_frequency, "Hz", 3, true), formatSI(f.rf_voltage, "V", 3, true)].join(" · "),
         index,
       });
     } else {

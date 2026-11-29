@@ -455,9 +455,11 @@ export function PaulTrap({ id, paul, palette, picking }: { id: PartId; paul: Pau
       let inTheWay = false;
       if (e.shape === "rod") {
         // a rod hides the centre when the line of sight through the centre passes through it
-        // (the rods run along z: the distance between the two lines is along v × z)
-        const c = new Vector3(...toWorld(e.from)).setZ(0);
-        const n = new Vector3().crossVectors(toCamera, new Vector3(0, 0, 1));
+        // (the rods run along the trap's axis u: the distance between the two lines is along v × u)
+        const from = new Vector3(...toWorld(e.from));
+        const u = new Vector3(...toWorld(e.to)).sub(from).normalize();
+        const c = from.clone().addScaledVector(u, -from.dot(u));
+        const n = new Vector3().crossVectors(toCamera, u);
         const off = n.length() > 1e-3 ? Math.abs(c.dot(n)) / n.length() : Infinity;
         inTheWay = c.dot(toCamera) > 0 && off < 1.1 * e.radius * WORLD;
       }
