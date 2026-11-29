@@ -36,6 +36,14 @@
   outline: none;
 }
 
+/* what levitation is and what the screen does, for a newcomer (#113) */
+.intro {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
 .lead {
   margin: 2px 0 0;
   color: var(--text-muted);
@@ -51,30 +59,101 @@
   list-style: none;
 }
 
+/* one trap: the card (a button that opens it) and its things to try under it (#113) */
+.item {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.item:has(> .card:hover) {
+  border-color: var(--select);
+  box-shadow: 0 0 0 1px var(--select);
+}
+
+.item:has(> .card[aria-current]) {
+  border-color: var(--text-muted);
+}
+
 .card {
   display: grid;
   grid-template-rows: auto 1fr;
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
+  border: 0;
+  background: none;
+  color: inherit;
   text-align: left;
-  overflow: hidden;
   cursor: pointer;
-  transition:
-    border-color 120ms,
-    box-shadow 120ms;
 }
 
-.card:hover {
+.card:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: 10px 10px 0 0;
+}
+
+/* the place to start */
+.start {
+  background: var(--select-soft);
+  color: var(--text);
+}
+
+.tries {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.triesHead {
+  margin: 0 0 5px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tries ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tries li {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.try {
+  margin-right: 2px;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.try:hover {
   border-color: var(--select);
-  box-shadow: 0 0 0 1px var(--select);
 }
 
-.card[aria-current] {
-  border-color: var(--text-muted);
+.try:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.look {
+  color: var(--text-muted);
 }
 
 .picture {

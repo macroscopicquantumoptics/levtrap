@@ -23,7 +23,9 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
   the progress log in `PLAN.md`.
 * **Optical, Paul and hybrid traps on one screen:** any number of beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
-  traps, gravity. Every number explains itself; plots of the forces,
+  traps, gravity. Every number explains itself, in a plain sentence first
+  and then its formula; each preset lists a few one-click things to try,
+  and Play shows the particle's motion, on a phone too; plots of the forces,
   potential, sweeps, radiation pattern and heating; setups saved as files or
   shared as links.
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs

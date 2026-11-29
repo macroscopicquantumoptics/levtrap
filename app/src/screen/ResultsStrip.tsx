@@ -5,7 +5,7 @@ import type { EngineStatus } from "../engine/client.ts";
 import type { Setup } from "../engine/types.ts";
 import { formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
-import { explainDepth, explainFrequency, secondaryNumbers, type Explanation } from "./explain.ts";
+import { DEPTH_MEANING, explainDepth, explainFrequency, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
@@ -55,6 +55,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               }
               value={f.value}
               unit={f.unit}
+              meaning={frequencyMeaning(name)}
               open={open === name}
               onOpen={(o) => setOpen(o ? name : null)}
               explain={result && mode && f.value !== "—" ? () => explainFrequency(result, setup, i) : null}
@@ -71,6 +72,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             </>
           }
           also={result && result.stable ? formatSI(result.depth.K, "K") : undefined}
+          meaning={DEPTH_MEANING}
           open={open === "depth"}
           onOpen={(o) => setOpen(o ? "depth" : null)}
           explain={result && result.stable ? () => explainDepth(result, setup) : null}
@@ -189,14 +191,19 @@ interface FigureProps {
   unit: ReactNode;
   /** the same value in another unit, shown small beside it */
   also?: string;
+  /** what it means, in one plain sentence: the hover text, and the explanation's first sentence (#113) */
+  meaning: string;
   open: boolean;
   onOpen(open: boolean): void;
   /** null: nothing to explain (no value) */
   explain: (() => Explanation) | null;
 }
 
-/** One headline number. Click it for the formula, the inputs and the model. */
-function Figure({ id, label, value, unit, also, open, onOpen, explain }: FigureProps) {
+/**
+ * One headline number. Hover it for what it means (its title, which is also
+ * its accessible description); click it for the formula, the inputs and the model.
+ */
+function Figure({ id, label, value, unit, also, meaning, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -210,7 +217,7 @@ function Figure({ id, label, value, unit, also, open, onOpen, explain }: FigureP
         aria-haspopup="dialog"
         disabled={!explain}
         onClick={() => onOpen(!open)}
-        title={explain ? "How this number is computed" : undefined}
+        title={meaning}
       >
         <span className={styles.label}>{label}</span>{" "}
         <span className={styles.value}>

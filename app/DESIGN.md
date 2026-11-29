@@ -49,10 +49,10 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 
 | Rule | In the prototype |
 |---|---|
-| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. Every field added later arrives with working values. |
+| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the tweezer's sphere is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
 | **At most six inputs per selected thing.** | The largest inspector (the Paul trap) has six. Everything else is in one Advanced fold. Its summary names what differs from the default ("LG₀₁", "axial factor 0.3"), so a closed fold hides nothing that matters. |
 | **The strip is always visible and always current.** | The strip is outside the scene, so nothing covers it. While a new result is computed the old numbers are dimmed, not removed. |
-| **Every number explains itself.** | Click a number, in the strip or under More: its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula. There is no glossary page. |
+| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z or Depth shows the same sentence (its title, also its accessible description). There is no glossary page. |
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
 | **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
@@ -69,6 +69,24 @@ Three more rules came out of building it:
   a charged particle…" with a "Show the particle" button that selects it.
 * **Nothing is reachable by the mouse only.** Every part has a label that is
   a button; the drawing itself is decoration for a screen reader.
+
+**For newcomers (#113).** No second mode: plain words go into the places
+that already exist. The picker's two sentences and "start here" are above.
+Each preset's card lists two or three **things to try**, each a one-click
+change with a line on what to look for ("Double the power: the particle
+swings about 1.4 times faster along every axis, and the depth doubles.").
+They are on the card, not a hint under the verdict, so they never take room
+on the screen itself, and on a phone they cost nothing until the picker is
+opened. A click opens the preset and makes the change as one edit, so Undo
+goes back to the preset; the line stays above the dock, with a Dismiss
+button, while the setup is that one (`src/screen/tries.ts`). Every line was
+read off the engine, and `tries.test.ts` runs the engine for each change
+and checks its line against the numbers. On a phone, Play sits in the
+scene's lower left corner, as on the desktop: a button on the drawing is
+found by looking at it, while Motion in the Show menu is two taps away and
+hidden behind a menu (the axes, the scale bar, "Not to scale" and the view
+buttons are on the right; an e2e test checks Play overlaps none of them at
+320 and 375 px).
 
 ## 4. The scene
 
@@ -113,7 +131,7 @@ for it).
   out (an ideal lens has only an NA, no size or distance): its cone runs on
   and its label waits at the edge of the view. A real lens and a mirror are
   always drawn to scale. Show → To scale is the same switch.
-* **Motion** (the Play button, lower left; or the particle's inspector):
+* **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic
   oscillator along its eigen-axis with the thermal variance k_BT/k at the
@@ -123,7 +141,9 @@ for it).
   at most 6 Hz); frequency ratios kept. Not to scale, it is magnified by a
   round factor (1, 2 or 5 × 10ⁿ) to at least the drawn particle's radius; the
   note by the corner says the slow-down and the magnification
-  (`src/screen/scene/motion.ts`). Disabled without a stable trap.
+  (`src/screen/scene/motion.ts`). Disabled without a stable trap. The
+  corner's notes wrap to the scene's width, so on a phone this one takes
+  three lines instead of running off the left edge (`src/screen/scene/notes.ts`, #113).
 * **Radiation pattern** (Show menu, or the particle's inspector): the
   scattered power per solid angle as a surface about the particle, its
   distance from the centre in each direction proportional to I(θ, φ), the
@@ -459,7 +479,7 @@ be ticketed, is `docs/PARITY.md` (E2).
 | Draw the optical axis horizontal or vertical | removed | z is horizontal; gravity's direction says how the trap stands. |
 | 3D view: build, intensity or gradient, three cut planes, glow, contrast, log brightness, show particle, force arrows, reset | Show menu (D3): intensity slice, force arrows, trap axes | The scene is always there; nothing to build. The sliders go. |
 | Sweep: vary, from, to, steps, show, run, cancel | Plots drawer: Sweep (D5) | |
-| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself; the help is three lines, plus a folded Conventions section (#71): beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), which lens is the trapping lens (#97), and what Depth and Reheating include. |
+| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself, starting with a plain sentence; the help is five lines, plus a folded Conventions section (#71): beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), which lens is the trapping lens (#97), and what Depth and Reheating include. |
 
 `web/lens.html` (lens tilt), all in E1:
 
@@ -563,6 +583,7 @@ shows them in order. Names end in the view and the theme.
 | `drawer-phone-*` | The drawer at 375 px. |
 | `ui-polish-*` | #81: the dark trap's labels staggered, a greyed tab with its reason, the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
 | `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end, light and dark; the parts row scrolled to its end. |
+| `newcomers-*` | #113: the picker's two sentences and "start here", the depth explained with its plain sentence first, Play in the scene's corner at 320 and 375 px, a thing to try made from the picker with its line on screen; desktop and phone, light and dark. |
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 
 ## 14. What this was built without

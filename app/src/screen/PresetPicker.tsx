@@ -5,6 +5,7 @@ import { issueUrl } from "./answer.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { type Reference, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
+import { TRIES, type Try } from "./tries.ts";
 import { Scene } from "./Scene.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -26,14 +27,23 @@ export interface PresetPickerProps {
   /** the preset the screen holds now */
   current: Preset;
   onPick(preset: Preset): void;
+  /** open the preset with one of its things to try made (#113) */
+  onTry(preset: Preset, change: Try): void;
   onClose(): void;
 }
 
 const NO_INSET = { top: 6, right: 6, bottom: 6, left: 6 };
 const nothing = () => {};
 
-/** Start from a trap, never from an empty form: one card per trap type. */
-export function PresetPicker({ open, current, onPick, onClose }: PresetPickerProps) {
+/** The preset a newcomer should start from (#113): the simplest trap, marked on its card. */
+export const START_HERE = "tweezer";
+
+/**
+ * Start from a trap, never from an empty form: one card per trap type. Two
+ * sentences on top say what levitation is and what the screen does (#113);
+ * each card lists its things to try (tries.ts).
+ */
+export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -60,7 +70,11 @@ export function PresetPicker({ open, current, onPick, onClose }: PresetPickerPro
               <h2 id="presets-title" className={styles.title} tabIndex={-1} autoFocus>
                 Start from a trap
               </h2>
-              <p className={styles.lead}>Pick the one closest to yours. Everything can be changed afterwards.</p>
+              {/* the tweezer's sphere is 200 nm across, a hair about 70 µm: 350 times thinner */}
+              <p className={styles.intro} data-testid="presets-intro">
+                Light can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.
+              </p>
+              <p className={styles.lead}>New here? Start with the optical tweezer. Everything can be changed afterwards.</p>
             </div>
             <button type="button" className={ui.iconButton} aria-label="Close" onClick={onClose} data-testid="presets-close">
               <Icon name="close" />
@@ -68,7 +82,7 @@ export function PresetPicker({ open, current, onPick, onClose }: PresetPickerPro
           </header>
           <ul className={styles.cards}>
             {PRESETS.map((preset) => (
-              <li key={preset.id}>
+              <li key={preset.id} className={styles.item}>
                 <button type="button" className={styles.card} data-testid={`preset-${preset.id}`} aria-current={preset.id === current.id || undefined} onClick={() => onPick(preset)}>
                   <span className={styles.picture} aria-hidden="true">
                     <Scene setup={preset.setup} result={RECORDED[preset.id] ?? null} selected={null} onSelect={nothing} inset={NO_INSET} labels={false} grid={false} thumbnail />
@@ -76,6 +90,11 @@ export function PresetPicker({ open, current, onPick, onClose }: PresetPickerPro
                   <span className={styles.text}>
                     <span className={styles.name}>
                       {preset.name}
+                      {preset.id === START_HERE && (
+                        <span className={`${ui.tag} ${styles.start}`} data-testid="preset-start-here">
+                          start here
+                        </span>
+                      )}
                       {preset.id === current.id && <span className={ui.tag}>open now</span>}
                       {preset.illustrative && (
                         <span className={ui.tag} data-testid={`preset-${preset.id}-illustrative`}>
@@ -97,6 +116,31 @@ export function PresetPicker({ open, current, onPick, onClose }: PresetPickerPro
                     </span>
                   </span>
                 </button>
+                {TRIES[preset.id].length > 0 && (
+                  <div className={styles.tries} data-testid={`preset-${preset.id}-tries`}>
+                    <p className={styles.triesHead} id={`tries-${preset.id}`}>
+                      Things to try
+                    </p>
+                    <ul aria-labelledby={`tries-${preset.id}`}>
+                      {TRIES[preset.id].map((t) => (
+                        <li key={t.id}>
+                          <button
+                            type="button"
+                            className={styles.try}
+                            data-testid={`try-${preset.id}-${t.id}`}
+                            aria-describedby={`try-${preset.id}-${t.id}-look`}
+                            onClick={() => onTry(preset, t)}
+                          >
+                            {t.label}
+                          </button>{" "}
+                          <span className={styles.look} id={`try-${preset.id}-${t.id}-look`}>
+                            {t.look}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

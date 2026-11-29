@@ -146,3 +146,12 @@
   display: flex;
   padding: 3px;
 }
+
+/* on a phone, Play in the scene's lower left corner: the axes, scale bar, "Not to scale" and
+   the view buttons are on the right, the strip under the scene (#113) */
+.phonePlay {
+  position: absolute;
+  z-index: 10;
+  left: 8px;
+  bottom: 8px;
+}

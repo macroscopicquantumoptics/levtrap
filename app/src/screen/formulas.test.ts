@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import katex from "katex";
-import { explainDepth, explainFrequency, secondaryNumbers, type Explanation } from "./explain.ts";
+import { firstSentence } from "./answer.ts";
+import { DEPTH_MEANING, explainDepth, explainFrequency, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { FORMULAS, type FormulaId } from "./formulas.ts";
 import { PRESETS } from "./presets.ts";
 import { ASPHERE_RESULT, ASPHERE_SETUP } from "./asphere.fixture.ts";
@@ -27,6 +28,37 @@ function allExplanations(): { preset: string; e: Explanation }[] {
   secondaryNumbers(MIRROR_RESULT, MIRROR_SETUP).forEach((s) => out.push({ preset: "mirror", e: s.explain() }));
   return out;
 }
+
+test("every explanation opens with one plain sentence of meaning, before the formula (#113)", () => {
+  const all = allExplanations();
+  const titles = new Set<string>();
+  for (const { preset, e } of all) {
+    const where = `${preset}: ${e.title}`;
+    titles.add(e.title.replace(/ \(.*\)$/, ""));
+    assert.ok(e.meaning, `${where}: has a first sentence`);
+    // one sentence: a capital at the start, a full stop at the end, and no second sentence
+    assert.match(e.meaning, /^[A-Z].*\.$/u, where);
+    assert.deepEqual(firstSentence(e.meaning), [e.meaning, ""], `${where}: one sentence`);
+    assert.ok(e.meaning.length <= 200, `${where}: short`);
+    // plain words: no TeX, no symbols, no formula and no jargon
+    assert.doesNotMatch(e.meaning, /[\\_^=√∑∮γΓΩσκ]|\b(Mathieu|eigen\w*|pseudopotential|Knudsen|Mie|multipole|tensor|curl)\b/iu, where);
+    assert.notEqual(e.meaning, e.title);
+  }
+  // every kind of explanation the popovers show is in the list
+  for (const title of ["Trap frequency along x", "Trap depth", "Equilibrium position", "Stiffness", "Motion with the curl and the gas damping", "Mass", "Mathieu q", "Mathieu a", "Micromotion amplitude", "Scattered power", "Scattered power by multipole", "Absorbed power", "Focus moved by the lens", "Light clipped by the lens", "Trap axis tilted", "Light reflected to the focus", "Rim angle", "Gas damping", "Reheating rate", "Photon recoil per oscillation", "Recoil-limited below"]) {
+    assert.ok(titles.has(title), `${title} is checked`);
+  }
+});
+
+test("the strip's hover text on f_x, f_y, f_z and Depth is the explanation's first sentence (#113)", () => {
+  for (const preset of PRESETS) {
+    const result = RECORDED[preset.id];
+    if (!result) continue;
+    result.modes.forEach((m, i) => assert.equal(explainFrequency(result, preset.setup, i).meaning, frequencyMeaning(m.name)));
+    assert.equal(explainDepth(result, preset.setup).meaning, DEPTH_MEANING);
+  }
+  assert.equal(frequencyMeaning("x"), "How many times a second the particle swings back and forth along x.");
+});
 
 test("every formula in the sheet typesets, without a KaTeX warning", () => {
   for (const [id, f] of Object.entries(FORMULAS)) {

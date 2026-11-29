@@ -1,0 +1,158 @@
+/**
+ * Things to try (#113): two or three one-click changes per preset, each with
+ * a line on what to look for. They are on the preset's card in the picker;
+ * a click opens the preset with the change made (one undo step) and keeps
+ * the line on screen while the setup is that one.
+ *
+ * Every line was read off the engine's numbers for that change, and
+ * tries.test.ts checks each one against the engine again, so a line never
+ * promises what the screen does not show.
+ */
+import type { BeamField, PaulField, Setup } from "../engine/types.ts";
+import { removeField, withEnvironment, withField, withParticle } from "./model.ts";
+import type { PresetId } from "./presets.ts";
+
+export interface Try {
+  /** unique within its preset */
+  id: string;
+  /** the button: what the click changes */
+  label: string;
+  /** what to look for afterwards, in plain words */
+  look: string;
+  apply(setup: Setup): Setup;
+}
+
+/** Every beam's power times `factor`. */
+function scalePower(setup: Setup, factor: number): Setup {
+  return setup.trap.fields.reduce((s, f, i) => (f.kind === "beam" ? withField<BeamField>(s, i, { power: f.power * factor }) : s), setup);
+}
+
+/** The Paul trap's settings, changed. */
+function paul(setup: Setup, patch: (p: PaulField) => Partial<PaulField>): Setup {
+  const i = setup.trap.fields.findIndex((f) => f.kind === "paul");
+  return withField<PaulField>(setup, i, patch(setup.trap.fields[i] as PaulField));
+}
+
+/** Every beam linearly polarised along its own x. */
+const linear = (setup: Setup) => setup.trap.fields.reduce((s, f, i) => (f.kind === "beam" ? withField<BeamField>(s, i, { polarisation: "x" }) : s), setup);
+
+const radiusTimes = (setup: Setup, factor: number) => withParticle(setup, { radius: setup.particle.radius * factor });
+const doubleRf = (setup: Setup) => paul(setup, (p) => ({ rf_voltage: 2 * p.rf_voltage }));
+const halveRfFrequency = (setup: Setup) => paul(setup, (p) => ({ rf_frequency: p.rf_frequency / 2 }));
+
+export const TRIES: Record<PresetId, Try[]> = {
+  tweezer: [
+    {
+      id: "power",
+      label: "Double the power",
+      look: "The particle swings about 1.4 times faster along every axis, and the depth doubles.",
+      apply: (s) => scalePower(s, 2),
+    },
+    {
+      id: "radius",
+      label: "Triple the radius",
+      look: "The light pushes the bigger sphere further along the beam: it rests 1.1 µm past the focus instead of 0.2 µm, and swings about half as fast.",
+      apply: (s) => radiusTimes(s, 3),
+    },
+    {
+      id: "pressure",
+      label: "Raise the pressure to 1 mbar",
+      look: "The frequencies and the depth stay the same, but the gas now slows the motion a million times faster: see Gas damping under More.",
+      apply: (s) => withEnvironment(s, { pressure: 100 }),
+    },
+  ],
+  counter: [
+    {
+      id: "radius",
+      label: "Triple the radius",
+      look: "The two beams' pushes still cancel: the bigger sphere stays at the focus (one beam alone pushes it 1.1 µm past), and the depth grows about 26 times.",
+      apply: (s) => radiusTimes(s, 3),
+    },
+    {
+      id: "second",
+      label: "Halve the second beam's power",
+      look: "The first beam now pushes harder: the particle rests 72 nm past the focus, along the first beam.",
+      apply: (s) => withField<BeamField>(s, 1, { power: (s.trap.fields[1] as BeamField).power / 2 }),
+    },
+  ],
+  "paul-linear": [
+    {
+      id: "voltage",
+      label: "Double the RF voltage",
+      look: "Both f_x and f_y more than double, and gravity pulls the particle only a quarter as far below the centre.",
+      apply: doubleRf,
+    },
+    {
+      id: "frequency",
+      label: "Halve the RF frequency",
+      look: "Mathieu q grows four times, to 1.27, past its limit of 0.908: the verdict says the trap no longer holds.",
+      apply: halveRfFrequency,
+    },
+    {
+      id: "gravity",
+      label: "Turn gravity off",
+      look: "The particle rests at the trap centre, where the oscillating field is zero, so the micromotion under More drops to zero.",
+      apply: (s) => removeField(s, s.trap.fields.findIndex((f) => f.kind === "gravity")),
+    },
+  ],
+  "paul-ring": [
+    {
+      id: "voltage",
+      label: "Double the RF voltage",
+      look: "The frequencies double and the depth grows four times.",
+      apply: doubleRf,
+    },
+    {
+      id: "frequency",
+      label: "Halve the RF frequency",
+      look: "Mathieu q along z grows four times, to 1.00, past its limit of 0.908: the verdict says the trap no longer holds.",
+      apply: halveRfFrequency,
+    },
+    {
+      id: "radius",
+      label: "Triple the radius",
+      look: "A sphere 27 times heavier sags 1.45 mm below the centre and swings at about 13 Hz instead of 354 Hz.",
+      apply: (s) => radiusTimes(s, 3),
+    },
+  ],
+  "ws2-bottle": [
+    {
+      id: "pressure",
+      label: "Raise the pressure to 100 mbar",
+      look: "The gas now calms the circling motion: the verdict turns to a stable trap, and the frequencies and the depth stay the same.",
+      apply: (s) => withEnvironment(s, { pressure: 1e4 }),
+    },
+    {
+      id: "linear",
+      label: "Make the light linearly polarised",
+      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and f_x and f_y split apart (19 and 38 kHz).",
+      apply: linear,
+    },
+    {
+      id: "phase",
+      label: "Put the two beams in phase",
+      look: "The focus is no longer dark: the light pushes the sphere out along the beam, and the verdict says there is no stable trap.",
+      apply: (s) => withField<BeamField>(s, 1, { phase: 0 }),
+    },
+  ],
+  "ws2-counter-bottle": [
+    {
+      id: "pressure",
+      label: "Raise the pressure to 100 mbar",
+      look: "The gas now calms the circling motion: the verdict turns to a stable trap, and the frequencies and the depth stay the same.",
+      apply: (s) => withEnvironment(s, { pressure: 1e4 }),
+    },
+    {
+      id: "linear",
+      label: "Make the light linearly polarised",
+      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and f_x and f_y split apart (28 and 42 kHz).",
+      apply: linear,
+    },
+    {
+      id: "phase",
+      label: "Put the second beam in phase with the first",
+      look: "The focus is no longer dark: the light pushes the sphere off sideways, and the verdict says there is no stable trap.",
+      apply: (s) => withField<BeamField>(s, 1, { phase: 0 }),
+    },
+  ],
+};
