@@ -51,10 +51,25 @@ test("theme toggle switches and remembers the theme", async ({ page }) => {
 test("the default setup solves in the Pyodide worker", async ({ page }) => {
   test.skip(!process.env.E2E_PYODIDE, "set E2E_PYODIDE=1 (needs the CDN and a staged wheel)");
   test.setTimeout(300_000);
+  // every text the engine line shows while it loads, however briefly (#112)
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { engineTexts: string[] }).engineTexts = seen;
+    new MutationObserver(() => {
+      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      if (text && seen.at(-1) !== text) seen.push(text);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
   await page.goto("./?preset=tweezer&recorded=0");
   await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
   await expect(page.getByTestId("verdict")).toContainText("Stable trap");
+  // the download is counted in megabytes; "of" a total when the CDN sends each file's size
+  const texts = await page.evaluate(() => (window as unknown as { engineTexts: string[] }).engineTexts);
+  const mb = texts.filter((t) => t.startsWith("Loading the engine:"));
+  expect(mb.length, texts.join("\n")).toBeGreaterThan(0);
+  for (const t of mb) expect(t).toMatch(/^Loading the engine: \d+(\.\d)?( of \d+(\.\d)?)? MB, first visit only$/);
+  test.info().annotations.push({ type: "engine loading", description: mb.join(" | ") });
   // the page and the engine come from the same build
   await expect(page.getByTestId("engine-stale")).toHaveCount(0);
 });

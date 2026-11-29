@@ -77,6 +77,18 @@ So stage the wheel before `npm run build`, and restart `npm run dev` after
 staging a new one. With no wheel staged at build time, or with
 `?backend=local`, there is nothing to compare and no notice.
 
+While it loads, the worker counts the download (#112). It wraps `fetch`
+before it imports Pyodide, so every file Pyodide or the worker downloads
+streams through a counter (`app/src/engine/download.ts`); each file's size
+is its Content-Length. The worker reports the megabytes arrived out of the
+sizes known so far, and the screen shows "Loading the engine: 12 of 25 MB,
+first visit only". Nothing about the packages' sizes is hard-coded: the
+total grows as Pyodide asks for each file (the packages are loaded in one
+`loadPackage` call, so their sizes add up together). A file the server
+compresses on the way counts at most its Content-Length; a file without a
+size leaves the total out ("12 MB"); files from the browser cache stream in
+quickly and are counted the same way.
+
 ## 4. Setup file (version 1)
 
 ```jsonc

@@ -1,6 +1,7 @@
 "use client";
 
 import { engineMismatch } from "../engine/build.ts";
+import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
 import { formatSI } from "../lib/format.ts";
@@ -131,7 +132,7 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
     text = `The engine did not start: ${status.error}`;
     tone = "bad";
   } else if (status.state === "loading") {
-    text = `Engine starting: ${status.stage.toLowerCase()} ${Math.round(status.fraction * 100)}%`;
+    text = loadingText(status);
   } else {
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
