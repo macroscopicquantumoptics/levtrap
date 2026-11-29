@@ -7,7 +7,7 @@ solver (:mod:`levtrap.solver`) finds the equilibrium, modes and depth of
 their summed force.  Computed: any number of beams in any direction with
 any focus position (:mod:`levtrap.optics`: incoherent beams add their
 forces, coherent groups interfere), a Paul trap, and gravity with either.
-A Paul trap together with a beam (B3) raises :class:`UnsupportedSetup`.
+A Paul trap with beams (B3) adds its force to theirs; see :func:`_hybrid_paul`.
 """
 
 from __future__ import annotations
@@ -246,7 +246,7 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         # electrodes (mm) for a seed, and search a box of the optical size
         # around it (Newton steps are limited to the optical scale).
         from .solver import _seed
-        box = np.array([paul.r0, paul.r0, paul.z0])
+        box = np.asarray(paul.extent, dtype=float)
         seed = _seed(fields, np.zeros(3), box, SCAN_POINTS)
         if seed is not None:
             fine = np.maximum(ranges, 2 * box / (SCAN_POINTS - 1))
@@ -524,7 +524,7 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     sec = paul.secular()
     model = paul.model()
     fields = [paul] + gravity
-    ranges = (paul.r0, paul.r0, paul.z0)
+    ranges = tuple(float(v) for v in paul.extent)
     trap = find_trap(fields, mass, ranges=ranges, points=SCAN_POINTS)
     warnings += trap.warnings + model.notes
     r_eq = trap.equilibrium

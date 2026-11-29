@@ -26,10 +26,24 @@ centre is the origin):
   (``endcap_voltage`` U_ec) add the static axial well
   Phi = kappa_z U_ec (2 z^2 - x^2 - y^2) / (2 z0^2), i.e. omega_z^2 =
   2 kappa_z Q U_ec / (m z0^2), with the radial anti-confinement Laplace
-  requires.  The trap axis is the lab z axis.
+  requires.
 * ``ring`` (also wheel / 3D quadrupole): Phi = kappa_r (U + V cos Omega t)
   (x^2 + y^2 - 2 z^2) / (r0^2 + 2 z0^2), so a_z = -2 a_r and q_z = -2 q_r.
   ``endcap_voltage`` and ``geometry_factors.axial`` are not used.
+
+Above, x, y, z are the trap's own axes; z is its axis (the rods' direction,
+or the ring's normal) and x the RF pair of a linear trap.  ``axis`` turns the
+trap so that its z points along that lab axis, by a quarter turn
+(:data:`AXIS_ROTATIONS`):
+
+* ``z`` (default): the trap's x, y, z are the lab's x, y, z;
+* ``y`` (about lab x): the trap's x, y, z are the lab's x, -z, y, so the RF
+  pair stays on x and the grounded pair is on z;
+* ``x`` (about lab y): the trap's x, y, z are the lab's -z, y, x, so the RF
+  pair is on z and the grounded pair on y.
+
+The curvatures stay diagonal in the lab frame, so a, q and the secular
+frequencies are per lab axis as before, only permuted.
 
 Secular frequencies, two ways:
 
@@ -51,10 +65,18 @@ import numpy as np
 
 from . import ModelInfo, _positions
 
-__all__ = ["PaulField", "mathieu_beta", "floquet_beta", "in_first_region", "PSEUDO_Q_LIMIT", "E_CHARGE"]
+__all__ = ["PaulField", "mathieu_beta", "floquet_beta", "in_first_region", "PSEUDO_Q_LIMIT", "E_CHARGE",
+           "AXIS_ROTATIONS"]
 
 E_CHARGE = 1.602176634e-19  # C
 PSEUDO_Q_LIMIT = 0.4        # |q| above which the pseudopotential is flagged as inaccurate
+
+#: Rotation R (trap frame -> lab frame, columns: the trap's x, y, z in the lab) per ``axis``.
+AXIS_ROTATIONS = {
+    "z": np.eye(3),
+    "y": np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, -1.0, 0.0]]),
+    "x": np.array([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]]),
+}
 
 
 def mathieu_beta(a: float, q: float, steps: int = 600) -> float | None:
@@ -162,6 +184,13 @@ class PaulField:
             if f["endcap_voltage"]:
                 self.notes.append("endcap_voltage is not used by a ring trap; use dc_voltage")
             self.length_scale = min(r0, z0)
+        # turn the trap: its axis along the lab axis ``axis`` (the curvatures stay diagonal)
+        self.axis = f.get("axis", "z")
+        self.R = AXIS_ROTATIONS[self.axis]
+        P = self.R ** 2  # lab curvature i = sum_j R_ij^2 c_j for a diagonal curvature in the trap frame
+        c_rf, c_dc = P @ c_rf, P @ c_dc
+        #: half-size of the electrode structure per lab axis [m]: r0 across the trap, z0 along it
+        self.extent = P @ np.array([r0, r0, z0])
         self.c_rf, self.c_dc = c_rf, c_dc
         k = self.Q / (self.m * self.Omega**2)
         self.a = 4 * k * c_dc

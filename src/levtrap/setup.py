@@ -30,6 +30,9 @@ POLARISATIONS = ("x", "y", "circular+", "circular-")
 ABERRATIONS = ("spherical", "astigmatism_0", "astigmatism_45", "coma_x", "coma_y")
 ABERRATION_MAX = 1.0
 
+#: Lab axes a Paul trap's own axis can point along (``axis``; z when not given).
+PAUL_AXES = ("x", "y", "z")
+
 #: Real lenses a beam can be focused by (``focus.kind = "asphere"``, :mod:`levtrap.lens`).
 LENSES = ("354330-C",)
 
@@ -256,6 +259,8 @@ def _beam(f: dict, path: str) -> dict:
 def _paul(f: dict, path: str) -> dict:
     out = dict(f)
     out["geometry"] = _choice(_get(f, "geometry", path), f"{path}.geometry", ("linear", "ring"))
+    # the lab axis the trap's own axis (z0, the end caps) points along; z for files without it
+    out["axis"] = _choice(_get(f, "axis", path, "z"), f"{path}.axis", PAUL_AXES)
     out["rf_voltage"] = _num(_get(f, "rf_voltage", path), f"{path}.rf_voltage", min=0)
     out["rf_frequency"] = _num(_get(f, "rf_frequency", path), f"{path}.rf_frequency", exclusive_min=0)
     out["dc_voltage"] = _num(_get(f, "dc_voltage", path, 0.0), f"{path}.dc_voltage")
@@ -374,7 +379,7 @@ _KNOWN = {
     "focus": {"kind", "NA", "waist", "angle_deg", "filling", "mapping", "aberration", "lens", "beam_diameter", "tilt_deg", "decentre",
               "focal_length", "rim_radius", "hole_radius"},
     "mode": {"type", "indices"},
-    "paul": {"kind", "id", "geometry", "rf_voltage", "rf_frequency", "dc_voltage", "endcap_voltage",
+    "paul": {"kind", "id", "geometry", "axis", "rf_voltage", "rf_frequency", "dc_voltage", "endcap_voltage",
              "r0", "z0", "geometry_factors"},
     "geometry_factors": {"radial", "axial"},
     "gravity": {"kind", "id", "g"},

@@ -89,6 +89,7 @@ Rules:
      "direction": [0, 0, 1], "position": [0, 0, 0],   // propagation axis, focus point [m]
      "phase": 0.0, "coherent_with": null},            // id of another beam, or null
     {"kind": "paul", "geometry": "linear",            // "linear" | "ring"
+     "axis": "z",                                     // lab axis of the trap's axis: "x" | "y" | "z" (default)
      "rf_voltage": 300, "rf_frequency": 5e3,          // V (amplitude), Hz
      "dc_voltage": 0, "endcap_voltage": 5,
      "r0": 1e-3, "z0": 2e-3,                          // m
@@ -102,7 +103,8 @@ Rules:
   one. Migrations live in `setup.py`, one function per version step.
 * Unknown keys are kept and reported, not dropped.
 * Lab frame: z is the optical axis of the first beam, y is up. A Paul trap
-  is centred at the origin; a linear trap's axis is z.
+  is centred at the origin; its axis (a linear trap's rods, a ring's
+  normal) is z unless `axis` turns it to x or y (`src/levtrap/fields/paul.py`).
 * A beam's `polarisation` and `phase` are in its own frame (#71,
   `src/levtrap/optics.py`): the beam is built along +z and turned the
   shortest way to its `direction`; one along −z is turned by π about x, so
