@@ -136,6 +136,77 @@ export const MATERIALS: Record<string, MaterialData> = {
       0
     ],
     "source": "arXiv:2607.09896 Table S1 (1550 nm only; k is an upper bound)"
+  },
+  "Diamond": {
+    "density": 3515.0,
+    "table": [
+      [
+        1.064e-06,
+        2.3901655,
+        0.0
+      ],
+      [
+        1.55e-06,
+        2.387783491,
+        0.0
+      ]
+    ],
+    "sellmeier": [
+      0.3306,
+      0.030624999999999996,
+      4.3356,
+      0.011236,
+      0.0,
+      0.0
+    ],
+    "sellmeier_range": [
+      2.26e-07,
+      7.6e-07
+    ],
+    "source": "n: Peter (1923) Sellmeier, 226-760 nm; Philipp and Taft (1964), 1064 and 1550 nm; k = 0; density from the lattice constant"
+  },
+  "Polystyrene": {
+    "density": 1050.0,
+    "table": [
+      [
+        5.32e-07,
+        1.595582,
+        5.636e-07
+      ],
+      [
+        1.064e-06,
+        1.569364,
+        9.232e-07
+      ],
+      [
+        1.55e-06,
+        1.56484,
+        1.89e-06
+      ]
+    ],
+    "sellmeier": null,
+    "sellmeier_range": [
+      0,
+      0
+    ],
+    "source": "n, k: Zhang et al., Appl. Opt. 59, 2337 (2020), 532, 1064 and 1550 nm; density: Polymer Handbook (1999)"
+  },
+  "Si3N4": {
+    "density": 3170.0,
+    "table": [],
+    "sellmeier": [
+      3.0249,
+      0.01831707800836,
+      40314.0,
+      1537208.1849640002,
+      0.0,
+      0.0
+    ],
+    "sellmeier_range": [
+      3.1e-07,
+      5.504e-06
+    ],
+    "source": "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um; k = 0; density: CRC Handbook"
   }
 };
 
