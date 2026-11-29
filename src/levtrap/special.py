@@ -16,7 +16,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy import special as sp
+
+from ._numeric import bessel_half, factorial2_odd
 
 __all__ = [
     "sbesselj",
@@ -68,6 +69,17 @@ def _with_derivative(func, n, kr):
     return fn, dfn
 
 
+def _half_order(n, kr):
+    """J_{n+1/2}(kr) and Y_{n+1/2}(kr) on the ``(len(kr), len(n))`` grid (NumPy, no SciPy)."""
+    n = np.atleast_1d(np.asarray(n, dtype=float)).ravel()
+    ni = np.rint(n).astype(int)
+    if np.any(ni != n) or np.any(ni < -1):
+        raise ValueError("spherical Bessel functions need integer orders n >= -1")
+    kr = np.atleast_1d(np.asarray(kr)).ravel()
+    J, Y = bessel_half(int(ni.max()) if ni.size else 0, kr)
+    return J[:, ni + 1], Y[:, ni + 1]
+
+
 def sbesselj(n, kr, derivative: bool = False):
     """Spherical Bessel function of the first kind j_n(kr).
 
@@ -79,27 +91,26 @@ def sbesselj(n, kr, derivative: bool = False):
         return _with_derivative(sbesselj, n, kr)
     N, KR = _grid(n, kr)
     small = np.abs(KR) < 1e-15
+    Jh, _ = _half_order(n, kr)
     with np.errstate(all="ignore"):
-        jn = np.sqrt(np.pi / (2 * KR)) * sp.jv(N + 0.5, KR)
+        jn = np.sqrt(np.pi / (2 * KR)) * Jh
     if np.any(small):
         # OTT: jn = kr^n / (2n+1)!!; in floats, as (2n+1)!! overflows a float from n ~ 150 (it is then inf, and jn 0)
         nn = N[small]
-        dfact = np.array([float(sp.factorial2(int(2 * v + 1), exact=False)) if v >= 0 else 1.0 for v in nn],
-                         dtype=float)
+        dfact = np.array([factorial2_odd(int(v)) for v in nn], dtype=float)
         jn = np.asarray(jn, dtype=np.result_type(jn, KR, float))
         jn[small] = KR[small] ** nn / dfact
     return jn
 
 
 def _sbesselh(n, kr, kind: int):
-    N, KR = _grid(n, kr)
-    # OTT: use besselj+bessely when any |kr| < max(|n|) else besselh
-    if np.any(np.abs(KR) < np.max(np.abs(N))):
-        sign = 1j if kind == 1 else -1j
-        hn = sp.jv(N + 0.5, KR) + sign * sp.yv(N + 0.5, KR)
-    else:
-        hn = sp.hankel1(N + 0.5, KR) if kind == 1 else sp.hankel2(N + 0.5, KR)
-    return np.sqrt(np.pi / (2 * KR)) * hn
+    _, KR = _grid(n, kr)
+    # OTT switches between besselj + i bessely and besselh by argument size;
+    # both are J + i Y (kind 1) or J - i Y (kind 2) here.
+    Jh, Yh = _half_order(n, kr)
+    sign = 1j if kind == 1 else -1j
+    with np.errstate(all="ignore"):
+        return np.sqrt(np.pi / (2 * KR)) * (Jh + sign * Yh)
 
 
 def sbesselh1(n, kr, derivative: bool = False):

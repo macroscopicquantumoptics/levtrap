@@ -45,8 +45,9 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
 
 ## Quick start — web
 
-Open the website and pick a trap. The first visit downloads ~25 MB
-(Python, NumPy, SciPy); later visits use the browser cache.
+Open the website and pick a trap. The first visit downloads about 9 MB
+(Pyodide's Python 5.4 MB, NumPy 2.8 MB, levtrap 0.13 MB); later visits use
+the browser cache. The engine needs no SciPy, which would add 16 MB (#112).
 
 To run the screen locally from a clean clone, with the engine as native
 Python (fast, no Pyodide):
@@ -71,7 +72,7 @@ Python engine) and `npm run test:e2e` (builds, then drives a browser).
 ## Quick start — Python
 
 ```bash
-pip install -e ".[test]"   # numpy + scipy only
+pip install -e ".[test]"   # numpy (the engine), pytest and scipy (tests)
 pytest -q                  # ~280 tests, ~2 min
 ```
 
@@ -163,8 +164,10 @@ same five places:
 
 1. **Physics first, in Python.** Add a field in `src/levtrap/fields/` (a
    class with `force(r)` and `model()`, like `GravityField` or
-   `PaulField`) or a module beside the others. Use only NumPy, SciPy and the
-   standard library, so it keeps working in Pyodide. If you port OTT code,
+   `PaulField`) or a module beside the others. Use only NumPy and the
+   standard library, so it keeps working in Pyodide (SciPy would add 16 MB
+   to the first visit; `levtrap._numeric` has Bessel functions, a sparse
+   matrix, a root finder and Mathieu values). If you port OTT code,
    cite the OTT file in the docstring and add a `# OTT:` comment wherever you
    follow a quirk of the original.
 2. **The setup and the result.** Add the field's keys to `levtrap.setup`

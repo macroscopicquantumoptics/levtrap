@@ -79,7 +79,9 @@ test("a page from another build than its engine offers a reload", async ({ page 
   await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
   await expect(page.getByTestId("engine-stale")).toContainText("levtrap was updated.");
   await expect(page.getByTestId("engine-reload")).toBeVisible();
-  // Pyodide's own wheels (numpy, scipy, micropip) come from its CDN: only levtrap's is ours
+  // Pyodide's own wheels (numpy, micropip) come from its CDN: only levtrap's is ours
+  // #112: and no SciPy (16 MB)
+  expect(wheels.filter((u) => /scipy/i.test(u)), wheels.join(" ")).toEqual([]);
   const ours = wheels.filter((u) => /\/levtrap-[^/]+\.whl$/.test(u));
   expect(ours.length, wheels.join(" ")).toBeGreaterThan(0);
   expect(ours.every((u) => /\/wheels\/[0-9a-f]{12}\/levtrap-[^/]+\.whl$/.test(u)), ours.join(" ")).toBe(true);

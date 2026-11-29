@@ -11,8 +11,8 @@ the MATLAB source.
 from __future__ import annotations
 
 import numpy as np
-from scipy import sparse
 
+from . import _numeric as sparse
 from .special import combined_index, sbesselh1, sbesselh2, sbesselj
 
 __all__ = ["translate_z", "wigner_rotation_matrix"]
@@ -152,8 +152,8 @@ def _calculate_ab(C, nmax1: int, nmax2: int, z: float):
         n2, _ = combined_index(cols)
         B = B * (-1.0) ** (n1 - n2 + 1)
         A = A * (-1.0) ** (n1 - n2)
-    A = sparse.csr_matrix((A, (rows - 1, cols - 1)), shape=shape)
-    B = sparse.csr_matrix((B, (rows - 1, cols - 1)), shape=shape)
+    A = sparse.SparseMatrix(A, rows - 1, cols - 1, shape)
+    B = sparse.SparseMatrix(B, rows - 1, cols - 1, shape)
     return A, B
 
 
@@ -173,7 +173,7 @@ def translate_z(nmax, z: float, ttype: str = "sbesselj"):
 
     Returns
     -------
-    A, B : scipy.sparse.csr_matrix
+    A, B : levtrap._numeric.SparseMatrix
         Apply as ``[a'; b'] = [[A, B], [B, A]] @ [a; b]``.
     """
     if np.ndim(nmax) == 0:
@@ -183,7 +183,7 @@ def translate_z(nmax, z: float, ttype: str = "sbesselj"):
     nmaxm = max(nmax1, nmax2)
     shape = (nmax1**2 + 2 * nmax1, nmax2**2 + 2 * nmax2)
     if z == 0:
-        return sparse.eye(*shape, format="csr", dtype=complex), sparse.csr_matrix(shape, dtype=complex)
+        return sparse.eye(*shape, dtype=complex), sparse.SparseMatrix(np.zeros(0, dtype=complex), [], [], shape)
     C = _translate_z_gumerov(nmax1, nmax2, nmaxm, abs(z), ttype)
     return _calculate_ab(C, nmax1, nmax2, z)
 
@@ -196,7 +196,7 @@ _INVC = np.array([[1 / np.sqrt(2), -1j / np.sqrt(2), 0],
                   [-1 / np.sqrt(2), -1j / np.sqrt(2), 0]])
 
 
-def wigner_rotation_matrix(nmax: int, R) -> sparse.csr_matrix:
+def wigner_rotation_matrix(nmax: int, R) -> sparse.SparseMatrix:
     """Wigner D matrix for rotating VSWF coefficients by rotation ``R``.
 
     Port of ``ott.utils.wigner_rotation_matrix`` (Choi et al. recursion).
@@ -235,5 +235,5 @@ def wigner_rotation_matrix(nmax: int, R) -> sparse.csr_matrix:
     out = []
     for n, blk in enumerate(blocks, start=1):
         sgn = (-1.0) ** np.arange(-n, n + 1)
-        out.append(sparse.csr_matrix(sgn[:, None] * blk * sgn[None, :]))
-    return sparse.block_diag(out, format="csr")
+        out.append(sgn[:, None] * blk * sgn[None, :])
+    return sparse.block_diag(out)

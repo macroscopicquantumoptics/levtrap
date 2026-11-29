@@ -1,5 +1,5 @@
 /**
- * Web Worker: loads Pyodide, NumPy, SciPy and the levtrap wheel, then runs
+ * Web Worker: loads Pyodide, NumPy and the levtrap wheel, then runs
  * `levtrap.solve.solve_json` so the UI thread never blocks.
  *
  * Solves run one at a time in arrival order. A solve cancelled while still
@@ -40,10 +40,9 @@ async function init(wheelBase: string): Promise<void> {
     loadPyodide(opts: { indexURL: string }): Promise<Pyodide>;
   };
   const py = await loadPyodide({ indexURL: PYODIDE_URL });
-  progress("Loading NumPy", 0.35);
-  await py.loadPackage(["numpy"]);
-  progress("Loading SciPy", 0.55);
-  await py.loadPackage(["scipy", "micropip"]);
+  progress("Loading NumPy", 0.45);
+  // NumPy only: the engine needs no SciPy (#112), which would add 16 MB.
+  await py.loadPackage(["numpy", "micropip"]);
   progress("Installing levtrap", 0.85);
   // The manifest's address never changes, so ask the server every time. The
   // wheel's does (wheels/<build>/, #96); no-cache there too, for a manifest
@@ -61,8 +60,8 @@ async function init(wheelBase: string): Promise<void> {
   solveJson = py.globals.get("solve_json");
   const versions = JSON.parse(
     py.runPython(
-      "import json, sys, numpy, scipy, levtrap; json.dumps(dict(python=sys.version.split()[0], " +
-        "numpy=numpy.__version__, scipy=scipy.__version__, levtrap=levtrap.__version__))",
+      "import json, sys, numpy, levtrap; json.dumps(dict(python=sys.version.split()[0], " +
+        "numpy=numpy.__version__, levtrap=levtrap.__version__))",
     ) as string,
   ) as Versions;
   progress("Ready", 1);

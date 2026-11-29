@@ -123,7 +123,7 @@ def floquet_beta(a: float, q: float) -> float | None:
 
 def in_first_region(a: float, q: float) -> bool:
     """Inside the first Mathieu stability region: a_0(|q|) < a < b_1(|q|)."""
-    from scipy.special import mathieu_a, mathieu_b
+    from .._numeric import mathieu_a, mathieu_b
     q = abs(q)
     if q == 0:
         return 0 < a < 1

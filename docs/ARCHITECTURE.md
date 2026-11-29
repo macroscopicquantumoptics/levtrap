@@ -55,7 +55,9 @@ Rules:
 
 * The engine knows nothing about the UI; the UI does no physics. The only
   contract is Setup in, Result out, both plain JSON, both SI.
-* `src/levtrap` imports numpy, scipy and the standard library only.
+* `src/levtrap` imports numpy and the standard library only. SciPy is a test
+  dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
+  the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
 * `api.py` keeps the engine's JSON entry points (`solve`, `field3d`, the asphere's
   `lens_trap`), dispatched by `api.handle`; the old site's `compute`, `sweep` and
   `presets` went with `web/` (E2).

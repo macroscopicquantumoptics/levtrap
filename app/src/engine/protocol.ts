@@ -9,7 +9,6 @@ export interface Versions {
   levtrap?: string;
   python?: string;
   numpy?: string;
-  scipy?: string;
   pyodide?: string;
   /** The wheel's build (short sha256 of its bytes) from wheels/manifest.json; Pyodide only (#96). */
   build?: string;
