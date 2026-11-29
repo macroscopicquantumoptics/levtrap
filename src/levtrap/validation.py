@@ -12,7 +12,10 @@
   as q^2.
 
 ``python3 -m levtrap.validation`` writes ``docs/validation/README.md``, the
-table of all three.
+table of all three, after :data:`CHECKS`: the checks of the physics, each
+with the test that holds it, and each paper's status
+(:func:`reference_status`). The app's Help -> Validation links that page
+(#111).
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ import copy
 import json
 import math
 import pathlib
+import re
 from typing import Any
 
 import numpy as np
@@ -36,6 +40,8 @@ __all__ = [
     "model_of",
     "pseudo_vs_exact",
     "quantity",
+    "reference_status",
+    "short_citation",
     "write_readme",
 ]
 
@@ -187,39 +193,118 @@ def _fmt(v: Any, digits: int = 3) -> str:
     return str(v)
 
 
+# What this page says about the physics, each claim with the test that holds it (#111). GitHub renders
+# this README as the app's Help -> Validation page; the links are relative to docs/validation/.
+CHECKS = [
+    ("OTT's own test values",
+     "levtrap reproduces the values of OTT v1's tests: the `testExamples.m` sphere benchmark "
+     "(z_eq = 4.0234748e-7 m, k_z, k_x; [`test_examples.py`](../../tests/test_examples.py)), the beam tests "
+     "([`test_bsc.py`](../../tests/test_bsc.py)), force and torque "
+     "([`test_forcetorque.py`](../../tests/test_forcetorque.py)), the T-matrix "
+     "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py)), translation and rotation "
+     "([`test_translate.py`](../../tests/test_translate.py)) and the trap search "
+     "([`test_find_traps.py`](../../tests/test_find_traps.py)). The benchmark also runs through `solve` "
+     "([`test_solve.py`](../../tests/test_solve.py)) and, in CI, in the browser's Python "
+     "([`pyodide_check.mjs`](../../scripts/pyodide_check.mjs))."),
+    ("OTT itself",
+     "On the two-beam dark trap of arXiv:2607.09896, levtrap's beam agrees with OTT v1 run in MATLAB to 1e-12 "
+     "and its forces to 1e-10 ([`test_ott_dark_trap.py`](../../tests/test_ott_dark_trap.py))."),
+    ("An independent Mie code",
+     "The Mie efficiencies and coefficients match Bohren and Huffman's BHMIE, written apart from levtrap's "
+     "T-matrix, to 1e-6 for eight sizes and indices, absorbing ones included "
+     "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), `test_mie_efficiencies_vs_bohren_huffman`)."),
+    ("Energy conservation",
+     "Q_ext = Q_sca + Q_abs to 1e-10. For an absorbing sphere, Q_abs matches a volume integral of the "
+     "internal field to 0.2 % ([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), "
+     "`test_energy_conservation`). A lossless sphere absorbs none of a focused beam "
+     "([`test_analytic.py`](../../tests/test_analytic.py), `test_beam_power_balance_lossless_and_absorbing`)."),
+    ("The dipole limit",
+     "The force on a 20 nm sphere matches the point-dipole force to 3 % "
+     "([`test_analytic.py`](../../tests/test_analytic.py), `test_small_sphere_dipole_limit`). Section 2 "
+     "shows where the two part as the sphere grows ([`test_literature.py`](../../tests/test_literature.py))."),
+    ("The focus of an objective",
+     "levtrap's filled objective matches an independent Richards-Wolf integral to 2e-5 of the peak "
+     "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), [`focus.md`](focus.md))."),
+]
+
+
+def short_citation(entry: dict) -> str:
+    """"Jain et al., Phys. Rev. Lett. 116, 243601 (2016)", as the app's preset cards cite a paper."""
+    c = entry["citation"]
+    # "J. Vovrosh et al. (full author list to be read from the paper)": a note in brackets is not a name
+    names = re.sub(r"\s*\([^)]*\)", "", c["authors"])
+    authors = [a.strip() for a in names.split(",")]
+    etal = authors[0].endswith(" et al.")
+    first = authors[0].removesuffix(" et al.").split(" ")[-1]
+    more = " et al." if etal or len(authors) > 2 else f" and {authors[1].split(' ')[-1]}" if len(authors) == 2 else ""
+    return f"{first}{more}, {c.get('journal') or ''}".rstrip(", ")
+
+
+def reference_status(entry: dict, rows: list[dict] | None) -> str:
+    """One paper's status in words: what agrees, what does not and its issue, and the
+    entry's ``check`` (what does match, on what assumption); or why it is not tested.
+    ``rows`` is :func:`compare_reference` of a verified entry, None for a wanted one."""
+    if rows is None:
+        return "not tested: " + untested_reason(entry).removeprefix("read: ")
+    good = [r["quantity"] for r in rows if r["ok"]]
+    bad = [r["quantity"] for r in rows if not r["ok"]]
+    known = entry.get("known_disagreement")
+    issue = f" (issue #{known['issue']})" if known else ""
+    if not bad:
+        text = "agrees: " + ", ".join(good)
+    elif not good:
+        text = f"disagrees{issue}"
+    else:
+        text = f"agrees: {', '.join(good)}; disagrees: {', '.join(bad)}{issue}"
+    if entry.get("check"):
+        text += f". {entry['check'][0].upper()}{entry['check'][1:]}"
+    return text
+
+
 def readme() -> str:
     refs = load_references()
+    compared = {e["id"]: compare_reference(e) for e in refs["verified"]}
     lines = [
         "# Validation",
         "",
         "Generated by `python3 -m levtrap.validation` (`src/levtrap/validation.py`); do not edit.",
         "`tests/test_literature.py` runs the same comparisons, and checks this file lists every reference.",
         "",
-        "## 1. Published experiments",
+        "What levtrap is checked against, with the test or document behind each claim. `pytest -q` runs",
+        "the tests; CI runs them on every push.",
         "",
-        "The references are `references.json` (C3, issue #15; how they were chosen and read: `references.md`).",
-        "Only *verified* entries, whose numbers were read from the paper with their page, figure or table,",
-        "are compared. A disagreement is not fixed by loosening a tolerance: it gets an issue, and its test",
-        "is marked `xfail` with the issue number.",
+        "## Checks of the physics",
         "",
     ]
+    lines += [f"- **{title}.** {text}" for title, text in CHECKS]
+    lines += [
+        "",
+        "## 1. Published experiments",
+        "",
+        "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read:",
+        "[`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with",
+        "their page, figure or table, are compared. A disagreement is not fixed by loosening a tolerance: it gets",
+        "an issue, and its test is marked `xfail` with the issue number.",
+        "",
+        "| Paper | Entry | Status |",
+        "|---|---|---|",
+    ]
+    for e in refs["verified"] + refs["wanted"]:
+        lines.append(f"| {short_citation(e)} | {e['id']} | {reference_status(e, compared.get(e['id']))} |")
+    lines.append("")
     if refs["verified"]:
-        lines += ["| Reference | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees | Model |", "|---|---|---|---|---|---|---|---|"]
+        lines += ["Every comparison:", "",
+                  "| Reference | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees | Model |", "|---|---|---|---|---|---|---|---|"]
         for e in refs["verified"]:
             known = e.get("known_disagreement")
             name = f"{e['id']} (#{known['issue']})" if known else e["id"]
-            for c in compare_reference(e):
+            for c in compared[e["id"]]:
                 unit = "" if c["unit"] == "1" else f" {c['unit']}"  # a ratio has no unit
                 lines.append(f"| {name} | {c['quantity']} | {_fmt(c['reference'])}{unit} | {_fmt(c['computed'])}{unit} "
                              f"| {_fmt(c['ratio'])} | ±{_fmt(100 * c['tolerance_rel'], 2)} % | {_fmt(c['ok'])} | {c['model']} |")
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
-    if refs["wanted"]:
-        lines += ["Not tested yet, and why:", "", "| Reference | Slot | Why not yet |", "|---|---|---|"]
-        for e in refs["wanted"]:
-            lines.append(f"| {e['id']} | {e['slot']} | {untested_reason(e)} |")
-        lines.append("")
     lines += [
         "## 2. Mie theory against the dipole approximation",
         "",

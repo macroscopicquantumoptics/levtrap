@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { Engine } from "../engine/client.ts";
 import type { Pattern, Setup } from "../engine/types.ts";
+import { engineWords, provenance } from "../lib/version.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
 import { useAnswer, useIsClient, useMedia } from "./hooks.ts";
@@ -147,10 +148,14 @@ function ScreenBody({ engine }: ScreenProps) {
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
 
+  // which levtrap computed the answer and when, or that it was recorded with its preset (#111)
+  const versions = status?.state === "ready" ? status.versions : null;
   const files = fileActions({
     setup,
     name,
     result: withPattern(answer.result, computedPattern),
+    from: answer.result ? provenance(answer.origin, answer.result.engine, answer.computed, versions) : null,
+    engine: versions ? engineWords(versions) : undefined,
     open: (next) => edit(next, null),
     say: setNotice,
     showPython: () => setPython(true),

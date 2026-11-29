@@ -119,9 +119,11 @@ test("a plot exports as CSV, SVG and PNG", async ({ page }) => {
     return readFileSync((await file.path())!);
   };
   const csv = (await save("csv")).toString("utf8").split("\n");
-  expect(csv[0]).toBe("series,Displacement from the equilibrium [m],Force [N]");
-  expect(csv.length).toBe(1 + 3 * 61 + 1);
-  expect(csv[1]).toMatch(/^along x,-0\.0000015,[-\d.e]+$/);
+  // the first line names the build and when the file was written (#111)
+  expect(csv[0]).toMatch(/^# levtrap( \d+\.\d+\.\d+(\+[0-9a-f]{7}(\.dirty)?)?|, development build \(no version\)), exported \d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  expect(csv[1]).toBe("series,Displacement from the equilibrium [m],Force [N]");
+  expect(csv.length).toBe(2 + 3 * 61 + 1);
+  expect(csv[2]).toMatch(/^along x,-0\.0000015,[-\d.e]+$/);
   const svg = (await save("svg")).toString("utf8");
   expect(svg).toContain("<svg");
   // the theme's colours are written in: the file stands alone

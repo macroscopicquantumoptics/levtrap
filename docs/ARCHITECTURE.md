@@ -77,6 +77,14 @@ So stage the wheel before `npm run build`, and restart `npm run dev` after
 staging a new one. With no wheel staged at build time, or with
 `?backend=local`, there is nothing to compare and no notice.
 
+The manifest also names the code the wheel was built from (#111):
+`"version": "0.1.0+c48e3c4"` (the package version and the commit) and the
+full `"commit"`, from git when the wheel is staged
+(`app/scripts/version.ts`). The page bakes them in too, and shows the
+version in Help, in the first line of every CSV export and in the JSON
+export's `result.engine` (with `result.computed`, the time). "Copy as
+Python" installs that commit. See [`RELEASING.md`](RELEASING.md).
+
 ## 4. Setup file (version 1)
 
 ```jsonc

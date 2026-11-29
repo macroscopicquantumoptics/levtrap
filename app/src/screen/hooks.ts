@@ -70,7 +70,7 @@ export function useAnswer(
           start: from ? (from.split(",").map(Number) as Vec3) : null,
         })
         .then(
-          (result) => setSettled({ key, answer: { result, origin: "engine", notice: null } }),
+          (result) => setSettled({ key, answer: { result, origin: "engine", notice: null, computed: new Date().toISOString() } }),
           (err: unknown) => {
             if (!isAbortError(err)) setSettled({ key, answer: answerFromError(err, setup) });
           },

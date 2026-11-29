@@ -103,7 +103,9 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
   const csv = await saved(page, "file-results-csv");
   expect(csv.name).toBe("levtrap-optical-tweezer-results.csv");
   const lines = csv.data.toString("utf8").split("\n");
-  expect(lines[0]).toBe("quantity,axis,value,unit,model");
+  // the preset's recorded numbers: said so, with the version they were recorded with (#111)
+  expect(lines[0]).toBe("# levtrap 0.1.0, recorded with the preset (the time of the recording is not kept)");
+  expect(lines[1]).toBe("quantity,axis,value,unit,model");
   expect(lines).toContain("trap frequency,x,227499.7,Hz,mie (ok)");
   const json = JSON.parse((await saved(page, "file-results-json")).data.toString("utf8"));
   expect(json.result.modes[2].frequency).toBe(96842.81);
@@ -117,8 +119,11 @@ test("the picker says where each preset's values come from", async ({ page }) =>
   await open(page, "preset=tweezer");
   await fileMenu(page, "open-presets");
   await expect(page.getByTestId("preset-tweezer-source")).toContainText("Example values, not from a paper yet");
-  // the tweezer's paper is read (C3), but levtrap disagrees with it: named, with the issue, and not used (#61)
-  await expect(page.getByTestId("preset-tweezer-source")).toContainText("levtrap disagrees with Jain et al., Phys. Rev. Lett. 116, 243601 (2016) (issue #61)");
+  // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); the card says what does match (#111)
+  await expect(page.getByTestId("preset-tweezer-source")).toContainText(
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+  );
+  await expect(page.getByTestId("preset-tweezer-source")).not.toContainText("disagrees");
   await expect(page.getByTestId("preset-counter-source")).toContainText("to be checked against Yoneda and Aikawa");
   // the WS2 paper is read (C4), but its power split is not stated: still to check
   await expect(page.getByTestId("preset-ws2-bottle-source")).toContainText("to be checked against Illetschek et al., arXiv:2607.09896");

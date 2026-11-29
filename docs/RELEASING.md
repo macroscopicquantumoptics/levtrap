@@ -1,0 +1,71 @@
+# Versions and releases
+
+## The build string
+
+Every build of the page names the code it was built from, for example
+`0.1.0+c48e3c4`:
+
+- `0.1.0` is the package version in `pyproject.toml` (and
+  `levtrap.__version__`);
+- `c48e3c4` is the start of the git commit it was built from;
+- `.dirty` at the end (`0.1.0+c48e3c4.dirty`) means the build had
+  uncommitted changes, so the commit alone is not the same code. CI never
+  builds that way.
+
+`app/scripts/version.ts` makes it. `npm run wheel` (`app/scripts/stage-wheel.mjs`)
+writes it into `wheels/manifest.json` beside the wheel, as `version`, with
+the full `commit`. `next.config.ts` bakes the manifest's into the page, so
+the page and the engine it loads name the same build. On the website,
+`pages.yml` builds the wheel from the commit it deploys and stages it just
+before it builds the page. With no wheel staged (`npm run dev`, the local
+engine), the page takes the build string from git; without git it has the
+version alone and says it is a development build.
+
+Where it shows:
+
+- **Help → About**: the page's build string, and the engine's.
+- **Results as CSV**: the first line, `# levtrap 0.1.0+c48e3c4, computed
+  2026-12-01T09:30:00.000Z`. pandas reads the rest with
+  `pd.read_csv(path, comment="#")`. A preset's numbers are recorded, not
+  computed on the page; their line says so and gives the version they were
+  recorded with, without a time.
+- **Plot CSVs**: the first line names the page's build and when the file
+  was written.
+- **Results as JSON**: `result.engine` is the build string and
+  `result.computed` the time (ISO 8601). A recorded result has
+  `result.recorded: true` and no time. `levtrap` is the page's build.
+- **Copy as Python**: levtrap is not on PyPI yet, so the snippet installs
+  the commit: `pip install "git+https://github.com/macroscopicquantumoptics/levtrap@<commit>"`.
+  The same code gives the same numbers.
+- **Report a problem**: the issue's text has the build string and the
+  commit.
+
+To find the code behind a build string, take the commit after the `+`:
+
+```bash
+git rev-parse c48e3c4      # the full commit, in a clone of the repository
+pip install "git+https://github.com/macroscopicquantumoptics/levtrap@<full commit>"
+```
+
+## Tagging a release
+
+A release is a commit on `main` with a tag that names its version, so the
+version alone names the code:
+
+1. Set the version in `pyproject.toml` and in `src/levtrap/__init__.py`
+   (`__version__`); `app/scripts/version.test.ts` checks they agree.
+   Commit this on `main` (through a pull request, as usual).
+2. Wait for `pages.yml` to deploy that commit. Help → About then shows
+   `levtrap <version>+<commit>`.
+3. Tag the commit and push the tag:
+
+   ```bash
+   git tag -a v0.2.0 -m "levtrap 0.2.0" <commit>
+   git push origin v0.2.0
+   ```
+
+4. On GitHub, make a release from the tag, and say what changed.
+
+After that, `pip install "git+https://github.com/macroscopicquantumoptics/levtrap@v0.2.0"`
+installs the release. Builds between releases keep the last version with
+their own commit: `0.2.0+<commit>`.

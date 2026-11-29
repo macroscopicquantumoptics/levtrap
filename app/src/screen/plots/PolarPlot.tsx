@@ -12,7 +12,7 @@ import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
 import ui from "../ui/ui.module.css";
-import { csvText, download, pngBlob, svgText } from "./export.ts";
+import { download, plotCsv, pngBlob, svgText } from "./export.ts";
 import type { Tone } from "./Plot.tsx";
 import styles from "./Plot.module.css";
 
@@ -45,7 +45,7 @@ export function PolarPlot({ id, title, unit, series, controls }: PolarPlotProps)
     try {
       if (kind === "csv") {
         const rows = series.flatMap((s) => s.angle.map((a, i) => [s.label, deg(a), s.value[i]]));
-        download(`levtrap-${id}.csv`, new Blob([csvText(["series", "angle from the beam axis [deg]", `value [${unit}]`], rows)], { type: "text/csv" }));
+        download(`levtrap-${id}.csv`, new Blob([plotCsv(["series", "angle from the beam axis [deg]", `value [${unit}]`], rows)], { type: "text/csv" }));
       } else if (!svgRef.current) {
         throw new Error("show the plot to export it");
       } else if (kind === "svg") {

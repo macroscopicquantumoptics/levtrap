@@ -10,11 +10,13 @@ against each other.
   levtrap.validation``); it must list every reference.
 """
 
+import copy
 import re
 
 import pytest
 
 from levtrap import validation as V
+from levtrap.solve import solve
 
 REFS = V.load_references()
 
@@ -31,6 +33,42 @@ def test_verified_reference_agrees(entry, request):
     bad = [r for r in rows if not r["ok"]]
     assert not bad, "; ".join(f"{r['quantity']}: paper {r['reference']} {r['unit']}, levtrap {r['computed']} "
                               f"(tolerance ±{100 * r['tolerance_rel']:.3g} %)" for r in bad)
+
+
+def test_every_check_is_held_by_a_test():
+    """An entry's ``check`` is shown on the app's preset card (#111): each one has its test here."""
+    checked = {e["id"] for e in REFS["verified"] + REFS["wanted"] if e.get("check")}
+    assert checked == {"jain2016_recoil"}
+    for e in REFS["verified"]:
+        assert not e.get("check") or e.get("known_disagreement"), f"{e['id']}: a check goes with a known disagreement"
+
+
+def test_jain_with_the_objective_filled_to_0_7():
+    """jain2016_recoil's check (#61, #111): with the objective's back aperture filled to 0.7
+    (``focus.filling``, #63), which the paper does not state, every frequency is within
+    about 6 % of the paper's (116, 141, 50 kHz against 123, 150, 49) and the power-free
+    f_x/f_y is within its own ±5 % (0.824 against 0.82). The entry keeps its stated setup."""
+    entry = next(e for e in REFS["verified"] if e["id"] == "jain2016_recoil")
+    assert "filled to 0.7" in entry["check"] and "about 6 %" in entry["check"]
+    setup = copy.deepcopy(entry["setup"])
+    setup["trap"]["fields"][0]["focus"]["filling"] = 0.7
+    result = solve(setup)
+    paper = {e["quantity"]: e for e in entry["expected"]}
+    for axis in "xyz":
+        got = V.quantity(result, f"frequency.{axis}")
+        assert abs(got / paper[f"frequency.{axis}"]["value"] - 1) < 0.065, (axis, got)
+    ratio = paper["frequency.x/frequency.y"]
+    assert abs(V.quantity(result, "frequency.x/frequency.y") / ratio["value"] - 1) <= ratio["tolerance_rel"]
+
+
+def test_reference_status_in_words():
+    rows = [{"quantity": "frequency.y/frequency.x", "ok": True}, {"quantity": "frequency.y/frequency.z", "ok": False}]
+    assert V.reference_status({"known_disagreement": {"issue": 70}}, rows) == \
+        "agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70)"
+    assert V.reference_status({}, rows[:1]) == "agrees: frequency.y/frequency.x"
+    assert V.reference_status({"known_disagreement": {"issue": 61}, "check": "frequencies within 6 %"}, rows[1:]) == \
+        "disagrees (issue #61). Frequencies within 6 %"
+    assert V.reference_status({"id": "x", "why_not_verified": "no power"}, None) == "not tested: no power"
 
 
 @pytest.mark.parametrize("entry", REFS["wanted"], ids=lambda e: e["id"])

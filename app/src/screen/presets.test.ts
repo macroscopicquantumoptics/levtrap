@@ -7,7 +7,7 @@ import type { BeamField } from "../engine/types.ts";
 import { withParticle } from "./model.ts";
 import { buildPresets, PRESETS } from "./presets.ts";
 import type { Reference } from "./referenceTypes.ts";
-import { shortCitation } from "./referenceTypes.ts";
+import { disagreementNote, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
 import { REFERENCES } from "./references.ts";
 
@@ -39,6 +39,23 @@ test("today every preset is example values, waiting for its paper or naming one 
   assert.equal(shortCitation(tweezer.references[0]), "Jain et al., Phys. Rev. Lett. 116, 243601 (2016)");
   assert.ok(tweezer.references.every((r) => r.status === "verified" && r.disagrees));
   assert.deepEqual([...new Set(tweezer.references.map((r) => r.disagrees))], [61, 70]);
+});
+
+test("the tweezer card reads as a check: what matches Jain et al., and on what (#61, #111)", () => {
+  const jain = PRESETS.find((p) => p.id === "tweezer")!.references[0];
+  // the check is the entry's, from references.json; tests/test_literature.py holds it
+  assert.equal(
+    disagreementNote(jain),
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+  );
+  // without a check, the disagreement itself
+  assert.equal(disagreementNote({ ...jain, check: null, disagrees: 70 }), "levtrap disagrees with Jain et al., Phys. Rev. Lett. 116, 243601 (2016) (issue #70)");
+});
+
+test("a citation leaves out a note in brackets in the author list", () => {
+  const vovrosh = REFERENCES.find((r) => r.id === "vovrosh2017_parabolic_mirror")!;
+  assert.match(vovrosh.authors, /\(/);
+  assert.match(shortCitation(vovrosh), /^Vovrosh et al\., /);
 });
 
 test("a verified paper's setup replaces the example of its trap type, and is cited", () => {

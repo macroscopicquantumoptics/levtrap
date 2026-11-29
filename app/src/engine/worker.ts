@@ -66,7 +66,7 @@ async function init(wheelBase: string): Promise<void> {
     ) as string,
   ) as Versions;
   progress("Ready", 1);
-  post({ type: "ready", versions: { ...versions, backend: "pyodide", pyodide: PYODIDE_VERSION, build: manifest.build } });
+  post({ type: "ready", versions: { ...versions, backend: "pyodide", pyodide: PYODIDE_VERSION, build: manifest.build, version: manifest.version } });
 }
 
 async function pump(): Promise<void> {

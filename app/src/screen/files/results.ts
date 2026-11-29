@@ -3,10 +3,14 @@
  * the model behind it) or JSON (the setup and the engine's whole Result).
  * The radiation pattern is solved apart from the main answer; once the
  * Radiation tab or the scene has it for this setup it goes into both (#75).
+ * Both say which levtrap computed the numbers and when, or that they were
+ * recorded with a preset (#111, lib/version.ts): the CSV in its first line,
+ * the JSON in result.engine and result.computed (or result.recorded).
  */
 import type { Pattern, Result, Setup } from "../../engine/types.ts";
 import { shownFrequency } from "../answer.ts";
 import { atTrapNA, collectedAgainstNA, informationAgainstNA, LENS_DIRECTIONS } from "../plots/data.ts";
+import { csvHeadLine, PAGE_BUILD, type Provenance } from "../../lib/version.ts";
 import { csvText } from "./download.ts";
 
 export interface Row {
@@ -116,14 +120,21 @@ export function withPattern(result: Result | null, pattern: Pattern | null | und
   return { ...result, pattern };
 }
 
-export function resultsCsv(result: Result): string {
-  return csvText(
+/** The rows, after a first line that says where they came from (pandas: read_csv(path, comment="#")). */
+export function resultsCsv(result: Result, from: Provenance): string {
+  return `${csvHeadLine(from)}\n${csvText(
     ["quantity", "axis", "value", "unit", "model"],
     resultRows(result).map((r) => [r.quantity, r.axis, r.value, r.unit, r.model]),
-  );
+  )}`;
 }
 
-/** The setup and its whole Result, as the engine returned it. */
-export function resultsJson(setup: Setup, result: Result): string {
-  return `${JSON.stringify({ format: "levtrap result", setup, result }, null, 2)}\n`;
+/**
+ * The setup and its whole Result, as the engine returned it, with the build
+ * that computed it in `engine` and the time in `computed` (ISO 8601). A
+ * recorded result keeps the version it was recorded with and says
+ * `recorded: true`; it has no time. `levtrap` is the page that exported it.
+ */
+export function resultsJson(setup: Setup, result: Result, from: Provenance): string {
+  const stamped = { ...result, engine: from.engine, ...(from.recorded ? { recorded: true } : { computed: from.computed }) };
+  return `${JSON.stringify({ format: "levtrap result", levtrap: PAGE_BUILD.version || null, setup, result: stamped }, null, 2)}\n`;
 }

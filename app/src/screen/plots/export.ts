@@ -3,6 +3,8 @@
  * stands alone), a PNG of it, and the data as CSV.
  */
 
+import { plotCsvHeadLine } from "../../lib/version.ts";
+
 const STYLE_PROPS = [
   "fill",
   "fill-opacity",
@@ -76,6 +78,14 @@ const field = (v: string | number | null) => {
 /** CSV text from a header and rows. Numbers are written in full (SI). */
 export function csvText(header: string[], rows: (string | number | null)[][]): string {
   return [header, ...rows].map((r) => r.map(field).join(",")).join("\n") + "\n";
+}
+
+/**
+ * A plot's data as CSV, after a first line naming the page's build and when
+ * the file was written (#111): "# levtrap 0.1.0+c48e3c4, exported …".
+ */
+export function plotCsv(header: string[], rows: (string | number | null)[][], now = new Date()): string {
+  return `${plotCsvHeadLine(now)}\n${csvText(header, rows)}`;
 }
 
 /** Hand a file to the browser to save. */

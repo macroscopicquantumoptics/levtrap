@@ -3,15 +3,13 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus } from "../engine/client.ts";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
-import { issueUrl } from "./answer.ts";
+import { engineWords, PAGE_BUILD, REPO, VALIDATION_URL, versionLabel } from "../lib/version.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss } from "./hooks.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./TopBar.module.css";
-
-const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
 
 export interface ShowOptions {
   labels: boolean;
@@ -142,6 +140,16 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                   void files.exportPng();
                 }}
               />
+              <MenuRule />
+              <MenuItem
+                title="Report a problem"
+                note="A new GitHub issue, with this setup's link"
+                testId="file-report"
+                onSelect={() => {
+                  close();
+                  files.report();
+                }}
+              />
             </>
           )}
         </Menu>
@@ -230,7 +238,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
-        <Help status={status} />
+        <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>
@@ -313,7 +321,7 @@ function Conventions() {
 }
 
 /** How the screen works in three lines, and what levtrap is. No separate help page. */
-function Help({ status }: { status: EngineStatus | null }) {
+function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -353,15 +361,17 @@ function Help({ status }: { status: EngineStatus | null }) {
               Docs
             </a>{" "}
             ·{" "}
-            <a href={issueUrl(6)} target="_blank" rel="noreferrer">
-              Roadmap
+            <a href={VALIDATION_URL} target="_blank" rel="noreferrer" data-testid="help-validation">
+              Validation
+            </a>{" "}
+            ·{" "}
+            <a href={files.reportUrl()} target="_blank" rel="noreferrer" data-testid="help-report">
+              Report a problem
             </a>
-            {v && (
-              <span className={styles.versions}>
-                {" "}
-                · {v.backend === "local" ? "local Python engine" : `levtrap ${v.levtrap}, Pyodide ${v.pyodide}`}
-              </span>
-            )}
+          </p>
+          <p className={`${styles.about} ${styles.versions}`} data-testid="help-version" title={PAGE_BUILD.commit ? `commit ${PAGE_BUILD.commit}` : undefined}>
+            {versionLabel(PAGE_BUILD)}
+            {v && <> · engine: {engineWords(v)}</>}
           </p>
         </div>
       )}

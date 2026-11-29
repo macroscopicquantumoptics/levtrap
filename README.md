@@ -19,8 +19,10 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
   force curves, and the force/torque, T-matrix, translation and rotation
   tests. Analytic checks cover an independent Bohren & Huffman Mie code,
   energy conservation via a volume integral of the internal field, the
-  dipole limit, power scaling, symmetry and convergence. See `tests/` and
-  the progress log in `PLAN.md`.
+  dipole limit, power scaling, symmetry and convergence. Published
+  experiments are compared too. All of it is on one page,
+  [`docs/validation/README.md`](docs/validation/README.md) (Help →
+  Validation in the app), each claim with its test.
 * **Optical, Paul and hybrid traps on one screen:** any number of beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself; plots of the forces,
@@ -70,6 +72,16 @@ Python engine) and `npm run test:e2e` (builds, then drives a browser).
 
 ## Quick start — Python
 
+levtrap is not on PyPI. Install it from GitHub, at a commit (File → Copy
+as Python on the website gives the commit the page runs, so the code gives
+the same numbers), a release tag or `main`:
+
+```bash
+pip install "git+https://github.com/macroscopicquantumoptics/levtrap@<commit>"
+```
+
+To work on it, from a clone:
+
 ```bash
 pip install -e ".[test]"   # numpy + scipy only
 pytest -q                  # ~280 tests, ~2 min
@@ -92,6 +104,14 @@ The setup file is described in `docs/ARCHITECTURE.md` §4 and checked by
 `levtrap.setup`. The screen sends the same setup to `levtrap.solve.solve_json`
 (in a Pyodide worker, or to `scripts/devserver.py`); File → Copy as Python
 gives the code for the setup on screen.
+
+### Versions
+
+Every build names the code it came from: `0.1.0+c48e3c4` is version 0.1.0
+at commit `c48e3c4`. Help → About shows it, the results' CSV starts with
+it, the JSON has it in `result.engine` with the time in `result.computed`,
+and File → Report a problem puts it in the issue. How it is made, and how
+a release is tagged: [`docs/RELEASING.md`](docs/RELEASING.md).
 
 Lower-level, OTT-style:
 
@@ -150,7 +170,8 @@ cp ci/workflows/*.yml .github/workflows/
 
 In **Settings → Pages**, **Source** is **GitHub Actions**. `pages.yml` runs
 on every push to `main`: it runs the tests, builds the wheel, checks it in
-Pyodide (OTT benchmark), builds `app/` for the site's root with the
+Pyodide (OTT benchmark), stages the wheel with its build string
+(`npm run wheel`), builds `app/` for the site's root with the
 redirects of the old addresses (`/next/`, `/classic/`, `lens.html`;
 `app/scripts/redirects.ts`), checks it in a headless browser with the
 engine in Pyodide, and deploys it.

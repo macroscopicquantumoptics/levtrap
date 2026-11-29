@@ -1,0 +1,154 @@
+/**
+ * Which levtrap the page runs, and where its numbers came from (#111).
+ *
+ * The build string, "0.1.0+c48e3c4", is the package version with the commit
+ * it was built from (app/scripts/version.ts). It is baked into the page at
+ * build time from the staged wheel's manifest (next.config.ts), so the page
+ * and the engine it loads name the same build; CI's Pages build stages the
+ * wheel it has just built (.github/workflows/pages.yml). ".dirty" marks a
+ * build with uncommitted changes; a build without git has no commit.
+ *
+ * Help → About shows it, every CSV export starts with it, the JSON export
+ * carries it (with the time the numbers were computed), "Copy as Python"
+ * installs its commit and "Report a problem" puts it in the issue.
+ */
+
+export const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
+
+/**
+ * Help → Validation: one page with the checks of the physics, each with its
+ * test, and every paper's status. It is docs/validation/README.md on main,
+ * written by `python3 -m levtrap.validation`, as GitHub renders it.
+ */
+export const VALIDATION_URL = `${REPO}/blob/main/docs/validation/README.md`;
+
+export interface Build {
+  /** "0.1.0+c48e3c4"; "" when the page was built without it */
+  version: string;
+  /** the full commit hash; "" when not known */
+  commit: string;
+}
+
+/** This page's build (next.config.ts). */
+export const PAGE_BUILD: Build = {
+  version: process.env.NEXT_PUBLIC_LEVTRAP_VERSION ?? "",
+  commit: process.env.NEXT_PUBLIC_LEVTRAP_COMMIT ?? "",
+};
+
+/** "levtrap 0.1.0+c48e3c4"; a page built without a version says so. */
+export function versionLabel(build: Build): string {
+  return build.version ? `levtrap ${build.version}` : "levtrap, development build (no version)";
+}
+
+/** Built with uncommitted changes to its commit: the commit alone does not give the same code. */
+export const isDirty = (build: Build) => build.version.endsWith(".dirty");
+
+/**
+ * The lines of "Copy as Python" that install levtrap. It is not on PyPI, so
+ * pip installs the commit the page was built from, which gives the same
+ * numbers. A page built without a commit (a development build outside git)
+ * installs main instead, and says so.
+ */
+export function installLines(build: Build): string[] {
+  if (!build.commit) {
+    return ["# levtrap is not on PyPI. This page was built without a commit, so this installs the latest main:", `# pip install "git+${REPO}@main"`];
+  }
+  return [
+    `# levtrap is not on PyPI. This installs the commit this page runs (${versionLabel(build)}):`,
+    `# pip install "git+${REPO}@${build.commit}"`,
+    ...(isDirty(build) ? ["# The page was built with uncommitted changes to that commit, so its numbers may differ."] : []),
+  ];
+}
+
+/** Where a result came from: the build that computed it and when, or a preset's recording. */
+export interface Provenance {
+  /** the build string of the engine that computed it; for a recording, the version it was recorded with */
+  engine: string;
+  /** ISO 8601, when it was computed; null for a recorded result (its time is not kept) */
+  computed: string | null;
+  /** recorded for a preset (npm run record), not computed on this page */
+  recorded: boolean;
+}
+
+/** What the engine reported when it started (engine/protocol.ts Versions). */
+export interface EngineVersions {
+  backend: "pyodide" | "local";
+  version?: string;
+  levtrap?: string;
+  pyodide?: string;
+}
+
+/** The engine in words, for Help and for a report: "in the browser (levtrap 0.1.0+c48e3c4, Pyodide 0.29.5)". */
+export function engineWords(v: EngineVersions | null): string {
+  if (!v) return "not started";
+  if (v.backend === "local") return v.levtrap ? `the local Python engine (levtrap ${v.levtrap})` : "the local Python engine";
+  const parts = [v.version || v.levtrap ? `levtrap ${v.version || v.levtrap}` : "", v.pyodide ? `Pyodide ${v.pyodide}` : ""].filter(Boolean);
+  return parts.length ? `in the browser (${parts.join(", ")})` : "in the browser";
+}
+
+/**
+ * The provenance of a result. A recorded one keeps the version it was
+ * recorded with (`result.engine`, without a commit). A computed one names the
+ * wheel's build the worker reported; the local Python engine has no build
+ * string, so its package version is named with it.
+ */
+export function provenance(
+  origin: "engine" | "preset" | null,
+  resultEngine: string,
+  computedAt: string | null | undefined,
+  engine: EngineVersions | null,
+  page: Build = PAGE_BUILD,
+): Provenance {
+  if (origin === "preset") return { engine: resultEngine, computed: null, recorded: true };
+  let name = engine?.version || page.version || resultEngine;
+  if (engine?.backend === "local") name = `${resultEngine} (local Python engine)`;
+  return { engine: name, computed: computedAt ?? null, recorded: false };
+}
+
+/** The first line of a results CSV: which levtrap, and when; or that the numbers were recorded. */
+export function csvHeadLine(p: Provenance): string {
+  if (p.recorded) return `# levtrap ${p.engine}, recorded with the preset (the time of the recording is not kept)`;
+  return `# levtrap ${p.engine}, computed ${p.computed ?? "at an unknown time"}`;
+}
+
+/** The first line of a plot's CSV: the page's build, and when the file was written. */
+export function plotCsvHeadLine(now: Date, page: Build = PAGE_BUILD): string {
+  return `# ${versionLabel(page)}, exported ${now.toISOString()}`;
+}
+
+/**
+ * GitHub's new-issue form takes the title and body from the address. Longer
+ * addresses are refused (GitHub answers 414 above about 8 kB), so the body
+ * leaves out a share link that would pass this, and says so.
+ */
+export const ISSUE_URL_LIMIT = 8000;
+
+export interface Report {
+  /** the setup's share link (files/setupText.ts shareUrl) */
+  shareLink: string;
+  /** the setup's name, as the top bar shows it */
+  name: string;
+  /** the engine, in words: "in the browser (Pyodide 0.29.5)" */
+  engine?: string;
+  page?: Build;
+}
+
+/** A new GitHub issue with the setup's share link and the build in its body (#111). */
+export function reportUrl({ shareLink, name, engine, page = PAGE_BUILD }: Report): string {
+  const build = page.commit ? `${versionLabel(page)} (commit ${page.commit})` : versionLabel(page);
+  const body = (setup: string) =>
+    [
+      "What went wrong, and what did you expect?",
+      "",
+      "",
+      "",
+      "---",
+      `Setup (${name}): ${setup}`,
+      `Version: ${build}`,
+      ...(engine ? [`Engine: ${engine}`] : []),
+    ].join("\n");
+  const url = (setup: string) => `${REPO}/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent(body(setup))}`;
+  const full = url(shareLink);
+  if (full.length <= ISSUE_URL_LIMIT) return full;
+  return url(`the link is too long to put here (${shareLink.length} characters). Copy it with File → Copy a share link and paste it below.`);
+}

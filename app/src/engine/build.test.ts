@@ -9,6 +9,14 @@ test("a manifest names the wheel in its build's folder", () => {
   });
 });
 
+test("a manifest names the code the wheel was built from (#111)", () => {
+  const commit = "c48e3c4d1f2a3b4c5d6e7f8091a2b3c4d5e6f708";
+  const m = { wheel: "0123abcd4567/levtrap-0.1.0-py3-none-any.whl", build: "0123abcd4567", version: "0.1.0+c48e3c4", commit };
+  assert.deepEqual(parseManifest(m), m);
+  assert.throws(() => parseManifest({ ...m, commit: "main" }), /commit/);
+  assert.throws(() => parseManifest({ ...m, version: 1 }), /version/);
+});
+
 test("a manifest from before #96 has no build", () => {
   assert.deepEqual(parseManifest({ wheel: "levtrap-0.1.0-py3-none-any.whl" }), { wheel: "levtrap-0.1.0-py3-none-any.whl" });
 });

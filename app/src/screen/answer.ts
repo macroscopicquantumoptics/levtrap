@@ -25,6 +25,8 @@ export interface Answer {
   result: Result | null;
   origin: Origin | null;
   notice: Notice | null;
+  /** ISO 8601: when the engine returned `result` (origin "engine"); the exports carry it (#111) */
+  computed?: string;
 }
 
 export const NO_ANSWER: Answer = { result: null, origin: null, notice: null };
