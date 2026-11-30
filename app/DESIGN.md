@@ -204,7 +204,7 @@ next. The reason each one is visible is in the last column.
 
 | Input | Where | Why visible |
 |---|---|---|
-| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it. |
+| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |
@@ -321,6 +321,19 @@ a focused or structured beam excites each order with its own weight.
 
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
+While the engine loads in the browser it counts the download in megabytes:
+"Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
+come first, so a line cut short on a tablet still shows them, and its
+tooltip holds the whole text. Beside the results, where an edit waits for
+the engine, the short form "Loading 4 of 8.5 MB" shows on every screen,
+phones included (the engine line is hidden there). The worker counts every
+file as it arrives against the size the server sends, and the total grows
+as Pyodide asks for each package. A file without a size, or one the server
+compresses on the way (it gives more bytes than its declared size), leaves
+the total out until it is complete ("Engine: 3.4 MB loaded"); the count of
+arrived megabytes never goes back, and neither does the progress behind
+"Starting the engine 93%". Between downloads the line names the stage
+("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
 When the page and the engine it loaded come from different builds (a page
 from before a deploy, still cached, with the engine from after it, #96),
 the bar also says "levtrap was updated." with a Reload button. It stays on
@@ -428,6 +441,25 @@ touch screen. Islands have a 12 px radius and one shadow.
   thin "·" between values of a triple.
 * **Names:** parts are named by kind and numbered only when there are two
   ("Beam", then "Beam 1" and "Beam 2").
+* **A shared link** shows the page's title, "levtrap: optical and Paul traps
+  for levitated particles, in your browser", a one-sentence description and
+  a picture of the tweezer as the scene draws it (#112). The texts are in
+  `src/lib/site.ts`; `src/app/layout.tsx` turns them into the Open Graph and
+  Twitter tags, with absolute addresses on the public site. The icon is a
+  laser focus in the laser red holding a particle in the particle violet,
+  on graphite (`src/app/icon.svg`); the touch icon is the same, square
+  (iOS rounds it). `scripts/preview-image.mjs` draws
+  `public/og-image.png`, `apple-icon.png`, `public/favicon.ico` (RGBA images,
+  which Turbopack needs; linked from `layout.tsx`, since Next under Turbopack
+  leaves out the link of `app/favicon.ico` when there is a base path) and the README's
+  `docs/screenshot.png` from the built app; run it again when the scene's
+  look changes. The old site's redirect pages (`scripts/redirects.ts`)
+  carry the same tags and icons, since link previews do not follow a
+  redirect.
+* **Who made it:** Help → About names the authors and the group
+  (Hoàng Nguyễn and Kelvin Ho, Macroscopic Quantum Optics, Aalto
+  University), links to the README's "How to cite", and keeps the credit
+  to OTT and its licence.
 
 ## 10. Where every input of the old site goes
 
@@ -564,6 +596,7 @@ shows them in order. Names end in the view and the theme.
 | `ui-polish-*` | #81: the dark trap's labels staggered, a greyed tab with its reason, the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
 | `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end, light and dark; the parts row scrolled to its end. |
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
+| `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 
 ## 14. What this was built without
 

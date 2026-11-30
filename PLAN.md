@@ -55,7 +55,7 @@ OTT v1 is CC BY-NC 4.0 (© University of Queensland). This port is a derivative 
 │   ├── traps.py             find_traps, axial_equilibrium, stiffness, depth
 │   ├── derived.py           trap frequencies, Γ/Ω₀, efficiencies, multipoles, absorbed power
 │   ├── dipole.py            Rayleigh/dipole reference model for the overlay
-│   ├── materials.py         presets: SiO2, Si, WS2, MoS2 (index + density at given λ; cite sources in comments)
+│   ├── materials.py         presets: SiO2, Si, five TMDs, diamond, polystyrene, Si3N4 (index + density at given λ; cite sources in comments)
 │   └── api.py               JSON-in / JSON-out functions the web worker calls
 ├── tests/                   pytest; ported OTT tests + analytic checks (see §5)
 ├── web/

@@ -37,6 +37,9 @@ T. A. Nieminen, V. L. Y. Loke, A. B. Stilgoe, G. Knöner, A. M. Brańczyk,
 N. R. Heckenberg and H. Rubinsztein-Dunlop, "Optical tweezers computational
 toolbox", *J. Opt. A: Pure Appl. Opt.* **9**, S196–S203 (2007).
 
+Please cite levtrap itself too: the README's "How to cite" section and
+`CITATION.cff` give the entry.
+
 ## Changes relative to OTT
 
 The physics routines listed in `PLAN.md` (progress log) were translated to

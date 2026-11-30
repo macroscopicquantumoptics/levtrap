@@ -16,7 +16,7 @@ export function workerTransport(makeWorker: () => Worker, wheelBase: string): Tr
         const msg = ev.data;
         switch (msg.type) {
           case "progress":
-            onStatus({ state: "loading", stage: msg.stage, fraction: msg.fraction });
+            onStatus({ state: "loading", stage: msg.stage, fraction: msg.fraction, ...(msg.download ? { download: msg.download } : {}) });
             break;
           case "ready":
             onStatus({ state: "ready", versions: msg.versions });
