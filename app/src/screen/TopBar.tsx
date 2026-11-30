@@ -321,7 +321,7 @@ function Conventions() {
   );
 }
 
-/** How the screen works in three lines, and what levtrap is. No separate help page. */
+/** How the screen works in a few lines, and what levtrap is. No separate help page. */
 function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
@@ -339,7 +339,9 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
           <ol className={styles.steps}>
             <li>Click a thing in the drawing to change it.</li>
             <li>Read the answer at the bottom. It follows every change.</li>
-            <li>Click a number to see how it is computed.</li>
+            <li>Click a number to see what it means and how it is computed.</li>
+            <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
+            <li>New here? Open the menu (≡) at the top left, then Start from a preset. Each trap lists things to try.</li>
           </ol>
           <p className={styles.keys}>
             <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects

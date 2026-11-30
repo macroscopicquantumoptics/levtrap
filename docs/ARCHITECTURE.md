@@ -328,8 +328,9 @@ Rules for every UI issue:
   one "Advanced" fold whose summary shows any non-default value.
 * **The results strip is always visible** and always current. A stale value
   is dimmed while recomputing, never blank.
-* **Every number explains itself**: click it for the formula, the model used
-  and its validity. No separate glossary page.
+* **Every number explains itself**: click it for one plain sentence on what
+  it means, then the formula, the model used and its validity. No separate
+  glossary page.
 * **Fields take units as typed** (`100 nm`, `0.1 W`, `1e-6 mbar`); the unit
   selector keeps the physical quantity.
 * **Warnings are sentences in the results strip**, not banners: "No stable

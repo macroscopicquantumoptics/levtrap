@@ -1,5 +1,5 @@
 /**
- * #78, #95: the photon recoil per oscillation, Γ/Ω, under More, from the
+ * #78, #95: the photon recoil per radian of swing, Γ/Ω, under More, from the
  * position information in the scattered light, split into scattered photons,
  * beam photons and their cross term.
  */

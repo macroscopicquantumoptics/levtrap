@@ -146,3 +146,20 @@
   display: flex;
   padding: 3px;
 }
+
+/* on a phone, Play in the scene's lower left corner: the axes, scale bar, "Not to scale" and
+   the view buttons are on the right, the strip under the scene (#113) */
+.phonePlay {
+  position: absolute;
+  z-index: 10;
+  left: 8px;
+  bottom: 8px;
+}
+
+/* a thing to try's line stays while its setup is on screen (#113): on a phone it sits under the
+   scene's view buttons (Fit, Along, Side, at the top right), not over them */
+@media (max-width: 720px) {
+  .tryNotice {
+    margin-top: 92px;
+  }
+}
