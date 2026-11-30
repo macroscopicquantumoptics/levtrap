@@ -24,6 +24,7 @@ import { facingPlane, planeName } from "../scene/slice.ts";
 import { AsphereLens, Beam, IntensitySlice, Moving, ParabolicMirror, ForceArrows, RadiationLobe, TracedRays, PaulTrap, Particle, TrapAxes, type Picking } from "./parts.tsx";
 import { magnification, motionPlan } from "../scene/motion.ts";
 import { lobe } from "../scene/lobe.ts";
+import { wrapNote } from "../scene/notes.ts";
 import { labelHalfWidth, staggerLabels } from "../scene/labels.ts";
 import base from "../Scene.module.css";
 import styles from "./Scene3D.module.css";
@@ -375,6 +376,15 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     });
   }
 
+  // bottom up, each wrapped to the width of the scene (#113: a phone's is narrower than the motion's note)
+  let baseline = bottom - 104;
+  const placedNotes = notes.map((n) => {
+    const lines = wrapNote(n.text, right - left - 16);
+    const y = baseline - 15 * (lines.length - 1);
+    baseline = y - 18;
+    return { ...n, lines, y };
+  });
+
   const target = project(fit.target);
   const dot = Math.max(18, bar.px / 2);
   const hoverPart = hover ? parts.find((p) => p.id === hover.id) : undefined;
@@ -460,9 +470,13 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
           )}
         {enlarged && !plan && <circle className={base.enlarged} cx={P[0]} cy={P[1]} r={particlePx + 4} />}
         <g className={base.corner}>
-          {notes.map((n, i) => (
-            <text key={n.id} className={base.cornerText} x={right - 8} y={bottom - 104 - 18 * i} textAnchor="end" data-testid={n.id} {...n.data}>
-              {n.text}
+          {placedNotes.map((n) => (
+            <text key={n.id} className={base.cornerText} x={right - 8} y={n.y} textAnchor="end" data-testid={n.id} {...n.data}>
+              {n.lines.map((line, j) => (
+                <tspan key={j} x={right - 8} dy={j ? 15 : 0}>
+                  {line}
+                </tspan>
+              ))}
             </text>
           ))}
           <path d={`M${barRight - bar.px} ${bottom - 22}v6h${bar.px}v-6`} className={base.scaleBar} data-testid="scale-bar-line" />

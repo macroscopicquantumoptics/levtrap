@@ -363,6 +363,14 @@
   line-height: 1.25;
 }
 
+/* what the number means, in plain words, before the formula (#113) */
+.meaning {
+  margin: 2px 0 8px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .formula {
   margin: 6px 0 10px;
   padding: 2px 10px;

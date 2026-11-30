@@ -122,7 +122,7 @@ test("the stiffness shows the curl per block, and a trap with a curl explains it
   assert.ok(plain.find((r) => r.id === "stiffness")!.explain().inputs.filter((i) => i.symbol.startsWith("a_")).every((i) => i.value === "0"));
 });
 
-test("photon recoil per oscillation: Γ/Ω per mode, split into scattered photons, beam photons and their cross term (#78, #95)", () => {
+test("photon recoil per radian of swing: Γ/Ω per mode, split into scattered photons, beam photons and their cross term (#78, #95)", () => {
   const result = RECORDED.tweezer!;
   const recoil = secondaryNumbers(result, tweezer.setup).find((s) => s.id === "recoil")!;
   const e = recoil.explain();
