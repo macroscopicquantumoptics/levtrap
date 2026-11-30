@@ -6,6 +6,7 @@ over the ranges the engine uses. Tolerances are relative and stated per test.
 """
 
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -76,15 +77,74 @@ def test_bessel_half_real_matches_scipy():
         assert e[f]["away"] < 1e-11, (f, e)
 
 
-def test_bessel_half_large_real_argument():
-    """z = 300..3000: errors 2.5e-12 (osc), 1.8e-11 (away), that last one SciPy's own.
+# J_{n+1/2}(z), Y_{n+1/2}(z) for z = 300..3000 from mpmath (mp.dps = 40, besselj
+# and bessely), rounded to 17 digits. Fixed values, not SciPy: SciPy's own jv is
+# off by up to 1.8e-11 here (z = 2774.7, order 197.5), and that would change
+# with the SciPy version.
+LARGE_Z_MPMATH = [  # (z, n, J, Y)
+    (300.0, -1, -1.0179003578507764e-3, -4.6054639144753106e-2),
+    (300.0, 0, -4.6054639144753106e-2, 1.0179003578507764e-3),
+    (300.0, 1, 8.6438489403493275e-4, 4.6058032145945942e-2),
+    (300.0, 37, -3.3728598761049574e-2, -3.1642056036759501e-2),
+    (300.0, 99, -3.7914710717360342e-2, 2.8493108006052633e-2),
+    (300.0, 150, 3.1260068834736412e-2, 3.8417107405882069e-2),
+    (300.0, 197, 5.2290469826046787e-2, 9.2098009081802511e-3),
+    (300.0, 200, -3.7996607433917823e-2, -3.7536132716159016e-2),
+    (517.25, -1, -1.5512148019885073e-2, 3.1466664542410687e-2),
+    (517.25, 0, 3.1466664542410687e-2, 1.5512148019885073e-2),
+    (517.25, 1, 1.5572982557424775e-2, -3.1436674889399792e-2),
+    (517.25, 37, 3.4063255969085117e-2, 8.5859795610297531e-3),
+    (517.25, 99, 2.0947124172162896e-2, -2.8555537677852739e-2),
+    (517.25, 150, 3.1126167916846357e-2, 1.7821234793390088e-2),
+    (517.25, 197, 2.9545114828108073e-2, -2.1418639796025952e-2),
+    (517.25, 200, -1.9330822214753088e-2, 3.1007797715283778e-2),
+    (1000.0, -1, 1.4189569370927294e-2, 2.0863266605093828e-2),
+    (1000.0, 0, 2.0863266605093828e-2, -1.4189569370927294e-2),
+    (1000.0, 1, -1.41687061043222e-2, -2.0877456174464755e-2),
+    (1000.0, 37, 2.6659834260706719e-3, -2.509901034410455e-2),
+    (1000.0, 99, 2.3712092523299691e-2, -8.8051857678860831e-3),
+    (1000.0, 150, 6.1876037600548356e-3, 2.4610320455285187e-2),
+    (1000.0, 197, 3.05886684356719e-3, -2.529929896483934e-2),
+    (1000.0, 200, 1.9142172157097585e-2, 1.6834258226929872e-2),
+    (1731.9, -1, -1.2179569012192816e-2, -1.4806846415486315e-2),
+    (1731.9, 0, -1.4806846415486315e-2, 1.2179569012192816e-2),
+    (1731.9, 1, 1.2171019531036002e-2, 1.4813878905244495e-2),
+    (1731.9, 37, 5.3436303535828043e-3, 1.8415113339920917e-2),
+    (1731.9, 99, 1.5839272253868143e-2, 1.0830982516312601e-2),
+    (1731.9, 150, 1.7473390656993226e-2, -7.9787846109702464e-3),
+    (1731.9, 197, 1.7636291643692955e-2, -7.6785068909936162e-3),
+    (1731.9, 200, 1.2526019818575768e-3, 1.9196454740082055e-2),
+    (2774.7, -1, -1.1837934797646971e-2, -9.4499012876191572e-3),
+    (2774.7, 0, -9.4499012876191572e-3, 1.1837934797646971e-2),
+    (2774.7, 1, 1.1834529059625701e-2, 9.4541676712994278e-3),
+    (2774.7, 37, 9.091682243816729e-3, 1.2116088544676694e-2),
+    (2774.7, 99, 1.1746134190797143e-2, -9.5714849387446082e-3),
+    (2774.7, 150, -1.5143797987730918e-2, -6.6404880141651554e-4),
+    (2774.7, 197, 2.2432738598783976e-3, 1.4999616169368795e-2),
+    (2774.7, 200, -1.5133110302922786e-2, -1.013738035198213e-3),
+    (3000.0, -1, -1.4213067416557385e-2, 3.1930088320561474e-3),
+    (3000.0, 0, 3.1930088320561474e-3, 1.4213067416557385e-2),
+    (3000.0, 1, 1.4214131752834737e-2, -3.188271142917295e-3),
+    (3000.0, 37, 1.4566582828498613e-2, 1.9450738259061041e-4),
+    (3000.0, 99, -2.0568335585004417e-3, -1.4425423268809854e-2),
+    (3000.0, 150, -5.8532784824749684e-3, 1.3349653682765341e-2),
+    (3000.0, 197, 1.4583134092680737e-2, -1.1941337616087061e-5),
+    (3000.0, 200, -2.8734082715215182e-3, 1.4297749377392189e-2),
+]
 
-    (mpmath at z = 2774.7, order 197.5: ours is off by 5e-15, SciPy's jv by 1.8e-11.)
-    """
-    e = _errors(np.geomspace(300, 3000, 30))
-    for f in "JY":
-        assert e[f]["osc"] < 1e-11, (f, e)
-        assert e[f]["away"] < 5e-11, (f, e)
+
+def test_bessel_half_large_real_argument():
+    """z = 300..3000 against mpmath: errors 5.1e-15 (osc), 2.9e-14 (away); asserted 1e-13, 2e-13."""
+    zs = sorted({z for z, *_ in LARGE_Z_MPMATH})
+    J, Y = nm.bessel_half(200, np.array(zs))
+    osc = away = 0.0
+    for z, n, j, y in LARGE_Z_MPMATH:
+        scale = math.hypot(j, y)
+        for got, ref in ((J[zs.index(z), n + 1], j), (Y[zs.index(z), n + 1], y)):
+            osc = max(osc, abs(got - ref) / scale)
+            if abs(ref) > 0.1 * scale:
+                away = max(away, abs(got - ref) / abs(ref))
+    assert osc < 1e-13 and away < 2e-13, (osc, away)
 
 
 def test_bessel_half_zero_argument():
@@ -95,18 +155,21 @@ def test_bessel_half_zero_argument():
 
 def _complex_args():
     # absorbing particles: k_particle r with Im/Re from 1e-12 (Si, TMDs at
-    # 1550 nm) to 1 (strongly absorbing custom materials); |z| up to 200
+    # 1550 nm) through 1 (strongly absorbing custom materials) to 100 (metals:
+    # gold at 1064 nm has n = 0.26 + 6.97i, Im/Re 27; the particle's k has no
+    # upper bound), and purely imaginary; |z| up to 200
     out = []
     for x in [1e-6, 0.01, 0.3, 1.0, 3.7, 10.0, 25.0, 60.0, 120.0, 200.0]:
-        for t in [0.0, 1e-12, 1e-6, 1e-3, 0.05, 0.3, 1.0]:
+        for t in [0.0, 1e-12, 1e-6, 1e-3, 0.05, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]:
             if x * t < 600:  # beyond, J overflows
                 out.append(x * (1 + 1j * t))
-    out += [0.4 - 0.2j, 5.0 - 1.0j, 30.0 - 0.01j]  # Im z < 0 (the other Hankel function)
+        out.append(1j * x)
+    out += [0.4 - 0.2j, 5.0 - 1.0j, 30.0 - 0.01j, 0.5 - 20j, 2.0 - 60j]  # Im z < 0 (the other Hankel function)
     return np.array(out, dtype=complex)
 
 
 def test_bessel_half_complex_matches_scipy():
-    """Complex z (absorbing particles), n = -1..200.
+    """Complex z (absorbing particles, metals included), n = -1..200.
 
     Reached: 2.3e-13 (mono), 1.9e-13 (osc), 1.0e-12 (away); asserted 1e-12, 1e-12, 1e-11.
     """
@@ -219,13 +282,37 @@ def test_sparse_builders_match_scipy():
     (lambda x: math.log(x) + 20, 1e-12, 1.0),
     (lambda x: math.tanh(50 * (x - 0.3)), -1.0, 1.0),
     (lambda x: x, -1.0, 1.0),
+    (lambda x: (x - 1e-3) ** 21, -1.0, 2.0),  # flat: brentq.c divides 0 by 0 here and bisects
 ])
 def test_brentq_matches_scipy(f, a, b):
-    """Same root as SciPy's brentq to within its default tolerance (xtol 2e-12, rtol 4 eps)."""
-    got, ref = nm.brentq(f, a, b), optimize.brentq(f, a, b)
-    assert abs(got - ref) <= 2e-12 + 4 * np.finfo(float).eps * abs(ref)
+    """Same root as SciPy's brentq, bit for bit, after the same number of calls of f
+    (the steps are SciPy's, so the iterates are too)."""
+    calls = []
+
+    def g(x):
+        calls.append(x)
+        return f(x)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # Python floats throughout: no NumPy warnings
+        got = nm.brentq(g, a, b)
+    ref, info = optimize.brentq(f, a, b, full_output=True)
+    assert type(got) is float
+    assert got == ref
+    assert len(calls) == info.function_calls
     with pytest.raises(ValueError):
         nm.brentq(lambda x: x * x + 1, -1.0, 1.0)
+
+
+def test_brentq_gives_up_as_scipy_does():
+    """x^3 on [-1, 3] needs 122 steps: both raise at the default 100 and agree at 500."""
+    with pytest.raises(RuntimeError):
+        nm.brentq(lambda x: x**3, -1.0, 3.0)
+    with pytest.raises(RuntimeError):
+        optimize.brentq(lambda x: x**3, -1.0, 3.0)
+    ref, info = optimize.brentq(lambda x: x**3, -1.0, 3.0, maxiter=500, full_output=True)
+    assert nm.brentq(lambda x: x**3, -1.0, 3.0, maxiter=500) == ref
+    assert info.iterations == 122
 
 
 Q = np.concatenate([[0.0, 1e-6, 1e-3], np.linspace(0.01, 2.0, 40), [3.0, 5.0, 10.0, 30.0]])
@@ -233,15 +320,93 @@ Q = np.concatenate([[0.0, 1e-6, 1e-3], np.linspace(0.01, 2.0, 40), [3.0, 5.0, 10
 
 @pytest.mark.parametrize("m", [0, 1, 2, 3, 5, 8])
 def test_mathieu_matches_scipy(m):
-    """a_m(q), b_m(q) for q in [-30, 30]: agree with SciPy to 1e-12 (absolute, values are O(1..100))."""
+    """a_m(q), b_m(q) for q in [-30, 30] against SciPy, to 1e-12 max(1, |value|)
+    (values are O(1..100)). Reached: 3.3e-13 absolute, 8.3e-14 relative."""
     for q in np.concatenate([Q, -Q[1:]]):
-        assert nm.mathieu_a(m, q) == pytest.approx(sp.mathieu_a(m, q), rel=1e-11, abs=1e-12)
+        refs = [(nm.mathieu_a(m, q), sp.mathieu_a(m, q))]
         if m >= 1:
-            assert nm.mathieu_b(m, q) == pytest.approx(sp.mathieu_b(m, q), rel=1e-11, abs=1e-12)
+            refs.append((nm.mathieu_b(m, q), sp.mathieu_b(m, q)))
+        for got, ref in refs:
+            assert abs(got - ref) <= 1e-12 * max(1.0, abs(ref)), (m, q, got, ref)
+
+
+@pytest.mark.parametrize("q", [1e6, 1e8])
+def test_mathieu_large_q_asymptotics(q):
+    """Large q (a low RF frequency) against the asymptotic series, DLMF 28.8.1:
+    a_r(q) ~ b_{r+1}(q) ~ -2q + 2 s h - (s^2 + 1)/8 - (s^3 + 3 s)/(2^7 h)
+    - (5 s^4 + 34 s^2 + 9)/(2^12 h^2), h = sqrt(q), s = 2r + 1. Reached 9e-15
+    relative for r <= 4 (the next term is about 3e-15 at q = 1e6); asserted 1e-13.
+    Not SciPy: it is wrong for a_2, a_4, a_5, a_7 and b_8 at q of several
+    hundred and more."""
+    h = math.sqrt(q)
+    for r in range(5):
+        s = 2 * r + 1
+        asym = -2 * q + 2 * s * h - (s * s + 1) / 8 - (s**3 + 3 * s) / (2**7 * h) - (5 * s**4 + 34 * s * s + 9) / (2**12 * q)
+        for got in (nm.mathieu_a(r, q), nm.mathieu_b(r + 1, q)):
+            assert abs(got - asym) <= 1e-13 * abs(asym), (q, r, got, asym)
+    for r in range(5):  # same values for negative q, by symmetry
+        assert nm.mathieu_a(2 * r, -q) == nm.mathieu_a(2 * r, q)
+
+
+def test_mathieu_matrix_stays_small(monkeypatch):
+    """The truncated matrix grows as q^(1/4): q = 1e6 takes 219 terms (it was 4000
+    with a sqrt(q) margin, and q = 1e8 would have needed 23 GB)."""
+    sizes = []
+    eigvalsh = np.linalg.eigvalsh
+    monkeypatch.setattr(nm.np.linalg, "eigvalsh", lambda A: sizes.append(len(A)) or eigvalsh(A))
+    nm.mathieu_a(0, 1e6)
+    nm.mathieu_b(1, 1e8)
+    assert sizes == [219, 630]
+
+
+def test_paul_secular_at_large_q_skips_mathieu(monkeypatch):
+    """A typed or swept low RF frequency (q of 1e8): the first-region check
+    returns at once (the region is narrower than rounding past q ~ 100), and a
+    blown-up RK4 (NaN) never reaches it."""
+    from levtrap.fields import paul
+
+    called = []
+    monkeypatch.setattr(nm, "mathieu_a", lambda m, q: called.append(q) or 0.0)
+    monkeypatch.setattr(nm, "mathieu_b", lambda m, q: called.append(q) or 0.0)
+    assert paul.in_first_region(-2e8, 1e8) is False
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # the RK4 overflows
+        assert paul.mathieu_beta(0.0, 1e8) is None
+    assert called == []
+
+
+def test_engine_imports_no_scipy():
+    """#112: no file of the engine imports SciPy, even lazily inside a function
+    that no solve reaches (lens.calibrate_index, say)."""
+    import ast
+    import pathlib
+
+    import levtrap
+
+    found = []
+    for path in sorted(pathlib.Path(levtrap.__file__).parent.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(), str(path))):
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant):
+                names = [str(node.args[0].value)] if getattr(node.func, "attr", getattr(node.func, "id", "")) in (
+                    "import_module", "__import__") else []
+            else:
+                continue
+            found += [f"{path.name}:{node.lineno} {n}" for n in names if n == "scipy" or n.startswith("scipy.")]
+    assert found == []
 
 
 def test_engine_runs_without_scipy():
-    """#112: Pyodide loads no SciPy, so no engine module may import it (even lazily, in a solve)."""
+    """#112: Pyodide loads no SciPy, so no engine module may import it (even lazily, in a solve).
+
+    The solves reach every replacement: the Bessel functions (real and complex
+    arguments), the sparse matrices, brentq (the rates of an absorbing
+    particle with gas) and the Mathieu values (a stable Paul trap, so the
+    first-region check runs; the test checks that it did).
+    """
     import json
     import os
     import subprocess
@@ -257,18 +422,33 @@ sys.meta_path.insert(0, Block())
 import levtrap
 for m in pkgutil.walk_packages(levtrap.__path__, "levtrap."):
     importlib.import_module(m.name)
+from levtrap import _numeric
+calls = {"mathieu": 0, "brentq": 0}
+def counted(name, f):
+    def g(*args, **kwargs):
+        calls[name] += 1
+        return f(*args, **kwargs)
+    return g
+_numeric.mathieu_a = counted("mathieu", _numeric.mathieu_a)
+_numeric.mathieu_b = counted("mathieu", _numeric.mathieu_b)
+_numeric.brentq = counted("brentq", _numeric.brentq)
 from levtrap.solve import solve_json
 setups = json.loads(sys.argv[1])
 for s in setups:
     out = json.loads(solve_json(json.dumps(s), '["curves"]'))
     assert out["ok"], out
 assert not any(k == "scipy" or k.startswith("scipy.") for k in sys.modules)
+assert calls["mathieu"] > 0 and calls["brentq"] > 0, calls
 print("ok")
 """
     beam = {"kind": "beam", "id": "beam1", "wavelength": 1.064e-6, "power": 0.2, "focus": {"kind": "lens", "NA": 0.8}}
-    paul = {"kind": "paul", "geometry": "linear", "rf_voltage": 300, "rf_frequency": 5e3, "r0": 1e-3, "z0": 2e-3}
+    # the paul-linear preset: q of about 0.6, inside the first stability region
+    paul = {"kind": "paul", "geometry": "linear", "rf_voltage": 300, "rf_frequency": 5e3, "endcap_voltage": 5,
+            "r0": 1e-3, "z0": 2e-3}
     setups = [
-        {"version": 1, "particle": {"radius": 100e-9, "material": "SiO2", "charge": 300},
+        {"version": 1, "particle": {"radius": 100e-9, "material": "SiO2", "charge": 30},
+         "environment": {"pressure": 1e-4}, "trap": {"fields": [paul, {"kind": "gravity"}]}},
+        {"version": 1, "particle": {"radius": 100e-9, "material": "SiO2", "charge": 30},
          "environment": {"pressure": 1e-4}, "trap": {"fields": [beam, paul, {"kind": "gravity"}]}},
         {"version": 1, "particle": {"radius": 300e-9, "material": "Si"},  # absorbing: complex Bessel arguments
          "environment": {"pressure": 1.0}, "trap": {"fields": [{**beam, "wavelength": 1.55e-6}]}},

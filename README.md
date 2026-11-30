@@ -45,9 +45,9 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
 
 ## Quick start — web
 
-Open the website and pick a trap. The first visit downloads about 9 MB
-(Pyodide's Python 5.4 MB, NumPy 2.8 MB, levtrap 0.13 MB); later visits use
-the browser cache. The engine needs no SciPy, which would add 16 MB (#112).
+Open the website and pick a trap. The first visit downloads about 8.5 MB
+(Pyodide's Python 5.4 MB, NumPy 2.8 MB, micropip 0.1 MB, levtrap 0.13 MB);
+later visits use the browser cache. The engine needs no SciPy, which would add 16 MB (#112).
 
 To run the screen locally from a clean clone, with the engine as native
 Python (fast, no Pyodide):

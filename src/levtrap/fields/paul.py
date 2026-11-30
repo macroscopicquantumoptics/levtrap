@@ -51,7 +51,8 @@ import numpy as np
 
 from . import ModelInfo, _positions
 
-__all__ = ["PaulField", "mathieu_beta", "floquet_beta", "in_first_region", "PSEUDO_Q_LIMIT", "E_CHARGE"]
+__all__ = ["PaulField", "mathieu_beta", "floquet_beta", "in_first_region", "FIRST_REGION_Q_MAX", "PSEUDO_Q_LIMIT",
+           "E_CHARGE"]
 
 E_CHARGE = 1.602176634e-19  # C
 PSEUDO_Q_LIMIT = 0.4        # |q| above which the pseudopotential is flagged as inaccurate
@@ -78,7 +79,8 @@ def mathieu_beta(a: float, q: float, steps: int = 600) -> float | None:
         Y = Y + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
         xi += h
     half_trace = 0.5 * (Y[0, 0] + Y[1, 1])
-    if abs(half_trace) >= 1 or not in_first_region(a, q):
+    # NaN when RK4 blows up (|q| of 1e6 and more)
+    if not math.isfinite(half_trace) or abs(half_trace) >= 1 or not in_first_region(a, q):
         return None
     return math.acos(half_trace) / math.pi
 
@@ -121,12 +123,24 @@ def floquet_beta(a: float, q: float) -> float | None:
     return min((c for c in candidates if c >= 0), key=lambda c: abs(c - guess))
 
 
+FIRST_REGION_Q_MAX = 1e4  # |q| above which the first region is narrower than rounding
+
+
 def in_first_region(a: float, q: float) -> bool:
-    """Inside the first Mathieu stability region: a_0(|q|) < a < b_1(|q|)."""
+    """Inside the first Mathieu stability region: a_0(|q|) < a < b_1(|q|).
+
+    At large q the region is a thin tongue near a = -2q of width
+    b_1 - a_0 ~ 2^5 sqrt(2/pi) q^(3/4) exp(-4 sqrt(q)) (DLMF 28.8.2), below
+    the rounding of a once q is about 100. Above FIRST_REGION_Q_MAX this
+    returns False without computing a_0 and b_1, so that a typed or swept
+    low RF frequency (q of 1e8 and more) stays cheap.
+    """
     from .._numeric import mathieu_a, mathieu_b
     q = abs(q)
     if q == 0:
         return 0 < a < 1
+    if q > FIRST_REGION_Q_MAX:
+        return False
     return bool(mathieu_a(0, q) < a < mathieu_b(1, q))
 
 

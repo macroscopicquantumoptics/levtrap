@@ -488,7 +488,7 @@ def block_diag(blocks) -> SparseMatrix:
 # Brent's root finder
 # ---------------------------------------------------------------------------
 
-_EPS = np.finfo(float).eps
+_EPS = float(np.finfo(float).eps)  # a Python float, so the iteration stays in Python floats
 
 
 def brentq(f, a: float, b: float, xtol: float = 2e-12, rtol: float = 4 * _EPS, maxiter: int = 100) -> float:
@@ -498,6 +498,9 @@ def brentq(f, a: float, b: float, xtol: float = 2e-12, rtol: float = 4 * _EPS, m
     algorithm of SciPy's ``brentq`` (scipy/optimize/Zeros/brentq.c), with
     the same defaults. Stops when the bracket is within
     ``xtol + rtol*|x|``; raises RuntimeError after ``maxiter`` steps.
+
+    Translated from SciPy's brentq.c: Copyright (c) 2001-2002 Enthought,
+    Inc. 2003, SciPy Developers; BSD-3-Clause, notice in LICENSE.md.
     """
     xpre, xcur = float(a), float(b)
     xblk = fblk = spre = scur = 0.0
@@ -525,7 +528,9 @@ def brentq(f, a: float, b: float, xtol: float = 2e-12, rtol: float = 4 * _EPS, m
             else:
                 dpre = (fpre - fcur) / (xpre - xcur)
                 dblk = (fblk - fcur) / (xblk - xcur)
-                stry = -fcur * (fblk * dblk - fpre * dpre) / (dblk * dpre * (fblk - fpre))  # inverse quadratic
+                den = dblk * dpre * (fblk - fpre)
+                # brentq.c divides by zero here, gets inf or NaN and so bisects; bisect directly
+                stry = -fcur * (fblk * dblk - fpre * dpre) / den if den != 0 else math.inf  # inverse quadratic
             if 2 * abs(stry) < min(abs(spre), 3 * abs(sbis) - delta):
                 spre, scur = scur, stry
             else:
@@ -554,11 +559,15 @@ def _mathieu_eig(kind: str, m: int, q: float) -> float:
       a_{2r+1}: diagonal (2k+1)^2 with 1 + q first; off-diagonal q
       b_{2r+1}: diagonal (2k+1)^2 with 1 - q first; off-diagonal q
       b_{2r+2}: diagonal (2k+2)^2; off-diagonal q
-    The size is the wanted index r plus a margin that grows with sqrt(|q|),
-    beyond which the coefficients decay faster than double precision.
+    The size is the wanted index r plus a margin. For large q the low
+    solutions are narrow peaks of width ~q^(-1/4) in the angle, so their
+    Fourier coefficients spread over ~q^(1/4) terms; past r + 30 + 6 q^(1/4)
+    they are below double precision. Against a matrix twice as large the
+    values agree to 3e-15 relative for r <= 4 and q up to 1e9 (sizes 30 to
+    1100).
     """
     r = m // 2 if kind != "b_even" else (m - 2) // 2
-    size = r + 30 + int(4 * math.sqrt(abs(q)))
+    size = r + 30 + int(6 * abs(q) ** 0.25)
     k = np.arange(size, dtype=float)
     off = np.full(size - 1, float(q))
     if kind == "a_even":

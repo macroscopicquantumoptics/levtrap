@@ -6,7 +6,7 @@ You are an autonomous agent building this project end to end. Read this whole fi
 
 A static website (GitHub Pages, no server) where our levitated-optomechanics team can simulate optical forces on a sphere in vacuum/air, see the results as interactive plots, and understand what is going on in a group meeting.
 
-Physics runs in Python inside the browser via Pyodide (NumPy/SciPy only). The UI is plain HTML/JS with Plotly. The same Python package must also be pip-installable and usable locally for research scripts.
+Physics runs in Python inside the browser via Pyodide (NumPy only). The UI is plain HTML/JS with Plotly. The same Python package must also be pip-installable and usable locally for research scripts.
 
 The physics is a port of a subset of the MATLAB Optical Tweezers Toolbox v1 (OTT): https://github.com/ilent2/ott
 
@@ -157,8 +157,7 @@ Stop and ask the human (don't guess) if:
 
 * a ported OTT test fails and you can't find the cause within a reasonable effort — report the expected vs actual numbers;
 * you need a dependency beyond numpy in `src/`;
-* something requires going outside the scope in §2;
-* Pyodide can't run a required SciPy function.
+* something requires going outside the scope in §2.
 
 ## 9. Progress log
 

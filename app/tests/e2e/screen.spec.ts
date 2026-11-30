@@ -43,7 +43,8 @@ test("the numbers of the second row explain themselves too", async ({ page }) =>
   await page.getByTestId("more-absorbed").click();
   const explain = page.getByTestId("explain");
   await expect(explain).toContainText("Absorbed power");
-  await expect(explain).toContainText("14.2 aW"); // the engine now; the recording was stale (re-recorded in #80)
+  // the recorded value; silica's absorbed power is near round-off (re-recorded in #112)
+  await expect(explain).toContainText("4.30 aW");
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "absorbed-power");
   await page.keyboard.press("Escape");
   await page.getByTestId("more-damping").click();
