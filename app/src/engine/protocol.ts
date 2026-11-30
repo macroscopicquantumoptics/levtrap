@@ -5,14 +5,13 @@ import type { Download } from "./download.ts";
 export const PYODIDE_VERSION = "0.29.5";
 export const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 /** The Python packages levtrap needs from Pyodide's CDN, loaded in one go so their sizes add up at once. */
-export const PACKAGES = ["numpy", "scipy", "micropip"];
+export const PACKAGES = ["numpy", "micropip"];
 
 export interface Versions {
   backend: "pyodide" | "local";
   levtrap?: string;
   python?: string;
   numpy?: string;
-  scipy?: string;
   pyodide?: string;
   /** The wheel's build (short sha256 of its bytes) from wheels/manifest.json; Pyodide only (#96). */
   build?: string;

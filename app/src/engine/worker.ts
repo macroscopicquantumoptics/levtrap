@@ -1,5 +1,5 @@
 /**
- * Web Worker: loads Pyodide, NumPy, SciPy and the levtrap wheel, then runs
+ * Web Worker: loads Pyodide, NumPy and the levtrap wheel, then runs
  * `levtrap.solve.solve_json` so the UI thread never blocks.
  *
  * While it loads it reports the stage and, while files are arriving, the
@@ -88,8 +88,8 @@ async function init(wheelBase: string): Promise<void> {
   solveJson = py.globals.get("solve_json");
   const versions = JSON.parse(
     py.runPython(
-      "import json, sys, numpy, scipy, levtrap; json.dumps(dict(python=sys.version.split()[0], " +
-        "numpy=numpy.__version__, scipy=scipy.__version__, levtrap=levtrap.__version__))",
+      "import json, sys, numpy, levtrap; json.dumps(dict(python=sys.version.split()[0], " +
+        "numpy=numpy.__version__, levtrap=levtrap.__version__))",
     ) as string,
   ) as Versions;
   report.flush();

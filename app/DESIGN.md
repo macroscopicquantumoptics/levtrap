@@ -345,10 +345,10 @@ a focused or structured beam excites each order with its own weight.
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
 While the engine loads in the browser it counts the download in megabytes:
-"Engine: 12 of 25 MB loaded, saved for later visits" (#112). The numbers
+"Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
 come first, so a line cut short on a tablet still shows them, and its
 tooltip holds the whole text. Beside the results, where an edit waits for
-the engine, the short form "Loading 12 of 25 MB" shows on every screen,
+the engine, the short form "Loading 4 of 8.5 MB" shows on every screen,
 phones included (the engine line is hidden there). The worker counts every
 file as it arrives against the size the server sends, and the total grows
 as Pyodide asks for each package. A file without a size, or one the server

@@ -262,7 +262,7 @@ def calibrate_index(lens: Lens) -> Lens:
     the best focus at the design wavelength (full aperture) lies at the
     design back focal distance.
     """
-    from scipy.optimize import brentq
+    from ._numeric import brentq
 
     def err(dn):
         l2 = Lens(**{**lens.__dict__, "index_offset": dn})

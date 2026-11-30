@@ -55,7 +55,9 @@ Rules:
 
 * The engine knows nothing about the UI; the UI does no physics. The only
   contract is Setup in, Result out, both plain JSON, both SI.
-* `src/levtrap` imports numpy, scipy and the standard library only.
+* `src/levtrap` imports numpy and the standard library only. SciPy is a test
+  dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
+  the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
 * `api.py` keeps the engine's JSON entry points (`solve`, `field3d`, the asphere's
   `lens_trap`), dispatched by `api.handle`; the old site's `compute`, `sweep` and
   `presets` went with `web/` (E2).
@@ -84,8 +86,8 @@ response untouched (so the browser can still reuse what it cached for it,
 such as Chrome's compiled WebAssembly) and counts a copy of its body
 (`Response.clone`) as it streams in; each file's size is its
 Content-Length. The worker reports the megabytes arrived out of the sizes
-known so far, and the screen shows "Engine: 12 of 25 MB loaded, saved for
-later visits" (and "Loading 12 of 25 MB" beside the results). Nothing about
+known so far, and the screen shows "Engine: 4 of 8.5 MB loaded, saved for
+later visits" (and "Loading 4 of 8.5 MB" beside the results). Nothing about
 the packages' sizes is hard-coded: the total grows as Pyodide asks for each
 file (the packages, `PACKAGES` in `protocol.ts`, are loaded in one
 `loadPackage` call, so their sizes add up together). What is counted is the

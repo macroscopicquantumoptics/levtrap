@@ -30,7 +30,7 @@ export async function loadPyodide() {
     },
     pyimport: () => ({ install: async () => {} }),
     runPython: (code) => (code.includes("json.dumps")
-      ? JSON.stringify({ python: "3.13.2", numpy: "2.2.5", scipy: "1.14.1", levtrap: "0.0.0" })
+      ? JSON.stringify({ python: "3.13.2", numpy: "2.2.5", levtrap: "0.0.0" })
       : undefined),
     globals: { get: () => () => JSON.stringify({ ok: false, error: { kind: "internal", message: "stand-in engine" } }) },
     FS: { writeFile: () => {} },
@@ -43,7 +43,6 @@ const WASM = 3 * MB;
 const STDLIB = 2 * MB;
 const PACKAGE_SIZES: Record<string, number> = {
   numpy: 3 * MB,
-  scipy: 9 * MB,
   micropip: 0.1 * MB,
 };
 const packageSize = (name: string) => PACKAGE_SIZES[name] ?? 1 * MB;

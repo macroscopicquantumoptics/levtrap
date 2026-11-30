@@ -118,14 +118,15 @@ The old site (`web/`) is retired; what it did and where that went is in
 
 ## Quick start — web
 
-Open the website and pick a trap. The first visit downloads ~25 MB
-(Python, NumPy, SciPy); the screen counts the megabytes as they arrive
-("Engine: 12 of 25 MB loaded, saved for later visits" at the bottom, and
-"Loading 12 of 25 MB" beside the results while an edit waits for the
-engine). A file the server compresses on the way, or sends without its
-size, leaves the total out until it is complete ("Engine: 3.4 MB loaded").
-Later visits use the browser cache. A preset shows its recorded
-numbers at once, so the wait comes with the first edit.
+Open the website and pick a trap. The first visit downloads about 8.5 MB
+(Pyodide's Python 5.4 MB, NumPy 2.8 MB, micropip 0.1 MB, levtrap 0.13 MB;
+the engine needs no SciPy, which would add 16 MB, #112). The screen counts
+the megabytes as they arrive ("Engine: 4 of 8.5 MB loaded, saved for later
+visits" at the bottom, and "Loading 4 of 8.5 MB" beside the results while an
+edit waits for the engine). A file the server compresses on the way, or
+sends without its size, leaves the total out until it is complete ("Engine:
+3.4 MB loaded"). Later visits use the browser cache. A preset shows its
+recorded numbers at once, so the wait comes with the first edit.
 
 To run the screen locally from a clean clone, with the engine as native
 Python (fast, no Pyodide):
@@ -150,7 +151,7 @@ Python engine) and `npm run test:e2e` (builds, then drives a browser).
 ## Quick start — Python
 
 ```bash
-pip install -e ".[test]"   # numpy + scipy only
+pip install -e ".[test]"   # numpy (the engine), pytest and scipy (tests)
 pytest -q                  # ~280 tests, ~2 min
 ```
 
@@ -242,8 +243,10 @@ same five places:
 
 1. **Physics first, in Python.** Add a field in `src/levtrap/fields/` (a
    class with `force(r)` and `model()`, like `GravityField` or
-   `PaulField`) or a module beside the others. Use only NumPy, SciPy and the
-   standard library, so it keeps working in Pyodide. If you port OTT code,
+   `PaulField`) or a module beside the others. Use only NumPy and the
+   standard library, so it keeps working in Pyodide (SciPy would add 16 MB
+   to the first visit; `levtrap._numeric` has Bessel functions, a sparse
+   matrix, a root finder and Mathieu values). If you port OTT code,
    cite the OTT file in the docstring and add a `# OTT:` comment wherever you
    follow a quirk of the original.
 2. **The setup and the result.** Add the field's keys to `levtrap.setup`

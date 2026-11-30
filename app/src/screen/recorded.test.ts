@@ -1,6 +1,6 @@
 /**
  * The recorded preset results must be what the engine computes today.
- * Needs `python3` with numpy and scipy importable (as in CI). When this
+ * Needs `python3` with numpy importable (as in CI). When this
  * fails after an engine change: `npm run record`, look at the diff, commit.
  */
 import assert from "node:assert/strict";

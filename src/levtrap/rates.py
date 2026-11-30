@@ -359,7 +359,7 @@ def crossover_pressure(recoil: float, Omega: float, radius: float, mass: float, 
     ``recoil`` exceeds that there is no crossover and ``None`` is returned.
     Root-found on log p (bracket ``p_min`` .. ``p_max``).
     """
-    from scipy.optimize import brentq
+    from ._numeric import brentq
 
     g = gas_properties(gas, temperature)
 
@@ -385,7 +385,7 @@ def damping_pressure(gamma: float, radius: float, mass: float, gas: str, tempera
     ``gamma`` is above the damping at ``p_max`` there is no such pressure and
     ``None`` is returned (also for gamma <= 0). Root-found on log p.
     """
-    from scipy.optimize import brentq
+    from ._numeric import brentq
 
     g = gas_properties(gas, temperature)
 
