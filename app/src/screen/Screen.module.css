@@ -155,3 +155,11 @@
   left: 8px;
   bottom: 8px;
 }
+
+/* a thing to try's line stays while its setup is on screen (#113): on a phone it sits under the
+   scene's view buttons (Fit, Along, Side, at the top right), not over them */
+@media (max-width: 720px) {
+  .tryNotice {
+    margin-top: 92px;
+  }
+}

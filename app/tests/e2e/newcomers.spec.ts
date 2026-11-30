@@ -23,7 +23,7 @@ async function box(locator: Locator): Promise<Box> {
 }
 
 test.describe("1: the picker says what levitation is and where to start", () => {
-  for (const view of ["desktop", "phone"] as View[]) {
+  for (const view of ["desktop", "phone", "narrow"] as View[]) {
     for (const scheme of SCHEMES) {
       test(`${view} ${scheme}`, async ({ page }) => {
         // a first visit: no preset asked for, nothing saved
@@ -32,12 +32,23 @@ test.describe("1: the picker says what levitation is and where to start", () => 
         await expect(picker).toBeVisible();
         const intro = page.getByTestId("presets-intro");
         await expect(intro).toHaveText(
-          "Light can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.",
+          "Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.",
         );
         // the two sentences come before the cards
         expect((await box(intro)).y).toBeLessThan((await box(page.getByTestId("preset-tweezer"))).y);
         await expect(page.getByTestId("preset-tweezer").getByTestId("preset-start-here")).toHaveText("start here");
         await expect(page.getByTestId("preset-start-here")).toHaveCount(1);
+        // a first visit has the tweezer open: its card carries both "start here" and "open now", and
+        // neither the tags nor the text under them run out of the card (they wrap)
+        const card = page.getByTestId("preset-tweezer");
+        const cardBox = await box(card);
+        for (const tag of [card.getByTestId("preset-start-here"), card.getByText("open now", { exact: true })]) {
+          const t = await box(tag);
+          expect(t.x + t.width, "the tag is inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width);
+        }
+        const text = card.locator("span", { has: page.getByTestId("preset-tweezer-source") }).last();
+        const { scrollWidth, clientWidth } = await text.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+        expect(scrollWidth, "the card's text fits its width").toBeLessThanOrEqual(clientWidth);
         await expectNoSidewaysScroll(page);
         await shot(page, `newcomers-picker-${view}-${scheme}`);
       });
@@ -203,6 +214,24 @@ test.describe("4: things to try", () => {
         await expect(notice).toBeVisible();
       });
     }
+  }
+
+  for (const view of ["narrow", "phone"] as View[]) {
+    test(`on a phone the line leaves the view buttons in reach, ${view}`, async ({ page }) => {
+      await open(page, "", view);
+      await page.getByTestId("try-tweezer-power").click();
+      const notice = page.getByTestId("try-notice");
+      await expect(notice).toBeVisible();
+      await settled(page);
+      const n = await box(notice);
+      for (const name of ["fit", "along", "side"]) {
+        const button = page.getByTestId(`view-${name}`);
+        expect(overlaps(n, await box(button)), `the line covers ${name}`).toBe(false);
+        await button.click();
+        await expect(button).toHaveAttribute("aria-pressed", "true");
+      }
+      await expect(notice).toBeVisible();
+    });
   }
 
   test("halving the Paul trap's RF frequency loses the trap, as its line says", async ({ page }) => {

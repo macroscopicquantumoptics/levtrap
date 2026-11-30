@@ -70,9 +70,9 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
               <h2 id="presets-title" className={styles.title} tabIndex={-1} autoFocus>
                 Start from a trap
               </h2>
-              {/* the tweezer's sphere is 200 nm across, a hair about 70 µm: 350 times thinner */}
+              {/* the tweezer's sphere (and the Paul traps') is 200 nm across, a hair about 70 µm: 350 times thinner */}
               <p className={styles.intro} data-testid="presets-intro">
-                Light can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.
+                Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.
               </p>
               <p className={styles.lead}>New here? Start with the optical tweezer. Everything can be changed afterwards.</p>
             </div>

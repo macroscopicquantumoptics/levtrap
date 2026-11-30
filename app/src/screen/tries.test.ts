@@ -11,9 +11,10 @@ import { spawn } from "node:child_process";
 import { test } from "node:test";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
-import type { Result, Setup, SolveResponse } from "../engine/types.ts";
+import type { PaulField, Result, Setup, SolveResponse } from "../engine/types.ts";
 import { verdict, type Verdict } from "./answer.ts";
 import { secondaryNumbers } from "./explain.ts";
+import { NOT_PLAIN } from "./plainWords.ts";
 import { canonical } from "./model.ts";
 import { PRESETS, presetForSetup } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
@@ -27,10 +28,19 @@ function solve(setup: Setup): Promise<Result> {
   return new Promise((resolve, reject) => {
     const child = spawn(process.env.PYTHON ?? "python3", ["-c", CODE], { cwd: repo });
     let out = "";
+    let err = "";
     child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
     child.on("error", reject);
-    child.on("close", () => {
-      const response = JSON.parse(out) as SolveResponse;
+    // a failed python (an import error, a crash) rejects with its traceback, not an uncaught parse error
+    child.on("close", (code) => {
+      if (code !== 0) return reject(new Error(`the engine exited with ${code}: ${err}`));
+      let response: SolveResponse;
+      try {
+        response = JSON.parse(out) as SolveResponse;
+      } catch (e) {
+        return reject(new Error(`the engine's output is not JSON (${e}): ${out.slice(0, 200)} ${err}`));
+      }
       if (response.ok) resolve(response.result);
       else reject(new Error(response.error));
     });
@@ -47,6 +57,9 @@ test("every preset has two or three things to try, each with a label and a line"
       assert.match(t.label, /^[A-Z][^.]*[^.]$/u, `${preset.id}/${t.id}: a label, not a sentence`);
       assert.match(t.look, /^[A-Z].*\.$/u, `${preset.id}/${t.id}: a line`);
       assert.ok(t.look.length <= 200, `${preset.id}/${t.id}: short`);
+      // plain words; "Mathieu q under More" only names the row to look at
+      assert.doesNotMatch(t.look.replace(/\(Mathieu q under More\)/u, ""), NOT_PLAIN, `${preset.id}/${t.id}: plain words`);
+      assert.doesNotMatch(t.label, NOT_PLAIN, `${preset.id}/${t.id}: plain words`);
     }
   }
 });
@@ -78,6 +91,7 @@ test("a try is one undo step after its preset: Undo goes back to the preset", ()
 const RATIO = (a: number | null | undefined, b: number | null | undefined) => (a ?? NaN) / (b ?? NaN);
 const near = (value: number, target: number, rel: number, what: string) => assert.ok(Math.abs(value - target) <= rel * Math.abs(target), `${what}: ${value}, expected about ${target}`);
 const freqs = (r: Result) => r.modes.map((m) => m.frequency ?? NaN);
+const paulOf = (setup: Setup) => setup.trap.fields.find((f): f is PaulField => f.kind === "paul")!;
 const more = (r: Result, setup: Setup, id: string) => secondaryNumbers(r, setup).find((row) => row.id === id)?.value;
 
 type Check = (before: Result, after: Result, v: Verdict, setup: Setup) => void;
@@ -123,17 +137,20 @@ const CHECKS: Record<string, Check> = {
     assert.equal(v.tone, "ok");
   },
   "paul-ring/voltage": (b, a) => {
-    freqs(a).forEach((f, i) => near(f / freqs(b)[i], 2, 0.07, "frequency ratio"));
+    // a little more than double: 2.03 along x and y, 2.11 along z (q_z = 0.5, past the pseudopotential)
+    freqs(a).forEach((f, i) => assert.ok(f / freqs(b)[i] > 2 && f / freqs(b)[i] < 2.14, `frequency ratio ${f / freqs(b)[i]}`));
     near(a.depth.kT / b.depth.kT, 4, 0.03, "depth ratio");
   },
   "paul-ring/frequency": (_b, a, v) => {
     near(a.paul!.q.z, 1.0, 0.005, "q along z");
     assert.match(v.text, /^No stable trap along z/);
   },
-  "paul-ring/radius": (b, a) => {
-    near(a.particle.mass / b.particle.mass, 27, 1e-3, "27 times heavier");
-    near(-a.equilibrium![1], 1.45e-3, 0.01, "sags below the centre");
-    near(freqs(a)[0], 13, 0.05, "swings at about 13 Hz");
+  "paul-ring/radius": (b, a, v, setup) => {
+    near(a.particle.mass / b.particle.mass, 8, 1e-3, "8 times heavier");
+    near(-a.equilibrium![1], 127e-6, 0.01, "sags below the centre");
+    near(-a.equilibrium![1] / paulOf(setup).r0, 1 / 8, 0.03, "an eighth of the way to the ring");
+    assert.match(v.text, /rests 127 µm below the trap centre/);
+    near(freqs(a)[0], 44, 0.02, "swings at about 44 Hz");
     near(freqs(b)[0], 354, 0.01, "the preset swings at 354 Hz");
   },
 };
@@ -181,5 +198,8 @@ test("every line says what the engine shows after its change", { timeout: 1_200_
     const after = results[i];
     const before = RECORDED[preset.id]!;
     CHECKS[key](before, after, verdict({ result: after, origin: "engine", notice: null }, setup), setup);
+    // the engine's Paul field has no edge: a particle that rests past the electrodes would hit them in a real trap
+    const paul = setup.trap.fields.find((f): f is PaulField => f.kind === "paul");
+    if (paul && after.equilibrium) assert.ok(Math.hypot(...after.equilibrium) < Math.min(paul.r0, paul.z0), `${key}: rests inside the electrodes`);
   });
 });

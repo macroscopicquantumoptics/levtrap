@@ -97,7 +97,8 @@ const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * 
 // --- headline numbers ---------------------------------------------------------------
 
 /** What a mode's frequency means (#113): the explanation's first sentence and the strip's hover text. */
-export const frequencyMeaning = (axis: string) => `How many times a second the particle swings back and forth along ${axis}.`;
+export const frequencyMeaning = (axis: string) =>
+  `How many times a second the particle swings back and forth along ${["x", "y", "z"].includes(axis) ? axis : "one of its three directions of swing"}.`;
 
 /** What the depth means (#113): the explanation's first sentence and the strip's hover text. */
 export const DEPTH_MEANING = "How much energy it takes to knock the particle out of the trap, compared with the thermal energy at the gas's temperature.";
@@ -336,7 +337,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: qValue,
       explain: () => ({
         title: "Mathieu q",
-        meaning: "How hard the oscillating voltage drives the particle along each axis; above about 0.9 it throws the particle out.",
+        meaning: "How hard the oscillating voltage drives the particle along each axis; once its size passes about 0.9, either sign, it throws the particle out.",
         value: qValue,
         copy: AXES.map((a) => pb.q[a]).join(", "),
         formula: "mathieu-q",
@@ -357,7 +358,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: aValue,
       explain: () => ({
         title: "Mathieu a",
-        meaning: "How strongly the steady voltages pull the particle towards the centre (above zero) or push it away (below zero) along each axis, on the same scale as the oscillating voltage's drive.",
+        meaning: "How strongly the steady voltages pull the particle towards the centre (above zero) or push it away (below zero) along each axis.",
         value: aValue,
         copy: AXES.map((a) => pb.a[a]).join(", "),
         formula: "mathieu-a",
@@ -382,7 +383,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Micromotion amplitude",
-        meaning: "How far the particle jiggles in step with the oscillating voltage, because it rests away from the point where that voltage's field is zero.",
+          meaning: "How far the particle jiggles in step with the oscillating voltage, because it rests away from the point where that voltage's field is zero.",
           value,
           copy: `${Math.hypot(...mm)} m`,
           formula: "micromotion",
@@ -430,7 +431,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Scattered power by multipole",
-        meaning: "How the scattered light splits among its basic patterns: a small sphere radiates like a tiny antenna (a dipole), a larger one in more complex patterns as well.",
+          meaning: "How the scattered light splits among its basic patterns: a small sphere radiates like a tiny antenna, a larger one in more complex patterns as well.",
           value,
           copy: shares.map((s) => `${s.key} ${s.power} W`).join(", "),
           formula: "multipole-power",
@@ -483,7 +484,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: formatSI(shift, "m"),
       explain: () => ({
         title: "Focus moved by the lens",
-        meaning: "How far the lens, as it is tilted, moves the focus from where a straight lens puts it.",
+        meaning: "How far the lens, tilted or moved off centre, moves the focus from where a lined-up lens puts it.",
         value: formatSI(shift, "m"),
         copy: copyTriple(lens.focus_shift, "m"),
         formula: "lens-focus-shift",
@@ -516,7 +517,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value: `${formatNumber(lens.trap_axis_tilt_mrad, 3)} mrad`,
         explain: () => ({
           title: "Trap axis tilted",
-        meaning: "How far the trap's axis turns away from the beam's direction when the lens is tilted.",
+          meaning: "How far the trap's axis turns away from the beam's direction when the lens is tilted or off centre.",
           value: `${formatNumber(lens.trap_axis_tilt_mrad!, 3)} mrad`,
           copy: `${lens.trap_axis_tilt_mrad! / 1e3} rad`,
           formula: "trap-axis-tilt",
@@ -605,7 +606,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: reheat,
       explain: () => ({
         title: "Reheating rate",
-        meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy (phonons) per second.",
+        meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy per second.",
         value: `${reheat} phonons/s`,
         copy: copyTriple(r.reheating_phonons_per_s, "1/s"),
         formula: "reheating",
@@ -644,8 +645,8 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         label: `Photon recoil Γ/Ω (${modeNames})`,
         value,
         explain: () => ({
-          title: "Photon recoil per oscillation",
-        meaning: "Each photon the particle scatters gives it a small kick; this counts the quanta of motion those kicks add while the particle swings through about a sixth of a cycle.",
+          title: "Photon recoil per radian of swing",
+          meaning: "How much the light's kicks heat the motion while the particle swings through one radian, about a sixth of a full swing, counted in the smallest steps of motion energy.",
           value,
           copy: recoilRatio.map((v) => (v == null ? "" : String(v))).join(", "),
           formula: "recoil",
@@ -680,7 +681,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Recoil-limited below",
-        meaning: "The pressure below which the light's kicks heat the particle's motion more than the gas does.",
+          meaning: "The pressure below which the light's kicks heat the particle's motion more than the gas does.",
           value,
           copy: copyTriple(crossover, "Pa"),
           formula: "crossover",

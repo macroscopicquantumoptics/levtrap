@@ -10,12 +10,18 @@ export const NOTE_CHAR_PX = 6.4;
 /**
  * The note in lines of at most `width` px, each but the last ending in its
  * space, so the lines put together are the note again. A word longer than a
- * line gets a line of its own.
+ * line gets a line of its own. Only ordinary spaces break, and never one
+ * after a number, so a value keeps its unit ("300 K"); the slow-down's
+ * digits are grouped by thin spaces, which do not break either.
  */
 export function wrapNote(text: string, width: number, charPx = NOTE_CHAR_PX): string[] {
   const max = Math.max(1, Math.floor(width / charPx));
   if (text.length <= max) return [text];
-  const words = text.split(" ");
+  const words = text.split(" ").reduce<string[]>((out, word) => {
+    if (out.length && /\d$/u.test(out[out.length - 1])) out[out.length - 1] += " " + word;
+    else out.push(word);
+    return out;
+  }, []);
   const lines: string[] = [];
   let line = "";
   for (const word of words) {

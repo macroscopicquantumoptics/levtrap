@@ -49,7 +49,7 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 
 | Rule | In the prototype |
 |---|---|
-| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the tweezer's sphere is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
+| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the sphere of the tweezer and the Paul traps is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
 | **At most six inputs per selected thing.** | The largest inspector (the Paul trap) has six. Everything else is in one Advanced fold. Its summary names what differs from the default ("LG₀₁", "axial factor 0.3"), so a closed fold hides nothing that matters. |
 | **The strip is always visible and always current.** | The strip is outside the scene, so nothing covers it. While a new result is computed the old numbers are dimmed, not removed. |
 | **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z or Depth shows the same sentence (its title, also its accessible description). There is no glossary page. |
@@ -78,8 +78,10 @@ swings about 1.4 times faster along every axis, and the depth doubles.").
 They are on the card, not a hint under the verdict, so they never take room
 on the screen itself, and on a phone they cost nothing until the picker is
 opened. A click opens the preset and makes the change as one edit, so Undo
-goes back to the preset; the line stays above the dock, with a Dismiss
-button, while the setup is that one (`src/screen/tries.ts`). Every line was
+goes back to the preset; the line shows at the top of the scene, under the
+top bar, with a Dismiss button, while the setup is that one
+(`src/screen/tries.ts`). On a phone it sits under the view buttons, so Fit,
+Along and Side stay in reach. Every line was
 read off the engine, and `tries.test.ts` runs the engine for each change
 and checks its line against the numbers. On a phone, Play sits in the
 scene's lower left corner, as on the desktop: a button on the drawing is
@@ -143,7 +145,8 @@ for it).
   note by the corner says the slow-down and the magnification
   (`src/screen/scene/motion.ts`). Disabled without a stable trap. The
   corner's notes wrap to the scene's width, so on a phone this one takes
-  three lines instead of running off the left edge (`src/screen/scene/notes.ts`, #113).
+  two lines (375 px) or three (320 px) instead of running off the left edge;
+  a number keeps its unit on its line (`src/screen/scene/notes.ts`, #113).
 * **Radiation pattern** (Show menu, or the particle's inspector): the
   scattered power per solid angle as a surface about the particle, its
   distance from the centre in each direction proportional to I(θ, φ), the
@@ -319,7 +322,7 @@ one that is too wide fails.
 
 **More** opens the numbers behind the
 headline ones: position, stiffness, mass, scattered and absorbed power, gas
-damping, reheating, the photon recoil per oscillation Γ/Ω (the number papers
+damping, reheating, the photon recoil per radian of swing Γ/Ω (the number papers
 quote; its explanation splits it into scattered photons, beam photons and
 their cross term, #78; the recoil is the backaction of the position
 information in the scattered light, from the field at the trap, #95; the

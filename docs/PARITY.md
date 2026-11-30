@@ -69,7 +69,7 @@ and the displacement spectrum with feedback cooling (E4,
 | Sweep outputs: frequencies, z_eq, depth, scattered power | In the app | Plots → Sweep (D5). |
 | Sweep outputs: recoil ratio, absorbed power, multipole fractions | **To ticket: [#50](https://github.com/macroscopicquantumoptics/levtrap/issues/50)** | More outputs for the Sweep (recoil and absorbed power; the multipoles were dropped above). |
 | Sweep: unstable values greyed | In the app | Shaded "no stable trap" (D5). |
-| Summary tiles with ⓘ help, "What am I looking at?" notes, glossary, "Start here" | Dropped | Every number explains itself, with formula, inputs and model (D4); the help is three lines. |
+| Summary tiles with ⓘ help, "What am I looking at?" notes, glossary, "Start here" | Dropped | Every number explains itself: a plain sentence, then formula, inputs and model (D4, #113); the help is five lines. |
 | Loader with stages and progress | In the app | "Starting the engine 35%" in the strip, engine status line (D1). |
 | Light/dark theme | In the app | Top bar (D1). |
 | Versions (levtrap, Pyodide, commit) | In the app | Help popover and the engine status line's title (D1). |

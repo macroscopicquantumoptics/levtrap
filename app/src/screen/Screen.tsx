@@ -231,7 +231,7 @@ function ScreenBody({ engine }: ScreenProps) {
       </div>
 
       {tried && tried.key === setupKey && !(notice && !notice.link) && (
-        <div className={styles.notice} data-tone="info" role="status" data-testid="try-notice">
+        <div className={`${styles.notice} ${styles.tryNotice}`} data-tone="info" role="status" data-testid="try-notice">
           <p>
             <strong>{tried.change.label}.</strong> {tried.change.look} Undo goes back.
           </p>

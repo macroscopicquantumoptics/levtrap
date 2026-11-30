@@ -79,13 +79,13 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "voltage",
       label: "Double the RF voltage",
-      look: "Both f_x and f_y more than double, and gravity pulls the particle only a quarter as far below the centre.",
+      look: "The frequencies along x and y more than double, and gravity pulls the particle only a quarter as far below the centre.",
       apply: doubleRf,
     },
     {
       id: "frequency",
       label: "Halve the RF frequency",
-      look: "Mathieu q grows four times, to 1.27, past its limit of 0.908: the verdict says the trap no longer holds.",
+      look: "The voltage's push (Mathieu q under More) grows four times, to 1.27, past the 0.91 where it throws the particle out: the verdict says the trap no longer holds.",
       apply: halveRfFrequency,
     },
     {
@@ -99,20 +99,21 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "voltage",
       label: "Double the RF voltage",
-      look: "The frequencies double and the depth grows four times.",
+      look: "The frequencies a little more than double, and the depth grows four times.",
       apply: doubleRf,
     },
     {
       id: "frequency",
       label: "Halve the RF frequency",
-      look: "Mathieu q along z grows four times, to 1.00, past its limit of 0.908: the verdict says the trap no longer holds.",
+      look: "The voltage's push along z (Mathieu q under More) grows four times, to 1.00, past the 0.91 where it throws the particle out: the verdict says the trap no longer holds.",
       apply: halveRfFrequency,
     },
     {
       id: "radius",
-      label: "Triple the radius",
-      look: "A sphere 27 times heavier sags 1.45 mm below the centre and swings at about 13 Hz instead of 354 Hz.",
-      apply: (s) => radiusTimes(s, 3),
+      // doubled, not tripled: a sphere 27 times heavier would sag 1.45 mm, past the ring (r0 = 1 mm)
+      label: "Double the radius",
+      look: "A sphere 8 times heavier sags 127 µm below the centre, an eighth of the way to the ring, and swings at about 44 Hz instead of 354 Hz.",
+      apply: (s) => radiusTimes(s, 2),
     },
   ],
   "ws2-bottle": [
@@ -125,7 +126,7 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "linear",
       label: "Make the light linearly polarised",
-      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and f_x and f_y split apart (19 and 38 kHz).",
+      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and the frequencies along x and y split apart (19 and 38 kHz).",
       apply: linear,
     },
     {
@@ -145,7 +146,7 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "linear",
       label: "Make the light linearly polarised",
-      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and f_x and f_y split apart (28 and 42 kHz).",
+      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and the frequencies along x and y split apart (28 and 42 kHz).",
       apply: linear,
     },
     {

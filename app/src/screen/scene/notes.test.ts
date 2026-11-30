@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { NOTE_CHAR_PX, wrapNote } from "./notes.ts";
 
-const MOTION = "Thermal motion at 300 K, slowed down 150 000×, magnified 5× · trail: the last 10 periods along z";
+// as Scene3D writes it: the slow-down's digits grouped by a thin space (U+2009)
+const MOTION = "Thermal motion at 300 K, slowed down 150\u2009000×, magnified 5× · trail: the last 10 periods along z";
 
 test("a note that fits stays one line", () => {
   assert.deepEqual(wrapNote("500 nm", 300), ["500 nm"]);
@@ -21,4 +22,18 @@ test("a long note on a phone is split at spaces into lines that fit, and nothing
 
 test("a word longer than a line gets a line of its own", () => {
   assert.deepEqual(wrapNote("a verylongword b", 6 * NOTE_CHAR_PX), ["a ", "verylongword ", "b"]);
+});
+
+test("a number keeps its unit, and the slow-down's digits stay on one line", () => {
+  for (const width of [200, 304, 359]) {
+    const lines = wrapNote(MOTION, width);
+    assert.equal(lines.join(""), MOTION);
+    for (const line of lines) {
+      assert.doesNotMatch(line, /\d $/u, `${width} px: "${line}" does not end in a number`);
+      assert.ok(!line.endsWith("150\u2009") && !line.startsWith("000"), `${width} px: "${line}"`);
+    }
+  }
+  // the phone widths: two lines at 375 px, three at 320 px (DESIGN.md)
+  assert.equal(wrapNote(MOTION, 359).length, 2);
+  assert.equal(wrapNote(MOTION, 304).length, 3);
 });

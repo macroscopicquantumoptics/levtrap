@@ -4,6 +4,7 @@ import katex from "katex";
 import { firstSentence } from "./answer.ts";
 import { DEPTH_MEANING, explainDepth, explainFrequency, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { FORMULAS, type FormulaId } from "./formulas.ts";
+import { NOT_PLAIN } from "./plainWords.ts";
 import { PRESETS } from "./presets.ts";
 import { ASPHERE_RESULT, ASPHERE_SETUP } from "./asphere.fixture.ts";
 import { MIRROR_RESULT, MIRROR_SETUP } from "./mirror.fixture.ts";
@@ -41,16 +42,17 @@ test("every explanation opens with one plain sentence of meaning, before the for
     assert.deepEqual(firstSentence(e.meaning), [e.meaning, ""], `${where}: one sentence`);
     assert.ok(e.meaning.length <= 200, `${where}: short`);
     // plain words: no TeX, no symbols, no formula and no jargon
-    assert.doesNotMatch(e.meaning, /[\\_^=√∑∮γΓΩσκ]|\b(Mathieu|eigen\w*|pseudopotential|Knudsen|Mie|multipole|tensor|curl)\b/iu, where);
+    assert.doesNotMatch(e.meaning, NOT_PLAIN, where);
     assert.notEqual(e.meaning, e.title);
   }
   // every kind of explanation the popovers show is in the list
-  for (const title of ["Trap frequency along x", "Trap depth", "Equilibrium position", "Stiffness", "Motion with the curl and the gas damping", "Mass", "Mathieu q", "Mathieu a", "Micromotion amplitude", "Scattered power", "Scattered power by multipole", "Absorbed power", "Focus moved by the lens", "Light clipped by the lens", "Trap axis tilted", "Light reflected to the focus", "Rim angle", "Gas damping", "Reheating rate", "Photon recoil per oscillation", "Recoil-limited below"]) {
+  for (const title of ["Trap frequency along x", "Trap depth", "Equilibrium position", "Stiffness", "Motion with the curl and the gas damping", "Mass", "Mathieu q", "Mathieu a", "Micromotion amplitude", "Scattered power", "Scattered power by multipole", "Absorbed power", "Focus moved by the lens", "Light clipped by the lens", "Trap axis tilted", "Light reflected to the focus", "Rim angle", "Gas damping", "Reheating rate", "Photon recoil per radian of swing", "Recoil-limited below"]) {
     assert.ok(titles.has(title), `${title} is checked`);
   }
 });
 
-test("the strip's hover text on f_x, f_y, f_z and Depth is the explanation's first sentence (#113)", () => {
+// the strip passes the same sentences as the hover text of f_x, f_y, f_z and Depth; that the strip shows them is checked in e2e (newcomers.spec.ts)
+test("the frequency and depth explanations open with the sentences the strip uses as hover text (#113)", () => {
   for (const preset of PRESETS) {
     const result = RECORDED[preset.id];
     if (!result) continue;
@@ -58,6 +60,10 @@ test("the strip's hover text on f_x, f_y, f_z and Depth is the explanation's fir
     assert.equal(explainDepth(result, preset.setup).meaning, DEPTH_MEANING);
   }
   assert.equal(frequencyMeaning("x"), "How many times a second the particle swings back and forth along x.");
+  // a mode the engine cannot name by an axis (mode1, mode2, mode3) is not named in the sentence
+  assert.equal(frequencyMeaning("mode1"), "How many times a second the particle swings back and forth along one of its three directions of swing.");
+  assert.doesNotMatch(frequencyMeaning("mode2"), /mode/);
+  assert.doesNotMatch(frequencyMeaning("mode2"), NOT_PLAIN);
 });
 
 test("every formula in the sheet typesets, without a KaTeX warning", () => {
