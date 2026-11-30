@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * The explanation of one number: its value, the formula typeset (KaTeX),
- * the values that went in, and the model with its validity. Loaded on the
- * first click, so KaTeX is not in the first page load.
+ * The explanation of one number: its value, what it means in one plain
+ * sentence (#113), the formula typeset (KaTeX), the values that went in,
+ * and the model with its validity. Loaded on the first click, so KaTeX is
+ * not in the first page load.
  */
 import "katex/dist/katex.min.css";
 import katex from "katex";
@@ -102,6 +103,9 @@ export default function Explain({ explanation: e, anchor, onClose }: ExplainProp
           <Icon name="close" />
         </button>
       </header>
+      <p className={styles.meaning} data-testid="explain-meaning">
+        {e.meaning}
+      </p>
       <div className={styles.formula} data-testid="formula" data-formula={e.formula}>
         <Tex tex={formula.tex} display label={formula.text} />
         {formula.source && <p className={styles.source}>{formula.source}</p>}
