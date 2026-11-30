@@ -15,6 +15,8 @@ export interface Versions {
   pyodide?: string;
   /** The wheel's build (short sha256 of its bytes) from wheels/manifest.json; Pyodide only (#96). */
   build?: string;
+  /** The build string of the code the wheel was built from, "0.1.0+c48e3c4" (wheels/manifest.json, #111); Pyodide only. */
+  version?: string;
 }
 
 /** Client -> worker */

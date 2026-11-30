@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { isAbortError, type Engine, type EngineStatus } from "../engine/client.ts";
 import type { Setup, Want, Vec3 } from "../engine/types.ts";
+import { provenance, type Provenance } from "../lib/version.ts";
 import { answerFromError, instantAnswer, NO_ANSWER, type Answer } from "./answer.ts";
 import { canonical } from "./model.ts";
 
@@ -24,6 +25,18 @@ export interface Solving {
   pending: boolean;
   /** Engine load state; null when the page has no engine. */
   status: EngineStatus | null;
+  /** Where the shown answer came from, for the exports (#111); null with no result. */
+  source: Provenance | null;
+}
+
+/**
+ * Where an answer came from: the build that computed it and when, or the
+ * preset's recording (lib/version.ts provenance). The results files and the
+ * plots' CSVs say it in their first line.
+ */
+export function sourceOf(answer: Answer, status: EngineStatus | null): Provenance | null {
+  if (!answer.result) return null;
+  return provenance(answer.origin, answer.result.engine, answer.computed, status?.state === "ready" ? status.versions : null);
 }
 
 /**
@@ -70,7 +83,7 @@ export function useAnswer(
           start: from ? (from.split(",").map(Number) as Vec3) : null,
         })
         .then(
-          (result) => setSettled({ key, answer: { result, origin: "engine", notice: null } }),
+          (result) => setSettled({ key, answer: { result, origin: "engine", notice: null, computed: new Date().toISOString() } }),
           (err: unknown) => {
             if (!isAbortError(err)) setSettled({ key, answer: answerFromError(err, setup) });
           },
@@ -85,7 +98,8 @@ export function useAnswer(
   const current = !enabled ? NO_ANSWER : (instant ?? (engine ? (settled?.key === key ? settled.answer : null) : NO_ENGINE));
   // remember the latest answer, to keep showing it (dimmed) while the next one is computed
   if (current && current !== last) setLast(current);
-  return { answer: current ?? last, pending: !current, status };
+  const shown = current ?? last;
+  return { answer: shown, pending: !current, status, source: sourceOf(shown, status) };
 }
 
 /** A CSS media query, false on the server. */

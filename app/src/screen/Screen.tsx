@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { Engine } from "../engine/client.ts";
 import type { Pattern, Setup } from "../engine/types.ts";
+import { engineWords } from "../lib/version.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
 import { useAnswer, useIsClient, useMedia } from "./hooks.ts";
@@ -97,7 +98,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const [params] = useState(readParams);
   const [state, dispatch] = useReducer(reduce, params, startState);
   const { setup, selected } = state;
-  const { answer, pending, status } = useAnswer(setup, engine, params.recorded);
+  const { answer, pending, status, source } = useAnswer(setup, engine, params.recorded);
   const narrow = useMedia(NARROW);
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
@@ -150,10 +151,14 @@ function ScreenBody({ engine }: ScreenProps) {
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
 
+  // which levtrap computed the answer and when, or that it was recorded with its preset (#111)
+  const versions = status?.state === "ready" ? status.versions : null;
   const files = fileActions({
     setup,
     name,
     result: withPattern(answer.result, computedPattern),
+    from: source,
+    engine: versions ? engineWords(versions) : undefined,
     open: (next) => edit(next, null),
     say: setNotice,
     showPython: () => setPython(true),
@@ -279,6 +284,7 @@ function ScreenBody({ engine }: ScreenProps) {
           answer={answer}
           pending={pending}
           status={status}
+          source={source}
           tab={tab}
           onTab={setTab}
           expanded={expanded}

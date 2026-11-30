@@ -193,6 +193,13 @@ File → Copy as Python: the code that computes the same numbers.
 
 ![Copy as Python](screens/python-desktop-light.webp)
 
+Help → About (#111): the build string the numbers came from, the Validation
+page and Report a problem.
+
+![Help, About](screens/release-help-desktop-light.webp)
+
+<img width="250" alt="Help, phone" src="screens/release-help-phone-light.webp"> <img width="250" alt="Help, 320 px, dark" src="screens/release-help-narrow-dark.webp">
+
 ## 7. A real lens (E1)
 
 The lens set to the ray-traced Thorlabs 354330-C, tilted 0.3° about y: the

@@ -94,7 +94,7 @@ async function init(wheelBase: string): Promise<void> {
   ) as Versions;
   report.flush();
   finished = true;
-  post({ type: "ready", versions: { ...versions, backend: "pyodide", pyodide: PYODIDE_VERSION, build: manifest.build } });
+  post({ type: "ready", versions: { ...versions, backend: "pyodide", pyodide: PYODIDE_VERSION, build: manifest.build, version: manifest.version } });
 }
 
 async function pump(): Promise<void> {

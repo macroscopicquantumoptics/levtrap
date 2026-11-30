@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { issueUrl } from "./answer.ts";
 import { PRESETS, type Preset } from "./presets.ts";
-import { type Reference, shortCitation } from "./referenceTypes.ts";
+import { disagreementNote, type Reference, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
 import { TRIES, type Try } from "./tries.ts";
 import { Scene } from "./Scene.tsx";
@@ -107,12 +107,7 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
                       {preset.source}
                       {preset.pending ? " · not computed yet" : ""}
                       {preset.references[0]?.status === "wanted" && <> · to be checked against {shortCitation(preset.references[0])}</>}
-                      {preset.references[0]?.disagrees && (
-                        <>
-                          {" "}
-                          · levtrap disagrees with {shortCitation(preset.references[0])} (issue #{preset.references[0].disagrees})
-                        </>
-                      )}
+                      {preset.references[0]?.disagrees && <> · {disagreementNote(preset.references[0])}</>}
                     </span>
                   </span>
                 </button>

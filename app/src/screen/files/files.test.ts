@@ -4,9 +4,13 @@ import type { BeamField, Pattern, Setup } from "../../engine/types.ts";
 import { addField, canonical, newPaulTrap, withField, withParticle } from "../model.ts";
 import { PRESETS } from "../presets.ts";
 import { RECORDED } from "../recorded.ts";
+import type { Provenance } from "../../lib/version.ts";
 import { pythonLiteral, pythonSnippet } from "./python.ts";
 import { resultRows, resultsCsv, resultsJson, withPattern, type Row } from "./results.ts";
 import { linkFragment, readLinkFragment, readSetupText, roundNumber, setupFileText, shareUrl } from "./setupText.ts";
+
+const RECORDING: Provenance = { engine: "0.1.0", computed: null, recorded: true };
+const COMPUTED: Provenance = { engine: "0.1.0+c48e3c4", computed: "2026-12-01T09:30:00.000Z", recorded: false };
 
 /** Every preset, and each edited a little: what people save and share. */
 function setups(): Setup[] {
@@ -81,9 +85,9 @@ test("results as CSV: one quantity per row, SI units, the model", () => {
     r.modes.map((m) => [m.name, m.frequency, "Hz"]),
   );
   assert.equal(f[0].model, "mie (ok)");
-  const csv = resultsCsv(r).split("\n");
-  assert.equal(csv[0], "quantity,axis,value,unit,model");
-  assert.equal(csv[2], `trap frequency,x,${r.modes[0].frequency},Hz,mie (ok)`);
+  const csv = resultsCsv(r, COMPUTED).split("\n");
+  assert.equal(csv[1], "quantity,axis,value,unit,model");
+  assert.equal(csv[3], `trap frequency,x,${r.modes[0].frequency},Hz,mie (ok)`);
   assert.ok(rows.some((x) => x.quantity === "reheating"));
   // the scattered power per multipole (#80), one row each
   const split = rows.filter((x) => x.quantity === "scattered power by multipole");
@@ -95,9 +99,27 @@ test("results as CSV: one quantity per row, SI units, the model", () => {
   const paul = resultRows(RECORDED["paul-linear"]!);
   assert.ok(paul.some((x) => x.quantity === "Mathieu q" && x.axis === "x"));
   assert.ok(!paul.some((x) => x.quantity === "scattered power"));
-  const json = JSON.parse(resultsJson(PRESETS[0].setup, r));
+  const json = JSON.parse(resultsJson(PRESETS[0].setup, r, COMPUTED));
   assert.equal(json.format, "levtrap result");
   assert.deepEqual(json.result.modes, r.modes);
+});
+
+test("every results export says which levtrap computed it, and when (#111)", () => {
+  const r = RECORDED.tweezer!;
+  // computed on the page: the build string and the time, ISO 8601
+  assert.equal(resultsCsv(r, COMPUTED).split("\n")[0], "# levtrap 0.1.0+c48e3c4, computed 2026-12-01T09:30:00.000Z");
+  const json = JSON.parse(resultsJson(PRESETS[0].setup, r, COMPUTED));
+  assert.equal(json.result.engine, "0.1.0+c48e3c4");
+  assert.equal(json.result.computed, "2026-12-01T09:30:00.000Z");
+  assert.ok(!Number.isNaN(Date.parse(json.result.computed)));
+  assert.equal(json.result.recorded, undefined);
+  assert.ok("levtrap" in json);
+  // recorded with a preset: said so, its version, and no time made up
+  assert.equal(resultsCsv(r, RECORDING).split("\n")[0], "# levtrap 0.1.0, recorded with the preset (the time of the recording is not kept)");
+  const recorded = JSON.parse(resultsJson(PRESETS[0].setup, r, RECORDING));
+  assert.equal(recorded.result.engine, r.engine);
+  assert.equal(recorded.result.recorded, true);
+  assert.equal(recorded.result.computed, undefined);
 });
 
 test("results as CSV: the motion with the curl (#101)", () => {
@@ -117,7 +139,7 @@ test("results as CSV: the motion with the curl (#101)", () => {
   );
   assert.equal(one("curl of the stiffness", "xy")!.value, d.curl.xy);
   assert.match(one("growth rate", r.modes[0].name)!.model, /linear stability/);
-  assert.ok(resultsCsv(r).includes("spirals out at this pressure,,true,,"));
+  assert.ok(resultsCsv(r, RECORDING).includes("spirals out at this pressure,,true,,"));
   // a linearly polarised tweezer does not spiral out
   assert.equal(resultRows(RECORDED.tweezer!).find((x) => x.quantity === "spirals out at this pressure")!.value, "false");
 });
@@ -147,7 +169,7 @@ test("the results export carries the radiation pattern once it has been computed
   assert.equal(both.pattern, pattern);
   assert.deepEqual(both.modes, r.modes);
   // JSON: the whole block, as the engine returned it
-  assert.deepEqual(JSON.parse(resultsJson(PRESETS[0].setup, both)).result.pattern, JSON.parse(JSON.stringify(pattern)));
+  assert.deepEqual(JSON.parse(resultsJson(PRESETS[0].setup, both, COMPUTED)).result.pattern, JSON.parse(JSON.stringify(pattern)));
   // CSV: every direction at every NA, forward + backward, and the trapping lens's NA
   const rows = resultRows(both);
   const row = (quantity: string, axis = "") => rows.find((x) => x.quantity === quantity && x.axis === axis)?.value;
@@ -168,8 +190,16 @@ test("a setup as a Python literal", () => {
   assert.equal(pythonLiteral({ a: true, b: null, c: [1, 2, 3], d: "x" }), '{\n    "a": True,\n    "b": None,\n    "c": [1, 2, 3],\n    "d": "x",\n}');
   assert.equal(pythonLiteral([[0.6, 0], [0, 0.8]]), "[\n    [0.6, 0],\n    [0, 0.8],\n]");
   assert.equal(pythonLiteral([1.064e-6, 1e-4, 0.2, 2.5e6]), "[1.064e-6, 1e-4, 0.2, 2.5e+6]");
-  const code = pythonSnippet(PRESETS[0].setup, "Optical tweezer");
+  const code = pythonSnippet(PRESETS[0].setup, "Optical tweezer", { version: "0.1.0+c48e3c4", commit: "c48e3c4".padEnd(40, "0") });
   assert.match(code, /^# Optical tweezer: /);
+  // levtrap is not on PyPI: the commit the page runs, which gives the same numbers (#111)
+  assert.ok(code.includes(`# pip install "git+https://github.com/macroscopicquantumoptics/levtrap@${"c48e3c4".padEnd(40, "0")}"\n`));
+  assert.ok(code.includes("(levtrap 0.1.0+c48e3c4)"));
+  assert.doesNotMatch(code, /pip install levtrap/);
+  // a development build without a commit installs main, and says so
+  const dev = pythonSnippet(PRESETS[0].setup, "Optical tweezer", { version: "", commit: "" });
+  assert.ok(dev.includes('# pip install "git+https://github.com/macroscopicquantumoptics/levtrap@main"'));
+  assert.match(dev, /without a commit/);
   assert.match(code, /from levtrap\.solve import solve/);
   assert.doesNotMatch(code, /\b(true|false|null)\b/);
 });

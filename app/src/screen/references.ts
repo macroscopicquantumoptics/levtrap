@@ -49,7 +49,8 @@ export const REFERENCES: Reference[] = [
       }
     },
     "schema_gaps": [],
-    "disagrees": 61
+    "disagrees": 61,
+    "check": "levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling"
   },
   {
     "id": "jain2016_recoil_r527",
@@ -98,7 +99,8 @@ export const REFERENCES: Reference[] = [
       }
     },
     "schema_gaps": [],
-    "disagrees": 61
+    "disagrees": 61,
+    "check": null
   },
   {
     "id": "zheng2020_ratios",
@@ -147,7 +149,8 @@ export const REFERENCES: Reference[] = [
       }
     },
     "schema_gaps": [],
-    "disagrees": 70
+    "disagrees": 70,
+    "check": null
   },
   {
     "id": "yoneda2017_standing_wave",

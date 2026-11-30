@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, type Page } from "@playwright/test";
 import { LOCAL_API } from "./ports";
 
@@ -123,4 +124,48 @@ export function collectErrors(page: Page): string[] {
     if (m.type() === "error") errors.push(m.text());
   });
   return errors;
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export interface ExpectedBuild {
+  /** what Help, the report and a plot's CSV name: "levtrap 0.1.0+c48e3c4" */
+  label: RegExp;
+  /** the build string alone, as a results JSON's `levtrap` holds it ("" for none) */
+  version: RegExp;
+  /** the commit "Copy as Python" installs */
+  commit: RegExp;
+  /** the staged wheel's manifest, when the page was built with one (the Pages run in CI) */
+  manifest: { version: string; commit: string } | null;
+}
+
+/**
+ * The build the page must name (#111, src/lib/version.ts). Built with a
+ * staged wheel: exactly the version and commit in its manifest, which the
+ * worker loads too. Built in a git checkout (CI's are): a build string with
+ * its commit. Only a copy without git may be a development build.
+ */
+export async function expectedBuild(page: Page): Promise<ExpectedBuild> {
+  const res = await page.request.get("wheels/manifest.json");
+  const m = res.ok() ? ((await res.json()) as { version?: string; commit?: string }) : {};
+  if (m.version) {
+    const manifest = { version: m.version, commit: m.commit ?? "" };
+    // CI stages the wheel from its git checkout: the commit is known
+    if (process.env.CI) expect(manifest.commit).toMatch(/^[0-9a-f]{40}$/);
+    return {
+      label: new RegExp(`levtrap ${escape(manifest.version)}(?![\\w.+])`),
+      version: new RegExp(`^${escape(manifest.version)}$`),
+      commit: new RegExp(`@${manifest.commit || "main"}"`),
+      manifest,
+    };
+  }
+  if (process.env.CI || existsSync("../.git")) {
+    return { label: /levtrap \d+\.\d+\.\d+\+[0-9a-f]{7}(\.dirty)?(?![\w.+])/, version: /^\d+\.\d+\.\d+\+[0-9a-f]{7}(\.dirty)?$/, commit: /@[0-9a-f]{40}"/, manifest: null };
+  }
+  return {
+    label: /levtrap (\d+\.\d+\.\d+\+[0-9a-f]{7}(\.dirty)?|\d+\.\d+\.\d+, development build \(no commit\))|levtrap, development build \(no version\)/,
+    version: /^(\d+\.\d+\.\d+(\+[0-9a-f]{7}(\.dirty)?)?)?$/,
+    commit: /@([0-9a-f]{40}|main)"/,
+    manifest: null,
+  };
 }

@@ -5,6 +5,7 @@ import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
 import { formatSI } from "../lib/format.ts";
+import type { Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
@@ -34,6 +35,8 @@ export interface DockProps {
   answer: Answer;
   pending: boolean;
   status: EngineStatus | null;
+  /** where `answer` came from (hooks.ts sourceOf), for the plots' CSVs */
+  source: Provenance | null;
   tab: TabId | null;
   onTab(tab: TabId | null): void;
   expanded: boolean;
@@ -49,7 +52,7 @@ export interface DockProps {
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
   return (
@@ -89,7 +92,7 @@ export function Dock({ setup, answer, pending, status, tab, onTab, expanded, onT
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
           </div>
           <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
             <Icon name="close" />
@@ -154,6 +157,7 @@ function Panel({
   tab,
   setup,
   result,
+  source,
   engine,
   recorded,
   onEdit,
@@ -162,6 +166,8 @@ function Panel({
   tab: TabId;
   setup: Setup;
   result: Result | null;
+  /** where `result` came from: Heating and Spectrum draw from it, and their CSVs say so (#111) */
+  source: Provenance | null;
   engine: (() => Engine) | null;
   recorded: boolean;
   onEdit?(setup: Setup): void;
@@ -172,7 +178,7 @@ function Panel({
   if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
-  if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} />;
+  if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
-  return <HeatingTab setup={setup} result={result} />;
+  return <HeatingTab setup={setup} result={result} source={source} />;
 }

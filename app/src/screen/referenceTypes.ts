@@ -16,11 +16,26 @@ export interface Reference {
   schema_gaps?: string[];
   /** a verified entry levtrap disagrees with beyond its tolerance: the issue tracking it (C4) */
   disagrees?: number | null;
+  /**
+   * With `disagrees`: what levtrap does match, and on which unstated parameter, as a phrase
+   * after the citation (#111). tests/test_literature.py holds it.
+   */
+  check?: string | null;
+}
+
+/**
+ * What a preset card says of a paper levtrap disagrees with (C4): the check
+ * that does hold, when the entry has one (#111), or the disagreement itself.
+ */
+export function disagreementNote(r: Reference): string {
+  return r.check ? `${shortCitation(r)}: ${r.check} (issue #${r.disagrees})` : `levtrap disagrees with ${shortCitation(r)} (issue #${r.disagrees})`;
 }
 
 /** "Jain et al., Phys. Rev. Lett. 116, 243601 (2016)" */
 export function shortCitation(r: Reference): string {
-  const authors = r.authors.split(/,\s*/);
-  const first = authors[0].split(" ").pop();
-  return `${first}${authors.length > 2 ? " et al." : authors.length === 2 ? ` and ${authors[1].split(" ").pop()}` : ""}, ${r.journal}`;
+  // "J. Vovrosh et al. (full author list to be read from the paper)": the note in brackets is not a name
+  const authors = r.authors.replace(/\s*\([^)]*\)/g, "").split(/,\s*/);
+  const etal = authors[0].endsWith(" et al.");
+  const first = authors[0].replace(/ et al\.$/, "").split(" ").pop();
+  return `${first}${etal || authors.length > 2 ? " et al." : authors.length === 2 ? ` and ${authors[1].split(" ").pop()}` : ""}, ${r.journal}`;
 }

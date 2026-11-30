@@ -1,9 +1,11 @@
 /**
  * "Copy as Python": the code that computes the same Result with levtrap.solve,
  * the setup written as a Python literal. python.test.ts runs it and compares
- * its numbers with the app's.
+ * its numbers with the app's. levtrap is not on PyPI: the snippet installs the
+ * commit the page was built from (#111, lib/version.ts installLines).
  */
 import type { Setup } from "../../engine/types.ts";
+import { installLines, PAGE_BUILD, type Build } from "../../lib/version.ts";
 
 /** A JSON value as a Python literal, indented like the JSON. */
 export function pythonLiteral(value: unknown, indent = 0): string {
@@ -29,10 +31,10 @@ export function pythonLiteral(value: unknown, indent = 0): string {
   return `{\n${entries.map(([k, v]) => `${pad(indent + 4)}${JSON.stringify(k)}: ${pythonLiteral(v, indent + 4)},`).join("\n")}\n${pad(indent)}}`;
 }
 
-/** The snippet. `name` heads it as a comment. */
-export function pythonSnippet(setup: Setup, name: string, engine = "levtrap"): string {
-  return `# ${name}: the trap on the levtrap screen, computed with ${engine}.
-# pip install levtrap  (https://github.com/macroscopicquantumoptics/levtrap)
+/** The snippet. `name` heads it as a comment; `build` is the one whose commit it installs. */
+export function pythonSnippet(setup: Setup, name: string, build: Build = PAGE_BUILD): string {
+  return `# ${name}: the trap on the levtrap screen, computed with levtrap.
+${installLines(build).join("\n")}
 from levtrap.solve import solve
 
 setup = ${pythonLiteral(setup)}
