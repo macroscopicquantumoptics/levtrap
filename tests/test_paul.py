@@ -183,3 +183,58 @@ def test_material_density_without_a_beam():
     s["particle"] = dict(radius=RADIUS, material="SiO2", charge=CHARGE_E)
     r = solve(copy.deepcopy(s))
     assert r["particle"]["density"] == pytest.approx(2200, rel=0.05)
+
+
+# --- the trap's axis (x, y or z) ---------------------------------------------------
+
+LINEAR = dict(kind="paul", geometry="linear", rf_voltage=300, rf_frequency=F_RF, endcap_voltage=50.0,
+              r0=R0, z0=2e-3, geometry_factors=dict(radial=1.0, axial=0.3))
+
+
+def test_the_axis_defaults_to_z():
+    s = parse(setup(LINEAR))
+    assert s["trap"]["fields"][0]["axis"] == "z"
+    assert parse(s) == s  # the filled default survives a second parse
+    p = field(LINEAR)
+    assert p.q[2] == 0 and p.a[2] > 0  # the end caps' well is along z, as before the option
+
+
+@pytest.mark.parametrize("axis, rf, ground", [("x", 2, 1), ("y", 0, 2), ("z", 0, 1)])
+def test_a_linear_trap_along_each_axis(axis, rf, ground):
+    """The trap turned so its axis (no RF, the end caps' well) is the lab ``axis``;
+    the RF pair and the grounded pair take the other two lab axes."""
+    along = "xyz".index(axis)
+    z = field(LINEAR)
+    p = field({**LINEAR, "axis": axis})
+    assert p.q[along] == 0 and p.a[along] == pytest.approx(z.a[2])
+    assert p.omega2_pseudo[along] == pytest.approx(z.omega2_pseudo[2])
+    assert p.q[rf] == pytest.approx(z.q[0]) and p.q[ground] == pytest.approx(z.q[1])
+    assert p.a[rf] == pytest.approx(z.a[0]) and p.a[ground] == pytest.approx(z.a[1])
+    ext = [R0] * 3
+    ext[along] = 2e-3
+    assert list(p.extent) == pytest.approx(ext)
+
+
+def test_a_ring_trap_along_y_has_its_strong_axis_on_y():
+    p = field({**ring(V_for_q(0.2)), "axis": "y"})
+    assert p.q[1] == pytest.approx(-2 * p.q[0]) and p.q[0] == pytest.approx(p.q[2])
+    assert abs(p.q[0]) == pytest.approx(0.2)
+
+
+def test_solve_a_linear_trap_along_y():
+    """Same trap, turned: the frequencies move with the axis, and the slow axial
+    mode is y."""
+    along_z = solve(setup(LINEAR))
+    along_y = solve(setup({**LINEAR, "axis": "y"}))
+    fz = {m["name"]: m["frequency"] for m in along_z["modes"]}
+    fy = {m["name"]: m["frequency"] for m in along_y["modes"]}
+    assert along_y["stable"]
+    assert fy["y"] == pytest.approx(fz["z"], rel=1e-6)
+    assert sorted([fy["x"], fy["z"]]) == pytest.approx(sorted([fz["x"], fz["y"]]), rel=1e-6)
+    assert along_y["paul"]["q"]["y"] == 0 and along_y["paul"]["q"]["x"] != 0
+
+
+def test_an_unknown_axis_is_a_setup_error():
+    with pytest.raises(SetupError) as err:
+        parse(setup({**LINEAR, "axis": "w"}))
+    assert err.value.path == "trap.fields[0].axis"

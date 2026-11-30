@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import { AUTOSAVE_KEY, forgetSetup, restoreSetup, saveSetup, type Store } from "./autosave.ts";
-import { withParticle } from "./model.ts";
+import { paulAxisOf, withParticle } from "./model.ts";
 import { PRESETS } from "./presets.ts";
 
 function memory(): Store & { data: Map<string, string> } {
@@ -22,6 +22,30 @@ test("a saved setup comes back as it was, with its preset", () => {
   assert.ok(r.kind === "restored");
   assert.deepEqual(r.setup, edited);
   assert.equal(r.preset.id, "paul-linear");
+});
+
+test("a Paul trap saved before the axis option opens along z; one turned to y keeps its axis", () => {
+  const store = memory();
+  // as saved by an earlier version: no axis key at all
+  const old = JSON.parse(JSON.stringify(paul.setup)) as typeof paul.setup;
+  const trap = old.trap.fields.find((f) => f.kind === "paul")!;
+  assert.ok(trap.kind === "paul" && !("axis" in trap));
+  saveSetup(store, old, paul);
+  const r = restoreSetup(store, tweezer);
+  assert.ok(r.kind === "restored");
+  assert.deepEqual(r.setup, old);
+  const restored = r.setup.trap.fields.find((f) => f.kind === "paul")!;
+  assert.equal(restored.kind === "paul" && paulAxisOf(restored), "z");
+
+  const turned = { ...old, trap: { fields: old.trap.fields.map((f) => (f.kind === "paul" ? { ...f, axis: "y" as const } : f)) } };
+  saveSetup(store, turned, paul);
+  const back = restoreSetup(store, tweezer);
+  assert.ok(back.kind === "restored");
+  assert.deepEqual(back.setup, turned);
+
+  const wrong = { ...old, trap: { fields: old.trap.fields.map((f) => (f.kind === "paul" ? { ...f, axis: "w" } : f)) } };
+  store.setItem(AUTOSAVE_KEY, JSON.stringify({ format: 1, setup: wrong, preset: "paul-linear" }));
+  assert.deepEqual(restoreSetup(store, tweezer), { kind: "refused", reason: "trap.fields[0].axis must be one of 'x', 'y', 'z'" });
 });
 
 test("nothing saved: nothing restored", () => {

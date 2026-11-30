@@ -19,6 +19,7 @@ import {
   hasKind,
   modeLabel,
   partsOf,
+  paulAxisOf,
   positionOf,
   removeField,
   subscript,
@@ -840,6 +841,7 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
   const factors = { radial: 1, axial: 1, ...paul.geometry_factors };
   const linear = paul.geometry === "linear";
   const changed = [
+    ...(paulAxisOf(paul) !== "z" ? [`along ${paulAxisOf(paul)}`] : []),
     ...(paul.dc_voltage ? [`DC ${formatSI(paul.dc_voltage, "V", 3, true)}`] : []),
     ...(factors.radial !== 1 ? [`radial factor ${formatNumber(factors.radial, 3, true)}`] : []),
     ...(linear && factors.axial !== 1 ? [`axial factor ${formatNumber(factors.axial, 3, true)}`] : []),
@@ -860,10 +862,22 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
         <NumberField id={`${prefix}-rf_voltage`} label="RF voltage" value={paul.rf_voltage} quantity="voltage" unit="V" check={notNegative} onCommit={(v) => edit({ rf_voltage: v })} />
         <NumberField id={`${prefix}-rf_frequency`} label="RF frequency" value={paul.rf_frequency} quantity="frequency" unit="kHz" check={positive} onCommit={(v) => edit({ rf_frequency: v })} />
         <NumberField id={`${prefix}-r0`} label={<>Radius r₀</>} value={paul.r0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ r0: v })} />
-        <NumberField id={`${prefix}-z0`} label={<>Half-length z₀</>} value={paul.z0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ z0: v })} />
+        <NumberField id={`${prefix}-z0`} label={<>Half-length z₀{paulAxisOf(paul) === "z" ? "" : ` (along ${paulAxisOf(paul)})`}</>} value={paul.z0} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ z0: v })} />
         {linear && <NumberField id={`${prefix}-endcap_voltage`} label="End-cap voltage" value={paul.endcap_voltage ?? 0} quantity="voltage" unit="V" onCommit={(v) => edit({ endcap_voltage: v })} />}
       </Fields>
       <Advanced changed={changed}>
+        <SelectField
+          id={`${prefix}-axis`}
+          label="Trap axis"
+          value={paulAxisOf(paul)}
+          options={[
+            { value: "z", label: "Along z (the beam)" },
+            { value: "y", label: "Along y (vertical)" },
+            { value: "x", label: "Along x" },
+          ]}
+          onChange={(axis) => edit({ axis })}
+          note={linear ? "The rods and end caps lie along this axis; the RF pair is on x, or on z when the axis is x." : "The ring's axis and its end caps lie along this axis."}
+        />
         <NumberField id={`${prefix}-dc_voltage`} label="DC voltage" value={paul.dc_voltage ?? 0} quantity="voltage" unit="V" onCommit={(v) => edit({ dc_voltage: v })} />
         <NumberField
           id={`${prefix}-factor-radial`}

@@ -142,3 +142,43 @@ def test_a_strong_tweezer_in_a_paul_trap_is_stable_beyond_the_first_region():
     assert r["paul"]["a_effective"]["x"] > 10
     optical = solve(setup([{"power": 2e-3}], gravity=True))
     assert by_name(r, "frequency")["x"] == pytest.approx(by_name(optical, "frequency")["x"], rel=1e-3)
+
+
+# --- the spectrum of the hybrid trap ---------------------------------------------------
+
+WEAK = [{"power": 1e-6}, {"id": "beam2", "power": 1e-6, "direction": [0, 0, -1]}]
+
+
+def spectrum_frequencies(r):
+    from levtrap.spectrum import spectrum_block
+    b = spectrum_block(r)
+    assert b is not None
+    return {m["name"]: m["frequency"] for m in b["modes"]}
+
+
+@pytest.mark.parametrize("axis", ["z", "y"])
+def test_the_spectrum_peaks_sit_at_the_hybrid_frequencies(axis):
+    """The light and the Paul trap act on one particle: each spectral peak is at
+    sqrt((k_optical + k_paul) / m) / 2 pi, not at the optical frequency."""
+    optical = solve(setup(WEAK))
+    paul = solve(setup(paul={"axis": axis}))
+    hybrid = solve(setup(WEAK, paul={"axis": axis}))
+    peaks = spectrum_frequencies(hybrid)
+    alone = spectrum_frequencies(optical)
+    for name in "xyz":
+        f_opt, f_paul = by_name(optical, "frequency")[name], by_name(paul, "frequency")[name]
+        assert peaks[name] == pytest.approx(math.hypot(f_opt, f_paul), rel=0.01)
+        assert peaks[name] - alone[name] > 0.5 * (math.hypot(f_opt, f_paul) - f_opt) > 0  # the Paul trap moved it
+
+
+def test_a_paul_trap_along_y_holds_y_with_its_end_caps():
+    """Turned along y, the linear trap's slow axial well is on y and its RF on x
+    and z; the stiffnesses still add per lab axis."""
+    paul = solve(setup(paul={"axis": "y"}))
+    assert paul["paul"]["q"]["y"] == 0 and paul["paul"]["q"]["z"] != 0
+    assert by_name(paul, "frequency")["y"] < 0.5 * by_name(paul, "frequency")["z"]
+    optical = solve(setup(WEAK))
+    hybrid = solve(setup(WEAK, paul={"axis": "y"}))
+    assert hybrid["stable"]
+    for name in "xyz":
+        assert by_name(hybrid)[name] == pytest.approx(by_name(optical)[name] + by_name(paul)[name], rel=0.01)

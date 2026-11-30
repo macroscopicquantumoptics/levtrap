@@ -6,11 +6,11 @@
  * x recedes up and to the right at 45° with half its length. So z runs to
  * the right, y up, and lengths in the picture plane are true to the scale bar.
  */
-import type { BeamField, Focus, Setup, Vec3 } from "../../engine/types.ts";
+import type { BeamField, Focus, PaulField, Setup, Vec3 } from "../../engine/types.ts";
 import { asphereHalfAngle, LENSES } from "../../engine/lenses.ts";
 import { mirrorHalfAngle } from "../../engine/mirrors.ts";
 import { formatSI } from "../../lib/format.ts";
-import { directionOf, environmentOf } from "../model.ts";
+import { directionOf, environmentOf, paulExtentToLab } from "../model.ts";
 
 export type Point = [number, number];
 
@@ -134,12 +134,12 @@ export function fitView(setup: Setup, box: Box): View & { mode: ScaleMode } {
   const cx = box.inset.left + w / 2;
   const cy = box.inset.top + h / 2;
   const n = environmentOf(setup).medium_index;
-  const pauls = setup.trap.fields.filter((f) => f.kind === "paul");
+  const pauls = setup.trap.fields.filter((f): f is PaulField => f.kind === "paul");
   if (pauls.length) {
-    const r0 = Math.max(...pauls.map((p) => p.r0));
-    const z0 = Math.max(...pauls.map((p) => p.z0));
-    const halfZ = z0 + 1.6 * r0;
-    const halfY = 2.3 * r0;
+    // per trap: 2.3 r0 across its axis, z0 + 1.6 r0 along it, turned onto the lab axes
+    const ext = pauls.map((p) => paulExtentToLab(p, [2.3 * p.r0, 2.3 * p.r0, p.z0 + 1.6 * p.r0]));
+    const halfZ = Math.max(...ext.map((e) => e[2]));
+    const halfY = Math.max(...ext.map((e) => e[1]));
     return { scale: Math.min((0.46 * w) / halfZ, (0.46 * h) / halfY), cx, cy, mode: "electrodes" };
   }
   const beams = setup.trap.fields.filter((f): f is BeamField => f.kind === "beam");

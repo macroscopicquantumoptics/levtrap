@@ -3,7 +3,7 @@
 import { Component, lazy, Suspense, useState, type ReactNode } from "react";
 import type { BeamField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
 import { useSize } from "./hooks.ts";
-import { directionOf, environmentOf, gravityOf, partsOf, positionOf, type Part, type PartId } from "./model.ts";
+import { directionOf, environmentOf, gravityOf, partsOf, paulAxisOf, paulToLab, positionOf, type Part, type PartId } from "./model.ts";
 import {
   beamRadius,
   beamShape,
@@ -317,8 +317,11 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     const paul: PaulField = f;
     const id: PartId = `field:${index}`;
     const { r0, z0 } = paul;
+    // drawn in the trap's own frame (its axis z), then turned onto its lab axis
+    const L = (v: Vec3) => paulToLab(paul, v);
+    const vertical = paulAxisOf(paul) === "y";
     const rod = (c0: Vec3, c1: Vec3, radius: number, tone: string, key: string) => {
-      const c = cylinder(view, c0, c1, radius);
+      const c = cylinder(view, L(c0), L(c1), radius);
       return (
         <g key={key} className={tone}>
           <path className={`${styles.shape} ${styles.metal}`} d={pathOf(c.body)} />
@@ -345,14 +348,14 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
           {rod([-rho, 0, -half], [-rho, 0, half], a, styles.rf, "x-")}
         </g>,
       );
-      const topRod = project(view, [0, rho + a, 0]);
+      const topRod = project(view, [0, vertical ? half : rho + a, 0]);
       spots.push({ part: part(id), x: topRod[0], y: Math.max(top + 14, topRod[1] - 22) });
     } else {
       const outer = 1.5 * r0;
       const t = 0.3 * r0;
-      const ring = cylinder(view, [0, 0, -t / 2], [0, 0, t / 2], outer);
-      const holeNear = discPoints(view, [0, 0, t / 2], [0, 0, 1], r0);
-      const holeFar = discPoints(view, [0, 0, -t / 2], [0, 0, 1], r0);
+      const ring = cylinder(view, L([0, 0, -t / 2]), L([0, 0, t / 2]), outer);
+      const holeNear = discPoints(view, L([0, 0, t / 2]), L([0, 0, 1]), r0);
+      const holeFar = discPoints(view, L([0, 0, -t / 2]), L([0, 0, 1]), r0);
       const clipId = `hole-${index}`;
       defs.push(
         <clipPath key={clipId} id={clipId}>
@@ -376,7 +379,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
           {rod([0, 0, z0], [0, 0, z0 + 0.6 * r0], cap, styles.cap, "cap+")}
         </g>,
       );
-      const ringTop = project(view, [0, outer, 0]);
+      const ringTop = project(view, [0, vertical ? z0 + 0.6 * r0 : outer, 0]);
       spots.push({ part: part(id), x: ringTop[0], y: Math.max(top + 14, ringTop[1] - 26) });
     }
   });

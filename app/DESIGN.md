@@ -120,7 +120,9 @@ for it).
   their surfaces r₀ from the axis (the radius that best mimics hyperbolic
   electrodes), the RF pair on x; its end caps are rings at ±z₀, open so that
   light along z passes. A ring trap's ring has inner radius r₀; its end caps
-  sit at ±z₀.
+  sit at ±z₀. That is a trap along z; a trap whose axis is set to x or y is
+  drawn turned a quarter turn onto that axis (the RF pair stays on x along y,
+  and moves to z along x).
 * **Not to scale:** the distance from an ideal lens to its focus (the lens
   is a symbol of the focusing optic, placed where the cone is 40 % of the
   view wide), and a particle that would be smaller than 4.5 px. Such a particle

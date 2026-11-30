@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
-import type { BeamField } from "../engine/types.ts";
+import type { BeamField, PaulField } from "../engine/types.ts";
 import {
   addField,
   canonical,
@@ -10,6 +10,9 @@ import {
   newPaulTrap,
   partForPath,
   partsOf,
+  paulAxisOf,
+  paulExtentToLab,
+  paulToLab,
   removeField,
   withField,
   withParticle,
@@ -69,6 +72,20 @@ test("Paul trap and gravity read with their key values", () => {
   assert.equal(parts["Particle"], "SiO₂ · 100 nm · +50 e");
   assert.equal(parts["Paul trap"], "linear · 5 kHz · 300 V");
   assert.equal(parts["Gravity"], "9.81 m/s² down (−y)");
+});
+
+test("a Paul trap's axis: z unless set, named in the summary when it is not z", () => {
+  const z = newPaulTrap("linear");
+  assert.equal(z.axis, undefined); // new traps and old saved scenes alike: the default
+  assert.equal(paulAxisOf(z), "z");
+  const y = { ...z, axis: "y" as const };
+  const s = withField<PaulField>(addField(withParticle(DEFAULT_SETUP, { charge: 50 }), z), 1, { axis: "y" });
+  assert.equal(partsOf(s).find((p) => p.kind === "paul")?.summary, "linear · axis y · 5 kHz · 300 V");
+  // the quarter turns of levtrap.fields.paul.AXIS_ROTATIONS: the trap's (x, y, z) in the lab
+  assert.deepEqual(paulToLab(z, [1, 2, 3]), [1, 2, 3]);
+  assert.deepEqual(paulToLab(y, [1, 2, 3]), [1, 3, -2]);
+  assert.deepEqual(paulToLab({ ...z, axis: "x" }, [1, 2, 3]), [3, 2, -1]);
+  assert.deepEqual(paulExtentToLab(y, [1, 1, 5]), [1, 5, 1]);
 });
 
 test("removing a beam clears the interference that pointed at it", () => {
