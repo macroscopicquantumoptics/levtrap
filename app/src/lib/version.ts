@@ -13,7 +13,10 @@
  * installs its commit and "Report a problem" puts it in the issue.
  */
 
-export const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
+import { REPO_URL } from "./site.ts";
+
+/** The repository (site.ts holds the address). */
+export const REPO = REPO_URL;
 
 /**
  * Help → Validation: one page with the checks of the physics, each with its

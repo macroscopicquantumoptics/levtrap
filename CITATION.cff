@@ -1,0 +1,52 @@
+cff-version: 1.2.0
+message: >-
+  If you use levtrap, please cite it as below, and cite the Optical
+  Tweezers Toolbox it is derived from (the reference below).
+type: software
+title: levtrap
+abstract: >-
+  Trap frequencies, depth and heating rates for a levitated sphere in
+  optical, Paul and hybrid traps, in the browser or as a Python package.
+  The optical forces are a Python port of the Optical Tweezers Toolbox v1.
+authors:
+  - given-names: Hoàng
+    family-names: Nguyễn
+    affiliation: Macroscopic Quantum Optics, Aalto University
+  - given-names: Kelvin
+    family-names: Ho
+    affiliation: Macroscopic Quantum Optics, Aalto University
+version: 0.1.0
+license: CC-BY-NC-4.0
+repository-code: https://github.com/macroscopicquantumoptics/levtrap
+url: https://macroscopicquantumoptics.github.io/levtrap/
+keywords:
+  - levitated optomechanics
+  - optical tweezers
+  - Paul trap
+  - Mie scattering
+  - T-matrix
+references:
+  - type: article
+    title: Optical tweezers computational toolbox
+    authors:
+      - given-names: Timo A.
+        family-names: Nieminen
+      - given-names: Vincent L. Y.
+        family-names: Loke
+      - given-names: Alexander B.
+        family-names: Stilgoe
+      - given-names: Gregor
+        family-names: Knöner
+      - given-names: Agata M.
+        family-names: Brańczyk
+      - given-names: Norman R.
+        family-names: Heckenberg
+      - given-names: Halina
+        family-names: Rubinsztein-Dunlop
+    journal: "Journal of Optics A: Pure and Applied Optics"
+    volume: 9
+    issue: 8
+    start: S196
+    end: S203
+    year: 2007
+    doi: 10.1088/1464-4258/9/8/S12

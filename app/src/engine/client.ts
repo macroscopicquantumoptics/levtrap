@@ -6,11 +6,12 @@
  * an `AbortError` and its request is cancelled, so the screen only ever
  * shows the answer to the latest setup.
  */
+import type { Download } from "./download.ts";
 import type { Versions } from "./protocol.ts";
 import type { Result, Setup, SolveResponse, Vec3, Want } from "./types.ts";
 
 export type EngineStatus =
-  | { state: "loading"; stage: string; fraction: number }
+  | { state: "loading"; stage: string; fraction: number; download?: Download }
   | { state: "ready"; versions: Versions }
   | { state: "failed"; error: string };
 
