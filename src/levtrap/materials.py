@@ -32,13 +32,23 @@ Sources
       indices measurements of polymers in visible and near-infrared bands",
       Appl. Opt. 59, 2337 (2020), doi:10.1364/AO.383831: tabulated n, k of
       polystyrene, 0.4-2 um in 10 nm steps.
-[CRC] CRC Handbook of Chemistry and Physics, "Physical constants of
-      inorganic compounds": Si3N4 3.17 g/cm^3.
+[SS11] S. Stoupin and Yu. V. Shvyd'ko, "Ultraprecise studies of the
+      thermal expansion coefficient of diamond using backscattering x-ray
+      diffraction", Phys. Rev. B 83, 104102 (2011),
+      doi:10.1103/PhysRevB.83.104102: lattice constant a = 3.56712(2) A of
+      synthetic diamond crystals.  Other published room-temperature values
+      (3.5668-3.5672 A) change the density below by less than 0.1 %.
+[CRC] J. R. Rumble (ed.), CRC Handbook of Chemistry and Physics, 105th ed.
+      (CRC Press, 2024), "Physical constants of inorganic compounds": Si3N4
+      3.17 g/cm^3.  That is bulk (crystalline) Si3N4; the index fit [L15]
+      is for a thin LPCVD film, which is usually somewhat less dense, so the
+      two are not one sample.
 [PH] J. Brandrup, E. H. Immergut and E. A. Grulke (eds.), Polymer Handbook,
       4th ed. (Wiley, 1999): amorphous polystyrene 1.04-1.065 g/cm^3.
 
-The source tables were read from the refractiveindex.info database
-(Peter, Phillip, Luke and Zhang data sets).  Where a preset wavelength
+The source tables were read from the refractiveindex.info database: its
+data sets for [P23], [PT64], [L15] and [Z20] (it names the [PT64] set
+"Phillip", a misspelling of Philipp).  Where a preset wavelength
 falls between two rows of a table, the value is interpolated linearly in
 wavelength between them, as refractiveindex.info does; the rows are quoted
 next to each value below.
@@ -119,15 +129,16 @@ MATERIALS = {
                       "arXiv:2607.09896 Table S1 (1550 nm only; k is an upper bound)"),
     "MoSe2": Material("MoSe2", 6990.0, {1550e-9: 4.22 + 1.0e-7j}, None, (0, 0),
                       "arXiv:2607.09896 Table S1 (1550 nm only; k is an upper bound)"),
-    # 3515 kg/m^3: X-ray density, 8 atoms of 12.011 u in a cube of a = 3.56712 A.
+    # 3515 kg/m^3: X-ray density, 8 atoms of 12.011 u in a cube of a = 3.56712 A [SS11].
     "Diamond": Material("Diamond", 3515.0, _DIAMOND_NIR, _PETER, (0.226e-6, 0.76e-6),
                         "n: Peter (1923) Sellmeier, 226-760 nm; Philipp and Taft (1964), 1064 and 1550 nm; "
-                        "k = 0; density from the lattice constant"),
+                        "k = 0; density from the lattice constant of Stoupin and Shvyd'ko (2011)"),
     "Polystyrene": Material("Polystyrene", 1050.0, _POLYSTYRENE, None, (0, 0),
                             "n, k: Zhang et al., Appl. Opt. 59, 2337 (2020), 532, 1064 and 1550 nm; "
                             "density: Polymer Handbook (1999)"),
     "Si3N4": Material("Si3N4", 3170.0, {}, _LUKE, (0.31e-6, 5.504e-6),
-                      "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um; k = 0; density: CRC Handbook"),
+                      "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um (LPCVD film); k = 0; "
+                      "density: CRC Handbook 105th ed. (bulk)"),
 }
 
 

@@ -62,7 +62,8 @@ def test_diamond():
     for wl in (532e-9, 1064e-9, 1550e-9):
         assert get_material("Diamond", wl)["k"] == 0
     assert not get_material("Diamond", 2e-6)["valid"]
-    # X-ray density: 8 atoms of 12.011 u in a cube of a = 3.56712 Å
+    # X-ray density: 8 atoms of 12.011 u in a cube of a = 3.56712 Å (Stoupin and
+    # Shvyd'ko, Phys. Rev. B 83, 104102 (2011), doi:10.1103/PhysRevB.83.104102)
     rho = 8 * 12.011 * 1.66053907e-27 / (3.56712e-10) ** 3
     assert get_material("Diamond", 1064e-9)["density"] == pytest.approx(rho, abs=1)
 

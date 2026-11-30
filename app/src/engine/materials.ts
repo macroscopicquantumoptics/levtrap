@@ -163,7 +163,7 @@ export const MATERIALS: Record<string, MaterialData> = {
       2.26e-07,
       7.6e-07
     ],
-    "source": "n: Peter (1923) Sellmeier, 226-760 nm; Philipp and Taft (1964), 1064 and 1550 nm; k = 0; density from the lattice constant"
+    "source": "n: Peter (1923) Sellmeier, 226-760 nm; Philipp and Taft (1964), 1064 and 1550 nm; k = 0; density from the lattice constant of Stoupin and Shvyd'ko (2011)"
   },
   "Polystyrene": {
     "density": 1050.0,
@@ -206,7 +206,7 @@ export const MATERIALS: Record<string, MaterialData> = {
       3.1e-07,
       5.504e-06
     ],
-    "source": "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um; k = 0; density: CRC Handbook"
+    "source": "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um (LPCVD film); k = 0; density: CRC Handbook 105th ed. (bulk)"
   }
 };
 
