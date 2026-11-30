@@ -1,11 +1,12 @@
 # levtrap
 
-**Optical forces on a sphere, in your browser.** levtrap calculates the
-force a focused laser beam exerts on a dielectric (or weakly absorbing)
-sphere in vacuum, air or liquid. It finds where the particle is trapped,
-the trap frequencies, the trap depth, how much light is scattered and
-absorbed, and the photon-recoil heating. It is aimed at levitated
-optomechanics.
+**Optical and Paul traps for levitated particles, in your browser.**
+levtrap computes the trap frequencies, depth and heating rates of a
+levitated sphere in optical, Paul and hybrid traps. For the light it
+calculates the force a focused laser beam exerts on a dielectric (or weakly
+absorbing) sphere in vacuum, air or liquid: where the particle is trapped,
+how much light is scattered and absorbed, and the photon-recoil heating. It
+is aimed at levitated optomechanics.
 
 The physics is a Python/NumPy port of a subset of the
 [Optical Tweezers Toolbox v1](https://github.com/ilent2/ott) (OTT): the Mie
@@ -16,12 +17,48 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
 **Open it:** <https://macroscopicquantumoptics.github.io/levtrap/>. It runs
 in your browser; nothing to install.
 
-![levtrap: an optical tweezer holding a 100 nm silica sphere, with its trap frequencies, depth and verdict](app/design/screens/w1-2-answer-desktop-light.webp)
+![levtrap: an optical tweezer holding a silica sphere of radius 100 nm, with its trap frequencies, depth and verdict](docs/screenshot.png)
 
 ## How to cite
 
-A citation for levtrap is coming. Until then, please cite the Optical
-Tweezers Toolbox (see [Credits and licence](#credits-and-licence)).
+levtrap is made by Hoàng Nguyễn and Kelvin Ho (Macroscopic Quantum Optics,
+Aalto University). If you use it in your work, please cite it, with the
+version you used:
+
+```bibtex
+@software{levtrap,
+  author       = {Nguyễn, Hoàng and Ho, Kelvin},
+  title        = {levtrap},
+  year         = {2026},
+  version      = {0.1.0},
+  url          = {https://macroscopicquantumoptics.github.io/levtrap/},
+  organization = {Macroscopic Quantum Optics, Aalto University},
+  note         = {Source: https://github.com/macroscopicquantumoptics/levtrap}
+}
+```
+
+Please cite the Optical Tweezers Toolbox as well; levtrap's optical forces
+are a port of it:
+
+```bibtex
+@article{nieminen2007ott,
+  author  = {Nieminen, Timo A. and Loke, Vincent L. Y. and Stilgoe, Alexander B.
+             and Kn{\"o}ner, Gregor and Bra{\'n}czyk, Agata M.
+             and Heckenberg, Norman R. and Rubinsztein-Dunlop, Halina},
+  title   = {Optical tweezers computational toolbox},
+  journal = {Journal of Optics A: Pure and Applied Optics},
+  volume  = {9},
+  number  = {8},
+  pages   = {S196--S203},
+  year    = {2007},
+  doi     = {10.1088/1464-4258/9/8/S12}
+}
+```
+
+The same information is in [`CITATION.cff`](CITATION.cff), which GitHub's
+"Cite this repository" button (on the repository page) reads. The names are
+in UTF-8: use biblatex, or a BibTeX set up for UTF-8. Each GitHub release
+may later get its own DOI; there is none yet.
 
 ## What it does
 
@@ -80,9 +117,12 @@ The old site (`web/`) is retired; what it did and where that went is in
 ## Quick start — web
 
 Open the website and pick a trap. The first visit downloads ~25 MB
-(Python, NumPy, SciPy); the line at the bottom of the screen counts the
-megabytes as they arrive ("Loading the engine: 12 of 25 MB, first visit
-only"). Later visits use the browser cache. A preset shows its recorded
+(Python, NumPy, SciPy); the screen counts the megabytes as they arrive
+("Engine: 12 of 25 MB loaded, saved for later visits" at the bottom, and
+"Loading 12 of 25 MB" beside the results while an edit waits for the
+engine). A file the server compresses on the way, or sends without its
+size, leaves the total out until it is complete ("Engine: 3.4 MB loaded").
+Later visits use the browser cache. A preset shows its recorded
 numbers at once, so the wait comes with the first edit.
 
 To run the screen locally from a clean clone, with the engine as native
@@ -231,3 +271,5 @@ licence: **CC BY-NC 4.0, non-commercial use only** (see
 > T. A. Nieminen, V. L. Y. Loke, A. B. Stilgoe, G. Knöner, A. M. Brańczyk,
 > N. R. Heckenberg and H. Rubinsztein-Dunlop, "Optical tweezers
 > computational toolbox", *J. Opt. A* **9**, S196–S203 (2007).
+
+and levtrap itself (see [How to cite](#how-to-cite)).

@@ -25,3 +25,7 @@ export const PREVIEW_IMAGE = {
   height: 630,
   alt: "A particle held at the focus of a laser beam, as levtrap draws it",
 };
+
+/** The source, and the README's "How to cite" section on the main branch (Help → About links to it). */
+export const REPO_URL = "https://github.com/macroscopicquantumoptics/levtrap";
+export const CITE_URL = `${REPO_URL}/blob/main/README.md#how-to-cite`;

@@ -322,10 +322,17 @@ a focused or structured beam excites each order with its own weight.
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
 While the engine loads in the browser it counts the download in megabytes:
-"Loading the engine: 12 of 25 MB, first visit only" (#112). The worker
-counts every file as it arrives against the size the server sends; a file
-without a size leaves the total out ("12 MB"), and the total grows as
-Pyodide asks for each package. Between downloads the line names the stage
+"Engine: 12 of 25 MB loaded, saved for later visits" (#112). The numbers
+come first, so a line cut short on a tablet still shows them, and its
+tooltip holds the whole text. Beside the results, where an edit waits for
+the engine, the short form "Loading 12 of 25 MB" shows on every screen,
+phones included (the engine line is hidden there). The worker counts every
+file as it arrives against the size the server sends, and the total grows
+as Pyodide asks for each package. A file without a size, or one the server
+compresses on the way (it gives more bytes than its declared size), leaves
+the total out until it is complete ("Engine: 3.4 MB loaded"); the count of
+arrived megabytes never goes back, and neither does the progress behind
+"Starting the engine 93%". Between downloads the line names the stage
 ("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
 When the page and the engine it loaded come from different builds (a page
 from before a deploy, still cached, with the engine from after it, #96),
@@ -440,9 +447,17 @@ touch screen. Islands have a 12 px radius and one shadow.
   `src/lib/site.ts`; `src/app/layout.tsx` turns them into the Open Graph and
   Twitter tags, with absolute addresses on the public site. The icon is a
   laser focus in the laser red holding a particle in the particle violet,
-  on graphite (`src/app/icon.svg`). `scripts/preview-image.mjs` draws
-  `public/og-image.png`, `apple-icon.png` and `favicon.ico` from the built
-  app; run it again when the scene's look changes.
+  on graphite (`src/app/icon.svg`); the touch icon is the same, square
+  (iOS rounds it). `scripts/preview-image.mjs` draws
+  `public/og-image.png`, `apple-icon.png`, `favicon.ico` and the README's
+  `docs/screenshot.png` from the built app; run it again when the scene's
+  look changes. The old site's redirect pages (`scripts/redirects.ts`)
+  carry the same tags and icons, since link previews do not follow a
+  redirect.
+* **Who made it:** Help → About names the authors and the group
+  (Hoàng Nguyễn and Kelvin Ho, Macroscopic Quantum Optics, Aalto
+  University), links to the README's "How to cite", and keeps the credit
+  to OTT and its licence.
 
 ## 10. Where every input of the old site goes
 
