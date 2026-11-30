@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import type { EngineStatus } from "../engine/client.ts";
+import { busyText } from "../engine/download.ts";
 import type { Setup } from "../engine/types.ts";
 import { formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
@@ -96,7 +97,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
         {pending && (
           <span className={styles.busy} data-testid="busy">
             <span className={styles.spinner} aria-hidden="true" />
-            {loading ? `Starting the engine ${Math.round((status.fraction ?? 0) * 100)}%` : "Computing"}
+            {loading ? busyText(status) : "Computing"}
           </span>
         )}
         <button

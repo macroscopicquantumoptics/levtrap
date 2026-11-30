@@ -64,11 +64,19 @@ test("the default setup solves in the Pyodide worker", async ({ page }) => {
   await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
   await expect(page.getByTestId("verdict")).toContainText("Stable trap");
-  // the download is counted in megabytes; "of" a total when the CDN sends each file's size
+  // the download is counted in megabytes: "of" a total while every file arriving is within the size the CDN
+  // sent, without one while a file has no size or is compressed on the way (download.ts). Which of the two
+  // the CDN gives is recorded, for the record (#112).
   const texts = await page.evaluate(() => (window as unknown as { engineTexts: string[] }).engineTexts);
-  const mb = texts.filter((t) => t.startsWith("Loading the engine:"));
+  const mb = texts.filter((t) => t.startsWith("Engine: "));
   expect(mb.length, texts.join("\n")).toBeGreaterThan(0);
-  for (const t of mb) expect(t).toMatch(/^Loading the engine: \d+(\.\d)?( of \d+(\.\d)?)? MB, first visit only$/);
+  const loaded = mb.map((t) => {
+    const m = t.match(/^Engine: (\d+(?:\.\d)?)( of \d+(?:\.\d)?)? MB loaded, saved for later visits$/);
+    expect(m, t).not.toBeNull();
+    return Number(m![1]);
+  });
+  // never backwards
+  loaded.slice(1).forEach((x, i) => expect(x, mb.join("\n")).toBeGreaterThanOrEqual(loaded[i]));
   test.info().annotations.push({ type: "engine loading", description: mb.join(" | ") });
   // the page and the engine come from the same build
   await expect(page.getByTestId("engine-stale")).toHaveCount(0);

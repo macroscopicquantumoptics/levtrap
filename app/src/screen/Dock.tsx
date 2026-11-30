@@ -130,9 +130,12 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
     text = "No engine in this preview";
   } else if (status.state === "failed") {
     text = `The engine did not start: ${status.error}`;
+    title = text;
     tone = "bad";
   } else if (status.state === "loading") {
     text = loadingText(status);
+    // the whole text, where a narrow line cuts it short
+    title = text;
   } else {
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;

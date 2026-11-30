@@ -78,16 +78,23 @@ staging a new one. With no wheel staged at build time, or with
 `?backend=local`, there is nothing to compare and no notice.
 
 While it loads, the worker counts the download (#112). It wraps `fetch`
-before it imports Pyodide, so every file Pyodide or the worker downloads
-streams through a counter (`app/src/engine/download.ts`); each file's size
-is its Content-Length. The worker reports the megabytes arrived out of the
-sizes known so far, and the screen shows "Loading the engine: 12 of 25 MB,
-first visit only". Nothing about the packages' sizes is hard-coded: the
-total grows as Pyodide asks for each file (the packages are loaded in one
-`loadPackage` call, so their sizes add up together). A file the server
-compresses on the way counts at most its Content-Length; a file without a
-size leaves the total out ("12 MB"); files from the browser cache stream in
-quickly and are counted the same way.
+before it imports Pyodide, so every file Pyodide or the worker downloads is
+counted (`app/src/engine/download.ts`). The wrapper hands back the original
+response untouched (so the browser can still reuse what it cached for it,
+such as Chrome's compiled WebAssembly) and counts a copy of its body
+(`Response.clone`) as it streams in; each file's size is its
+Content-Length. The worker reports the megabytes arrived out of the sizes
+known so far, and the screen shows "Engine: 12 of 25 MB loaded, saved for
+later visits" (and "Loading 12 of 25 MB" beside the results). Nothing about
+the packages' sizes is hard-coded: the total grows as Pyodide asks for each
+file (the packages, `PACKAGES` in `protocol.ts`, are loaded in one
+`loadPackage` call, so their sizes add up together). What is counted is the
+bytes after the browser has decompressed them: a file the server compresses
+on the way gives more than its Content-Length, and from then until it is
+complete the total is left out ("Engine: 3.4 MB loaded"), as it is for a
+file without a size. Files from the browser cache stream in quickly and are
+counted the same way. The progress fraction keeps the furthest it has
+reached, so it never goes back when a later file joins a stage's total.
 
 ## 4. Setup file (version 1)
 

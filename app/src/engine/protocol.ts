@@ -4,6 +4,8 @@ import type { Download } from "./download.ts";
 /** Must match the pyodide CI checks the wheel with (contract.test.ts checks). */
 export const PYODIDE_VERSION = "0.29.5";
 export const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+/** The Python packages levtrap needs from Pyodide's CDN, loaded in one go so their sizes add up at once. */
+export const PACKAGES = ["numpy", "scipy", "micropip"];
 
 export interface Versions {
   backend: "pyodide" | "local";

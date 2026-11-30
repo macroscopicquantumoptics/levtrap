@@ -7,15 +7,18 @@
  * the CDN sends and the browser exposes across origins. Sizes are not
  * hard-coded: the total grows as Pyodide asks for each package.
  *
- * A server may compress a file on the way (then Content-Length is the
- * compressed size and the stream gives more bytes than that): such a file
- * counts at most its Content-Length, and all of it once it has arrived, so
- * the count never runs past the total or backwards. A file without a size
- * makes the total unknown; the text then says how much has arrived.
+ * What is counted is the bytes the browser hands over, after it has
+ * decompressed them. A server that compresses a file on the way sends the
+ * compressed size as Content-Length, and the file then gives more bytes
+ * than that: from that moment its size is unknown, so the text says how
+ * much has arrived ("3.4 MB") rather than stand still at the declared size.
+ * Once the file is complete its size is what arrived. A file without a size
+ * also makes the total unknown until it is complete. The count of arrived
+ * bytes never goes back.
  */
 
 export interface Download {
-  /** bytes arrived (counted up to `total` when that is known) */
+  /** bytes arrived */
   loaded: number;
   /** bytes in all, or null while any file's size is unknown */
   total: number | null;
@@ -55,24 +58,23 @@ export class DownloadMeter {
     let loaded = 0;
     let total: number | null = 0;
     for (const f of this.files) {
-      if (f.size === null) {
-        loaded += f.received;
-        if (!f.done) total = null;
-        else if (total !== null) total += f.received;
-      } else {
-        loaded += f.done ? f.size : Math.min(f.received, f.size);
-        if (total !== null) total += f.size;
-      }
+      loaded += f.received;
+      // complete: what arrived; arriving within its declared size: that size;
+      // no size, or more than it declared (compressed on the way): unknown
+      const size = f.done ? f.received : f.size !== null && f.received <= f.size ? f.size : null;
+      total = total === null || size === null ? null : total + size;
     }
     return { loaded, total };
   }
 }
 
 /**
- * Overall progress, never going back: a stage of loading spans
- * `[from, to]` of the bar, and inside it the bytes of the files that stage
- * started (the state now minus the state when it began) move it along.
- * Without a known total the bar stays at the stage's start.
+ * Progress through one stage of loading: the stage spans `[from, to]` of
+ * the bar, and inside it the bytes of the files that stage started (the
+ * state now minus the state when it began) move it along. Without a known
+ * total it is the stage's start. On its own this can go back (a file that
+ * starts after another has finished adds to the total); LoadProgress keeps
+ * the bar from doing so.
  */
 export function stageFraction(from: number, to: number, start: Download, now: Download): number {
   if (start.total === null || now.total === null) return from;
@@ -82,66 +84,104 @@ export function stageFraction(from: number, to: number, start: Download, now: Do
   return share >= 1 ? to : from + (to - from) * share;
 }
 
+/** The stages of loading and the bar over all of them, which never goes back. */
+export class LoadProgress {
+  private stage: { name: string; from: number; to: number; start: Download } = { name: "Starting", from: 0, to: 0, start: { loaded: 0, total: 0 } };
+  private best = 0;
+
+  /** A new stage, spanning `[from, to]` of the bar, starts with the download in state `now`. */
+  begin(name: string, from: number, to: number, now: Download): void {
+    this.stage = { name, from, to, start: now };
+  }
+
+  get name(): string {
+    return this.stage.name;
+  }
+
+  /** The bar's position for the download in state `now`: the furthest it has been. */
+  fraction(now: Download): number {
+    const { from, to, start } = this.stage;
+    this.best = Math.max(this.best, from, stageFraction(from, to, start, now));
+    return this.best;
+  }
+}
+
 /** "12" or "3.4": megabytes (10⁶ bytes), whole above 10. */
 export function megabytes(bytes: number): string {
   const mb = bytes / 1e6;
   return mb >= 10 ? String(Math.round(mb)) : mb.toFixed(1);
 }
 
-/** The status line while the engine downloads. */
-export function downloadText({ loaded, total }: Download): string {
-  const amount = total !== null && total > 0 ? `${megabytes(Math.min(loaded, total))} of ${megabytes(total)} MB` : `${megabytes(loaded)} MB`;
-  return `Loading the engine: ${amount}, first visit only`;
+/** "12 of 25 MB", or "3.4 MB" while the total is unknown. */
+export function downloadAmount({ loaded, total }: Download): string {
+  return total !== null && total > 0 ? `${megabytes(Math.min(loaded, total))} of ${megabytes(total)} MB` : `${megabytes(loaded)} MB`;
 }
 
-/** The engine's status line while it loads: megabytes while files arrive, else the stage. */
-export function loadingText(status: { stage: string; fraction: number; download?: Download }): string {
+/**
+ * The engine line while the engine downloads. The numbers come first, so a
+ * narrow line that cuts the text short still shows them; the end is true on
+ * a first visit and on later ones (files from the browser cache are counted too).
+ */
+export function downloadText(download: Download): string {
+  return `Engine: ${downloadAmount(download)} loaded, saved for later visits`;
+}
+
+interface Loading {
+  stage: string;
+  fraction: number;
+  download?: Download;
+}
+
+/** The engine line while it loads: megabytes while files arrive, else the stage. */
+export function loadingText(status: Loading): string {
   if (status.download) return downloadText(status.download);
   return `Engine starting: ${status.stage.toLowerCase()} ${Math.round(status.fraction * 100)}%`;
 }
 
+/** The short form beside the results (shown on phones too, where the engine line is hidden). */
+export function busyText(status: Loading): string {
+  if (status.download) return `Loading ${downloadAmount(status.download)}`;
+  return `Starting the engine ${Math.round(status.fraction * 100)}%`;
+}
+
 /**
  * `fetch` that counts what arrives into `meter` and calls `onChange` as it
- * does. The response it gives is the same as the original one (status,
- * headers, url and body); anything it cannot count (no body, an error) it
- * passes on untouched.
+ * does. It returns the original response untouched, so the browser can
+ * still use what it keeps for it (Chrome's cache of compiled WebAssembly
+ * works only for a response fetched from the network or its cache, not one
+ * built in script), and counts a copy of the body (`clone`) as it streams
+ * in. Anything it cannot count (no body, an error) passes on as it is.
  */
 export function meteredFetch(fetchFn: typeof fetch, meter: DownloadMeter, onChange: () => void): typeof fetch {
   return async (input, init) => {
     const res = await fetchFn(input, init);
     if (!res.ok || !res.body) return res;
+    let copy: Response;
+    try {
+      copy = res.clone();
+    } catch {
+      return res;
+    }
     const length = res.headers.get("content-length");
     const file = meter.start(length === null ? null : Number(length));
     onChange();
-    const reader = res.body.getReader();
-    const counted = new ReadableStream<Uint8Array>({
-      async pull(controller) {
-        try {
+    void (async () => {
+      const reader = (copy.body as ReadableStream<Uint8Array>).getReader();
+      try {
+        for (;;) {
           const { done, value } = await reader.read();
-          if (done) {
-            meter.finish(file);
-            onChange();
-            controller.close();
-            return;
-          }
+          if (done) break;
           meter.receive(file, value.byteLength);
           onChange();
-          controller.enqueue(value);
-        } catch (err) {
-          meter.finish(file);
-          onChange();
-          controller.error(err);
         }
-      },
-      cancel(reason) {
+      } catch {
+        // the download failed; whoever reads the response sees the error
+      } finally {
         meter.finish(file);
-        return reader.cancel(reason);
-      },
-    });
-    const out = new Response(counted, { status: res.status, statusText: res.statusText, headers: res.headers });
-    // a Response built in script has no url; Pyodide and the wheel install read it
-    Object.defineProperty(out, "url", { value: res.url });
-    return out;
+        onChange();
+      }
+    })();
+    return res;
   };
 }
 

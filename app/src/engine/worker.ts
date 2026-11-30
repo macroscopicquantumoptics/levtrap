@@ -11,8 +11,8 @@
  * solve finishes and the client ignores its answer.
  */
 import { parseManifest } from "./build.ts";
-import { type Download, DownloadMeter, meteredFetch, stageFraction, throttle } from "./download.ts";
-import { PYODIDE_URL, PYODIDE_VERSION, type Versions, type WorkerReply, type WorkerRequest } from "./protocol.ts";
+import { DownloadMeter, LoadProgress, meteredFetch, throttle } from "./download.ts";
+import { PACKAGES, PYODIDE_URL, PYODIDE_VERSION, type Versions, type WorkerReply, type WorkerRequest } from "./protocol.ts";
 
 interface PyProxyFn {
   (...args: string[]): string;
@@ -36,14 +36,14 @@ const post = (msg: WorkerReply) => ctx.postMessage(msg);
 // Every file downloaded from here on (by Pyodide or by this worker) is
 // counted, so the screen can say how many megabytes have arrived (#112).
 const meter = new DownloadMeter();
-let stage = { name: "Starting", from: 0, to: 0, start: meter.state as Download };
+// the bar never goes back, though a stage's total grows as its files start
+const bar = new LoadProgress();
 // once ready or failed, a late report must not put the screen back to "loading"
 let finished = false;
 const report = throttle(() => {
   if (finished) return;
   const now = meter.state;
-  const fraction = stageFraction(stage.from, stage.to, stage.start, now);
-  post({ type: "progress", stage: stage.name, fraction, ...(meter.busy ? { download: now } : {}) });
+  post({ type: "progress", stage: bar.name, fraction: bar.fraction(now), ...(meter.busy ? { download: now } : {}) });
 }, 100);
 try {
   ctx.fetch = meteredFetch(ctx.fetch.bind(ctx), meter, report.call);
@@ -54,12 +54,9 @@ try {
 /** A stage of loading, spanning `[from, to]` of the progress bar. */
 function progress(name: string, from: number, to: number): void {
   report.flush();
-  stage = { name, from, to, start: meter.state };
+  bar.begin(name, from, to, meter.state);
   report.call();
 }
-
-/** The Python packages levtrap needs from Pyodide's CDN, loaded in one go so their sizes add up at once. */
-const PACKAGES = ["numpy", "scipy", "micropip"];
 
 let solveJson: PyProxyFn | null = null;
 const queue: { id: number; setup: string; want: string; start?: string }[] = [];
