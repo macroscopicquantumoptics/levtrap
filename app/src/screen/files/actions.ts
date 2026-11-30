@@ -1,8 +1,10 @@
 /**
  * The file menu's actions: open and save a setup file, copy a share link or
- * the Python that computes the setup, export the results and the scene.
+ * the Python that computes the setup, export the results and the scene, and
+ * report a problem with the setup attached (#111).
  */
 import type { Result, Setup } from "../../engine/types.ts";
+import { reportUrl, type Provenance } from "../../lib/version.ts";
 import { download } from "./download.ts";
 import { resultsCsv, resultsJson } from "./results.ts";
 import { readSetupText, setupFileText, shareUrl } from "./setupText.ts";
@@ -29,12 +31,20 @@ export interface FileActions {
   exportCsv: (() => void) | null;
   exportJson: (() => void) | null;
   exportPng(): Promise<void>;
+  /** A new GitHub issue with the setup's share link and the build in its body (#111). */
+  reportUrl(): string;
+  /** Opens reportUrl() in a new tab. */
+  report(): void;
 }
 
 interface Context {
   setup: Setup;
   name: string;
   result: Result | null;
+  /** where `result` came from (lib/version.ts); null with no result */
+  from: Provenance | null;
+  /** the engine, in words, for a report: "in the browser (Pyodide 0.29.5)" */
+  engine?: string;
   open(setup: Setup): void;
   say(notice: Notice): void;
   showPython(): void;
@@ -47,8 +57,9 @@ const slug = (name: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "setup";
 
-export function fileActions({ setup, name, result, open, say, showPython }: Context): FileActions {
+export function fileActions({ setup, name, result, from, engine, open, say, showPython }: Context): FileActions {
   const base = `levtrap-${slug(name)}`;
+  const report = () => reportUrl({ shareLink: shareUrl(setup, window.location.href), name, engine });
   return {
     open(text, fileName) {
       const opened = readSetupText(text);
@@ -73,8 +84,12 @@ export function fileActions({ setup, name, result, open, say, showPython }: Cont
       }
     },
     python: showPython,
-    exportCsv: result ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result)], { type: "text/csv" })) : null,
-    exportJson: result ? () => download(`${base}-results.json`, new Blob([resultsJson(setup, result)], { type: "application/json" })) : null,
+    exportCsv: result && from ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result, from)], { type: "text/csv" })) : null,
+    exportJson: result && from ? () => download(`${base}-results.json`, new Blob([resultsJson(setup, result, from)], { type: "application/json" })) : null,
+    reportUrl: report,
+    report() {
+      window.open(report(), "_blank", "noopener,noreferrer");
+    },
     async exportPng() {
       const scene = document.querySelector<HTMLElement>('[data-testid="scene"]');
       const gl = scene?.querySelector("canvas");

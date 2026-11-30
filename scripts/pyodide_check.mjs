@@ -9,11 +9,11 @@ import { loadPyodide } from "pyodide";
 const wheelPath = process.argv[2];
 const t0 = performance.now();
 const py = await loadPyodide();
-await py.loadPackage(["numpy", "scipy", "micropip"]);
+await py.loadPackage(["numpy", "micropip"]);
 const name = basename(wheelPath);
 py.FS.writeFile(`/tmp/${name}`, readFileSync(wheelPath));
 await py.pyimport("micropip").install(`emfs:/tmp/${name}`, { deps: false });
-console.log(`Pyodide ${py.version} + numpy/scipy + levtrap loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`Pyodide ${py.version} + numpy + levtrap loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
 
 const api = py.pyimport("levtrap.api");
 const b = JSON.parse(api.benchmark());

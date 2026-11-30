@@ -49,15 +49,15 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 
 | Rule | In the prototype |
 |---|---|
-| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. Every field added later arrives with working values. |
+| **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the sphere of the tweezer and the Paul traps is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
 | **At most six inputs per selected thing.** | The largest inspector (the Paul trap) has six. Everything else is in one Advanced fold. Its summary names what differs from the default ("LG₀₁", "axial factor 0.3"), so a closed fold hides nothing that matters. |
 | **The strip is always visible and always current.** | The strip is outside the scene, so nothing covers it. While a new result is computed the old numbers are dimmed, not removed. |
-| **Every number explains itself.** | Click a number, in the strip or under More: its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula. There is no glossary page. |
+| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z or Depth shows the same sentence (its title, also its accessible description). There is no glossary page. |
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
 | **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
 | **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z. Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). |
-| **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
+| **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model, the static verdict and, apart, the motion with the curl: spirals out or not, growth rates, damping needed, the pressure below which it spirals out, #101; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Every export names the build that computed its numbers (#111, `src/lib/version.ts`, `docs/RELEASING.md`): the results CSV starts with a line `# levtrap 0.1.0+c48e3c4, computed <ISO 8601 time>`, the JSON has `result.engine` and `result.computed`, and a preset's recorded numbers say they are recorded, with their version and no time; a plot's CSV starts with the same line for the numbers it draws (the tab's own answer, or the strip's for Heating and Spectrum, or the sweep's solves), then when it was exported. Copy as Python installs the commit the page was built from, from GitHub (levtrap is not on PyPI; a build without a commit installs main and says so). Report a problem, last in the menu and in Help, opens a new GitHub issue in a new tab with the setup's share link and the build in its text; a link too long for GitHub's form is left out, and the text says so. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
 
 Three more rules came out of building it:
 
@@ -69,6 +69,26 @@ Three more rules came out of building it:
   a charged particle…" with a "Show the particle" button that selects it.
 * **Nothing is reachable by the mouse only.** Every part has a label that is
   a button; the drawing itself is decoration for a screen reader.
+
+**For newcomers (#113).** No second mode: plain words go into the places
+that already exist. The picker's two sentences and "start here" are above.
+Each preset's card lists two or three **things to try**, each a one-click
+change with a line on what to look for ("Double the power: the particle
+swings about 1.4 times faster along every axis, and the depth doubles.").
+They are on the card, not a hint under the verdict, so they never take room
+on the screen itself, and on a phone they cost nothing until the picker is
+opened. A click opens the preset and makes the change as one edit, so Undo
+goes back to the preset; the line shows at the top of the scene, under the
+top bar, with a Dismiss button, while the setup is that one
+(`src/screen/tries.ts`). On a phone it sits under the view buttons, so Fit,
+Along and Side stay in reach. Every line was
+read off the engine, and `tries.test.ts` runs the engine for each change
+and checks its line against the numbers. On a phone, Play sits in the
+scene's lower left corner, as on the desktop: a button on the drawing is
+found by looking at it, while Motion in the Show menu is two taps away and
+hidden behind a menu (the axes, the scale bar, "Not to scale" and the view
+buttons are on the right; an e2e test checks Play overlaps none of them at
+320 and 375 px).
 
 ## 4. The scene
 
@@ -115,7 +135,7 @@ for it).
   out (an ideal lens has only an NA, no size or distance): its cone runs on
   and its label waits at the edge of the view. A real lens and a mirror are
   always drawn to scale. Show → To scale is the same switch.
-* **Motion** (the Play button, lower left; or the particle's inspector):
+* **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic
   oscillator along its eigen-axis with the thermal variance k_BT/k at the
@@ -125,7 +145,10 @@ for it).
   at most 6 Hz); frequency ratios kept. Not to scale, it is magnified by a
   round factor (1, 2 or 5 × 10ⁿ) to at least the drawn particle's radius; the
   note by the corner says the slow-down and the magnification
-  (`src/screen/scene/motion.ts`). Disabled without a stable trap.
+  (`src/screen/scene/motion.ts`). Disabled without a stable trap. The
+  corner's notes wrap to the scene's width, so on a phone this one takes
+  two lines (375 px) or three (320 px) instead of running off the left edge;
+  a number keeps its unit on its line (`src/screen/scene/notes.ts`, #113).
 * **Radiation pattern** (Show menu, or the particle's inspector): the
   scattered power per solid angle as a surface about the particle, its
   distance from the centre in each direction proportional to I(θ, φ), the
@@ -189,7 +212,13 @@ for it).
 * **Narrow screens.** There is no room for labels, so the parts become a row
   of buttons under the results. The row stays while a part is selected,
   between the results and its settings, so the next part is one tap away
-  (#81).
+  (#81). When the parts do not fit, the row scrolls sideways like the tabs:
+  the edge with more parts past it fades, with a small arrow (#103, §7).
+  The top bar keeps its three islands: below 720 px the setup's name and
+  the word "Show" go; below 380 px the islands no longer keep the middle
+  one centred, and the gaps and the wordmark get smaller. At 320 px with a
+  touch screen's 38 px buttons, the theme button ran 13 px past the window
+  (its island, 17 px); now every control is inside it (#109).
 
 ## 5. The inspector: what each thing shows
 
@@ -200,7 +229,7 @@ next. The reason each one is visible is in the last column.
 
 | Input | Where | Why visible |
 |---|---|---|
-| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it. |
+| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |
@@ -216,6 +245,7 @@ next. The reason each one is visible is in the last column.
 | Interferes with | visible when there is another beam | Whether the forces add or the fields do (a standing wave). |
 | Phase | visible when the beam interferes with another | Only then does it mean anything. Its note gives the reference: a factor e^iφ on the beam's field at its own focus, in its own frame (#71). |
 | Darken the focus (a button) | visible on either beam of a coherent pair, once the result has the pair | A bottle beam (LG₀₀ + LG₁₀, the WS₂ preset) is dark only at one power split. The button sets the engine's split (`Result.coherent`, `levtrap.optics.dark_split`, #79) at the same total power: the two beams equally bright at the first beam's focus. Its sentence says the share it sets and whether the beams then cancel; when their phases or polarisations keep them from cancelling, it says how bright the focus stays. Greyed out when the split is already that one. Not offered for a group of three beams, or when one beam has no light at the focus. `src/screen/darken.ts`. |
+| Coherent power | visible on each beam of a coherent group | The group's total power, the sum of its beams' powers (#97). A new total scales each beam's power and keeps their split, so a dark focus stays dark. A group with no power gets the total split evenly. `groupPower`, `withGroupPower` in `src/screen/plots/sweep.ts`. |
 | Mode (Gaussian, LG, HG) and its indices; focus position x, y, z | Advanced | Most traps use a Gaussian beam focused at the origin. |
 
 **Lens**
@@ -257,6 +287,7 @@ is 1 in vacuum.
 | State | What the strip shows |
 |---|---|
 | Stable | Numbers, a green dot, "Stable trap." and where the particle rests. For a Paul trap also the largest Mathieu q. |
+| Spirals out | The force holds the particle, but the curl of the light's force grows its motion faster than the gas damps it (#101). A red diamond and "Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 103 µs." Then the pressure above which the gas holds it, the usual cause (circular polarisation), where it rests and the other warnings. The numbers stay: they are the force's. |
 | Not stable | A red diamond, the reason along which axis ("No stable trap along z: …"), then the usual cause and what to change. An axis without a restoring force shows a dash. |
 | Recomputing | The previous numbers, dimmed, and "Computing" on the right. |
 | Engine starting | The same, with "Starting the engine 35%". A preset's numbers are on screen before the engine is ready. |
@@ -267,13 +298,46 @@ is 1 in vacuum.
 Numbers have three significant figures and an SI prefix ("96.8 kHz").
 Each frequency carries a short line in its axis colour; the text itself
 stays in the text colour. The depth is in k_BT, with the same in kelvin
-beside it ("386 k_BT 116 kK"). **More** opens the numbers behind the
+beside it ("386 k_BT 116 kK"). Below 900 px the four numbers share the
+width: the kelvin figure goes on its own line under the k_BT, and a value
+that still does not fit wraps inside its tile. Below 520 px the figures get
+smaller, and smaller again below 360 px, so each frequency keeps one line.
+Nothing runs past the window from 900 px down to 320 px (#103).
+
+Below 520 px the verdict shows its first sentence only ("Stable trap.", or
+the whole spiral sentence); a "Details" link unfolds the rest: the
+pressure, the cause, where the particle rests and the other notes. The
+spiral verdict took 300 px of a 320 × 760 phone (39 %); folded it takes
+95 px (13 %), with a mouse or a touch screen alike (#109). A verdict with a link (the ticket, the part to fix) stays
+unfolded. The desktop shows every sentence, as before.
+
+An explanation opens beside its number (`src/screen/place.ts`): upwards
+when it fits there, else on the side with more room, and no taller than
+that room; a long one scrolls inside. It never starts above the window:
+with Heating open at 1280 × 800, "Motion with the curl" started at −232 px
+and now opens downwards, 384–792 px (#109). Below 520 px it is a sheet
+along the bottom of the window. A formula wider than its box breaks into
+lines (`\begin{gathered}`), so none scrolls sideways; on the narrowest
+phones the formulas are a little smaller. An e2e test typesets every
+formula on the sheet in the explanation's box, desktop and phone, so a new
+one that is too wide fails.
+
+**More** opens the numbers behind the
 headline ones: position, stiffness, mass, scattered and absorbed power, gas
-damping, reheating, the photon recoil per oscillation Γ/Ω (the number papers
+damping, reheating, the photon recoil per radian of swing Γ/Ω (the number papers
 quote; its explanation splits it into scattered photons, beam photons and
-their cross term, from the scattered light's Mie pattern, #78) and the
+their cross term, #78; the recoil is the backaction of the position
+information in the scattered light, from the field at the trap, #95; the
+cross term is then the interference of the two kicks, on any axis, and
+only a Result from the photon picture calls it forward or backward
+scattering) and the
 pressure below which recoil wins, and for a Paul trap q, a and the
-micromotion amplitude. Each of them explains itself too.
+micromotion amplitude. Each of them explains itself too. The stiffness
+explanation also gives the curl per block, a_xy, a_xz, a_yz: half of
+K_ij − K_ji. When there is a curl that needs damping, "Motion with the
+curl" says "spirals out below 65.4 mbar" (or "held above …"); its
+explanation gives the growth rate per mode, the gas damping, the damping
+the curl needs and that pressure (#101).
 "Scattered by multipole" gives the largest shares of the scattered power
 ("MQ 61.5 % · MD 20.6 % · EQ 15.2 %" for the WS₂ dark trap): the beams' own
 split at the equilibrium, and in its explanation each multipole's power
@@ -282,6 +346,24 @@ a focused or structured beam excites each order with its own weight.
 
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
+While the engine loads in the browser it counts the download in megabytes:
+"Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
+come first, so a line cut short on a tablet still shows them, and its
+tooltip holds the whole text. Beside the results, where an edit waits for
+the engine, the short form "Loading 4 of 8.5 MB" shows on every screen,
+phones included (the engine line is hidden there). The worker counts every
+file as it arrives against the size the server sends, and the total grows
+as Pyodide asks for each package. A file without a size, or one the server
+compresses on the way (it gives more bytes than its declared size), leaves
+the total out until it is complete ("Engine: 3.4 MB loaded"); the count of
+arrived megabytes never goes back, and neither does the progress behind
+"Starting the engine 93%". Between downloads the line names the stage
+("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
+When the page and the engine it loaded come from different builds (a page
+from before a deploy, still cached, with the engine from after it, #96),
+the bar also says "levtrap was updated." with a Reload button. It stays on
+narrow screens, where the engine line is hidden. `src/engine/build.ts`;
+docs/ARCHITECTURE.md §3 says how the build is known.
 
 ## 7. The plots drawer
 
@@ -295,14 +377,25 @@ other beams have a pattern: counter-propagating and crossed beams, coherent or
 not, #76); Heating and Spectrum without light; Wavefront without an asphere
 (`src/screen/plots/availability.ts`). It still opens, to say the same.
 
+On a phone the eight tabs do not fit; the row scrolls sideways (#103). The
+edge with more tabs past it fades out, and a small round arrow on that edge
+scrolls on by most of the row. Both go away at the end they reached. The
+fade is a mask on the row's own pixels, so it needs no colour and looks the
+same in light and dark. The arrows are for the pointer only (hidden from
+screen readers and not in the Tab order): every tab takes focus itself, and
+a focused tab scrolls clear of the fade. The engine line takes the room the
+tabs leave and is cut short first, so on a desktop every tab shows even with
+a long engine message. `src/screen/ui/ScrollRow.tsx`, used by the tab row
+and the parts row.
+
 | Tab | What it draws |
 |---|---|
 | Forces | The force along each eigen-axis of the trap, through the equilibrium. "Dipole approximation" draws the same with the light as a point dipole, dashed: where Mie theory matters shows. |
 | Potential | The potential along each axis in k_BT (the force integrated from the equilibrium), and the harmonic trap of the same stiffness dashed: anharmonicity shows where they part. Its barriers are the depths in the strip. |
-| Design | The inverse of a sweep: type the trap you want (f_x, f_y, f_z and the depth, each ticked to aim for it; they start at the trap's own numbers) and tick the inputs that may change (by default a beam's power and NA, or a Paul trap's RF voltage and frequency). Find searches with Nelder–Mead on Σ ln²(achieved / wanted), one solve per trial (at most 40, following one trap), each input on a scale that keeps it allowed (log for a positive input, logistic for an NA or a pair's power share, linear for a phase, #79). The table gives now, wanted and found; Apply puts the values found into the setup (one undo step). With fewer inputs than targets it finds the best compromise. `src/screen/plots/design.ts`. |
-| Sweep | Any input of the setup (power, wavelength, NA, radius, charge, RF voltage and frequency, pressure, temperature…) against a headline number (the frequencies, the depth, the position along the beam, the scattered power). One solve per value, with progress and Cancel; the values without a stable trap are shaded. "Follow one trap" (on by default, #50) starts each value from the equilibrium found at the one before (continuation); where that trap vanished and the engine searched afresh, a line marks the jump and the progress counts them. Outputs also include the absorbed power and the recoil heating per mode. An NA sweep changes only the NA of an ideal lens and keeps its mapping and filling (#72); a lens given by waist or half-angle starts from its own NA (the Inspector's relation) and becomes an NA lens of the same model. Log spacing starts on only when the range spans a decade or more (the default range of radius, pressure and RF frequency; a 290–310 nm scan is linear); the box overrides it. Beams that interfere add two inputs (#79): the phase of each beam of a coherent group but the first (0 to 2π; only differences matter), and, for a pair, the share of its power in the second beam at the same total (0 to 1). The output "Information collected (a lens)" plots the fraction of the position information a lens collects (Tebbenjohanns et al., PRA 100, 043821), chosen by lens (backward, forward, or both), axis (x, y, z, or all three) and NA (the trapping lens's, which follows an NA sweep, or one of the engine's NAs in steps of 0.05): each value then solves with the radiation pattern, as the Radiation tab reads it; it is greyed out when the pattern cannot be computed, and a sweep run for another output asks to be run again. `src/screen/plots/sweep.ts`.|
-| Radiation | Where the scattered light goes, in two planes through the beam axis (polar); the fraction a lens of each NA collects, forward, backward and the two together (their cones never overlap for NA ≤ n, so the fractions add); and the fraction of the position information a lens collects, per axis, for a lens chosen backward, forward, forward + backward, or at the side on the x or y axis (#75). The trapping lens's NA is marked, and a line under the plot gives what lenses of that NA collect: the trapping lens itself looking back, one of the same NA opposite it, and both. With several beams (#76) the pattern is that of all of them (beams that interfere scatter their summed field; the others add their light), and the trapping lens is the first beam's: forward and backward at its NA are along and against that beam. |
-| Heating | The reheating rate of each mode against pressure (10⁻⁹ to 10³ mbar), with photon recoil alone dashed, the setup's pressure marked, and a dot where recoil and gas heat equally. "At 1e-6 mbar" shows the rates as a table. |
+| Design | The inverse of a sweep: type the trap you want (f_x, f_y, f_z and the depth, each ticked to aim for it; they start at the trap's own numbers) and tick the inputs that may change (by default a beam's power and NA, or a Paul trap's RF voltage and frequency). Find searches with Nelder–Mead on Σ ln²(achieved / wanted), one solve per trial (at most 40, following one trap), each input on a scale that keeps it allowed (log for a positive input, logistic for an NA or a pair's power share, linear for a phase, #79). The table gives now, wanted and found; Apply puts the values found into the setup (one undo step). With fewer inputs than targets it finds the best compromise. Power is an exact scale for a trap of light only (no gravity, no Paul trap; #102): every force goes as the power, so the equilibrium stays, each frequency goes as √P and the depth as P. A power scale (the only beam's power, or *All beams · power*, offered with two beams or more and ticked by default then; one beam's power among several is not one, since it changes the split) is not searched: its best value is fitted in closed form, ln s = −Σ p d / Σ p² with d = ln(achieved / wanted) and p = ½ for a frequency, 1 for the depth. Alone, it is set in one step and checked with one solve; only if the check misses (a stale result, rounding, the trap lost) is it fitted again from that solve, at most `SCALE_STEPS` (3) checks in all, plus one solve first when there is no current result. With other inputs, Nelder–Mead searches those and fits the scale for each trial, then one solve checks the best (a second only if that solve fails; if both fail, the table says the values are predicted, not yet checked). The total power stays between 1 µW and 100 W: a scale beyond is clamped, and the table says so. Gravity or a Paul trap, or a target that is not a power law of the scale, fall back to the plain search. `src/screen/plots/design.ts`. |
+| Sweep | Any input of the setup (power, wavelength, NA, radius, charge, RF voltage and frequency, pressure, temperature…) against a headline number (the frequencies, the depth, the position along the beam, the scattered power). One solve per value, with progress and Cancel; the values without a stable trap are shaded. "Follow one trap" (on by default, #50) starts each value from the equilibrium found at the one before (continuation); where that trap vanished and the engine searched afresh, a line marks the jump and the progress counts them. Outputs also include the absorbed power and the recoil heating per mode. An NA sweep changes only the NA of an ideal lens and keeps its mapping and filling (#72); a lens given by waist or half-angle starts from its own NA (the Inspector's relation) and becomes an NA lens of the same model. Log spacing starts on only when the range spans a decade or more (the default range of radius, pressure and RF frequency; a 290–310 nm scan is linear); the box overrides it. Beams that interfere add two inputs (#79): the phase of each beam of a coherent group but the first (0 to 2π; only differences matter), and, for a pair, the share of its power in the second beam at the same total (0 to 1). The output "Information collected (a lens)" plots the fraction of the position information a lens collects (Tebbenjohanns et al., PRA 100, 043821), chosen by lens (backward, forward, both, or a side lens on the x or y axis as on the Radiation tab, #97), axis (x, y, z, or all three) and NA (the trapping lens's, which follows an NA sweep of the widest beam going the first beam's way, or one of the engine's NAs in steps of 0.05; the engine gives a side lens only at those, so choosing one moves the NA from the trapping lens's to 0.5 and greys that option out): each value then solves with the radiation pattern, as the Radiation tab reads it; it is greyed out when the pattern cannot be computed, and a sweep run for another output asks to be run again. `src/screen/plots/sweep.ts`.|
+| Radiation | Where the scattered light goes, in two planes through the beam axis (polar); the fraction a lens of each NA collects, forward, backward and the two together (their cones never overlap for NA ≤ n, so the fractions add); and the fraction of the position information a lens collects, per axis, for a lens chosen backward, forward, forward + backward, or at the side on the x or y axis (#75). The trapping lens's NA is marked, and a line under the plot gives what lenses of that NA collect: the trapping lens itself looking back, one of the same NA opposite it, and both. With several beams (#76) the pattern is that of all of them (beams that interfere scatter their summed field; the others add their light), and the trapping lens is the one the first beam goes through: forward and backward at its NA are along and against that beam. Beams going the same way as the first (the same direction, not merely the same axis) share that lens, so its NA is the largest of theirs, at most n (#97). In the WS₂ bottle beam Beam 1 has NA 0.30 and Beam 2 NA 0.71: the lens has NA 0.71. With several beams the line says whose NA it is. |
+| Heating | The reheating rate of each mode against pressure (10⁻⁹ to 10³ mbar), with photon recoil alone dashed, the setup's pressure marked, and a dot where recoil and gas heat equally. When the force has a curl, the pressures below which the particle spirals out are shaded and the threshold is marked ("spirals out below 65.4 mbar", #101). "At 1e-6 mbar" shows the rates as a table. |
 | Wavefront | For a real lens (#49): the wavefront error about its best focus across the beam on the lens, on a diverging scale (red ahead, blue behind a perfect converging wave), with its intensity-weighted rms, the lens readout's number. Tilt and defocus are taken out (the focus moved instead). Without a real lens the tab says how to choose one. |
 | Spectrum | The displacement spectrum each mode would show on an analyser (E4): a Lorentzian at its frequency, γ/2π wide, whose area is k_BT_eff/(mΩ²); T_eff balances the reheating against the damping, and is marked on each peak. "Feedback damping" adds linewidth to every mode (ideal cold damping: no added noise) and cools them. "Occupation" shows, per mode, the linewidth, phonon number, T_eff and rms displacement. Computed in the page from the result (`plots/spectrum.ts`, a copy of `levtrap.spectrum`); for traps with light, as the rates are. |
 
@@ -314,7 +407,11 @@ data, and Export as PNG, SVG (the colours written in) or CSV (SI units).
 A direct label goes where it is clearest of every line, above or below its
 own; lines drawn on top of each other share one. Markers' labels (the
 spectrum's peaks) take rows, so close markers do not write over each other
-(#81, `src/screen/plots/labels.ts`).
+(#81, `src/screen/plots/labels.ts`). A shaded band's label (Heating: "the
+particle spirals out") takes a row the same way, first, so it never sits
+on a marker's label at any width (#109). A band zoomed out of view has no
+label and takes no row. The direct labels keep clear of these rows (#109:
+on Spectrum below 600 px, a peak's label sat on "along y").
 Series take the axis colours, or `--series-a` and `--series-b` for two
 series that are not axes; both sets pass the colour-vision checks in each
 theme. A dashed line is always a second version of the same quantity (a
@@ -369,6 +466,25 @@ touch screen. Islands have a 12 px radius and one shadow.
   thin "·" between values of a triple.
 * **Names:** parts are named by kind and numbered only when there are two
   ("Beam", then "Beam 1" and "Beam 2").
+* **A shared link** shows the page's title, "levtrap: optical and Paul traps
+  for levitated particles, in your browser", a one-sentence description and
+  a picture of the tweezer as the scene draws it (#112). The texts are in
+  `src/lib/site.ts`; `src/app/layout.tsx` turns them into the Open Graph and
+  Twitter tags, with absolute addresses on the public site. The icon is a
+  laser focus in the laser red holding a particle in the particle violet,
+  on graphite (`src/app/icon.svg`); the touch icon is the same, square
+  (iOS rounds it). `scripts/preview-image.mjs` draws
+  `public/og-image.png`, `apple-icon.png`, `public/favicon.ico` (RGBA images,
+  which Turbopack needs; linked from `layout.tsx`, since Next under Turbopack
+  leaves out the link of `app/favicon.ico` when there is a base path) and the README's
+  `docs/screenshot.png` from the built app; run it again when the scene's
+  look changes. The old site's redirect pages (`scripts/redirects.ts`)
+  carry the same tags and icons, since link previews do not follow a
+  redirect.
+* **Who made it:** Help → About names the authors and the group
+  (Hoàng Nguyễn and Kelvin Ho, Macroscopic Quantum Optics, Aalto
+  University), links to the README's "How to cite", and keeps the credit
+  to OTT and its licence.
 
 ## 10. Where every input of the old site goes
 
@@ -400,7 +516,7 @@ be ticketed, is `docs/PARITY.md` (E2).
 | Draw the optical axis horizontal or vertical | removed | z is horizontal; gravity's direction says how the trap stands. |
 | 3D view: build, intensity or gradient, three cut planes, glow, contrast, log brightness, show particle, force arrows, reset | Show menu (D3): intensity slice, force arrows, trap axes | The scene is always there; nothing to build. The sliders go. |
 | Sweep: vary, from, to, steps, show, run, cancel | Plots drawer: Sweep (D5) | |
-| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself; the help is three lines, plus a folded Conventions section (#71): beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), and what Depth and Reheating include. |
+| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself, starting with a plain sentence; the help is five lines, plus a folded Conventions section (#71): beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), which lens is the trapping lens (#97), and what Depth and Reheating include. Its About section links Source, Docs, Validation (docs/validation/README.md: the checks of the physics, each with its test, and every paper's status) and Report a problem, and names the page's build and the engine's (#111). |
 
 `web/lens.html` (lens tilt), all in E1:
 
@@ -439,13 +555,23 @@ gravity, a beam's direction and focus position.
   tested), with no change to the screen. A verified entry levtrap disagrees
   with beyond its tolerance (C4: an issue and `known_disagreement`) is named
   on the card with its issue, but does not replace the example: today the
-  tweezer's paper, Jain et al. 2016 (#61).
+  tweezer's paper, Jain et al. 2016 (#61). When the entry has a `check` (what
+  levtrap does match, and on which unstated parameter; a test in
+  `tests/test_literature.py` holds it), the card gives the check instead of
+  the bare disagreement, so it reads as a check (#111): "Jain et al. …:
+  levtrap gives the paper's frequencies within about 6 % with the objective
+  filled to 0.7; the paper does not give its filling (issue #61)". The card
+  names levtrap: the preset's own numbers are not Jain's setup.
 * One preset is illustrative only (#52): the WS₂ bottle beam, a dark trap
   after Illetschek et al., arXiv:2607.09896, as the old site had it. Its card
   is tagged "illustrative" and says it is not validated, and that the paper
   does not give the power split (the split that darkens the focus is used,
   0.37 : 0.63 of 0.8 W, as `examples/paper_2607_09896.py` computes). It
-  becomes a cited setup once C3 verifies a dark-trap reference.
+  becomes a cited setup once C3 verifies a dark-trap reference. A second
+  illustrative preset, "WS₂ counter-propagating bottle beams" (#97), is the
+  mirror-symmetric four-beam trap of #71 and #76: the same pair along +z and
+  along −z (Circular −, phases swapped), each pair at half the power, all four
+  coherent with beam 1. The sphere sits at the dark focus, z = 0.
 * The Sweep sweeps one input at a time; a two-dimensional map is not built.
 
 ## 12. Decisions for a human
@@ -499,6 +625,11 @@ shows them in order. Names end in the view and the theme.
 | `invalid-*` | A Paul trap added to a neutral particle: the setup is invalid and the strip names the part to fix. |
 | `drawer-phone-*` | The drawer at 375 px. |
 | `ui-polish-*` | #81: the dark trap's labels staggered, a greyed tab with its reason, the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
+| `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end, light and dark; the parts row scrolled to its end. |
+| `newcomers-*` | #113: the picker's two sentences and "start here", the depth explained with its plain sentence first, Play in the scene's corner at 320 and 375 px, a thing to try made from the picker with its line on screen; desktop and phone, light and dark. |
+| `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
+| `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
+| `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 
 ## 14. What this was built without
 

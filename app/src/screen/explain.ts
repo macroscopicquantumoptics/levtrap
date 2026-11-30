@@ -8,11 +8,16 @@ import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts"
 import { toFieldText } from "../lib/units.ts";
 import { shownFrequency } from "./answer.ts";
 import type { FormulaId } from "./formulas.ts";
-import { environmentOf, paulAxisOf, subscript } from "./model.ts";
+import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
 
 export interface Explanation {
   /** "Trap frequency along x" */
   title: string;
+  /**
+   * What the number means, in one plain sentence without symbols: the
+   * explanation opens with it, before the formula (#113).
+   */
+  meaning: string;
   /** the value as shown, with its unit */
   value: string;
   /** the full SI value, for the clipboard */
@@ -29,7 +34,8 @@ const MODELS: Record<string, string> = {
   pseudopotential: "Pseudopotential approximation of the RF field",
   "knudsen-interpolation": "Knudsen-number interpolation from the free-molecular to the continuum limit",
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
-  "mie-pattern": "Photon recoil with the scattered light's Mie pattern",
+  "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
+  information: "Photon recoil from the position information in the scattered light (backaction = information)",
 };
 
 const VALIDITY: Record<string, string> = { ok: "Valid here", approximate: "Approximate here" };
@@ -90,6 +96,13 @@ const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * 
 
 // --- headline numbers ---------------------------------------------------------------
 
+/** What a mode's frequency means (#113): the explanation's first sentence and the strip's hover text. */
+export const frequencyMeaning = (axis: string) =>
+  `How many times a second the particle swings back and forth along ${["x", "y", "z"].includes(axis) ? axis : "one of its three directions of swing"}.`;
+
+/** What the depth means (#113): the explanation's first sentence and the strip's hover text. */
+export const DEPTH_MEANING = "How much energy it takes to knock the particle out of the trap, compared with the thermal energy at the gas's temperature.";
+
 /** One mode's frequency. */
 export function explainFrequency(result: Result, setup: Setup, index: number): Explanation {
   const mode = result.modes[index];
@@ -98,6 +111,7 @@ export function explainFrequency(result: Result, setup: Setup, index: number): E
   const paul = setup.trap.fields.find((f): f is PaulField => f.kind === "paul");
   const base = {
     title: `Trap frequency along ${mode.name}`,
+    meaning: frequencyMeaning(mode.name),
     value: formatSI(frequency, "Hz"),
     copy: frequency == null ? "" : `${frequency} Hz`,
     model: describeModel(info),
@@ -132,6 +146,7 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
   const temperature = environmentOf(setup).temperature;
   return {
     title: "Trap depth",
+    meaning: DEPTH_MEANING,
     value: `${formatNumber(result.depth.kT, 3)} k_BT`,
     copy: `${result.depth.J} J`,
     formula: "depth",
@@ -150,6 +165,25 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
 }
 
 // --- secondary numbers ----------------------------------------------------------------
+
+/**
+ * K's antisymmetric part per block (#101): the curl, which pushes a
+ * displaced particle round an axis. Empty without the dynamics block.
+ */
+function curlInputs(result: Result): Explanation["inputs"] {
+  const curl = result.dynamics?.curl;
+  if (!curl) return [];
+  const blocks = [
+    ["xy", "z"],
+    ["xz", "y"],
+    ["yz", "x"],
+  ] as const;
+  return blocks.map(([b, about]) => ({
+    symbol: String.raw`a_{${b}}`,
+    value: curl[b] === 0 ? "0" : formatSI(curl[b], "N/m"),
+    note: curl[b] === 0 ? `(K_${b[0]}${b[1]} − K_${b[1]}${b[0]}) / 2: no curl about ${about}` : `(K_${b[0]}${b[1]} − K_${b[1]}${b[0]}) / 2: the curl about ${about}, which pushes the particle round that axis`,
+  }));
+}
 
 export interface Secondary {
   id: string;
@@ -173,6 +207,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value,
       explain: () => ({
         title: "Equilibrium position",
+        meaning: "Where the particle comes to rest: the point where all the forces on it cancel out.",
         value,
         copy: copyTriple(eq, "m"),
         formula: "equilibrium",
@@ -198,15 +233,71 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value,
       explain: () => ({
         title: "Stiffness",
+        meaning: "How strongly the trap pulls the particle back when it moves a little away, like the stiffness of a spring.",
         value,
         copy: copyTriple(ks, "N/m"),
         formula: "stiffness",
-        inputs: result.modes.map((m) => ({
-          symbol: `k_${m.name}`,
-          value: formatSI(m.stiffness, "N/m"),
-          note: `along (${m.axis.map((c) => formatNumber(c, 2, true)).join(", ")})`,
-        })),
+        inputs: [
+          ...result.modes.map((m) => ({
+            symbol: `k_${m.name}`,
+            value: formatSI(m.stiffness, "N/m"),
+            note: `along (${m.axis.map((c) => formatNumber(c, 2, true)).join(", ")})`,
+          })),
+          ...curlInputs(result),
+        ],
         model: model(result, "modes"),
+      }),
+    });
+  }
+
+  const dyn = result.dynamics;
+  // shown only when the force has a curl that needs damping (#101); without one there is nothing to add
+  if (dyn && dyn.damping_needed > 0 && result.modes.length === dyn.growth_rate.length) {
+    const p = dyn.pressure_threshold;
+    const value = dyn.unstable
+      ? p != null
+        ? `spirals out below ${pressureText(p)}`
+        : "spirals out at any pressure"
+      : `held above ${p != null ? pressureText(p) : "—"}`;
+    out.push({
+      id: "dynamics",
+      label: "Motion with the curl",
+      value,
+      explain: () => ({
+        title: "Motion with the curl and the gas damping",
+        meaning: "The light can push the particle round in circles; this says whether that makes its motion grow until it escapes, and how much gas it takes to calm it.",
+        value,
+        copy: copyTriple(dyn.growth_rate, "1/s"),
+        formula: "dynamics",
+        inputs: [
+          ...result.modes.map((m, i) => ({
+            symbol: String.raw`\sigma_${m.name}`,
+            value: `${formatSci(dyn.growth_rate[i], 3)} /s`,
+            note:
+              dyn.growth_rate[i] > 0 && dyn.unstable
+                ? `grows along ${m.name}: a factor e every ${formatSI(1 / dyn.growth_rate[i], "s")}`
+                : dyn.growth_rate[i] < 0
+                  ? `damped along ${m.name}`
+                  : `along ${m.name}: neither grows nor decays (no damping)`,
+          })),
+          { symbol: String.raw`\gamma`, value: `${formatSci(dyn.gas_damping, 3)} /s`, note: `gas damping at ${pressureText(env.pressure)}` },
+          {
+            symbol: String.raw`\gamma^{*}`,
+            value: `${formatSci(dyn.damping_needed, 3)} /s`,
+            note: dyn.damping_needed > 0 ? "the damping the curl needs: less, and the motion grows" : "no curl: any damping holds it",
+          },
+          ...(dyn.damping_needed > 0
+            ? [
+                {
+                  symbol: "p^{*}",
+                  value: dyn.pressure_threshold != null ? pressureText(dyn.pressure_threshold) : "—",
+                  note: dyn.pressure_threshold != null ? "the gas damps enough above this pressure" : "no gas pressure damps enough",
+                },
+              ]
+            : []),
+          ...curlInputs(result),
+        ],
+        model: { name: "Linear stability with the full stiffness matrix", validity: "Valid for small motion", notes: dyn.notes },
       }),
     });
   }
@@ -220,6 +311,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value,
       explain: () => ({
         title: "Mass",
+        meaning: "How heavy the particle is, from its size and the density of its material.",
         value,
         copy: `${result.particle.mass} kg`,
         formula: "mass",
@@ -245,6 +337,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: qValue,
       explain: () => ({
         title: "Mathieu q",
+        meaning: "How hard the oscillating voltage drives the particle along each axis; once its size passes about 0.9, either sign, it throws the particle out.",
         value: qValue,
         copy: AXES.map((a) => pb.q[a]).join(", "),
         formula: "mathieu-q",
@@ -265,6 +358,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: aValue,
       explain: () => ({
         title: "Mathieu a",
+        meaning: "How strongly the steady voltages pull the particle towards the centre (above zero) or push it away (below zero) along each axis.",
         value: aValue,
         copy: AXES.map((a) => pb.a[a]).join(", "),
         formula: "mathieu-a",
@@ -289,6 +383,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Micromotion amplitude",
+          meaning: "How far the particle jiggles in step with the oscillating voltage, because it rests away from the point where that voltage's field is zero.",
           value,
           copy: `${Math.hypot(...mm)} m`,
           formula: "micromotion",
@@ -312,6 +407,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: sca,
       explain: () => ({
         title: "Scattered power",
+        meaning: "How much light the particle throws out of the beams, as power.",
         value: sca,
         copy: `${o.P_sca} W`,
         formula: "scattered-power",
@@ -335,6 +431,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Scattered power by multipole",
+          meaning: "How the scattered light splits among its basic patterns: a small sphere radiates like a tiny antenna, a larger one in more complex patterns as well.",
           value,
           copy: shares.map((s) => `${s.key} ${s.power} W`).join(", "),
           formula: "multipole-power",
@@ -356,6 +453,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: abs,
       explain: () => ({
         title: "Absorbed power",
+        meaning: "How much of the light the particle soaks up and turns into heat, as power.",
         value: abs,
         copy: `${o.P_abs} W`,
         formula: "absorbed-power",
@@ -386,6 +484,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: formatSI(shift, "m"),
       explain: () => ({
         title: "Focus moved by the lens",
+        meaning: "How far the lens, tilted or moved off centre, moves the focus from where a lined-up lens puts it.",
         value: formatSI(shift, "m"),
         copy: copyTriple(lens.focus_shift, "m"),
         formula: "lens-focus-shift",
@@ -403,6 +502,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: `${formatNumber(100 * lens.clipping_loss, 3)} %`,
       explain: () => ({
         title: "Light clipped by the lens",
+        meaning: "The share of the beam's light that misses the lens and never reaches the focus.",
         value: `${formatNumber(100 * lens.clipping_loss, 3)} %`,
         copy: String(lens.clipping_loss),
         formula: "lens-clipping",
@@ -417,6 +517,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value: `${formatNumber(lens.trap_axis_tilt_mrad, 3)} mrad`,
         explain: () => ({
           title: "Trap axis tilted",
+          meaning: "How far the trap's axis turns away from the beam's direction when the lens is tilted or off centre.",
           value: `${formatNumber(lens.trap_axis_tilt_mrad!, 3)} mrad`,
           copy: `${lens.trap_axis_tilt_mrad! / 1e3} rad`,
           formula: "trap-axis-tilt",
@@ -443,6 +544,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value,
       explain: () => ({
         title: "Light reflected to the focus",
+        meaning: "The share of the beam's power the mirror sends to the focus: what does not go through its hole or past its rim.",
         value,
         copy: String(mirror.reflected),
         formula: "mirror-reflected",
@@ -461,6 +563,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: rim,
       explain: () => ({
         title: mirror.deep ? "Rim angle (a deep mirror: light from beyond 90°)" : "Rim angle",
+        meaning: "The widest angle from the mirror's axis at which its light reaches the focus: how far round the particle the mirror reaches.",
         value: rim,
         copy: `${mirror.rim_angle_deg} deg`,
         formula: "mirror-rim-angle",
@@ -483,6 +586,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value,
       explain: () => ({
         title: "Gas damping",
+        meaning: "How fast the gas around the particle slows its motion down, like friction.",
         value,
         copy: `${r.gas_damping} 1/s`,
         formula: "gas-damping",
@@ -502,6 +606,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       value: reheat,
       explain: () => ({
         title: "Reheating rate",
+        meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy per second.",
         value: `${reheat} phonons/s`,
         copy: copyTriple(r.reheating_phonons_per_s, "1/s"),
         formula: "reheating",
@@ -512,7 +617,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         model: model(result, "recoil_heating"),
       }),
     });
-    // Γ_recoil/Ω, the number papers quote, split into scattered photons and beam photons (#78)
+    // Γ_recoil/Ω, the number papers quote, split into scattered photons and beam photons (#78, #95)
     const omegaOf = (name: string) => {
       const f = result.modes.find((m) => m.name === name)?.frequency;
       return f ? 2 * Math.PI * f : null;
@@ -525,12 +630,23 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     if (recoilRatio.some((v) => v != null)) {
       const value = triple(recoilRatio, (v) => formatSci(v, 3));
       const mean = r.scattered_moments?.mean;
+      // the photon picture (#78) ties the cross term to <n>: forward scattering gives back part of the
+      // beam photon's kick. The information (#95) does not: there it is the interference of the light
+      // scattered from the field's gradient and from the moved sphere, along any axis.
+      const photonPicture = result.models.find((m) => m.quantity === "recoil_heating")?.model !== "information";
+      const crossNote = (cross: number, axis: string) =>
+        !photonPicture
+          ? `interference of the scattered and beam photons' kicks, along ${axis}`
+          : cross < 0
+            ? `forward scattering gives back part of the beam photon's kick, along ${axis}`
+            : `backward scattering adds to the beam photon's kick, along ${axis}`;
       out.push({
         id: "recoil",
         label: `Photon recoil Γ/Ω (${modeNames})`,
         value,
         explain: () => ({
-          title: "Photon recoil per oscillation",
+          title: "Photon recoil per radian of swing",
+          meaning: "How much the light's kicks heat the motion while the particle swings through one radian, about a sixth of a full swing, counted in the smallest steps of motion energy.",
           value,
           copy: recoilRatio.map((v) => (v == null ? "" : String(v))).join(", "),
           formula: "recoil",
@@ -538,14 +654,14 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
             ...r.modes.flatMap((m) => {
               const rows = [
                 { symbol: String.raw`\Gamma_{\mathrm{sca},${m.name}}/\Omega_{${m.name}}`, value: formatSci(perOmega(m.recoil_scattered, m.name), 3), note: `scattered photons, along ${m.name}` },
-                { symbol: String.raw`\Gamma_{\mathrm{beam},${m.name}}/\Omega_{${m.name}}`, value: formatSci(perOmega(m.recoil_incident, m.name), 3), note: `photons taken from the beam, along ${m.name}` },
+                { symbol: String.raw`\Gamma_{\mathrm{beam},${m.name}}/\Omega_{${m.name}}`, value: formatSci(perOmega(m.recoil_incident, m.name), 3), note: `photons taken from the beam (the field's gradient at the sphere), along ${m.name}` },
               ];
               const cross = m.recoil_cross ?? 0;
               if (m.recoil_heating != null && Math.abs(cross) > 1e-6 * Math.abs(m.recoil_heating)) {
                 rows.push({
                   symbol: String.raw`\Gamma_{\times,${m.name}}/\Omega_{${m.name}}`,
                   value: formatSci(perOmega(cross, m.name), 3),
-                  note: cross < 0 ? `forward scattering gives back part of the beam photon's kick, along ${m.name}` : `backward scattering adds to the beam photon's kick, along ${m.name}`,
+                  note: crossNote(cross, m.name),
                 });
               }
               return rows;
@@ -565,6 +681,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         value,
         explain: () => ({
           title: "Recoil-limited below",
+          meaning: "The pressure below which the light's kicks heat the particle's motion more than the gas does.",
           value,
           copy: copyTriple(crossover, "Pa"),
           formula: "crossover",

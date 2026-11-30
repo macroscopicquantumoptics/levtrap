@@ -55,11 +55,56 @@ Rules:
 
 * The engine knows nothing about the UI; the UI does no physics. The only
   contract is Setup in, Result out, both plain JSON, both SI.
-* `src/levtrap` imports numpy, scipy and the standard library only.
+* `src/levtrap` imports numpy and the standard library only. SciPy is a test
+  dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
+  the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
 * `api.py` keeps the engine's JSON entry points (`solve`, `field3d`, the asphere's
   `lens_trap`), dispatched by `api.handle`; the old site's `compute`, `sweep` and
   `presets` went with `web/` (E2).
 * Static site, no server, ever.
+
+How the browser gets the engine. `npm run wheel` (`app/scripts/stage-wheel.mjs`)
+copies the wheel to `public/wheels/<build>/levtrap-….whl`, where `<build>` is
+the first 12 hex digits of the sha256 of the wheel's bytes, and writes
+`public/wheels/manifest.json`: `{"wheel": "<build>/levtrap-….whl", "build": "<build>"}`.
+The worker (`app/src/engine/worker.ts`) fetches the manifest and the wheel
+with `cache: "no-cache"` and installs the wheel with micropip. GitHub Pages
+caches every file for ten minutes; a new wheel has a new address, so a
+browser never installs an old wheel under a new page (#96).
+`app/next.config.ts` reads the manifest's `build` when the app is built and
+bakes it in as `NEXT_PUBLIC_ENGINE_BUILD`. The worker reports the build it
+installed; when the two differ (an old page, still cached, with the new
+engine), the screen says so and offers a reload (`app/src/engine/build.ts`).
+So stage the wheel before `npm run build`, and restart `npm run dev` after
+staging a new one. With no wheel staged at build time, or with
+`?backend=local`, there is nothing to compare and no notice.
+
+The manifest also names the code the wheel was built from (#111):
+`"version": "0.1.0+c48e3c4"` (the package version and the commit) and the
+full `"commit"`, from git when the wheel is staged
+(`app/scripts/version.ts`). The page bakes them in too, and shows the
+version in Help, in the first line of every CSV export and in the JSON
+export's `result.engine` (with `result.computed`, the time). "Copy as
+Python" installs that commit. See [`RELEASING.md`](RELEASING.md).
+
+While it loads, the worker counts the download (#112). It wraps `fetch`
+before it imports Pyodide, so every file Pyodide or the worker downloads is
+counted (`app/src/engine/download.ts`). The wrapper hands back the original
+response untouched (so the browser can still reuse what it cached for it,
+such as Chrome's compiled WebAssembly) and counts a copy of its body
+(`Response.clone`) as it streams in; each file's size is its
+Content-Length. The worker reports the megabytes arrived out of the sizes
+known so far, and the screen shows "Engine: 4 of 8.5 MB loaded, saved for
+later visits" (and "Loading 4 of 8.5 MB" beside the results). Nothing about
+the packages' sizes is hard-coded: the total grows as Pyodide asks for each
+file (the packages, `PACKAGES` in `protocol.ts`, are loaded in one
+`loadPackage` call, so their sizes add up together). What is counted is the
+bytes after the browser has decompressed them: a file the server compresses
+on the way gives more than its Content-Length, and from then until it is
+complete the total is left out ("Engine: 3.4 MB loaded"), as it is for a
+file without a size. Files from the browser cache stream in quickly and are
+counted the same way. The progress fraction keeps the furthest it has
+reached, so it never goes back when a later file joins a stage's total.
 
 ## 4. Setup file (version 1)
 
@@ -126,9 +171,39 @@ class Field(Protocol):
 `solve.py` sums the forces of all fields and, on the summed force:
 
 * finds the equilibrium (3D Newton from a coarse scan),
-* takes the 3×3 stiffness matrix by central differences, diagonalises it,
-  and reports eigen-frequencies and eigen-axes,
-* integrates the depth along each eigen-axis to the nearest barrier.
+* takes the 3×3 stiffness matrix by central differences, diagonalises its
+  symmetric part, and reports eigen-frequencies and eigen-axes,
+* integrates the depth along each eigen-axis to the nearest barrier,
+* checks the motion with the full matrix, curl included, and the gas
+  damping (`dynamics`, #101).
+
+`stable` is the static verdict: the symmetric part of K is positive. Optical
+forces need not be conservative. The antisymmetric part (the curl) does not
+change that verdict, but it can make the motion grow. The spin of circularly
+polarised light, for example, gives K_xy = −K_yx = a: a displaced particle is
+pushed round the beam axis. With k_x = k_y = k = m ω₀² one circular motion
+grows at (a/k) ω₀/2 − γ/2, so in vacuum the particle spirals out (Svak et
+al., Nat. Commun. 9, 5453 (2018)). With k_x ≠ k_y and no damping the motion
+stays bounded while |a| < |k_x − k_y|/2. `levtrap.solver.dynamics` takes the
+eigenvalues of [[0, I], [−K/m, −γ I]] and reports the largest growth rate per
+mode. `damping_needed` is the smallest γ that holds every motion (exact for
+damping the same on every axis: γ* = max |Im μ| / √(Re μ) over the
+eigenvalues μ of K/m). `pressure_threshold` is the pressure whose gas damping
+(`rates.gas_damping`, root-found in log p) reaches γ*. Below it the trap is
+dynamically unstable. In the WS2 dark trap (circular +, 1e-6 mbar N₂) the
+curl is 9 % of K: x and y grow at about 1e4 /s, and the gas holds the
+particle only above about 65 mbar. With linear polarisation there is no curl.
+Central differences give a small false curl (about 1e-5 of K for a tilted,
+linearly polarised beam). So K is also taken at twice the step: the
+difference estimates its error, and a curl within three times that error is
+noise. It reads 0 and is dropped before the check. A real curl does not
+change with the step.
+The 3 % `nonconservative` note is a different matter: it says the depth and
+frequencies, taken from the symmetric part, are approximate. A Paul trap
+alone has no curl (its pseudopotential and gravity are conservative), so its
+`dynamics` is `null`. With light the RF enters as its time-averaged
+pseudopotential; the curl is the light's, and the RF's parametric
+resonances stay the Floquet check of the `paul` block.
 
 So any new trap type is one new `Field`; frequencies, depth and stability
 come for free. Coherent beams are grouped into a single optical field before
@@ -159,8 +234,14 @@ Models per field:
               "P_sca_multipoles": {"ED": …, …}},   // W: the beams' own split of P_sca at the equilibrium (#80)
   "paul": {"q": {...}, "a": {...}, "stable": true, "secular": {...}, "micromotion": [...]},
   "rates": {"gas_damping": …, "recoil_heating": [...], "reheating_phonons_per_s": [...],
-            "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78)
+            "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78, #95)
             "scattered_moments": {"mean": [...], "second": [[...]]}},  // <n>, <n n> of the Mie pattern (#78)
+  "dynamics": {"growth_rate": [9.7e3, 9.7e3, -1.7e-4],  // 1/s per mode, with the curl and the gas damping (#101)
+               "unstable": true,                        // some motion grows at this pressure
+               "damping_needed": 1.95e4, "gas_damping": 3.3e-4,  // 1/s
+               "pressure_threshold": 6.5e3,             // Pa: dynamically unstable below it; null if none
+               "curl": {"xy": -3.1e-6, "xz": 0, "yz": 0},  // N/m: (K_ij − K_ji)/2 per block
+               "curl_ratio": 0.095, "K": [[...]], "notes": [...]},  // null when not stable or a Paul trap alone
   "lenses": [{"field": 0, "focus_shift": [...], "clipping_loss": …, …,      // per beam through an asphere (E1)
               "rays": [...], "wavefront": {...}}],                         // with want "lens": traced rays, W map (#49)
   "mirrors": [{"field": 0, "reflected": 0.98, "rim_angle_deg": 112.6,     // per beam from a parabolic mirror (E3)
@@ -170,7 +251,8 @@ Models per field:
                 "residual": 0.0}],        //  the first beam's focus, and |E|² left there over the two intensities
                                           //  added (0: a null; levtrap.optics.dark_split)
   "pattern": {...,                        // on request: lab frame, every optical field (#76)
-              "trap_NA": 0.8, "trap_axis": [0, 0, 1],   // the first beam's lens and direction
+              "trap_NA": 0.8, "trap_axis": [0, 0, 1],   // the trapping lens's NA, the first beam's direction
+              "trap_NA_fields": [0], "trap_NA_field": 0,  // beams going that way; the one whose NA it is (#97)
               "at_trap_NA": {"forward": {...}, "backward": {...}}},  // cones of trap_NA about ±trap_axis
   "field": {"centre": [...], "planes": {"xz": {"u": [...], "v": [...], "I": [[...]]}, "yz": …, "xy": …},
             "max": …},                    // on request: intensity [W/m²] on the lab planes (#48)
@@ -188,13 +270,38 @@ The radiation pattern (#76) is computed for every optical field, in the lab
 frame: a coherent group (beams in any direction, through any focus) scatters
 its summed incident beam, the same one the force uses; fields that do not
 interfere add their patterns, collected powers and position information, and
-the fractions are those of the sums. `trap_NA` and `trap_axis` are the first
-beam's lens and direction ("the trapping lens", also when other beams have
-lenses of their own); `at_trap_NA.backward` is a cone of that NA about
+the fractions are those of the sums. "The trapping lens" is the lens the
+first beam goes through, and `trap_axis` is the first beam's direction. Beams
+going the same way as the first (the same direction, not merely the same
+axis) share that lens, so it must be as wide as the widest of them: `trap_NA`
+is the largest of their NAs, at most n_medium (#97; `levtrap.solve.trap_lens`).
+`trap_NA_fields` lists those beams (indices into `trap.fields`) and
+`trap_NA_field` the one whose NA it is. In the WS2 dark trap beam 1 has NA
+0.30 and beam 2 NA 0.71, so the trapping lens has NA 0.71. Beams going
+another way have lenses of their own. `at_trap_NA.backward` is a cone of that NA about
 −`trap_axis` (looking back through the trapping lens), `forward` one about
 +`trap_axis`. The collection and information curves (`collection`,
 `information_efficiency`) are about the fixed lab directions ±z, ±x, ±y. A beam
 focused by an asphere or a parabolic mirror has no pattern yet.
+
+The recoil heating (#95) is the backaction of the position information in the
+scattered light (Tebbenjohanns, Frimmer & Novotny, PRA 100, 043821 (2019)):
+Γ_u = M_uu / (2 m ω Ω_u), with M_uu = ∮ |∂F/∂u|² dΩ the information of the
+scattered far field F about the position along u (the `pattern` block's
+`information_total`, summed over fields that do not interfere, each at its own
+ω). Every solve computes M at the equilibrium (`levtrap.pattern.recoil_information`,
+model `information`), without the pattern's sphere grid: seven scatterings and a
+small exact quadrature. It splits exactly as ∂F/∂u = G_u − i k n_u F into the
+scattered photons (k² P_sca ⟨n n⟩, the Mie pattern), the beam photons (|G_u|²,
+what the sphere scatters from the incident field's gradient) and their cross
+term (2 Re ∮ G_u*·(−i k n_u F) dΩ, the interference of the two kicks; it is
+not tied to ⟨n⟩ and can appear across the beam): `recoil_scattered`,
+`recoil_incident`, `recoil_cross`. A plane wave gives
+the photon picture of `rates.recoil_heating` (the fallback, `mie-pattern`);
+at a focus the beam photons weigh ⟨cos θ⟩² < 1 along the axis (Gouy), and
+standing waves and dark foci follow the actual field. Absorbed photons are
+not included: above 1 % of P_sca a note says so, above 10 % the recoil is
+marked approximate.
 
 ## 7. The screen
 
@@ -225,8 +332,9 @@ Rules for every UI issue:
   one "Advanced" fold whose summary shows any non-default value.
 * **The results strip is always visible** and always current. A stale value
   is dimmed while recomputing, never blank.
-* **Every number explains itself**: click it for the formula, the model used
-  and its validity. No separate glossary page.
+* **Every number explains itself**: click it for one plain sentence on what
+  it means, then the formula, the model used and its validity. No separate
+  glossary page.
 * **Fields take units as typed** (`100 nm`, `0.1 W`, `1e-6 mbar`); the unit
   selector keeps the physical quantity.
 * **Warnings are sentences in the results strip**, not banners: "No stable

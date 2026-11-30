@@ -16,8 +16,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import sparse
 
+from . import _numeric as sparse
 from .special import combined_index, ka2nmax, sbesselh1, sbesselj
 
 __all__ = ["Tmatrix", "TmatrixMie", "mie_coefficients"]
@@ -31,18 +31,19 @@ def _ntot(nmax: int) -> int:
 class Tmatrix:
     """Generic T-matrix (``ott.Tmatrix``).
 
-    ``data`` is a sparse ``(2*Ntot1, 2*Ntot2)`` matrix; ``type`` is one of
+    ``data`` is a sparse ``(2*Ntot1, 2*Ntot2)`` matrix (:class:`levtrap._numeric.SparseMatrix`;
+    a dense array or a SciPy sparse matrix is converted); ``type`` is one of
     'scattered', 'total', 'internal'.
     """
 
-    data: sparse.spmatrix
+    data: sparse.SparseMatrix
     type: str = "scattered"
     k_medium: float = 2 * np.pi
     k_particle: complex = 2 * np.pi
     info: dict = field(default_factory=dict)
 
     def __post_init__(self):
-        self.data = sparse.csr_matrix(self.data, dtype=complex)
+        self.data = sparse.as_sparse(self.data, dtype=complex)
 
     @property
     def Nmax(self) -> tuple[int, int]:
@@ -70,16 +71,15 @@ class Tmatrix:
         if t1 > mid1 or (t2 > mid2 and old_type == "total"):
             if old_type == "total":
                 T = self.to_type("scattered")
-        D = T.data.tocsr()
+        D = T.data
         blocks = [[D[:mid1, :mid2], D[:mid1, mid2:]], [D[mid1:, :mid2], D[mid1:, mid2:]]]
 
         def resize(X):
-            X = X.tocoo()
             keep = (X.row < t1) & (X.col < t2)
-            return sparse.csr_matrix((X.data[keep], (X.row[keep], X.col[keep])), shape=(t1, t2))
+            return sparse.SparseMatrix(X.data[keep], X.row[keep], X.col[keep], (t1, t2), canonical=True)
 
         data = sparse.bmat([[resize(blocks[0][0]), resize(blocks[0][1])],
-                            [resize(blocks[1][0]), resize(blocks[1][1])]], format="csr")
+                            [resize(blocks[1][0]), resize(blocks[1][1])]])
         out = Tmatrix(data, T.type, self.k_medium, self.k_particle, dict(self.info))
         if out.type != old_type:
             out = out.to_type(old_type)
@@ -89,7 +89,7 @@ class Tmatrix:
         """Convert between 'scattered' and 'total' (``Tmatrix.set_type``)."""
         if type_ == self.type:
             return self._like(self.data)
-        eye = sparse.eye(*self.data.shape, dtype=complex, format="csr")
+        eye = sparse.eye(*self.data.shape, dtype=complex)
         if self.type == "scattered" and type_ == "total":
             return self._like(2.0 * self.data + eye, "total")
         if self.type == "total" and type_ == "scattered":
@@ -193,7 +193,7 @@ def TmatrixMie(radius: float, *, k_medium=None, k_particle=None, index_relative=
         second = np.where(keepN, second, 0)
     nidx, _ = combined_index(np.arange(1, _ntot(Nmax) + 1))
     diag = np.concatenate([first[nidx - 1], second[nidx - 1]])
-    T = Tmatrix(sparse.diags(diag, format="csr"), "internal" if internal else "scattered",
+    T = Tmatrix(sparse.diags(diag), "internal" if internal else "scattered",
                 k_medium=km, k_particle=kp)
     T.info = dict(radius=radius, mu_relative=mu_relative, kind="mie")
     return T

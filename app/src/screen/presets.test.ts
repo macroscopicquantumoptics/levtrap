@@ -7,7 +7,7 @@ import type { BeamField } from "../engine/types.ts";
 import { withParticle } from "./model.ts";
 import { buildPresets, PRESETS } from "./presets.ts";
 import type { Reference } from "./referenceTypes.ts";
-import { shortCitation } from "./referenceTypes.ts";
+import { disagreementNote, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
 import { REFERENCES } from "./references.ts";
 
@@ -39,6 +39,23 @@ test("today every preset is example values, waiting for its paper or naming one 
   assert.equal(shortCitation(tweezer.references[0]), "Jain et al., Phys. Rev. Lett. 116, 243601 (2016)");
   assert.ok(tweezer.references.every((r) => r.status === "verified" && r.disagrees));
   assert.deepEqual([...new Set(tweezer.references.map((r) => r.disagrees))], [61, 70]);
+});
+
+test("the tweezer card reads as a check: what matches Jain et al., and on what (#61, #111)", () => {
+  const jain = PRESETS.find((p) => p.id === "tweezer")!.references[0];
+  // the check is the entry's, from references.json; tests/test_literature.py holds it
+  assert.equal(
+    disagreementNote(jain),
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+  );
+  // without a check, the disagreement itself
+  assert.equal(disagreementNote({ ...jain, check: null, disagrees: 70 }), "levtrap disagrees with Jain et al., Phys. Rev. Lett. 116, 243601 (2016) (issue #70)");
+});
+
+test("a citation leaves out a note in brackets in the author list", () => {
+  const vovrosh = REFERENCES.find((r) => r.id === "vovrosh2017_parabolic_mirror")!;
+  assert.match(vovrosh.authors, /\(/);
+  assert.match(shortCitation(vovrosh), /^Vovrosh et al\., /);
 });
 
 test("a verified paper's setup replaces the example of its trap type, and is cited", () => {
@@ -81,4 +98,33 @@ test("the WS2 bottle beam is illustrative, not validated, and its focus is dark"
   // the engine holds the sphere above the dark focus (recorded)
   const r = RECORDED["ws2-bottle"]!;
   assert.ok(r.stable && r.equilibrium![2] > 0.2e-6 && r.equilibrium![2] < 0.3e-6);
+});
+
+test("the counter-propagating bottle beams are the WS2 pair from both sides, holding the sphere at the dark focus (#71, #97)", () => {
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  const both = PRESETS.find((p) => p.id === "ws2-counter-bottle")!;
+  assert.ok(both.illustrative);
+  assert.equal(both.slot, "dark_trap");
+  assert.match(both.source, /^Illustrative, not validated: the mirror-symmetric trap of #71/);
+  assert.deepEqual(both.references.map((r) => r.id), ["illetschek2026_ws2_dark_trap"]);
+  const beams = both.setup.trap.fields as BeamField[];
+  const pair = ws2.setup.trap.fields as BeamField[];
+  assert.equal(beams.length, 4);
+  // all four interfere, as #71 set them up
+  assert.ok(beams.slice(1).every((b) => b.coherent_with === "b1"));
+  // each pair is the WS2 bottle beam at half its power, in the same split
+  beams.forEach((b, i) => {
+    const p = pair[i % 2];
+    assert.ok(Math.abs(b.power - p.power / 2) < 1e-12);
+    assert.deepEqual([b.mode, b.focus, b.wavelength], [p.mode, p.focus, p.wavelength]);
+  });
+  // the second pair goes the other way, turned by 180° about x: Circular − and the phases swapped
+  assert.deepEqual(beams.map((b) => b.direction ?? [0, 0, 1]), [[0, 0, 1], [0, 0, 1], [0, 0, -1], [0, 0, -1]]);
+  assert.deepEqual(beams.map((b) => b.polarisation), ["circular+", "circular+", "circular-", "circular-"]);
+  assert.deepEqual(beams.map((b) => b.phase ?? 0), [0, Math.PI, Math.PI, 0]);
+  // mirror symmetry puts the sphere at the dark focus, held in all three directions (recorded)
+  const r = RECORDED["ws2-counter-bottle"]!;
+  assert.ok(r.stable && Math.max(...r.equilibrium!.map(Math.abs)) < 1e-12);
+  const f = Object.fromEntries(r.modes!.map((m) => [m.name, m.frequency ?? NaN]));
+  assert.ok(Math.abs(f.x / f.y - 1) < 1e-6 && f.z > f.x);
 });

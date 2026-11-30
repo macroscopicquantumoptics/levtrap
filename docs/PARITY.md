@@ -33,7 +33,7 @@ and the displacement spectrum with feedback cooling (E4,
 |---|---|---|
 | Preset: silica 1064 nm, NA 0.9 | In the app | Preset "Optical tweezer" (NA 0.8). NA 0.9 is one edit away. |
 | Preset: silica 1550 nm | In the app | The same preset with the wavelength changed; not a preset of its own. |
-| Preset: WS₂ bottle-beam dark trap (illustrative, not validated) | In the app | Preset "WS₂ bottle beam (dark trap)", tagged illustrative: not validated, and the power split (not given in the paper) is the one that darkens the focus ([#57](https://github.com/macroscopicquantumoptics/levtrap/pull/57), issue [#52](https://github.com/macroscopicquantumoptics/levtrap/issues/52)). It becomes a cited setup when C3 verifies a dark-trap reference. |
+| Preset: WS₂ bottle-beam dark trap (illustrative, not validated) | In the app | Preset "WS₂ bottle beam (dark trap)", tagged illustrative: not validated, and the power split (not given in the paper) is the one that darkens the focus ([#57](https://github.com/macroscopicquantumoptics/levtrap/pull/57), issue [#52](https://github.com/macroscopicquantumoptics/levtrap/issues/52)). It becomes a cited setup when C3 verifies a dark-trap reference. A second illustrative preset, "WS₂ counter-propagating bottle beams", has the same pair from both sides (the four-beam trap of #71; issue [#97](https://github.com/macroscopicquantumoptics/levtrap/issues/97)). |
 | Material, radius, n, k, density | In the app | Particle; n, k, density under Advanced, following the material (D2). |
 | Medium index | In the app | Environment, Advanced. |
 | Wavelength, total power | In the app | Beam: wavelength and power per beam. |
@@ -58,7 +58,7 @@ and the displacement spectrum with feedback cooling (E4,
 | Trap depth | In the app | The strip, in k_BT and K (D4). |
 | Q_sca, Q_abs (plane wave), size parameter | In the app | In the explanations of scattered and absorbed power (D4). |
 | Scattered and absorbed power at z_eq | In the app | More (D4). |
-| Γ/Ω (recoil heating over trap frequency) | In the app | Plots → Heating, as phonons/s and the oscillations before one phonon (D1, D5); More → Photon recoil Γ/Ω, split into scattered and beam photons (#78). |
+| Γ/Ω (recoil heating over trap frequency) | In the app | Plots → Heating, as phonons/s and the oscillations before one phonon (D1, D5); More → Photon recoil Γ/Ω, split into scattered and beam photons (#78), from the position information in the scattered light (#95). |
 | Mass | In the app | More (D4). |
 | N_max of beam and particle | Dropped | A convergence detail; it stays in the Result (`optical.Nmax`) and the results JSON (D6). |
 | Plot: force through the trap along x, y, z | In the app | Plots → Forces, along the eigen-axes (D5, #41). |
@@ -69,7 +69,7 @@ and the displacement spectrum with feedback cooling (E4,
 | Sweep outputs: frequencies, z_eq, depth, scattered power | In the app | Plots → Sweep (D5). |
 | Sweep outputs: recoil ratio, absorbed power, multipole fractions | **To ticket: [#50](https://github.com/macroscopicquantumoptics/levtrap/issues/50)** | More outputs for the Sweep (recoil and absorbed power; the multipoles were dropped above). |
 | Sweep: unstable values greyed | In the app | Shaded "no stable trap" (D5). |
-| Summary tiles with ⓘ help, "What am I looking at?" notes, glossary, "Start here" | Dropped | Every number explains itself, with formula, inputs and model (D4); the help is three lines. |
+| Summary tiles with ⓘ help, "What am I looking at?" notes, glossary, "Start here" | Dropped | Every number explains itself: a plain sentence, then formula, inputs and model (D4, #113); the help is five lines. |
 | Loader with stages and progress | In the app | "Starting the engine 35%" in the strip, engine status line (D1). |
 | Light/dark theme | In the app | Top bar (D1). |
 | Versions (levtrap, Pyodide, commit) | In the app | Help popover and the engine status line's title (D1). |

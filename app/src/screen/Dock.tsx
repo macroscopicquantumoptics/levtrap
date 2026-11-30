@@ -1,8 +1,11 @@
 "use client";
 
+import { engineMismatch } from "../engine/build.ts";
+import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
 import { formatSI } from "../lib/format.ts";
+import type { Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
@@ -10,6 +13,7 @@ import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip } from "./ResultsStrip.tsx";
 import { Icon } from "./ui/Icon.tsx";
+import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
@@ -31,6 +35,8 @@ export interface DockProps {
   answer: Answer;
   pending: boolean;
   status: EngineStatus | null;
+  /** where `answer` came from (hooks.ts sourceOf), for the plots' CSVs */
+  source: Provenance | null;
   tab: TabId | null;
   onTab(tab: TabId | null): void;
   expanded: boolean;
@@ -46,41 +52,47 @@ export interface DockProps {
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip setup={setup} answer={answer} pending={pending} status={status} expanded={expanded} onToggle={onToggle} onSelect={onSelect} />
       <div className={styles.bar}>
-        <div className={styles.tabs} role="tablist" aria-label="Plots">
-          {TABS.map((t) => {
-            const why = unavailable[t.id];
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                id={`tab-${t.id}`}
-                className={styles.tab}
-                aria-selected={tab === t.id}
-                aria-controls="drawer"
-                title={why}
-                data-unavailable={why ? "" : undefined}
-                data-testid={`tab-${t.id}`}
-                onClick={() => onTab(tab === t.id ? null : t.id)}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+        {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
+        <ScrollRow testId="tabs-scroll">
+          {(ref) => (
+            <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref}>
+              {TABS.map((t) => {
+                const why = unavailable[t.id];
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${t.id}`}
+                    className={styles.tab}
+                    aria-selected={tab === t.id}
+                    aria-controls="drawer"
+                    title={why}
+                    data-unavailable={why ? "" : undefined}
+                    data-testid={`tab-${t.id}`}
+                    onClick={() => onTab(tab === t.id ? null : t.id)}
+                  >
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </ScrollRow>
+        <StaleEngine status={status} />
         <EngineLine status={status} answer={answer} />
       </div>
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
           </div>
           <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
             <Icon name="close" />
@@ -88,6 +100,27 @@ export function Dock({ setup, answer, pending, status, tab, onTab, expanded, onT
         </div>
       )}
     </section>
+  );
+}
+
+/** The engine build this page was built with ("" when no wheel was staged at build time). */
+const APP_ENGINE_BUILD: string = process.env.NEXT_PUBLIC_ENGINE_BUILD ?? "";
+
+/**
+ * The page and the engine it loaded come from different builds: a page from
+ * before a deploy (its HTML still cached) with the engine from after it (#96).
+ * A reload brings the page up to date.
+ */
+function StaleEngine({ status }: { status: EngineStatus | null }) {
+  const build = status?.state === "ready" ? status.versions.build : undefined;
+  if (!engineMismatch(APP_ENGINE_BUILD, build)) return null;
+  return (
+    <p className={styles.stale} role="status" data-testid="engine-stale" title={`page built with engine ${APP_ENGINE_BUILD}, engine loaded ${build}`}>
+      levtrap was updated.
+      <button type="button" className={`${ui.button} ${styles.reload}`} data-testid="engine-reload" onClick={() => window.location.reload()}>
+        Reload
+      </button>
+    </p>
   );
 }
 
@@ -100,9 +133,12 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
     text = "No engine in this preview";
   } else if (status.state === "failed") {
     text = `The engine did not start: ${status.error}`;
+    title = text;
     tone = "bad";
   } else if (status.state === "loading") {
-    text = `Engine starting: ${status.stage.toLowerCase()} ${Math.round(status.fraction * 100)}%`;
+    text = loadingText(status);
+    // the whole text, where a narrow line cuts it short
+    title = text;
   } else {
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
@@ -121,6 +157,7 @@ function Panel({
   tab,
   setup,
   result,
+  source,
   engine,
   recorded,
   onEdit,
@@ -129,6 +166,8 @@ function Panel({
   tab: TabId;
   setup: Setup;
   result: Result | null;
+  /** where `result` came from: Heating and Spectrum draw from it, and their CSVs say so (#111) */
+  source: Provenance | null;
   engine: (() => Engine) | null;
   recorded: boolean;
   onEdit?(setup: Setup): void;
@@ -139,7 +178,7 @@ function Panel({
   if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
-  if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} />;
+  if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
-  return <HeatingTab setup={setup} result={result} />;
+  return <HeatingTab setup={setup} result={result} source={source} />;
 }

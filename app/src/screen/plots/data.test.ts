@@ -4,7 +4,7 @@ import { gasDamping, gasHeating, KB, logSpace, meanFreePath } from "../../lib/ga
 import { PRESETS } from "../presets.ts";
 import type { Pattern } from "../../engine/types.ts";
 import { RECORDED } from "../recorded.ts";
-import { atTrapNA, axisCuts, collectedAgainstNA, harmonic, heatingCurves, informationAgainstNA, LENS_DIRECTIONS, polarCut, potential } from "./data.ts";
+import { atTrapNA, axisCuts, collectedAgainstNA, harmonic, heatingCurves, informationAgainstNA, LENS_DIRECTIONS, polarCut, potential, trapLensNote } from "./data.ts";
 
 const near = (a: number, b: number, rel = 1e-6) => assert.ok(Math.abs(a - b) <= rel * Math.abs(b), `${a} != ${b}`);
 const tweezer = PRESETS.find((p) => p.id === "tweezer")!;
@@ -76,6 +76,19 @@ test("heating against pressure: gas grows with pressure, recoil does not, and th
     near(gas, m.recoil, 1e-3);
   }
   assert.equal(heatingCurves(RECORDED["paul-linear"]!, PRESETS.find((p) => p.id === "paul-linear")!.setup), null);
+});
+
+test("the heating plot marks where the WS₂ dark trap spirals out; the tweezer has no curl (#101)", () => {
+  assert.equal(heatingCurves(r, tweezer.setup)!.spiralsBelow, null);
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  const result = RECORDED["ws2-bottle"]!;
+  const h = heatingCurves(result, ws2.setup)!;
+  const p = result.dynamics!.pressure_threshold!;
+  assert.equal(h.spiralsBelow, p);
+  assert.ok(p > h.now && p < h.pressure[h.pressure.length - 1], "the threshold is on the plot, above the setup's pressure");
+  // at the threshold the gas damps at the rate the curl needs (the engine's root, recomputed with the port)
+  const g = result.rates!.gas;
+  near(gasDamping(p, ws2.setup.particle.radius, result.particle.mass, g.viscosity, g.molecular_mass, g.temperature), result.dynamics!.damping_needed, 1e-4);
 });
 
 test("log spacing", () => {
@@ -152,4 +165,18 @@ test("at the trapping lens's NA: backward is the trapping lens, forward its twin
   assert.equal(atTrapNA(pattern, "side_y"), null);
   // no trapping lens (a Paul trap, or an NA above the medium's index): nothing to show
   assert.equal(atTrapNA({ ...pattern, trap_NA: null, at_trap_NA: null }, "backward"), null);
+});
+
+test("the trapping lens's NA says whose it is when several beams go its way (#97)", () => {
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  const lens = { ...pattern, trap_NA: 0.71, trap_NA_fields: [0, 1], trap_NA_field: 1 } as Pattern;
+  assert.equal(
+    trapLensNote(lens, ws2.setup),
+    "Beam 2's: Beam 1 and Beam 2 go the same way through one lens, which needs the larger of their NAs",
+  );
+  // the other beams go other ways: the first beam's own lens
+  assert.equal(trapLensNote({ ...lens, trap_NA_fields: [0], trap_NA_field: 0 }, ws2.setup), "Beam 1's; no other beam goes its way");
+  // one beam, or a recording from before #97: nothing to add
+  assert.equal(trapLensNote({ ...lens, trap_NA_fields: [0], trap_NA_field: 0 }, tweezer.setup), null);
+  assert.equal(trapLensNote(pattern, ws2.setup), null);
 });

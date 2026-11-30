@@ -2,16 +2,15 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus } from "../engine/client.ts";
+import { CITE_URL as CITE, REPO_URL as REPO } from "../lib/site.ts";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
-import { issueUrl } from "./answer.ts";
+import { engineWords, PAGE_BUILD, VALIDATION_URL, versionLabel } from "../lib/version.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss } from "./hooks.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./TopBar.module.css";
-
-const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
 
 export interface ShowOptions {
   labels: boolean;
@@ -142,6 +141,16 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                   void files.exportPng();
                 }}
               />
+              <MenuRule />
+              <MenuItem
+                title="Report a problem"
+                note="A new GitHub issue, with this setup's link"
+                testId="file-report"
+                onSelect={() => {
+                  close();
+                  files.report();
+                }}
+              />
             </>
           )}
         </Menu>
@@ -230,7 +239,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
-        <Help status={status} />
+        <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>
@@ -242,10 +251,11 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
 /**
  * The conventions a result depends on but no input shows (#71): beam frames,
  * the phase reference, the power of a coherent group, the NA ↔ waist mapping
- * (#64), and what the depth and the reheating rate include. Folded, so the
- * help stays three lines until asked. The physics is in src/levtrap/optics.py
- * (frames, phase, power), api._beam_angle (mapping), solver.py (depth) and
- * rates.py (reheating).
+ * (#64), the trapping lens (#97), what the depth and the reheating rate
+ * include, and what "stable" checks (#101). Folded, so the help stays three
+ * lines until asked. The physics is in src/levtrap/optics.py (frames, phase,
+ * power), api._beam_angle (mapping), solve.trap_lens (trapping lens),
+ * solver.py (depth, dynamics) and rates.py (reheating).
  */
 function Conventions() {
   return (
@@ -268,7 +278,9 @@ function Conventions() {
         <dd>
           Beams that do not interfere each keep their power, and their forces add. Beams that interfere form one field whose power is the sum of
           their powers: interference changes the power of the sum, so the field is rescaled to it. Opposing beams whose cones do not overlap (NA
-          below n/√2) keep their own powers.
+          below n/√2) keep their own powers. A beam of a coherent group shows the group&apos;s total power: a new total scales every beam of
+          the group and keeps their split. Every beam&apos;s power times s, with no gravity and no Paul trap, multiplies every force by s: the
+          trap stays where it is, its depth goes as s and each frequency as √s. The Design tab sets the power from this in one step.
         </dd>
         <dt>NA and waist</dt>
         <dd>
@@ -276,24 +288,41 @@ function Conventions() {
           w₀), as OTT and the papers built on it do. Gaussian (sine) takes sin θ = λ w<sub>p</sub> / (π n w₀): at a small NA the textbook waist λ /
           (π NA), and a tighter focus. w<sub>p</sub> is 1 for a Gaussian and grows with a mode&apos;s order.
         </dd>
+        <dt>Trapping lens</dt>
+        <dd>
+          The lens the first beam goes through. Beams going the same way as the first (the same direction, not merely the same axis) go through
+          it too, so its NA is the largest of theirs, at most n. The Radiation tab and the information sweep use this NA.
+        </dd>
         <dt>Depth</dt>
         <dd>
           The lowest energy barrier from the trap along the three axes of its modes, of the summed force of every field: the beams, the Paul
           trap&apos;s pseudopotential and gravity. Escape routes off those three lines are not searched.
         </dd>
+        <dt>Stability</dt>
+        <dd>
+          &ldquo;Stable trap&rdquo; needs two things. The force must pull the particle back along every axis. And its motion must not grow:
+          light&apos;s force can have a curl, which pushes a displaced particle round an axis (circularly polarised light does this with its spin).
+          A thin gas damps the motion too little, so the particle spirals out, though the force alone would hold it. The strip says so, and the
+          pressure above which the gas damps it enough; the Heating tab shades the pressures below it. Paul traps are checked with their
+          time-averaged pseudopotential, which has no curl.
+        </dd>
         <dt>Reheating</dt>
         <dd>
-          Per mode, in phonons per second: gas heating, γ k<sub>B</sub>T / (ħΩ), plus photon recoil from the light the sphere scatters (an
-          electric-dipole pattern) and from the photons it takes out of the beam. Laser noise and the heating of the sphere by the light it
-          absorbs are not included.
+          Per mode, in phonons per second: gas heating, γ k<sub>B</sub>T / (ħΩ), plus photon recoil. The recoil is the backaction of the
+          position information the scattered light carries: how much its far field changes when the sphere moves, from the field at the
+          trap (Mie theory). It splits into the scattered photons (their Mie pattern), the photons taken out of the beam (the field&apos;s
+          gradient at the sphere: less than a plane wave&apos;s along a focused beam) and their cross term, the interference of the two kicks.
+          It holds for any beams, standing waves and dark foci included. Laser noise, the recoil of absorbed photons and the heating of
+          the sphere by the light it absorbs are not included; when the sphere absorbs more than a tenth of what it scatters, the recoil
+          is marked approximate.
         </dd>
       </dl>
     </details>
   );
 }
 
-/** How the screen works in three lines, and what levtrap is. No separate help page. */
-function Help({ status }: { status: EngineStatus | null }) {
+/** How the screen works in a few lines, and what levtrap is. No separate help page. */
+function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -310,7 +339,9 @@ function Help({ status }: { status: EngineStatus | null }) {
           <ol className={styles.steps}>
             <li>Click a thing in the drawing to change it.</li>
             <li>Read the answer at the bottom. It follows every change.</li>
-            <li>Click a number to see how it is computed.</li>
+            <li>Click a number to see what it means and how it is computed.</li>
+            <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
+            <li>New here? Open the menu (≡) at the top left, then Start from a preset. Each trap lists things to try.</li>
           </ol>
           <p className={styles.keys}>
             <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
@@ -324,6 +355,18 @@ function Help({ status }: { status: EngineStatus | null }) {
             </a>{" "}
             © The University of Queensland, licensed CC BY-NC 4.0: non-commercial use only.
           </p>
+          <p className={styles.about} data-testid="help-authors">
+            Made by Hoàng Nguyễn and Kelvin Ho, Macroscopic Quantum Optics, Aalto University. If you use it in your work, please cite it and
+            the Optical Tweezers Toolbox:{" "}
+            <a href={CITE} target="_blank" rel="noreferrer" data-testid="help-cite">
+              How to cite
+            </a>
+            .
+          </p>
+          <p className={styles.about}>
+            The engine runs in your browser. The first visit downloads it, and the screen counts the megabytes as they arrive; later visits use
+            the browser&apos;s cache. Each particle material shows its n, k, density and their source.
+          </p>
           <p className={styles.about}>
             <a href={REPO} target="_blank" rel="noreferrer">
               Source
@@ -333,15 +376,17 @@ function Help({ status }: { status: EngineStatus | null }) {
               Docs
             </a>{" "}
             ·{" "}
-            <a href={issueUrl(6)} target="_blank" rel="noreferrer">
-              Roadmap
+            <a href={VALIDATION_URL} target="_blank" rel="noreferrer" data-testid="help-validation">
+              Validation
+            </a>{" "}
+            ·{" "}
+            <a href={files.reportUrl()} target="_blank" rel="noreferrer" data-testid="help-report">
+              Report a problem
             </a>
-            {v && (
-              <span className={styles.versions}>
-                {" "}
-                · {v.backend === "local" ? "local Python engine" : `levtrap ${v.levtrap}, Pyodide ${v.pyodide}`}
-              </span>
-            )}
+          </p>
+          <p className={`${styles.about} ${styles.versions}`} data-testid="help-version" title={PAGE_BUILD.commit ? `commit ${PAGE_BUILD.commit}` : undefined}>
+            {versionLabel(PAGE_BUILD)}
+            {v && <> · engine: {engineWords(v)}</>}
           </p>
         </div>
       )}

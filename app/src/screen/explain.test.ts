@@ -86,7 +86,9 @@ test("the second row: every number of a tweezer and of a Paul trap, explained", 
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
-  assert.equal(row("absorbed").value, "14.2 aW");
+  // silica barely absorbs: Qabs = Qext - Qsca is 1e-14 of Qext, near round-off, so this
+  // checks the recorded number as shown, not the physics
+  assert.equal(row("absorbed").value, "4.30 aW");
   assert.equal(row("scattered").explain().formula, "scattered-power");
   assert.equal(row("damping").explain().formula, "gas-damping");
   // the mass formula holds for the numbers shown
@@ -98,12 +100,34 @@ test("the second row: every number of a tweezer and of a Paul trap, explained", 
   assert.ok(Math.abs(A - r.paul!.micromotion![1]) < 1e-6 * A);
 });
 
-test("photon recoil per oscillation: Γ/Ω per mode, split into scattered photons, beam photons and their cross term (#78)", () => {
+test("the stiffness shows the curl per block, and a trap with a curl explains its motion (#101)", () => {
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  const result = RECORDED["ws2-bottle"]!;
+  const rows = secondaryNumbers(result, ws2.setup);
+  const stiffness = rows.find((r) => r.id === "stiffness")!.explain();
+  const curl = Object.fromEntries(stiffness.inputs.filter((i) => i.symbol.startsWith("a_")).map((i) => [i.symbol, i]));
+  assert.deepEqual(Object.keys(curl), ["a_{xy}", "a_{xz}", "a_{yz}"]);
+  assert.equal(curl["a_{xy}"].value, "−3.11 µN/m");
+  assert.match(curl["a_{xy}"].note, /the curl about z/);
+  assert.equal(curl["a_{xz}"].value, "0");
+  const motion = rows.find((r) => r.id === "dynamics")!;
+  assert.equal(motion.value, "spirals out below 65.4 mbar");
+  const e = motion.explain();
+  assert.equal(e.formula, "dynamics");
+  assert.match(e.inputs.find((i) => i.symbol === String.raw`\sigma_x`)!.note, /grows along x: a factor e every 103 µs/);
+  assert.match(e.inputs.find((i) => i.symbol === String.raw`\sigma_z`)!.note, /damped along z/);
+  // a tweezer has no curl: no row, and zeros in the stiffness
+  const plain = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
+  assert.equal(plain.find((r) => r.id === "dynamics"), undefined);
+  assert.ok(plain.find((r) => r.id === "stiffness")!.explain().inputs.filter((i) => i.symbol.startsWith("a_")).every((i) => i.value === "0"));
+});
+
+test("photon recoil per radian of swing: Γ/Ω per mode, split into scattered photons, beam photons and their cross term (#78, #95)", () => {
   const result = RECORDED.tweezer!;
   const recoil = secondaryNumbers(result, tweezer.setup).find((s) => s.id === "recoil")!;
   const e = recoil.explain();
   assert.equal(e.formula, "recoil");
-  assert.match(e.model!.name, /Mie pattern/);
+  assert.match(e.model!.name, /position information/);
   const z = result.rates!.modes.find((m) => m.name === "z")!;
   const Om = 2 * Math.PI * result.modes.find((m) => m.name === "z")!.frequency!;
   // the shown Γ/Ω along z is the engine's recoil over Ω, and its parts add up to it (recorded to 7 figures)
@@ -111,13 +135,30 @@ test("photon recoil per oscillation: Γ/Ω per mode, split into scattered photon
   assert.equal(recoil.value.split(" · ")[2], formatSci(z.recoil_heating! / Om, 3));
   const symbols = e.inputs.map((i) => i.symbol);
   for (const part of ["sca", "beam"]) assert.ok(symbols.includes(String.raw`\Gamma_{\mathrm{${part}},z}/\Omega_{z}`), part);
-  // along the beam the beam photons weigh 1 against the scattered photons' 2/5: about 2.5 times
+  // along the beam the beam photons weigh less than a plane wave's 1 against the scattered photons'
+  // 2/5 (the Gouy phase of the NA 0.8 focus): about 1.6 times, not 2.5 (#95)
   const ratio = z.recoil_incident! / z.recoil_scattered!;
-  assert.ok(ratio > 2.4 && ratio < 2.6, `${ratio}`);
-  // a slightly forward pattern: the cross term is shown along z, and lowers the heating
+  assert.ok(ratio > 1.3 && ratio < 2, `${ratio}`);
+  // a slightly forward pattern: the cross term is shown along z, and lowers the heating; across the
+  // beam the focus adds a small one (its longitudinal field grows along x, #95)
   assert.ok(symbols.includes(String.raw`\Gamma_{\times,z}/\Omega_{z}`));
-  assert.ok(!symbols.includes(String.raw`\Gamma_{\times,x}/\Omega_{x}`));
   assert.ok(z.recoil_cross! < 0);
+  const x = result.rates!.modes.find((m) => m.name === "x")!;
+  assert.ok(Math.abs(x.recoil_cross!) < 0.1 * Math.abs(z.recoil_cross!));
+  // the cross term is the interference of the two kicks, not forward or backward scattering: the
+  // focus gives one across the beam too, where <n_x> is 0 (#95)
+  const note = (axis: string) => e.inputs.find((i) => i.symbol === String.raw`\Gamma_{\times,${axis}}/\Omega_{${axis}}`)?.note;
+  assert.equal(note("x"), "interference of the scattered and beam photons' kicks, along x");
+  assert.equal(note("z"), "interference of the scattered and beam photons' kicks, along z");
+  assert.ok(!e.inputs.some((i) => /forward|backward/.test(i.note)));
+});
+
+test("the photon picture (a Result without the information) keeps the forward-scattering note (#78)", () => {
+  const result = structuredClone(RECORDED.tweezer!);
+  result.models = result.models.map((m) => (m.quantity === "recoil_heating" ? { ...m, model: "mie-pattern" } : m));
+  const e = secondaryNumbers(result, tweezer.setup).find((s) => s.id === "recoil")!.explain();
+  const z = e.inputs.find((i) => i.symbol === String.raw`\Gamma_{\times,z}/\Omega_{z}`)!;
+  assert.equal(z.note, "forward scattering gives back part of the beam photon's kick, along z");
 });
 
 test("the scattered light by multipole: a small sphere is a dipole, the WS2 dark trap a magnetic quadrupole (#80)", () => {

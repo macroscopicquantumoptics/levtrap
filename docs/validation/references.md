@@ -14,7 +14,7 @@ journal version may differ, the entry says so.
 
 | Slot | Entry | Status |
 |---|---|---|
-| Single-beam high-NA tweezer, silica, vacuum | Jain 2016 | **verified** (two entries); disagrees, issue #61 |
+| Single-beam high-NA tweezer, silica, vacuum | Jain 2016 | **verified** (two entries); disagrees as stated, issue #61. With the objective filled to 0.7, which the paper does not give, levtrap gives the paper's frequencies within about 6 % (the entry's `check`) |
 | Single-beam high-NA tweezer, silica, vacuum | Zheng 2020 | **verified**, frequency ratios only; f_y/f_x agrees, f_y/f_z disagrees, issue #70 |
 | Counter-propagating / standing wave | Yoneda and Aikawa 2017 | read; not verifiable: elliptical focus, return pass not described |
 | Linear Paul trap, nanoparticle | Dania 2024 | read; not verifiable: trap drive and geometry not reported |
@@ -52,6 +52,9 @@ the entry says how that weakens the comparison.
 - **Disagreements.** An entry that disagrees gets an issue and
   `"known_disagreement": {"issue": N}`, which marks its test xfail. Its
   tolerance is never widened to make it pass. Both Jain entries carry #61.
+- **Checks.** An entry that disagrees may say what levtrap does match, and
+  on which unstated parameter, in `"check"`. The app's preset card and the
+  generated table show it; a test in `tests/test_literature.py` holds it.
 
 ## Verified
 

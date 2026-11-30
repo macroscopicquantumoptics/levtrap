@@ -17,8 +17,8 @@ import math
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy import sparse
 
+from ._numeric import eye as sparse_eye
 from .special import (
     angulargrid,
     combined_index,
@@ -64,7 +64,7 @@ def clear_caches() -> None:
 
 
 def _dense(x):
-    return x.toarray() if sparse.issparse(x) else np.asarray(x)
+    return x.toarray() if hasattr(x, "toarray") else np.asarray(x)
 
 
 def k_medium_from(k_medium=None, wavelength_medium=None, index_medium=None,
@@ -354,7 +354,7 @@ class Bsc:
         Nmax = self.Nmax if Nmax is None else Nmax
         R = np.asarray(R, dtype=float)
         if np.sum((np.eye(3) - R) ** 2) < 1e-6:
-            return self._like(self.a, self.b), sparse.eye(_ntot(Nmax), format="csr")
+            return self._like(self.a, self.b), sparse_eye(_ntot(Nmax), dtype=float)
         nm = max(self.Nmax, Nmax)
         key = (nm, np.round(R, 12).tobytes())
         D = _cached(_WIGNER_CACHE, key, lambda: wigner_rotation_matrix(nm, R))

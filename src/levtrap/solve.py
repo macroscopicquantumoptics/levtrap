@@ -163,7 +163,16 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     -------
     dict (``json.dumps``-able):
 
-    * ``stable`` — a restoring force along all three axes.
+    * ``stable`` — a restoring force along all three axes (static: the
+      symmetric part of the stiffness matrix; see ``dynamics`` for the curl).
+    * ``dynamics`` — for a stable trap with light, its linear stability with
+      the curl of the force and the gas damping (:func:`_dynamics`, #101):
+      ``growth_rate`` [1/s] per mode, ``unstable``, ``damping_needed`` and
+      ``gas_damping`` [1/s], ``pressure_threshold`` [Pa] (dynamically
+      unstable below it), ``curl`` (K's antisymmetric part per block, N/m;
+      0 within the finite-difference error of K), ``curl_ratio``, the full
+      ``K`` [N/m] (with that noise dropped) and ``notes``. ``None`` when not
+      stable, and for a Paul trap alone (no curl).
     * ``equilibrium`` — [x, y, z] in m, or ``None``.
     * ``modes`` — the three eigen-modes of the stiffness matrix: ``name``
       (the lab axis each is closest to), ``axis`` (unit vector),
@@ -313,6 +322,16 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
                                      scattering=_recoil_parts(beams, parts))
     result["rates"] = rates
     result["models"] += rate_models
+    result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=paul is not None) if stable else None
+    dyn = result["dynamics"]
+    if dyn is not None and dyn["unstable"]:
+        growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"]) if g > 0]
+        p_star = dyn["pressure_threshold"]
+        warnings.append(f"The particle spirals out at this pressure: the curl of the force grows its motion "
+                        f"along {', '.join(growing)} at {max(dyn['growth_rate']):.3g} /s, faster than the gas "
+                        f"damps it; "
+                        + (f"the gas holds it above {p_star:.3g} Pa." if p_star is not None
+                           else "no gas pressure damps it enough."))
     if "curves" in want or "dipole" in want:
         radius = float(p["radius"])
 
@@ -372,8 +391,9 @@ def _coherent_pairs(s: dict, unit_beam) -> list[dict]:
 
 
 def _recoil_parts(beams: list[dict], parts: list[dict]) -> list[dict] | None:
-    """Per optical field, its Mie scattered pattern at the equilibrium and the
-    beams whose photons it scatters (direction, power weight), for
+    """Per optical field, its Mie scattered pattern at the equilibrium, the
+    position information its scattered light carries (#95) and the beams whose
+    photons it scatters (direction, power weight), for
     :func:`levtrap.rates.rates_block` (#78). ``None`` (the dipole fallback)
     when a field has no pattern (it scatters nothing)."""
     from .optics import coherent_groups
@@ -384,7 +404,8 @@ def _recoil_parts(beams: list[dict], parts: list[dict]) -> list[dict] | None:
     for group, p in zip(groups, parts):
         w = np.array([max(float(beams[i]["power"]), 0.0) for i in group])
         w = w / w.sum() if w.sum() > 0 else np.full(len(group), 1 / len(group))
-        out.append(dict(P_sca=p["P_sca"], mean=p["mean"], second=p["second"],
+        info = {k: p[k] for k in ("k", "info_scattered", "info_incident", "info_cross") if k in p}
+        out.append(dict(P_sca=p["P_sca"], mean=p["mean"], second=p["second"], **info,
                         beams=[(beams[i]["direction"], float(wi)) for i, wi in zip(group, w)]))
     return out
 
@@ -563,6 +584,7 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
                   secular=dict(pseudopotential=sec["pseudopotential"], exact=sec["exact"]),
                   micromotion=paul.micromotion(r_eq) if r_eq is not None else None),
         rates=None,
+        dynamics=None,  # the pseudopotential and gravity have no curl: nothing to spiral out (#101)
         models=[dict(quantity="modes", **model.as_dict())],
         warnings=warnings,
     )
@@ -573,6 +595,55 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     if "field" in want:
         result["field"] = None  # no light
     return result
+
+
+def _dynamics(s: dict, trap, modes: list[dict], mass: float, hybrid: bool = False) -> dict | None:
+    """The ``dynamics`` block (#101): linear stability with the full stiffness
+    matrix, curl included, and the gas damping (:func:`levtrap.solver.dynamics`).
+
+    The static verdict (``stable``) uses the symmetric part of K alone. A curl
+    (K_xy = -K_yx = a, as the spin of circularly polarised light gives) pushes
+    a displaced particle round the axis; with k_x = k_y = k = m omega_0^2 one
+    circular motion grows at (a / k) omega_0 / 2 - gamma / 2, so in vacuum it
+    spirals out (Svak et al., Nat. Commun. 9, 5453 (2018)).
+    ``pressure_threshold`` [Pa]: below it the gas damps too little
+    (:func:`levtrap.rates.damping_pressure`); ``None`` when no damping is
+    needed or when no gas pressure gives enough.
+    """
+    from .rates import damping_pressure, gas_damping, gas_properties
+    from .solver import curl, dynamics, without_noise
+
+    if trap.K_full is None:
+        return None
+    # a curl within the finite-difference error of K is noise: it is dropped before the check
+    K = without_noise(trap.K_full, trap.K_error)
+    env = s["environment"]
+    T, p, gas = float(env["temperature"]), float(env["pressure"]), env["gas"]
+    radius = float(s["particle"]["radius"])
+    g = gas_properties(gas, T)
+    gamma = gas_damping(p, radius, mass, g["viscosity"], g["mass"], T)
+    d = dynamics(K, mass, gamma, [m["axis"] for m in modes])
+    need = d["damping_needed"]
+    Ks = 0.5 * (K + K.T)
+    notes = ["linear stability of m r'' = -K r - m gamma r', with the full stiffness matrix (curl included) "
+             "and the gas damping, the same along every axis; a curl within the finite-difference error of K "
+             "(from K at two steps) is dropped as noise"]
+    if hybrid:
+        notes.append("Paul trap: the RF enters as its time-averaged pseudopotential, which has no curl; the curl is "
+                     "the light's, and the RF's parametric resonances are the Floquet check of the paul block")
+    if env["medium_index"] != 1:
+        notes.append("medium index is not 1 but the gas damping assumes a dilute gas")
+    return dict(
+        growth_rate=d["growth_rate"],
+        unstable=d["unstable"],
+        damping_needed=need,
+        gas_damping=gamma,
+        pressure_threshold=damping_pressure(need, radius, mass, gas, T) if need > 0 else None,
+        curl=curl(K),
+        curl_ratio=float(np.linalg.norm(0.5 * (K - K.T)) / max(np.linalg.norm(Ks), 1e-300)),
+        K=[[float(v) for v in row] for row in K],
+        notes=notes,
+    )
 
 
 def _hybrid_paul(paul, fields, trap, modes, mass, temp, warnings):
@@ -677,34 +748,80 @@ def pattern_result(s: dict, r, optical=None) -> dict:
     pattern is in the lab frame. ``optical`` are the setup's optical fields
     (built here from the beams if not given).
 
-    ``trap_NA`` is the numerical aperture of the first beam's focusing optic
-    (``n_medium sin(convergence angle)``), and ``trap_axis`` that beam's
-    direction: the first beam's lens is "the trapping lens" also when other
-    beams have lenses of their own, and ``at_trap_NA`` is what a cone of its
-    NA collects looking back through it (``backward``, about minus the first
-    beam's direction) and opposite it (``forward``). For one beam along +z
-    these are the lab's -z and +z, as before.
+    "The trapping lens" is the one the first beam goes through: ``trap_axis``
+    is the first beam's direction, and ``trap_NA`` the largest numerical
+    aperture (``n_medium sin(convergence angle)``, at most ``n_medium``) among
+    the beams that go the same way as the first (same direction, not merely
+    the same axis; :func:`trap_lens`, #97). Beams that share one objective
+    need it as wide as the widest of them, so the first beam's own NA would
+    understate what the lens collects. ``trap_NA_fields`` are those beams
+    (indices into ``trap.fields``) and ``trap_NA_field`` the one whose NA it
+    is. ``at_trap_NA`` is what a cone of that NA collects looking back
+    through the lens (``backward``, about minus the first beam's direction)
+    and opposite it (``forward``). For one beam along +z these are the lab's
+    -z and +z, as before.
 
     Without ``optical``, the fields are built here from ``s``, whose particle
     must be as given (not yet through :func:`resolve_particle`): a material's
     n and k are then taken at each field's own wavelength, as :func:`solve`
     does; a resolved particle would carry the first beam's n to every field.
     """
-    from .api import _beam_angle, _single_beam, _tmatrix
+    from .api import _single_beam, _tmatrix
     from .optics import optical_fields
     from .pattern import pattern_block
 
     nm = float(s["environment"]["medium_index"])
-    beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
     if optical is None:
         optical = optical_fields(s, _single_beam, lambda wl: _tmatrix(_particle_at(s["particle"], wl), wl, nm)[0])
     r = np.asarray(r, dtype=float)
     parts = [(f.incident_at(r), f.T) for f in optical]
-    b0 = beams[0]
-    m = [int(v) for v in b0["mode"]["indices"]]
-    order = (2 * m[0] + abs(m[1])) if b0["mode"]["type"] == "lg" else (m[0] + m[1])
-    angle = _beam_angle(b0["focus"], float(b0["wavelength"]), nm, order)
-    return pattern_block(parts, n_medium=nm, trap_NA=nm * math.sin(angle), trap_axis=b0["direction"])
+    lens = trap_lens(s)
+    out = pattern_block(parts, n_medium=nm, trap_NA=lens["NA"], trap_axis=lens["axis"])
+    if "trap_NA" in out:
+        out["trap_NA_fields"] = lens["fields"]
+        out["trap_NA_field"] = lens["field"]
+    return out
+
+
+def beam_NA(b: dict, n_medium: float) -> float:
+    """Numerical aperture of a beam's focusing optic: ``n_medium sin(convergence
+    angle)``, from its focus block (NA, angle or waist). It is at most
+    ``n_medium`` by construction: an NA at or above ``n_medium`` is refused,
+    the setup allows angles up to 90 degrees, and a waist gives an angle
+    below 90."""
+    from .api import _beam_angle
+
+    m = [int(v) for v in b["mode"]["indices"]]
+    order = (2 * m[0] + abs(m[1])) if b["mode"]["type"] == "lg" else (m[0] + m[1])
+    angle = _beam_angle(b["focus"], float(b["wavelength"]), n_medium, order)
+    return n_medium * math.sin(angle)
+
+
+def trap_lens(s: dict) -> dict:
+    """The trapping lens of a parsed setup (#97): the lens the first beam goes
+    through. Beams going the same way as the first (unit directions equal, so
+    not a beam along -z when the first goes +z) share it, and it must be as
+    wide as the widest of them: its NA is the largest of their NAs
+    (:func:`beam_NA`), at most ``n_medium``.
+
+    Returns ``NA``, ``axis`` (the first beam's direction, unit), ``fields``
+    (indices into ``trap.fields`` of the beams going that way, the first beam
+    first) and ``field`` (the index of the beam whose NA it is; the first such
+    beam on a tie)."""
+    nm = float(s["environment"]["medium_index"])
+    fields = s["trap"]["fields"]
+    idx = [i for i, f in enumerate(fields) if f["kind"] == "beam"]
+    axis = np.asarray(fields[idx[0]]["direction"], dtype=float)
+    axis = axis / np.linalg.norm(axis)
+
+    def same_way(f):
+        d = np.asarray(f["direction"], dtype=float)
+        return float(d @ axis) / np.linalg.norm(d) > 1 - 1e-9
+
+    group = [i for i in idx if same_way(fields[i])]
+    nas = [beam_NA(fields[i], nm) for i in group]
+    k = int(np.argmax(nas))
+    return dict(NA=nas[k], axis=[float(v) for v in axis], fields=group, field=group[k])
 
 
 def solve_json(setup_json: str, want_json: str = "[]", start_json: str = "null") -> str:

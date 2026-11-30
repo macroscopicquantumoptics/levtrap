@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { Engine } from "../engine/client.ts";
 import type { Pattern, Setup } from "../engine/types.ts";
+import { engineWords } from "../lib/version.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
 import { useAnswer, useIsClient, useMedia } from "./hooks.ts";
@@ -21,6 +22,7 @@ import { withPattern } from "./files/results.ts";
 import { readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
+import type { Try } from "./tries.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Screen.module.css";
@@ -96,7 +98,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const [params] = useState(readParams);
   const [state, dispatch] = useReducer(reduce, params, startState);
   const { setup, selected } = state;
-  const { answer, pending, status } = useAnswer(setup, engine, params.recorded);
+  const { answer, pending, status, source } = useAnswer(setup, engine, params.recorded);
   const narrow = useMedia(NARROW);
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
@@ -112,6 +114,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [picker, setPicker] = useState(params.firstVisit);
   const [notice, setNotice] = useState<Notice | null>(() => firstNotice(params));
   const [python, setPython] = useState(false);
+  // the thing to try just made from the picker (#113), with the setup it made: its line shows while that setup is on screen
+  const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
   // the last pattern the Radiation tab computed, with the setup it belongs to: the results export carries it (#75)
   const [radiation, setRadiation] = useState<{ key: string; pattern: Pattern } | null>(null);
   const keepPattern = useCallback((of: Setup, pattern: Pattern) => {
@@ -147,10 +151,14 @@ function ScreenBody({ engine }: ScreenProps) {
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
 
+  // which levtrap computed the answer and when, or that it was recorded with its preset (#111)
+  const versions = status?.state === "ready" ? status.versions : null;
   const files = fileActions({
     setup,
     name,
     result: withPattern(answer.result, computedPattern),
+    from: source,
+    engine: versions ? engineWords(versions) : undefined,
     open: (next) => edit(next, null),
     say: setNotice,
     showPython: () => setPython(true),
@@ -184,6 +192,7 @@ function ScreenBody({ engine }: ScreenProps) {
   }, []);
 
   const inspectorOpen = Boolean(part);
+  const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
   const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: 14, left: 14 };
 
   return (
@@ -217,12 +226,25 @@ function ScreenBody({ engine }: ScreenProps) {
         />
         {!narrow && (
           <div className={styles.corner}>
-            <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />
+            {play}
             <AddField setup={setup} onEdit={edit} />
             <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
           </div>
         )}
+        {/* on a phone the motion is one tap away too, in the scene's free lower left corner (#113) */}
+        {narrow && <div className={styles.phonePlay}>{play}</div>}
       </div>
+
+      {tried && tried.key === setupKey && !(notice && !notice.link) && (
+        <div className={`${styles.notice} ${styles.tryNotice}`} data-tone="info" role="status" data-testid="try-notice">
+          <p>
+            <strong>{tried.change.label}.</strong> {tried.change.look} Undo goes back.
+          </p>
+          <button type="button" onClick={() => setTried(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
 
       {notice && !notice.link && (
         <div className={styles.notice} data-tone={notice.tone} role="status" data-testid={notice.testId}>
@@ -262,6 +284,7 @@ function ScreenBody({ engine }: ScreenProps) {
           answer={answer}
           pending={pending}
           status={status}
+          source={source}
           tab={tab}
           onTab={setTab}
           expanded={expanded}
@@ -289,13 +312,21 @@ function ScreenBody({ engine }: ScreenProps) {
           dispatch({ type: "load", preset });
           closePicker();
         }}
+        onTry={(preset, change) => {
+          // the preset, then the change as one edit: Undo goes back to the preset
+          const next = change.apply(preset.setup);
+          dispatch({ type: "load", preset });
+          dispatch({ type: "edit", setup: next, select: null });
+          setTried({ key: canonical(next), change });
+          closePicker();
+        }}
         onClose={closePicker}
       />
     </div>
   );
 }
 
-/** Play the particle's motion in the trap, with its trail (the lower left corner). */
+/** Play the particle's motion in the trap, with its trail (the lower left corner, on a phone too). */
 function PlayButton({ playing, movable, onPlay }: { playing: boolean; movable: boolean; onPlay(playing: boolean): void }) {
   const label = playing ? "Pause the motion" : movable ? "Play the particle's motion in the trap" : "No motion to play: there is no stable trap";
   return (

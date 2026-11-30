@@ -225,9 +225,13 @@ export interface Pattern {
   collection: Record<string, number[]>;
   /** fraction of the position information collected, per direction and axis */
   information_efficiency: Record<string, { x: number[]; y: number[]; z: number[] }>;
-  /** NA of the trapping lens (the first beam's, also when other beams have lenses of their own, #76),
-   * and what it collects looking back at the particle */
+  /** NA of the trapping lens: the lens the first beam goes through, as wide as the widest beam going
+   * the same way as the first (same direction, not merely the same axis), at most n_medium (#76, #97) */
   trap_NA?: number | null;
+  /** the beams going the first beam's way, through the trapping lens (indices into trap.fields, #97) */
+  trap_NA_fields?: number[] | null;
+  /** the beam whose NA trap_NA is (index into trap.fields, #97) */
+  trap_NA_field?: number | null;
   /** the first beam's direction (lab frame): the trapping lens looks back along −trap_axis (#76) */
   trap_axis?: Vec3 | null;
   /** at trap_NA: backward is the trapping lens itself (a cone about −trap_axis), forward a lens of the
@@ -249,9 +253,11 @@ export interface ModeRates {
   recoil_heating: number | null;
   /** the scattered photons' part of recoil_heating */
   recoil_scattered: number | null;
-  /** the beam photons' part (plane-wave shot noise along the beam) */
+  /** the beam photons' part: what the sphere scatters from the incident field's gradient at
+   * its position (#95); in a plane wave, shot noise along the beam */
   recoil_incident: number | null;
-  /** their cross term, -2 (u·e_in)(u·<n>): negative for forward scattering (#78) */
+  /** their cross term (the interference of the two): negative for forward scattering (#78);
+   * -2 (u·e_in)(u·<n>) in a plane wave */
   recoil_cross: number | null;
   /** gas + recoil */
   reheating: number | null;
@@ -261,6 +267,27 @@ export interface ModeRates {
   coherent_oscillations: number | null;
   /** Pa: below this pressure recoil heating exceeds gas heating */
   crossover_pressure: number | null;
+}
+
+/** levtrap.solve._dynamics: linear stability with the full stiffness matrix and the gas damping (#101). */
+export interface Dynamics {
+  /** 1/s per mode (same order as Result.modes): the motion along it goes as exp(rate t); negative when damped */
+  growth_rate: number[];
+  /** some motion grows at this pressure: the particle spirals out */
+  unstable: boolean;
+  /** 1/s: the smallest damping that holds every motion; 0 without a curl */
+  damping_needed: number;
+  /** 1/s, at the setup's pressure */
+  gas_damping: number;
+  /** Pa: below it the motion grows; null without a curl, or when no gas pressure damps it enough */
+  pressure_threshold: number | null;
+  /** N/m: the antisymmetric part of K per block, (K_ij − K_ji) / 2; 0 within the finite-difference error of K (noise) */
+  curl: { xy: number; xz: number; yz: number };
+  /** the antisymmetric part's norm over the symmetric part's */
+  curl_ratio: number;
+  /** N/m, lab frame: K_ij = −∂F_i/∂x_j, curl included (its noise dropped) */
+  K: number[][];
+  notes: string[];
 }
 
 /** The `rates` block (rates.rates_block). */
@@ -473,6 +500,13 @@ export interface Result {
   coherent?: CoherentPair[];
   /** null when the trap has no beam */
   rates?: Rates | null;
+  /**
+   * The motion with the curl of the force and the gas damping (#101).
+   * `stable` is static: the symmetric part of the stiffness matrix. This
+   * says whether the motion still grows. null when not stable, or for a
+   * Paul trap alone (no curl); absent in a Result from before #101.
+   */
+  dynamics?: Dynamics | null;
   models: ModelInfo[];
   /** sentences, ready to show */
   warnings: string[];
