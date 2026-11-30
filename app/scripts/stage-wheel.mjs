@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { gitBuild, wheelVersion } from "./version.ts";
+import { gitBuild, wheelManifest, wheelVersion } from "./version.ts";
 
 const dist = fileURLToPath(new URL("../../dist/", import.meta.url));
 const out = fileURLToPath(new URL("../public/wheels/", import.meta.url));
@@ -30,6 +30,6 @@ const build = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out + build, { recursive: true });
 writeFileSync(`${out}${build}/${wheel}`, bytes);
-const { version, commit } = gitBuild(wheelVersion(wheel), fileURLToPath(new URL("../../", import.meta.url)));
-writeFileSync(out + "manifest.json", JSON.stringify({ wheel: `${build}/${wheel}`, build, version, commit }) + "\n");
-console.log(`staged ${wheel} (levtrap ${version}) in public/wheels/${build}/`);
+const manifest = wheelManifest(wheel, build, gitBuild(wheelVersion(wheel), fileURLToPath(new URL("../../", import.meta.url))));
+writeFileSync(out + "manifest.json", JSON.stringify(manifest) + "\n");
+console.log(`staged ${wheel} (levtrap ${manifest.version}) in public/wheels/${build}/`);

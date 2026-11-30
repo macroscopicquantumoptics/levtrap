@@ -13,7 +13,8 @@ import type { LensResult, Pattern, Result, Setup, Want } from "../../engine/type
 import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { answerFromError } from "../answer.ts";
-import { useAnswer } from "../hooks.ts";
+import { sourceOf, useAnswer } from "../hooks.ts";
+import type { Provenance } from "../../lib/version.ts";
 import { canonical, environmentOf, pressureText, subscript } from "../model.ts";
 import { NumberField, SelectField } from "../ui/fields.tsx";
 import ui from "../ui/ui.module.css";
@@ -106,6 +107,7 @@ export function ForcesTab({ setup, engine, recorded }: TabProps) {
         at="from the equilibrium"
         dashed="dipole approximation"
         controls={toggle}
+        source={solving.source}
       />
     </div>
   );
@@ -141,6 +143,7 @@ export function PotentialTab({ setup, engine, recorded }: TabProps) {
         fitTo={cuts.map((c) => c.name)}
         dashed="harmonic, same stiffness"
         at="from the equilibrium"
+        source={solving.source}
       />
     </div>
   );
@@ -148,7 +151,14 @@ export function PotentialTab({ setup, engine, recorded }: TabProps) {
 
 // --- Heating --------------------------------------------------------------------------------
 
-export function HeatingTab({ setup, result }: { setup: Setup; result: Result | null }) {
+/** Heating and Spectrum draw from the strip's result; `source` is where it came from, for their CSVs. */
+interface ResultTabProps {
+  setup: Setup;
+  result: Result | null;
+  source?: Provenance | null;
+}
+
+export function HeatingTab({ setup, result, source }: ResultTabProps) {
   const [table, setTable] = useState(false);
   if (!result) return <Note title="Heating">The heating rates appear here once the trap is computed.</Note>;
   const h = heatingCurves(result, setup);
@@ -189,6 +199,7 @@ export function HeatingTab({ setup, result }: { setup: Setup; result: Result | n
           .filter((m) => m.crossover != null)
           .map((m) => ({ x: m.crossover!, y: 2 * m.recoil, tone: tone(m.name), label: `along ${m.name}: recoil exceeds gas heating below ${pressureText(m.crossover!)}` }))}
         controls={toggle}
+        source={source}
       />
     </div>
   );
@@ -240,7 +251,7 @@ function HeatingTable({ setup, result, toggle }: { setup: Setup; result: Result;
 
 // --- Spectrum --------------------------------------------------------------------------------
 
-export function SpectrumTab({ setup, result }: { setup: Setup; result: Result | null }) {
+export function SpectrumTab({ setup, result, source }: ResultTabProps) {
   const [table, setTable] = useState(false);
   // feedback damping, as the linewidth it adds, γ_fb / 2π [Hz]; the same on every mode
   const [feedback, setFeedback] = useState(0);
@@ -318,6 +329,7 @@ export function SpectrumTab({ setup, result }: { setup: Setup; result: Result | 
         series={series}
         markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_eff ${formatSI(m.temperature, "K", 3)}` }))}
         controls={controls}
+        source={source}
       />
     </div>
   );
@@ -435,6 +447,7 @@ export function RadiationTab({ setup, engine, recorded, onPattern }: TabProps & 
             { id: "yz", label: "y-z plane", tone: "y", angle: yz.angle, value: yz.value },
           ]}
           controls={<span className={styles.controls}>{choose}</span>}
+          source={solving.source}
         />
       </div>
     );
@@ -501,6 +514,7 @@ export function RadiationTab({ setup, engine, recorded, onPattern }: TabProps & 
         series={series}
         markers={pattern.trap_NA ? [{ x: pattern.trap_NA, label: `trapping lens: NA ${trapNA}` }] : []}
         controls={controls}
+        source={solving.source}
       />
       {atTrap && (
         <p className={styles.atTrap} data-testid="radiation-at-trap">
@@ -524,6 +538,8 @@ interface SweepRun {
   results: (Result | null)[];
   done: boolean;
   error?: string;
+  /** ISO 8601: when the engine returned the latest value; the CSV's first line says it (#111) */
+  computed?: string;
 }
 
 export function SweepTab({ setup, engine }: TabProps) {
@@ -575,7 +591,8 @@ export function SweepTab({ setup, engine }: TabProps) {
         results.push(null);
         if (results.length === 1) setRun((r) => r && { ...r, error: answerFromError(err, param.set(setup, v)).notice?.text });
       }
-      setRun((r) => (r && r.key === key ? { ...r, results: [...results] } : r));
+      const computed = new Date().toISOString();
+      setRun((r) => (r && r.key === key ? { ...r, results: [...results], computed } : r));
     }
     setRun((r) => (r && r.key === key ? { ...r, done: true } : r));
   };
@@ -703,6 +720,9 @@ export function SweepTab({ setup, engine }: TabProps) {
       }
     });
     const stable = run.results.map((r) => Boolean(r?.stable));
+    // every value was computed by the engine; the CSV names it and the time of the latest value
+    const first = run.results.find((r) => r);
+    const sweepSource = first ? sourceOf({ result: first, origin: "engine", notice: null, computed: run.computed }, engine().status) : null;
     const unit = swept.quantity === "number" ? "" : swept.quantity === "charge" ? "e" : swept.quantity === "temperature" ? "K" : siUnit(swept.quantity);
     const xAxis =
       swept.quantity === "pressure"
@@ -719,6 +739,7 @@ export function SweepTab({ setup, engine }: TabProps) {
         series={[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points }))}
         bands={unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" }))}
         markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}
+        source={sweepSource}
       />
     );
   }

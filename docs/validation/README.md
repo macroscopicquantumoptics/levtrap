@@ -13,7 +13,7 @@ the tests; CI runs them on every push.
 - **An independent Mie code.** The Mie efficiencies and coefficients match Bohren and Huffman's BHMIE, written apart from levtrap's T-matrix, to 1e-6 for eight sizes and indices, absorbing ones included ([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), `test_mie_efficiencies_vs_bohren_huffman`).
 - **Energy conservation.** Q_ext = Q_sca + Q_abs to 1e-10. For an absorbing sphere, Q_abs matches a volume integral of the internal field to 0.2 % ([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), `test_energy_conservation`). A lossless sphere absorbs none of a focused beam ([`test_analytic.py`](../../tests/test_analytic.py), `test_beam_power_balance_lossless_and_absorbing`).
 - **The dipole limit.** The force on a 20 nm sphere matches the point-dipole force to 3 % ([`test_analytic.py`](../../tests/test_analytic.py), `test_small_sphere_dipole_limit`). Section 2 shows where the two part as the sphere grows ([`test_literature.py`](../../tests/test_literature.py)).
-- **The focus of an objective.** levtrap's filled objective matches an independent Richards-Wolf integral to 2e-5 of the peak ([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), [`focus.md`](focus.md)).
+- **The focus of an objective.** levtrap's filled objective matches an independent Richards-Wolf integral. The test holds the focal intensity to 2e-4 of the peak and the curvature ratios to 1e-3 ([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), `test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 2e-5 at fillings 0.7 and 1.25. With spherical aberration in the pupil it matches to 2e-5 (`test_an_aberrated_objective_is_the_richards_wolf_focus_with_that_pupil_phase`).
 
 ## 1. Published experiments
 
@@ -24,7 +24,7 @@ an issue, and its test is marked `xfail` with the issue number.
 
 | Paper | Entry | Status |
 |---|---|---|
-| Jain et al., Phys. Rev. Lett. 116, 243601 (2016) | jain2016_recoil | disagrees (issue #61). Frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling |
+| Jain et al., Phys. Rev. Lett. 116, 243601 (2016) | jain2016_recoil | disagrees (issue #61); levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling |
 | Jain et al., Phys. Rev. Lett. 116, 243601 (2016) | jain2016_recoil_r527 | disagrees (issue #61) |
 | Zheng et al., arXiv:2002.02320 (2020) | zheng2020_ratios | agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70) |
 | Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017) | yoneda2017_standing_wave | not tested: the elliptical focus cannot be expressed, and the returning pass is not described |

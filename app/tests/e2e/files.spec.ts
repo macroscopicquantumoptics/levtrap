@@ -121,7 +121,7 @@ test("the picker says where each preset's values come from", async ({ page }) =>
   await expect(page.getByTestId("preset-tweezer-source")).toContainText("Example values, not from a paper yet");
   // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); the card says what does match (#111)
   await expect(page.getByTestId("preset-tweezer-source")).toContainText(
-    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
   );
   await expect(page.getByTestId("preset-tweezer-source")).not.toContainText("disagrees");
   await expect(page.getByTestId("preset-counter-source")).toContainText("to be checked against Yoneda and Aikawa");

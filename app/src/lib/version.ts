@@ -35,9 +35,14 @@ export const PAGE_BUILD: Build = {
   commit: process.env.NEXT_PUBLIC_LEVTRAP_COMMIT ?? "",
 };
 
-/** "levtrap 0.1.0+c48e3c4"; a page built without a version says so. */
+/**
+ * "levtrap 0.1.0+c48e3c4". A page built without a version, or without a
+ * commit (outside git: the version alone would look like a release), says it
+ * is a development build.
+ */
 export function versionLabel(build: Build): string {
-  return build.version ? `levtrap ${build.version}` : "levtrap, development build (no version)";
+  if (!build.version) return "levtrap, development build (no version)";
+  return build.commit ? `levtrap ${build.version}` : `levtrap ${build.version}, development build (no commit)`;
 }
 
 /** Built with uncommitted changes to its commit: the commit alone does not give the same code. */
@@ -111,9 +116,15 @@ export function csvHeadLine(p: Provenance): string {
   return `# levtrap ${p.engine}, computed ${p.computed ?? "at an unknown time"}`;
 }
 
-/** The first line of a plot's CSV: the page's build, and when the file was written. */
-export function plotCsvHeadLine(now: Date, page: Build = PAGE_BUILD): string {
-  return `# ${versionLabel(page)}, exported ${now.toISOString()}`;
+/**
+ * The first line of a plot's CSV: where the plotted numbers came from, as in
+ * the results CSV (the build that computed them and when, or the preset's
+ * recording), and when the file was written. A plot with no known source
+ * names the page's build.
+ */
+export function plotCsvHeadLine(source: Provenance | null, now: Date, page: Build = PAGE_BUILD): string {
+  const head = source ? csvHeadLine(source) : `# ${versionLabel(page)}`;
+  return `${head}; exported ${now.toISOString()}`;
 }
 
 /**

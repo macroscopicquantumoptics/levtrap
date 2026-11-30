@@ -14,7 +14,7 @@ journal version may differ, the entry says so.
 
 | Slot | Entry | Status |
 |---|---|---|
-| Single-beam high-NA tweezer, silica, vacuum | Jain 2016 | **verified** (two entries); disagrees as stated, issue #61. With the objective filled to 0.7, which the paper does not give, the frequencies are within about 6 % (the entry's `check`) |
+| Single-beam high-NA tweezer, silica, vacuum | Jain 2016 | **verified** (two entries); disagrees as stated, issue #61. With the objective filled to 0.7, which the paper does not give, levtrap gives the paper's frequencies within about 6 % (the entry's `check`) |
 | Single-beam high-NA tweezer, silica, vacuum | Zheng 2020 | **verified**, frequency ratios only; f_y/f_x agrees, f_y/f_z disagrees, issue #70 |
 | Counter-propagating / standing wave | Yoneda and Aikawa 2017 | read; not verifiable: elliptical focus, return pass not described |
 | Linear Paul trap, nanoparticle | Dania 2024 | read; not verifiable: trap drive and geometry not reported |

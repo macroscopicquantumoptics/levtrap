@@ -9,6 +9,8 @@ const DEV: Build = { version: "", commit: "" };
 test("the page names its build, or says it has none", () => {
   assert.equal(versionLabel(BUILD), "levtrap 0.1.0+c48e3c4");
   assert.match(versionLabel(DEV), /development build/);
+  // the version alone, with no commit, would look like a release
+  assert.equal(versionLabel({ version: "0.1.0", commit: "" }), "levtrap 0.1.0, development build (no commit)");
 });
 
 test("Copy as Python installs the commit the page runs, not a package PyPI does not have (#111)", () => {
@@ -44,7 +46,22 @@ test("where a result came from: the engine's build and when, or the preset's rec
   });
   assert.equal(csvHeadLine({ engine: "0.1.0+c48e3c4", computed: at, recorded: false }), `# levtrap 0.1.0+c48e3c4, computed ${at}`);
   assert.match(csvHeadLine({ engine: "0.1.0", computed: null, recorded: true }), /^# levtrap 0\.1\.0, recorded with the preset/);
-  assert.equal(plotCsvHeadLine(new Date(at), BUILD), `# levtrap 0.1.0+c48e3c4, exported ${at}`);
+});
+
+test("a plot's CSV names where its numbers came from, not the page, and when it was exported", () => {
+  const at = "2026-12-01T09:30:00.000Z";
+  const now = new Date("2026-12-02T10:00:00.000Z");
+  // computed: the engine's build and the time, then the export time
+  assert.equal(
+    plotCsvHeadLine({ engine: "0.1.0+aaaaaaa", computed: at, recorded: false }, now, BUILD),
+    `# levtrap 0.1.0+aaaaaaa, computed ${at}; exported 2026-12-02T10:00:00.000Z`,
+  );
+  // a preset's recording: its version, no invented time, not the page's build
+  const recorded = plotCsvHeadLine({ engine: "0.1.0", computed: null, recorded: true }, now, BUILD);
+  assert.match(recorded, /^# levtrap 0\.1\.0, recorded with the preset \(the time of the recording is not kept\); exported 2026-12-02T10:00:00\.000Z$/);
+  assert.ok(!recorded.includes("c48e3c4"));
+  // no known source: the page's build
+  assert.equal(plotCsvHeadLine(null, now, BUILD), "# levtrap 0.1.0+c48e3c4; exported 2026-12-02T10:00:00.000Z");
 });
 
 test("Report a problem: a new issue with the setup's link and the build in its body (#111)", () => {

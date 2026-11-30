@@ -195,6 +195,8 @@ def _fmt(v: Any, digits: int = 3) -> str:
 
 # What this page says about the physics, each claim with the test that holds it (#111). GitHub renders
 # this README as the app's Help -> Validation page; the links are relative to docs/validation/.
+# tests/test_literature.py checks that every linked file exists and every `test_...` named is in one of
+# its claim's linked files.
 CHECKS = [
     ("OTT's own test values",
      "levtrap reproduces the values of OTT v1's tests: the `testExamples.m` sphere benchmark "
@@ -223,8 +225,12 @@ CHECKS = [
      "([`test_analytic.py`](../../tests/test_analytic.py), `test_small_sphere_dipole_limit`). Section 2 "
      "shows where the two part as the sphere grows ([`test_literature.py`](../../tests/test_literature.py))."),
     ("The focus of an objective",
-     "levtrap's filled objective matches an independent Richards-Wolf integral to 2e-5 of the peak "
-     "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), [`focus.md`](focus.md))."),
+     "levtrap's filled objective matches an independent Richards-Wolf integral. The test holds the focal "
+     "intensity to 2e-4 of the peak and the curvature ratios to 1e-3 "
+     "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), "
+     "`test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 2e-5 at "
+     "fillings 0.7 and 1.25. With spherical aberration in the pupil it matches to 2e-5 "
+     "(`test_an_aberrated_objective_is_the_richards_wolf_focus_with_that_pupil_phase`)."),
 ]
 
 
@@ -257,7 +263,7 @@ def reference_status(entry: dict, rows: list[dict] | None) -> str:
     else:
         text = f"agrees: {', '.join(good)}; disagrees: {', '.join(bad)}{issue}"
     if entry.get("check"):
-        text += f". {entry['check'][0].upper()}{entry['check'][1:]}"
+        text += f"; {entry['check']}"
     return text
 
 

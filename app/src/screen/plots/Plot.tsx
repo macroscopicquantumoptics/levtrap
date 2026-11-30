@@ -14,6 +14,7 @@ import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
 import ui from "../ui/ui.module.css";
+import type { Provenance } from "../../lib/version.ts";
 import { download, plotCsv, pngBlob, svgText } from "./export.ts";
 import { placeLineLabels, rowBaseline, topBoxes, topLabels } from "./labels.ts";
 import styles from "./Plot.module.css";
@@ -62,6 +63,8 @@ export interface PlotProps {
   controls?: ReactNode;
   /** the name of the readout's position, e.g. "from the equilibrium" */
   at?: string;
+  /** where the plotted numbers came from (hooks.ts sourceOf): the CSV's first line says it (#111) */
+  source?: Provenance | null;
 }
 
 const MARGIN = { top: 16, right: 22, bottom: 38, left: 62 };
@@ -152,7 +155,7 @@ export function Plot(props: PlotProps) {
       if (kind === "csv") {
         const header = ["series", `${x.label} [${x.unit || "1"}]`, `${y.label} [${y.unit || "1"}]`];
         const rows = series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py]));
-        download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows)], { type: "text/csv" }));
+        download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows, props.source ?? null)], { type: "text/csv" }));
         return;
       }
       const svg = svgRef.current;

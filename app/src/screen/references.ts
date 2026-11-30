@@ -50,7 +50,7 @@ export const REFERENCES: Reference[] = [
     },
     "schema_gaps": [],
     "disagrees": 61,
-    "check": "frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling"
+    "check": "levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling"
   },
   {
     "id": "jain2016_recoil_r527",

@@ -119,8 +119,9 @@ test("a plot exports as CSV, SVG and PNG", async ({ page }) => {
     return readFileSync((await file.path())!);
   };
   const csv = (await save("csv")).toString("utf8").split("\n");
-  // the first line names the build and when the file was written (#111)
-  expect(csv[0]).toMatch(/^# levtrap( \d+\.\d+\.\d+(\+[0-9a-f]{7}(\.dirty)?)?|, development build \(no version\)), exported \d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  // the first line says where the numbers came from: the preset's recording, with its version and no
+  // invented time, not the page's build; then when the file was written (#111)
+  expect(csv[0]).toMatch(/^# levtrap 0\.1\.0, recorded with the preset \(the time of the recording is not kept\); exported \d{4}-\d\d-\d\dT[\d:.]+Z$/);
   expect(csv[1]).toBe("series,Displacement from the equilibrium [m],Force [N]");
   expect(csv.length).toBe(2 + 3 * 61 + 1);
   expect(csv[2]).toMatch(/^along x,-0\.0000015,[-\d.e]+$/);
@@ -132,6 +133,27 @@ test("a plot exports as CSV, SVG and PNG", async ({ page }) => {
   const png = await save("png");
   expect(png.subarray(1, 4).toString("ascii")).toBe("PNG");
   expect(png.length).toBeGreaterThan(10_000);
+});
+
+test("the radiation pattern's CSV names the engine that computed it, and when (#111)", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await tab(page, "radiation");
+  // the preset has no recorded pattern: the engine computes it
+  await expect(page.getByTestId("plot-radiation").locator("path[data-series]")).toHaveCount(2, { timeout: 90_000 });
+  const before = Date.now();
+  await page.getByTestId("plot-radiation-export").click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("plot-radiation-csv").click()]);
+  expect(file.suggestedFilename()).toBe("levtrap-radiation.csv");
+  const csv = readFileSync((await file.path())!, "utf8").split("\n");
+  const ISO = "(\\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z)";
+  // these tests run the local Python engine; it names its package version
+  const head = new RegExp(`^# levtrap \\d+\\.\\d+\\.\\d+ \\(local Python engine\\), computed ${ISO}; exported ${ISO}$`).exec(csv[0]);
+  expect(head, csv[0]).not.toBeNull();
+  const [computed, exported] = [Date.parse(head![1]), Date.parse(head![2])];
+  expect(computed).toBeLessThanOrEqual(exported);
+  expect(exported).toBeGreaterThanOrEqual(before - 1000);
+  expect(csv[1]).toBe("series,angle from the beam axis [deg],value [W/sr]");
+  expect(csv[2]).toMatch(/^x-z plane,[-\d.e]+,[-\d.e]+$/);
 });
 
 test("a Paul trap has no light to scatter, and no heating by light", async ({ page }) => {

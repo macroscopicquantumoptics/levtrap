@@ -46,7 +46,7 @@ test("the tweezer card reads as a check: what matches Jain et al., and on what (
   // the check is the entry's, from references.json; tests/test_literature.py holds it
   assert.equal(
     disagreementNote(jain),
-    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
   );
   // without a check, the disagreement itself
   assert.equal(disagreementNote({ ...jain, check: null, disagrees: 70 }), "levtrap disagrees with Jain et al., Phys. Rev. Lett. 116, 243601 (2016) (issue #70)");

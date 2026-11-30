@@ -12,6 +12,7 @@ import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
 import ui from "../ui/ui.module.css";
+import type { Provenance } from "../../lib/version.ts";
 import { download, plotCsv, pngBlob, svgText } from "./export.ts";
 import type { Tone } from "./Plot.tsx";
 import styles from "./Plot.module.css";
@@ -32,11 +33,13 @@ export interface PolarPlotProps {
   unit: string;
   series: PolarSeries[];
   controls?: ReactNode;
+  /** where the plotted numbers came from (hooks.ts sourceOf): the CSV's first line says it (#111) */
+  source?: Provenance | null;
 }
 
 const deg = (rad: number) => (rad * 180) / Math.PI;
 
-export function PolarPlot({ id, title, unit, series, controls }: PolarPlotProps) {
+export function PolarPlot({ id, title, unit, series, controls, source }: PolarPlotProps) {
   const [table, setTable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -45,7 +48,7 @@ export function PolarPlot({ id, title, unit, series, controls }: PolarPlotProps)
     try {
       if (kind === "csv") {
         const rows = series.flatMap((s) => s.angle.map((a, i) => [s.label, deg(a), s.value[i]]));
-        download(`levtrap-${id}.csv`, new Blob([plotCsv(["series", "angle from the beam axis [deg]", `value [${unit}]`], rows)], { type: "text/csv" }));
+        download(`levtrap-${id}.csv`, new Blob([plotCsv(["series", "angle from the beam axis [deg]", `value [${unit}]`], rows, source ?? null)], { type: "text/csv" }));
       } else if (!svgRef.current) {
         throw new Error("show the plot to export it");
       } else if (kind === "svg") {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
-import { gitBuild, pyprojectVersion, type BuildVersion } from "./scripts/version.ts";
+import { pageBuild } from "./scripts/version.ts";
 
 /**
  * Static export, served from a sub-path on GitHub Pages.
@@ -32,19 +32,7 @@ function stagedManifest(): { build?: unknown; version?: unknown; commit?: unknow
 
 const manifest = stagedManifest();
 
-function levtrapVersion(): BuildVersion {
-  if (typeof manifest.version === "string" && manifest.version) {
-    return { version: manifest.version, commit: typeof manifest.commit === "string" ? manifest.commit : "" };
-  }
-  const repo = join(process.cwd(), "..");
-  try {
-    return gitBuild(pyprojectVersion(readFileSync(join(repo, "pyproject.toml"), "utf8")), repo);
-  } catch {
-    return { version: "", commit: "" };
-  }
-}
-
-const levtrap = levtrapVersion();
+const levtrap = pageBuild(manifest, join(process.cwd(), ".."));
 
 const nextConfig: NextConfig = {
   output: "export",

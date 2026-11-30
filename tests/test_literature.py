@@ -61,13 +61,35 @@ def test_jain_with_the_objective_filled_to_0_7():
     assert abs(V.quantity(result, "frequency.x/frequency.y") / ratio["value"] - 1) <= ratio["tolerance_rel"]
 
 
+def test_every_check_of_the_physics_links_a_test_that_exists():
+    """Help -> Validation shows CHECKS (#111): every claim links its test or document, every
+    link leads to a file in the repository, and every test named is defined in one of the
+    claim's linked files. A renamed or removed test fails here, not as a dead link."""
+    here = V.README.parent
+    for title, text in V.CHECKS:
+        links = re.findall(r"\]\(([^)]+)\)", text)
+        assert links, f"{title}: no link to the test or document behind it"
+        files = [(here / link).resolve() for link in links]
+        for link, path in zip(links, files):
+            assert path.is_file(), f"{title}: {link} does not exist"
+        sources = "\n".join(p.read_text(encoding="utf-8") for p in files)
+        for name in re.findall(r"`(test_\w+)`", text):
+            assert re.search(rf"^def {name}\(", sources, re.M), f"{title}: {name} is not in {links}"
+
+
+def test_the_validation_page_links_only_files_that_exist():
+    for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", V.readme()):
+        if not re.match(r"[a-z]+:", link):
+            assert (V.README.parent / link).resolve().exists(), link
+
+
 def test_reference_status_in_words():
     rows = [{"quantity": "frequency.y/frequency.x", "ok": True}, {"quantity": "frequency.y/frequency.z", "ok": False}]
     assert V.reference_status({"known_disagreement": {"issue": 70}}, rows) == \
         "agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70)"
     assert V.reference_status({}, rows[:1]) == "agrees: frequency.y/frequency.x"
-    assert V.reference_status({"known_disagreement": {"issue": 61}, "check": "frequencies within 6 %"}, rows[1:]) == \
-        "disagrees (issue #61). Frequencies within 6 %"
+    assert V.reference_status({"known_disagreement": {"issue": 61}, "check": "levtrap gives its frequencies within 6 %"}, rows[1:]) == \
+        "disagrees (issue #61); levtrap gives its frequencies within 6 %"
     assert V.reference_status({"id": "x", "why_not_verified": "no power"}, None) == "not tested: no power"
 
 

@@ -3,7 +3,7 @@
  * stands alone), a PNG of it, and the data as CSV.
  */
 
-import { plotCsvHeadLine } from "../../lib/version.ts";
+import { plotCsvHeadLine, type Provenance } from "../../lib/version.ts";
 
 const STYLE_PROPS = [
   "fill",
@@ -81,11 +81,13 @@ export function csvText(header: string[], rows: (string | number | null)[][]): s
 }
 
 /**
- * A plot's data as CSV, after a first line naming the page's build and when
- * the file was written (#111): "# levtrap 0.1.0+c48e3c4, exported …".
+ * A plot's data as CSV, after a first line saying where the numbers came
+ * from and when the file was written (#111):
+ * "# levtrap 0.1.0+c48e3c4, computed …; exported …", or for a preset
+ * "# levtrap 0.1.0, recorded with the preset (…); exported …".
  */
-export function plotCsv(header: string[], rows: (string | number | null)[][], now = new Date()): string {
-  return `${plotCsvHeadLine(now)}\n${csvText(header, rows)}`;
+export function plotCsv(header: string[], rows: (string | number | null)[][], source: Provenance | null, now = new Date()): string {
+  return `${plotCsvHeadLine(source, now)}\n${csvText(header, rows)}`;
 }
 
 /** Hand a file to the browser to save. */

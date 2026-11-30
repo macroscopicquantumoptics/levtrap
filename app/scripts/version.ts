@@ -11,6 +11,8 @@
  * no commit, and the page says so.
  */
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 export interface BuildVersion {
   /** "0.1.0+c48e3c4", "0.1.0+c48e3c4.dirty" (uncommitted changes) or "0.1.0" (no commit known) */
@@ -58,4 +60,35 @@ export function gitBuild(pkg: string, cwd: string): BuildVersion {
   }
   if (!/^[0-9a-f]{40}$/.test(commit)) commit = "";
   return { version: buildString(pkg, commit, dirty), commit };
+}
+
+/** What scripts/stage-wheel.mjs writes to wheels/manifest.json (read by src/engine/build.ts parseManifest). */
+export interface StagedManifest extends BuildVersion {
+  /** "<build>/levtrap-0.1.0-py3-none-any.whl", inside wheels/ */
+  wheel: string;
+  /** the wheel's content hash (#96) */
+  build: string;
+}
+
+/** The manifest for a wheel staged in wheels/<build>/, built from the code `code` names. */
+export function wheelManifest(wheel: string, build: string, code: BuildVersion): StagedManifest {
+  return { wheel: `${build}/${wheel}`, build, version: code.version, commit: code.commit };
+}
+
+/**
+ * The build the page names (next.config.ts bakes it in). From the staged
+ * wheel's manifest when there is one, so the page and the engine it loads
+ * name the same build; otherwise from git and pyproject.toml in `repo`;
+ * otherwise none.
+ */
+export function pageBuild(manifest: unknown, repo: string): BuildVersion {
+  const m = (manifest && typeof manifest === "object" ? manifest : {}) as { version?: unknown; commit?: unknown };
+  if (typeof m.version === "string" && m.version) {
+    return { version: m.version, commit: typeof m.commit === "string" ? m.commit : "" };
+  }
+  try {
+    return gitBuild(pyprojectVersion(readFileSync(join(repo, "pyproject.toml"), "utf8")), repo);
+  } catch {
+    return { version: "", commit: "" };
+  }
 }

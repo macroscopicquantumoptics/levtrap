@@ -18,8 +18,9 @@ the full `commit`. `next.config.ts` bakes the manifest's into the page, so
 the page and the engine it loads name the same build. On the website,
 `pages.yml` builds the wheel from the commit it deploys and stages it just
 before it builds the page. With no wheel staged (`npm run dev`, the local
-engine), the page takes the build string from git; without git it has the
-version alone and says it is a development build.
+engine), the page takes the build string from git. Without git it has only
+the version from `pyproject.toml`, and Help says "levtrap 0.1.0, development
+build (no commit)", so it does not look like a release.
 
 Where it shows:
 
@@ -29,8 +30,12 @@ Where it shows:
   `pd.read_csv(path, comment="#")`. A preset's numbers are recorded, not
   computed on the page; their line says so and gives the version they were
   recorded with, without a time.
-- **Plot CSVs**: the first line names the page's build and when the file
-  was written.
+- **Plot CSVs**: the first line says where the plotted numbers came from,
+  as the results CSV does (the build that computed them and when, or the
+  preset's recording), then when the file was written:
+  `# levtrap 0.1.0+c48e3c4, computed 2026-12-01T09:30:00.000Z; exported 2026-12-01T09:31:12.000Z`.
+- **The local Python engine** (`?backend=local`) has no build string:
+  exports name its package version, `0.1.0 (local Python engine)`.
 - **Results as JSON**: `result.engine` is the build string and
   `result.computed` the time (ISO 8601). A recorded result has
   `result.recorded: true` and no time. `levtrap` is the page's build.
