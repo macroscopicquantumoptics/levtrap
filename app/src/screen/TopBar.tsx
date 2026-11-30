@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus } from "../engine/client.ts";
+import { CITE_URL as CITE, REPO_URL as REPO } from "../lib/site.ts";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
 import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
@@ -11,7 +12,6 @@ import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./TopBar.module.css";
 
-const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
 
 export interface ShowOptions {
   labels: boolean;
@@ -343,6 +343,18 @@ function Help({ status }: { status: EngineStatus | null }) {
               Optical Tweezers Toolbox v1
             </a>{" "}
             © The University of Queensland, licensed CC BY-NC 4.0: non-commercial use only.
+          </p>
+          <p className={styles.about} data-testid="help-authors">
+            Made by Hoàng Nguyễn and Kelvin Ho, Macroscopic Quantum Optics, Aalto University. If you use it in your work, please cite it and
+            the Optical Tweezers Toolbox:{" "}
+            <a href={CITE} target="_blank" rel="noreferrer" data-testid="help-cite">
+              How to cite
+            </a>
+            .
+          </p>
+          <p className={styles.about}>
+            The engine runs in your browser. The first visit downloads it, and the screen counts the megabytes as they arrive; later visits use
+            the browser&apos;s cache. Each particle material shows its n, k, density and their source.
           </p>
           <p className={styles.about}>
             <a href={REPO} target="_blank" rel="noreferrer">

@@ -1,8 +1,11 @@
 /** Messages between the engine client and the Pyodide worker. */
+import type { Download } from "./download.ts";
 
 /** Must match the pyodide CI checks the wheel with (contract.test.ts checks). */
 export const PYODIDE_VERSION = "0.29.5";
 export const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+/** The Python packages levtrap needs from Pyodide's CDN, loaded in one go so their sizes add up at once. */
+export const PACKAGES = ["numpy", "scipy", "micropip"];
 
 export interface Versions {
   backend: "pyodide" | "local";
@@ -26,7 +29,8 @@ export type WorkerRequest =
 
 /** Worker -> client */
 export type WorkerReply =
-  | { type: "progress"; stage: string; fraction: number }
+  /** download: megabytes arrived and expected, while files are arriving (download.ts) */
+  | { type: "progress"; stage: string; fraction: number; download?: Download }
   | { type: "ready"; versions: Versions }
   | { type: "fatal"; error: string }
   /** response is the JSON text solve_json returned */
