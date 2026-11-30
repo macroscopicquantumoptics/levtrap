@@ -18,10 +18,13 @@ const mono = localFont({
   display: "swap",
 });
 
-// Link previews (#112): absolute addresses from the site's public URL. The
-// icons are file conventions next to this file (icon.svg, favicon.ico,
-// apple-icon.png); Next adds the base path to them.
-const site = siteUrl(process.env.NEXT_PUBLIC_BASE_PATH ?? "", process.env.SITE_ORIGIN || undefined);
+// Link previews (#112): absolute addresses from the site's public URL. icon.svg
+// and apple-icon.png are file conventions next to this file; Next adds the base
+// path to them. favicon.ico is in public/ with its own link below: with a base
+// path, Next under Turbopack does not recognise app/favicon.ico as the favicon
+// and leaves its link out.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+const site = siteUrl(basePath, process.env.SITE_ORIGIN || undefined);
 const image = { url: PREVIEW_IMAGE.path, width: PREVIEW_IMAGE.width, height: PREVIEW_IMAGE.height, alt: PREVIEW_IMAGE.alt, type: "image/png" };
 
 export const metadata: Metadata = {
@@ -45,6 +48,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" data-theme="light" className={`${plex.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <link rel="icon" href={`${basePath}/favicon.ico`} sizes="16x16 32x32 48x48" type="image/x-icon" />
       </head>
       <body>{children}</body>
     </html>

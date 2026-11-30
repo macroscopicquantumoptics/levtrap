@@ -449,7 +449,9 @@ touch screen. Islands have a 12 px radius and one shadow.
   laser focus in the laser red holding a particle in the particle violet,
   on graphite (`src/app/icon.svg`); the touch icon is the same, square
   (iOS rounds it). `scripts/preview-image.mjs` draws
-  `public/og-image.png`, `apple-icon.png`, `favicon.ico` and the README's
+  `public/og-image.png`, `apple-icon.png`, `public/favicon.ico` (RGBA images,
+  which Turbopack needs; linked from `layout.tsx`, since Next under Turbopack
+  leaves out the link of `app/favicon.ico` when there is a base path) and the README's
   `docs/screenshot.png` from the built app; run it again when the scene's
   look changes. The old site's redirect pages (`scripts/redirects.ts`)
   carry the same tags and icons, since link previews do not follow a

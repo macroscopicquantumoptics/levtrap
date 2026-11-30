@@ -2,7 +2,7 @@
  * Make the link-preview picture and the icons (#112), from the app itself:
  *
  *   public/og-image.png   1200 × 630: the tweezer preset as the scene draws it
- *   src/app/apple-icon.png 180 × 180, src/app/favicon.ico 32/16/48: src/app/icon.svg drawn
+ *   src/app/apple-icon.png 180 × 180, public/favicon.ico 32/16/48: src/app/icon.svg drawn
  *   ../docs/screenshot.png 1280 × 800: the whole screen on the tweezer preset, for the README
  *
  * Build and serve the app first, and the local engine (so the screen says
@@ -36,8 +36,9 @@ async function iconPng(size, square = false) {
   return png;
 }
 writeFileSync(new URL("src/app/apple-icon.png", root), await iconPng(180, true));
-// favicon.ico: an icon directory of PNG images (Vista and later read PNG entries). Next labels the
-// link with the first entry's size, so 32 px (a tab on a high-density screen) comes first.
+// favicon.ico: an icon directory of PNG images (Vista and later read PNG entries), 32 px (a tab on
+// a high-density screen) first. Turbopack only decodes RGBA PNG entries: check the colour type
+// (byte 25 of each PNG is 6) if you regenerate it; public/favicon.ico is linked from layout.tsx.
 const sizes = [32, 16, 48];
 const pngs = await Promise.all(sizes.map(iconPng));
 const header = Buffer.alloc(6 + 16 * sizes.length);
@@ -57,7 +58,7 @@ sizes.forEach((size, i) => {
   header.writeUInt32LE(offset, e + 12);
   offset += pngs[i].length;
 });
-writeFileSync(new URL("src/app/favicon.ico", root), Buffer.concat([header, ...pngs]));
+writeFileSync(new URL("public/favicon.ico", root), Buffer.concat([header, ...pngs]));
 
 // the preview: the scene of the tweezer preset (recorded results, no engine), light theme
 const W = 1200;
@@ -87,4 +88,4 @@ await screen.evaluate(() => document.fonts.ready);
 await screen.waitForTimeout(1500);
 writeFileSync(new URL("../docs/screenshot.png", root), await screen.screenshot());
 await browser.close();
-console.log("wrote public/og-image.png, src/app/apple-icon.png, src/app/favicon.ico, ../docs/screenshot.png");
+console.log("wrote public/og-image.png, src/app/apple-icon.png, public/favicon.ico, ../docs/screenshot.png");
