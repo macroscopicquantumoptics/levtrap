@@ -27,4 +27,7 @@ test("the preview image and the icons are in the repository, at their sizes", ()
   assert.equal(ico.readUInt16LE(0), 0);
   assert.equal(ico.readUInt16LE(2), 1);
   assert.ok(ico.readUInt16LE(4) >= 1);
+  // 32 px first: Next labels the link with the first entry's size (scripts/preview-image.mjs)
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico.readUInt8(6 + 16 * i));
+  assert.deepEqual(sizes, [32, 16, 48]);
 });
