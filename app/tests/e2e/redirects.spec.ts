@@ -3,7 +3,7 @@
  * pages are written by scripts/redirects.ts into the static export; the Pages
  * workflow writes them, so these run there (and locally after the script).
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { partButton, sceneDrawn } from "./helpers";
 import { LOCAL_API } from "./ports";
@@ -30,4 +30,12 @@ test("the retired classic site's address leads to the app", async ({ page }) => 
   await page.goto(`classic/${local}`);
   await expect(page.getByTestId("screen")).toBeVisible();
   expect(new URL(page.url()).pathname.endsWith("/classic/")).toBe(false);
+});
+
+test("the redirect pages' icons are in the export (#112)", async ({ page, request }) => {
+  await page.goto("./");
+  const html = readFileSync("out/next/index.html", "utf8");
+  const hrefs = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => m[1]);
+  expect(hrefs).toHaveLength(3);
+  for (const href of hrefs) expect((await request.get(new URL(href, page.url()).href)).status(), href).toBe(200);
 });
