@@ -167,6 +167,8 @@
   display: grid;
   /* one column that can shrink: a long name and its tags wrap instead of widening the card (#113) */
   grid-template-columns: minmax(0, 1fr);
+  /* a card stretched to its row's height keeps its lines at the top, and its badges their own height (#119) */
+  align-content: start;
   gap: 2px;
   padding: 9px 12px 10px;
 }
@@ -190,6 +192,7 @@
 .badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 4px;
   margin-top: 4px;
 }
