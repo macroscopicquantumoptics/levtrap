@@ -67,6 +67,14 @@ export function allPowerKnob(): SweepParam {
     unit: "mW",
     get: (s) => groupPower(s, beamIndices(s)),
     set: (s, v) => withGroupPower(s, beamIndices(s), v),
+    python: [
+      `beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]`,
+      "now = 0.0",
+      "for f in beams:",
+      `    now += f["power"]`,
+      "for f in beams:",
+      `    f["power"] = v * f["power"] / now if now > 0 else v / len(beams)`,
+    ],
     log: true,
     check: (v) => (v > 0 ? null : "Must be greater than 0."),
   };

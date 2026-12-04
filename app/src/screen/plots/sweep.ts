@@ -25,7 +25,16 @@ export interface SweepParam {
   log: boolean;
   /** a sentence when a value cannot be used */
   check(value: number): string | null;
+  /**
+   * The same as `set`, in Python, for "Copy as Python" (#120): statements that
+   * put the value `v` into `s`, a copy of the setup as a dict.
+   * files/sweepPython.test.ts runs each against `set`.
+   */
+  python: string[];
 }
+
+/** The Python that names a field of the setup: s["trap"]["fields"][2]. */
+export const pyField = (index: number) => `s["trap"]["fields"][${index}]`;
 
 const positive = (v: number) => (v > 0 ? null : "Must be greater than 0.");
 
@@ -122,6 +131,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
         set: (s, v) => at({ power: v })(s),
         log: false,
         check: positive,
+        python: [`${pyField(index)}["power"] = v`],
       });
       out.push({
         id: `beam${index}-wavelength`,
@@ -132,6 +142,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
         set: (s, v) => at({ wavelength: v })(s),
         log: false,
         check: positive,
+        python: [`${pyField(index)}["wavelength"] = v`],
       });
       const focus = f.focus;
       if (focus.kind === "parabolic_mirror") {
@@ -148,6 +159,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
           set: (s, v) => withField<BeamField>(s, index, { focus: { ...of(s), [key]: v } }),
           log: false,
           check: key === "hole_radius" ? (v) => (v >= 0 ? null : "Must be 0 or more.") : (v) => (v > 0 && v <= 0.1 ? null : "Between 0 and 100 mm."),
+          python: [`${pyField(index)}["focus"]["${key}"] = v`],
         });
         out.push(mirror("beam_diameter", "beam diameter"), mirror("focal_length", "focal length"), mirror("rim_radius", "rim radius"), mirror("hole_radius", "hole radius"));
         return;
@@ -170,9 +182,15 @@ export function sweepParams(setup: Setup): SweepParam[] {
           set: (s, v) => asphere({ beam_diameter: v })(s),
           log: false,
           check: (v) => (v > 0 && v <= 0.02 ? null : "Between 0 and 20 mm."),
+          python: [`${pyField(index)}["focus"]["beam_diameter"] = v`],
         });
-        out.push({ id: `lens${index}-tilt_x`, label: `${lensName} · tilt about x`, quantity: "angle", unit: "°", get: (s) => tilt(s)[0], set: (s, v) => asphere({ tilt_deg: [v, tilt(s)[1]] })(s), log: false, check: within20 });
-        out.push({ id: `lens${index}-tilt_y`, label: `${lensName} · tilt about y`, quantity: "angle", unit: "°", get: (s) => tilt(s)[1], set: (s, v) => asphere({ tilt_deg: [tilt(s)[0], v] })(s), log: false, check: within20 });
+        const pyTilt = (axis: 0 | 1) => [
+          `focus = ${pyField(index)}["focus"]`,
+          `tilt = focus.get("tilt_deg", [0, 0])`,
+          axis === 0 ? `focus["tilt_deg"] = [v, tilt[1]]` : `focus["tilt_deg"] = [tilt[0], v]`,
+        ];
+        out.push({ id: `lens${index}-tilt_x`, label: `${lensName} · tilt about x`, quantity: "angle", unit: "°", get: (s) => tilt(s)[0], set: (s, v) => asphere({ tilt_deg: [v, tilt(s)[1]] })(s), log: false, check: within20, python: pyTilt(0) });
+        out.push({ id: `lens${index}-tilt_y`, label: `${lensName} · tilt about y`, quantity: "angle", unit: "°", get: (s) => tilt(s)[1], set: (s, v) => asphere({ tilt_deg: [tilt(s)[0], v] })(s), log: false, check: within20, python: pyTilt(1) });
         return;
       }
       // an ideal lens (#72): the sweep varies its NA and keeps the rest of the lens model
@@ -192,17 +210,26 @@ export function sweepParams(setup: Setup): SweepParam[] {
         },
         log: false,
         check: (v) => (v > 0 && v < n ? null : `Must be between 0 and the medium index (${n}).`),
+        python: [
+          `focus = ${pyField(index)}["focus"]`,
+          "# an NA lens: drop the other ways of giving the focus, keep its mapping and filling",
+          `for key in ("NA", "waist", "angle_deg"):`,
+          "    focus.pop(key, None)",
+          `focus["kind"] = "lens"`,
+          `focus["NA"] = v`,
+        ],
       });
     } else if (f.kind === "paul") {
       const trap = name(`field:${index}`);
       const at = (patch: Partial<PaulField>) => (s: Setup) => withField<PaulField>(s, index, patch);
       const get = (key: "rf_voltage" | "rf_frequency" | "endcap_voltage" | "dc_voltage") => (s: Setup) => (s.trap.fields[index] as PaulField)[key] ?? 0;
-      out.push({ id: `paul${index}-rf_voltage`, label: `${trap} · RF voltage`, quantity: "voltage", unit: "V", get: get("rf_voltage"), set: (s, v) => at({ rf_voltage: v })(s), log: false, check: positive });
-      out.push({ id: `paul${index}-rf_frequency`, label: `${trap} · RF frequency`, quantity: "frequency", unit: "kHz", get: get("rf_frequency"), set: (s, v) => at({ rf_frequency: v })(s), log: true, check: positive });
+      const py = (key: string) => [`${pyField(index)}["${key}"] = v`];
+      out.push({ id: `paul${index}-rf_voltage`, label: `${trap} · RF voltage`, quantity: "voltage", unit: "V", get: get("rf_voltage"), set: (s, v) => at({ rf_voltage: v })(s), python: py("rf_voltage"), log: false, check: positive });
+      out.push({ id: `paul${index}-rf_frequency`, label: `${trap} · RF frequency`, quantity: "frequency", unit: "kHz", get: get("rf_frequency"), set: (s, v) => at({ rf_frequency: v })(s), python: py("rf_frequency"), log: true, check: positive });
       if (f.geometry === "linear") {
-        out.push({ id: `paul${index}-endcap_voltage`, label: `${trap} · end-cap voltage`, quantity: "voltage", unit: "V", get: get("endcap_voltage"), set: (s, v) => at({ endcap_voltage: v })(s), log: false, check: () => null });
+        out.push({ id: `paul${index}-endcap_voltage`, label: `${trap} · end-cap voltage`, quantity: "voltage", unit: "V", get: get("endcap_voltage"), set: (s, v) => at({ endcap_voltage: v })(s), python: py("endcap_voltage"), log: false, check: () => null });
       }
-      out.push({ id: `paul${index}-dc_voltage`, label: `${trap} · DC voltage`, quantity: "voltage", unit: "V", get: get("dc_voltage"), set: (s, v) => at({ dc_voltage: v })(s), log: false, check: () => null });
+      out.push({ id: `paul${index}-dc_voltage`, label: `${trap} · DC voltage`, quantity: "voltage", unit: "V", get: get("dc_voltage"), set: (s, v) => at({ dc_voltage: v })(s), python: py("dc_voltage"), log: false, check: () => null });
     }
   });
   // what decides how two coherent beams interfere (#79): the phase of each beam of a group but its
@@ -219,6 +246,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
         set: (s, v) => withField<BeamField>(s, index, { phase: v }),
         log: false,
         check: (v) => (Number.isFinite(v) ? null : "Must be a number."),
+        python: [`${pyField(index)}["phase"] = v`],
       });
     }
     if (group.length === 2) {
@@ -232,6 +260,12 @@ export function sweepParams(setup: Setup): SweepParam[] {
         set: (s, v) => withSplit(s, pair, v),
         log: false,
         check: (v) => (v >= 0 && v <= 1 ? null : "A fraction from 0 to 1."),
+        python: [
+          `first, second = ${pyField(pair[0])}, ${pyField(pair[1])}`,
+          `total = first["power"] + second["power"]`,
+          "# the same total, a share v of it in the second beam",
+          `first["power"], second["power"] = (1 - v) * total, v * total`,
+        ],
       });
     }
   }
@@ -244,6 +278,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
     set: (s, v) => withParticle(s, { radius: v }),
     log: true,
     check: positive,
+    python: [`s["particle"]["radius"] = v`],
   });
   // the particle's index, where light acts on it (#120): a material's n at the beam's wavelength,
   // swept as a typed n that keeps the material's k and density. Offered only where the material
@@ -260,6 +295,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
       set: (s, v) => withParticle(s, { n: v }),
       log: false,
       check: positive,
+      python: [`s["particle"]["n"] = v`],
     });
   }
   // its density, for any trap: the mass it gives sets every frequency (#120)
@@ -272,6 +308,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
     set: (s, v) => withParticle(s, { density: v }),
     log: false,
     check: positive,
+    python: [`s["particle"]["density"] = v`],
   });
   if (setup.trap.fields.some((f) => f.kind === "paul")) {
     out.push({
@@ -283,6 +320,8 @@ export function sweepParams(setup: Setup): SweepParam[] {
       set: (s, v) => withParticle(s, { charge: Math.round(v) }),
       log: false,
       check: positive,
+      // a whole number of charges, rounded half up as the page does (Python's round() rounds half to even)
+      python: [`s["particle"]["charge"] = math.floor(v + 0.5)`],
     });
   }
   out.push({
@@ -294,6 +333,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
     set: (s, v) => withEnvironment(s, { pressure: v }),
     log: true,
     check: positive,
+    python: [`s.setdefault("environment", {})["pressure"] = v`],
   });
   out.push({
     id: "environment-temperature",
@@ -304,6 +344,7 @@ export function sweepParams(setup: Setup): SweepParam[] {
     set: (s, v) => withEnvironment(s, { temperature: v }),
     log: false,
     check: positive,
+    python: [`s.setdefault("environment", {})["temperature"] = v`],
   });
   return out;
 }
@@ -317,6 +358,11 @@ export interface SweepOutput {
   read(result: Result, setup: Setup): { name: string; value: number | null }[];
   /** the blocks each solve must compute for it (beyond the headline numbers) */
   want?: Want[];
+  /**
+   * The same as `read`, in Python, for "Copy as Python" (#120): the body of
+   * `read(result, s)`, which returns [(name, value or None), ...].
+   */
+  python: string[];
 }
 
 export type InfoAxis = "x" | "y" | "z" | "all";
@@ -392,7 +438,41 @@ export function informationOutput(choice: InfoChoice): SweepOutput {
         return { name: ax, value: i < 0 ? null : (informationAgainstNA(pattern, choice.direction, ax)?.[i] ?? null) };
       });
     },
+    python: informationPython(choice),
   };
+}
+
+/** informationOutput's `read`, in Python: the pattern block read as the Radiation tab reads it. */
+function informationPython({ direction, axis, NA }: InfoChoice): string[] {
+  const axes = axis === "all" ? ["x", "y", "z"] : [axis];
+  const pair = direction === "both" ? ["forward", "backward"] : [direction];
+  const lines = [
+    `pattern = result.get("pattern")`,
+    "# no trap, no particle to detect",
+    `if not pattern or not result["stable"]:`,
+    `    return [(axis, None) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`,
+  ];
+  if (NA === null) {
+    // what lenses of the trapping lens's NA collect; the side lenses have none there
+    if (direction === "side_x" || direction === "side_y") return [...lines, `return [(axis, None) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`];
+    return [
+      ...lines,
+      `at = pattern.get("at_trap_NA") or {}`,
+      `cones = [at.get(lens) for lens in ${JSON.stringify(pair).replace(/,/g, ", ")}]`,
+      `if not pattern.get("trap_NA") or None in cones:`,
+      `    return [(axis, None) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`,
+      `return [(axis, sum(cone["information"][axis] for cone in cones)) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`,
+    ];
+  }
+  return [
+    ...lines,
+    `# the engine's NAs; the lens of NA ${NA}`,
+    `i = next((i for i, na in enumerate(pattern["NA"]) if abs(na - ${NA}) < 1e-6), None)`,
+    `lenses = [pattern["information_efficiency"].get(lens) for lens in ${JSON.stringify(pair).replace(/,/g, ", ")}]`,
+    `if i is None or None in lenses:`,
+    `    return [(axis, None) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`,
+    `return [(axis, sum(lens[axis][i] for lens in lenses)) for axis in ${JSON.stringify(axes).replace(/,/g, ", ")}]`,
+  ];
 }
 
 /** Who collects, in the plot's title: "Fraction of the position information <this> collects". */
@@ -426,12 +506,21 @@ export const OUTPUTS: SweepOutput[] = [
     label: "Trap frequencies",
     unit: "Hz",
     read: (r) => r.modes.map((m) => ({ name: m.name, value: r.stable ? shownFrequency(r, m) : null })),
+    python: [
+      `secular = (result.get("paul") or {}).get("secular") or {}`,
+      `exact = secular.get("with_light")`,
+      "if exact is None:",
+      `    exact = secular.get("exact") or {}`,
+      "# none where there is no stable trap, or where a Paul trap's exact secular motion is unstable",
+      `return [(m["name"], m["frequency"] if result["stable"] and exact.get(m["name"], 0) is not None else None) for m in result["modes"]]`,
+    ],
   },
   {
     id: "depth",
     label: "Depth (k_BT)",
     unit: "",
     read: (r) => [{ name: "depth", value: r.stable ? r.depth.kT : null }],
+    python: [`return [("depth", result["depth"]["kT"] if result["stable"] else None)]`],
   },
   {
     id: "position",
@@ -445,24 +534,37 @@ export const OUTPUTS: SweepOutput[] = [
       const len = Math.hypot(...d) || 1;
       return [{ name: "position", value: r.equilibrium.reduce((sum, c, i) => sum + ((c - p[i]) * d[i]) / len, 0) }];
     },
+    python: [
+      `beam = next((f for f in s["trap"]["fields"] if f["kind"] == "beam"), None)`,
+      `eq = result["equilibrium"]`,
+      "if eq is None or beam is None:",
+      `    return [("position", eq[1] if eq else None)]`,
+      "# from the first beam's focus, along its direction",
+      `d, p = beam.get("direction", [0, 0, 1]), beam.get("position", [0, 0, 0])`,
+      "length = math.hypot(*d) or 1",
+      `return [("position", sum((eq[i] - p[i]) * d[i] / length for i in range(3)))]`,
+    ],
   },
   {
     id: "scattered",
     label: "Scattered power",
     unit: "W",
     read: (r) => [{ name: "scattered", value: r.optical?.P_sca ?? null }],
+    python: [`return [("scattered", (result.get("optical") or {}).get("P_sca"))]`],
   },
   {
     id: "absorbed",
     label: "Absorbed power",
     unit: "W",
     read: (r) => [{ name: "absorbed", value: r.optical?.P_abs ?? null }],
+    python: [`return [("absorbed", (result.get("optical") or {}).get("P_abs"))]`],
   },
   {
     id: "recoil",
     label: "Recoil heating (phonons/s)",
     unit: "",
     read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? m.recoil_heating : null })),
+    python: [`return [(m["name"], m["recoil_heating"] if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
   },
 ];
 

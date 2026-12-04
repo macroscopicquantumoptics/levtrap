@@ -49,10 +49,12 @@ export interface DockProps {
   onEdit?(setup: Setup): void;
   /** the Radiation tab's pattern, once computed, for the results export (#75) */
   onPattern?(setup: Setup, pattern: Pattern): void;
+  /** the setup's name, as the top bar shows it: it heads the Sweep's Python (#120) */
+  name?: string;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, name }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
   return (
@@ -92,7 +94,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} />
           </div>
           <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
             <Icon name="close" />
@@ -162,6 +164,7 @@ function Panel({
   recorded,
   onEdit,
   onPattern,
+  name,
 }: {
   tab: TabId;
   setup: Setup;
@@ -172,10 +175,11 @@ function Panel({
   recorded: boolean;
   onEdit?(setup: Setup): void;
   onPattern?(setup: Setup, pattern: Pattern): void;
+  name?: string;
 }) {
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
-  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;

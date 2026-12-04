@@ -43,6 +43,8 @@ import {
   type InfoAxis,
   type InfoChoice,
 } from "./sweep.ts";
+import { PythonDialog, type PythonText } from "../files/PythonDialog.tsx";
+import { sweepPythonScript } from "../files/sweepPython.ts";
 import styles from "./tabs.module.css";
 
 export interface TabProps {
@@ -51,6 +53,13 @@ export interface TabProps {
   /** use the presets' recorded results */
   recorded: boolean;
 }
+
+/** The sweep's Python, in the dialog of "Copy as Python" (#120). */
+const SWEEP_PYTHON: PythonText = {
+  title: "Copy the sweep as Python",
+  lead: "This sweep, computed with the levtrap package: for each value, whether the trap is stable and the plotted numbers, written to a CSV.",
+  testId: "sweep-python-dialog",
+};
 
 const tone = (name: string): Tone => (name === "x" || name === "y" || name === "z" ? name : "ink");
 
@@ -542,7 +551,7 @@ interface SweepRun {
   computed?: string;
 }
 
-export function SweepTab({ setup, engine }: TabProps) {
+export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { name?: string }) {
   const params = sweepParams(setup);
   const [paramId, setParamId] = useState(params[0]?.id ?? "");
   const param = params.find((p) => p.id === paramId) ?? params[0];
@@ -560,6 +569,7 @@ export function SweepTab({ setup, engine }: TabProps) {
   const nMedium = environmentOf(setup).medium_index;
   const [follow, setFollow] = useState(true);
   const [run, setRun] = useState<SweepRun | null>(null);
+  const [python, setPython] = useState(false);
   const ctrl = useRef<AbortController | null>(null);
   const setupKey = canonical(setup);
 
@@ -688,6 +698,9 @@ export function SweepTab({ setup, engine }: TabProps) {
           Run
         </button>
       )}
+      <button type="button" className={ui.button} onClick={() => setPython(true)} data-testid="sweep-python" title="The script that runs this sweep with the levtrap package and writes a CSV">
+        Copy as Python
+      </button>
       {run && (
         <span className={styles.progress} data-testid="sweep-progress" role="status">
           {running ? `${run.results.length} of ${run.xs.length}` : run.results.length < run.xs.length ? `Stopped at ${run.results.length} of ${run.xs.length}` : `${run.xs.length} solves`}
@@ -746,9 +759,16 @@ export function SweepTab({ setup, engine }: TabProps) {
       />
     );
   }
+  const outputLabel = output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects` : output.label;
   return (
     <div className={styles.sweep} data-testid="sweep">
       {controls}
+      <PythonDialog
+        open={python}
+        text={SWEEP_PYTHON}
+        code={python ? sweepPythonScript({ setup, name, param, from, to, count, log: isLog, follow, output, outputLabel }) : ""}
+        onClose={() => setPython(false)}
+      />
       {run?.error && (
         <p className={styles.error} role="alert">
           Some values could not be computed: {run.error}

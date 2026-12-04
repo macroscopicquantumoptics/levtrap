@@ -184,7 +184,11 @@ print(r["stable"], r["equilibrium"], [m["frequency"] for m in r["modes"]], r["de
 The setup file is described in `docs/ARCHITECTURE.md` §4 and checked by
 `levtrap.setup`. The screen sends the same setup to `levtrap.solve.solve_json`
 (in a Pyodide worker, or to `scripts/devserver.py`); File → Copy as Python
-gives the code for the setup on screen.
+gives the code for the setup on screen. The Sweep tab's *Copy as Python*
+gives a script for the sweep set up there: the loop over its values, whether
+each is stable, the plotted quantity, and a CSV of them. Edit its `values`,
+or loop over a second input around it, for questions such as the largest
+sphere a trap holds at two wavelengths.
 
 ### Versions
 

@@ -294,6 +294,7 @@ function ScreenBody({ engine }: ScreenProps) {
           recorded={params.recorded}
           onEdit={(next) => edit(next)}
           onPattern={keepPattern}
+          name={name}
         />
       </div>
 
