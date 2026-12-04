@@ -365,14 +365,14 @@ result. While you edit, a line across the top of the strip says what the
 numbers are compared with: "Compared with Optical tweezer · verdict
 unchanged" (or "verdict changed: was stable trap"), and **Unpin** ends it.
 Each headline number gets a small line under it: a ratio for what scales
-(the frequencies, the depth: "×0.687"), and "same" when it reads the same at
+(the frequencies, the depth: "×0.470"), and "same" when it reads the same at
 three figures. Under More every row compares the same way: a ratio for the
 stiffness, mass, powers, damping, reheating, recoil and pressures; a
 difference for what can be zero or change sign (the position, Mathieu a,
 the lens's focus shift and clipping, the mirror's share and angle: "−216
 nm"); a row without numbers compares as shown ("was spirals out below 65.4
 mbar"), and one the pinned setup has not got is "new". An explanation
-names the pinned value and the change: "Pinned setup: 227 kHz (×0.687)".
+names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
 On a phone the line keeps to one row: "Compared with" goes, a long name is
 cut short, Unpin stays. The pin is kept in the browser beside the autosave
 (`levtrap.pin`), with its result and that result's build; after a reload

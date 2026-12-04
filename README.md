@@ -69,7 +69,7 @@ may later get its own DOI; there is none yet.
   and Play shows the particle's motion, on a phone too; plots of the forces,
   potential, sweeps, radiation pattern and heating; setups saved as files or
   shared as links. Pin a setup to compare with: while you edit, each number
-  says how it changed from the pinned one ("×0.687" for a frequency, "+12 nm"
+  says how it changed from the pinned one ("×0.470" for a frequency, "+12 nm"
   for a position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
