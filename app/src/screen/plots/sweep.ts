@@ -6,6 +6,7 @@ import type { BeamField, PaulField, Result, Setup, Vec3, Want } from "../../engi
 import type { Quantity } from "../../lib/units.ts";
 import { angleFromWaist, modeOrder, naFromAngle } from "../../lib/linked.ts";
 import { formatNumber } from "../../lib/format.ts";
+import { getMaterial } from "../../engine/materials.ts";
 import { shownFrequency } from "../answer.ts";
 import { directionOf, environmentOf, partsOf, positionOf, withEnvironment, withField, withParticle } from "../model.ts";
 import { atTrapNA, informationAgainstNA, LENS_DIRECTIONS, type LensDirection } from "./data.ts";
@@ -80,6 +81,26 @@ export function withGroupPower(setup: Setup, group: readonly number[], total: nu
 export function splitOf(setup: Setup, [first, second]: readonly [number, number]): number {
   const [a, b] = [first, second].map((i) => (setup.trap.fields[i] as BeamField).power);
   return a + b > 0 ? b / (a + b) : Number.NaN;
+}
+
+/**
+ * The particle's refractive index as the engine takes it (#120): the n typed,
+ * or its material's at the first beam's wavelength (levtrap.solve
+ * resolve_particle). NaN without a beam, or where the material has no data.
+ */
+export function particleIndex(setup: Setup): number {
+  const p = setup.particle;
+  if (p.n != null) return p.n;
+  const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
+  if (!beam || !p.material) return Number.NaN;
+  const m = getMaterial(p.material, beam.wavelength);
+  return m.valid ? m.n : Number.NaN;
+}
+
+/** The particle's density [kg/m³]: the one typed, or its material's. */
+export function particleDensity(setup: Setup): number {
+  const p = setup.particle;
+  return p.density ?? (p.material ? getMaterial(p.material, 1.064e-6).density : Number.NaN);
 }
 
 /** The inputs of this setup worth sweeping, in the order of its parts. */
@@ -222,6 +243,34 @@ export function sweepParams(setup: Setup): SweepParam[] {
     get: (s) => s.particle.radius,
     set: (s, v) => withParticle(s, { radius: v }),
     log: true,
+    check: positive,
+  });
+  // the particle's index, where light acts on it (#120): a material's n at the beam's wavelength,
+  // swept as a typed n that keeps the material's k and density. Offered only where the material
+  // has data there (without it the setup has no n to start from), and, for a material, where all
+  // beams have one wavelength: one typed n would replace its n at each of two colours
+  const colours = new Set(setup.trap.fields.flatMap((f) => (f.kind === "beam" ? [f.wavelength] : [])));
+  if (!Number.isNaN(particleIndex(setup)) && colours.size > 0 && (setup.particle.n != null || colours.size === 1)) {
+    out.push({
+      id: "particle-n",
+      label: "Particle · refractive index",
+      quantity: "number",
+      unit: "",
+      get: particleIndex,
+      set: (s, v) => withParticle(s, { n: v }),
+      log: false,
+      check: positive,
+    });
+  }
+  // its density, for any trap: the mass it gives sets every frequency (#120)
+  out.push({
+    id: "particle-density",
+    label: "Particle · density",
+    quantity: "density",
+    unit: "kg/m³",
+    get: particleDensity,
+    set: (s, v) => withParticle(s, { density: v }),
+    log: false,
     check: positive,
   });
   if (setup.trap.fields.some((f) => f.kind === "paul")) {
@@ -453,6 +502,8 @@ export function defaultRange(param: SweepParam, setup: Setup): [number, number] 
     return [0, focus.kind === "parabolic_mirror" ? focus.rim_radius / 2 : 1e-3];
   }
   if (param.id.endsWith("-NA")) return [Math.max(0.1, v - 0.5), Math.min(0.95 * environmentOf(setup).medium_index, v + 0.15)];
+  // an index ±0.5 about its own, from no lower than vacuum's (#120): ×½ to ×2 would run below 1
+  if (param.id === "particle-n") return [Math.max(1, v - 0.5), v + 0.5];
   if (v === 0) return [0, 10];
   return param.log ? [v / 10, v * 10] : [v / 2, v * 2];
 }

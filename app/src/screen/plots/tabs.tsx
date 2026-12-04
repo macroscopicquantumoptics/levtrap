@@ -729,7 +729,10 @@ export function SweepTab({ setup, engine }: TabProps) {
         ? { label: swept.label, unit: "Pa", log: isLogRun(run), display: { unit: "mbar", factor: 100 } }
         : swept.quantity === "phase"
           ? { label: swept.label, unit: "rad", log: isLogRun(run), display: { unit: "π rad", factor: Math.PI } }
-          : { label: swept.label, unit, log: isLogRun(run) };
+          : swept.quantity === "density"
+            ? // kg/m³ takes no SI prefix: "2.2 kkg/m³" would not read (#120)
+              { label: swept.label, unit: "kg/m³", log: isLogRun(run), display: { unit: "kg/m³", factor: 1 } }
+            : { label: swept.label, unit, log: isLogRun(run) };
     plot = (
       <Plot
         id="sweep"

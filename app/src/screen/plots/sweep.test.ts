@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { BeamField, PaulField, Pattern } from "../../engine/types.ts";
+import type { BeamField, PaulField, Pattern, Setup } from "../../engine/types.ts";
 import { PRESETS } from "../presets.ts";
-import { environmentOf } from "../model.ts";
+import { environmentOf, withField, withParticle } from "../model.ts";
 import { RECORDED } from "../recorded.ts";
 import {
   coherentGroups,
@@ -17,6 +17,7 @@ import {
   logByDefault,
   naLadder,
   OUTPUTS,
+  particleIndex,
   sweepParams,
   sweepValues,
   unstableRuns,
@@ -30,12 +31,66 @@ const preset = (id: string) => PRESETS.find((p) => p.id === id)!.setup;
 test("a tweezer sweeps its beam, lens, particle and environment", () => {
   assert.deepEqual(
     sweepParams(preset("tweezer")).map((p) => p.id),
-    ["beam0-power", "beam0-wavelength", "lens0-NA", "particle-radius", "environment-pressure", "environment-temperature"],
+    ["beam0-power", "beam0-wavelength", "lens0-NA", "particle-radius", "particle-n", "particle-density", "environment-pressure", "environment-temperature"],
   );
   assert.deepEqual(
     sweepParams(preset("paul-linear")).map((p) => p.id),
-    ["paul0-rf_voltage", "paul0-rf_frequency", "paul0-endcap_voltage", "paul0-dc_voltage", "particle-radius", "particle-charge", "environment-pressure", "environment-temperature"],
+    [
+      "paul0-rf_voltage",
+      "paul0-rf_frequency",
+      "paul0-endcap_voltage",
+      "paul0-dc_voltage",
+      "particle-radius",
+      "particle-density",
+      "particle-charge",
+      "environment-pressure",
+      "environment-temperature",
+    ],
   );
+});
+
+test("each input of #120 is offered only where it applies", () => {
+  const ids = (s: Setup) => sweepParams(s).map((p) => p.id);
+  // the second beam's power in counter-propagating beams, a Paul trap's RF voltage and frequency
+  assert.ok(ids(preset("counter")).includes("beam1-power"));
+  assert.ok(!ids(preset("tweezer")).includes("beam1-power"));
+  for (const id of ["paul0-rf_voltage", "paul0-rf_frequency"]) {
+    assert.ok(ids(preset("paul-ring")).includes(id));
+    assert.ok(!ids(preset("tweezer")).includes(id));
+  }
+  // the index acts through the light only: not in a Paul trap alone
+  assert.ok(!ids(preset("paul-linear")).includes("particle-n"));
+  assert.ok(ids(preset("counter")).includes("particle-n"));
+  // the density sets the mass, in every trap
+  for (const p of PRESETS) assert.ok(ids(p.setup).includes("particle-density"), p.id);
+  // a material with no data at the beam's wavelength gives no index to start from
+  const ws2At1064 = withParticle(preset("tweezer"), { material: "WS2" });
+  assert.ok(!ids(ws2At1064).includes("particle-n"));
+  // a material in beams of two colours has two indices: one typed n would replace both
+  const twoColours = withField<BeamField>(preset("counter"), 1, { wavelength: 1.55e-6 });
+  assert.ok(!ids(twoColours).includes("particle-n"));
+  // a custom particle has one n at every wavelength
+  assert.ok(ids(withParticle(twoColours, { material: null, n: 1.45, k: 0, density: 2200 })).includes("particle-n"));
+});
+
+test("the index and density sweeps read the material's values and write typed ones (#120)", () => {
+  const s = preset("tweezer");
+  const n = sweepParams(s).find((p) => p.id === "particle-n")!;
+  const density = sweepParams(s).find((p) => p.id === "particle-density")!;
+  // SiO2 at 1064 nm, Malitson's Sellmeier; 2200 kg/m³
+  assert.equal(n.get(s), particleIndex(s));
+  assert.ok(Math.abs(n.get(s) - 1.4496) < 1e-3, String(n.get(s)));
+  assert.equal(density.get(s), 2200);
+  const t = n.set(s, 1.6);
+  assert.deepEqual(t.particle, { ...s.particle, n: 1.6 });
+  assert.equal(n.get(t), 1.6);
+  assert.equal(density.set(s, 3000).particle.density, 3000);
+  assert.equal(s.particle.n, undefined);
+  // ±0.5 about its own index, never below 1; the density ×½ to ×2
+  const [from, to] = defaultRange(n, s);
+  assert.ok(Math.abs(from - 1) < 1e-12 && Math.abs(to - (n.get(s) + 0.5)) < 1e-12);
+  assert.deepEqual(defaultRange(density, s), [1100, 4400]);
+  assert.ok(!logByDefault(...defaultRange(n, s)));
 });
 
 test("a parameter reads and writes its setup without touching the original", () => {
