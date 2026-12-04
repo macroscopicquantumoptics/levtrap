@@ -135,7 +135,13 @@ export function savePin(store: Store, pin: Pin | null): void {
     if (!pin) store.removeItem(PIN_KEY);
     else store.setItem(PIN_KEY, JSON.stringify({ format: FORMAT, ...pin }));
   } catch {
-    // storage full or blocked: the pin lasts until the page is closed
+    // storage full or blocked: try again without the result (the engine computes it after a reload)
+    if (!pin?.result) return;
+    try {
+      store.setItem(PIN_KEY, JSON.stringify({ format: FORMAT, ...pin, result: null }));
+    } catch {
+      // the pin lasts until the page is closed
+    }
   }
 }
 
@@ -155,4 +161,14 @@ export function restorePin(store: Store, build: string | null): Pin | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The "Saved result" tag's tooltip: which engine computed it and when, in
+ * the reader's own time (the exports keep the ISO 8601 time).
+ */
+export function savedNote(saved: SavedResult): string {
+  const at = saved.computed ? new Date(saved.computed) : null;
+  const when = at && !Number.isNaN(at.getTime()) ? `, computed ${at.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` : "";
+  return `The result saved with this setup on your last visit (${saved.engine ? `levtrap ${saved.engine}` : "this build"}${when}). The engine is computing it again.`;
 }

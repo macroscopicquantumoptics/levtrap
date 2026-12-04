@@ -15,7 +15,7 @@ import { PartsRow } from "./PartsRow.tsx";
 import { PresetPicker } from "./PresetPicker.tsx";
 import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
-import { restorePin, restoreSetup, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
+import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
 import { fileActions, type Notice } from "./files/actions.ts";
 import { ShareLink } from "./files/ShareLink.tsx";
 import { PythonDialog } from "./files/PythonDialog.tsx";
@@ -202,9 +202,7 @@ function ScreenBody({ engine }: ScreenProps) {
   // the answer on screen is this setup's when it is not pending, or the saved one
   const pinThis = () => setPin({ setup, name, result: keepable(setupKey, answer, pending && !remembered) });
   // the saved result's tooltip: where it came from
-  const savedTitle = remembered
-    ? `The result saved with this setup on your last visit (${remembered.engine ? `levtrap ${remembered.engine}` : "this build"}${remembered.computed ? `, computed ${remembered.computed}` : ""}). The engine is computing it again.`
-    : null;
+  const savedTitle = remembered ? savedNote(remembered) : null;
 
   // which levtrap computed the answer and when, or that it was recorded with its preset (#111)
   const files = fileActions({

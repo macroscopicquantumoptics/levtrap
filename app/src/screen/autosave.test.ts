@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
-import { AUTOSAVE_KEY, forgetSetup, PIN_KEY, restorePin, restoreSetup, savePin, saveSetup, usableResult, type SavedResult, type Store } from "./autosave.ts";
+import { AUTOSAVE_KEY, forgetSetup, PIN_KEY, restorePin, restoreSetup, savedNote, savePin, saveSetup, usableResult, type SavedResult, type Store } from "./autosave.ts";
 import { canonical, paulAxisOf, withParticle } from "./model.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
@@ -154,6 +154,27 @@ test("a storage too full for the result still keeps the setup", () => {
   const r = restoreSetup(store, tweezer, BUILD);
   assert.ok(r.kind === "restored" && r.result === undefined);
   assert.deepEqual(r.setup, edited);
+});
+
+test("the saved result's tooltip names its engine and when, not as a raw timestamp", () => {
+  const note = savedNote({ ...kept(), engine: "0.1.0+c48e3c4", computed: "2026-12-01T09:30:00.000Z" });
+  assert.match(note, /^The result saved with this setup on your last visit \(levtrap 0\.1\.0\+c48e3c4, computed .*2026.*\)\. The engine is computing it again\.$/);
+  assert.doesNotMatch(note, /T09:30:00/);
+  // no time, or one that cannot be read: left out
+  for (const computed of [null, "yesterday"]) assert.equal(savedNote({ ...kept(), engine: "", computed }), "The result saved with this setup on your last visit (this build). The engine is computing it again.");
+});
+
+test("a storage too full for the pinned result still keeps the pin", () => {
+  const store = memory();
+  const tight: Store = {
+    ...store,
+    setItem: (k, v) => {
+      if (v.length > 5000) throw new Error("QuotaExceededError");
+      store.setItem(k, v);
+    },
+  };
+  savePin(tight, { setup: edited, name: "Optical tweezer · edited", result: kept() });
+  assert.deepEqual(restorePin(store, BUILD), { setup: edited, name: "Optical tweezer · edited", result: null });
 });
 
 // --- the pinned setup (#120) ---------------------------------------------------------------
