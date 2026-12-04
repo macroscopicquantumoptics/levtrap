@@ -180,7 +180,8 @@ for it).
   faint, and clicks pass through it.
 * **Labels.** Every part has a label with its name and the values worth
   seeing without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
-  "Particle SiO₂ · 100 nm". So the setup can be read off the drawing.
+  "Particle SiO₂ · r 100 nm" (r: the radius, as spheres are usually sold by
+  their diameter, #119). So the setup can be read off the drawing.
   A label and the drawn thing both select the part. A part turned or zoomed
   out of the view has no label. With labels hidden, hovering a thing names it.
   Labels that would cover each other (beams on one axis, their lenses) are
@@ -231,6 +232,8 @@ next. The reason each one is visible is in the last column.
 |---|---|---|
 | Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
+| Diameter | visible, under Radius; linked to it | Spheres are sold by their diameter: someone with "200 nm spheres" types 200 here, not in Radius, and gets the right sphere (#119). |
+| Mass | Advanced; linked to the radius | Rarely the number one starts from. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |
 

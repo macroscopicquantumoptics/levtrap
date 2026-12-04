@@ -87,7 +87,8 @@ export function modeLabel(b: BeamField): string {
 export function particleSummary(p: Particle): string {
   const what = p.material ? subscript(p.material) : `n ${formatNumber(p.n, 3, true)}`;
   const charge = p.charge ? ` · ${p.charge > 0 ? "+" : "−"}${Math.abs(p.charge)} e` : "";
-  return `${what} · ${formatSI(p.radius, "m", 3, true)}${charge}`;
+  // "r": the radius, said on the label, since spheres are usually sold by their diameter (#119)
+  return `${what} · r ${formatSI(p.radius, "m", 3, true)}${charge}`;
 }
 
 /** Wavelengths read in nm, as on a laser's label ("1064 nm"); in µm from 3 µm up. */

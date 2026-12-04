@@ -188,11 +188,11 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           note={note}
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
+        {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
+        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
         {charged && charge}
       </Fields>
       <Advanced changed={[...(custom ? [`n ${formatNumber(n, 3, true)}`] : []), ...(!charged && p.charge ? [`${p.charge} e`] : [])]}>
-        {/* linked to the radius: one sphere */}
-        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
         <NumberField
           id={`${prefix}-mass`}
           label="Mass"
