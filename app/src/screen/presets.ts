@@ -66,8 +66,10 @@ export function presetDetails(p: Preset): { check: string | null; source: string
   return {
     check: p.ott ?? null,
     source: `${p.source}.`,
+    // one line per paper: a paper can give several entries (Jain et al.: two particles), the first says it
     papers: p.references
       .filter((r) => r.status === "wanted" || r.disagrees)
+      .filter((r, i, all) => all.findIndex((o) => (o.doi ?? o.title) === (r.doi ?? r.title)) === i)
       .map((r) => ({ reference: r, note: r.disagrees ? disagreementNote(r) : `To be checked against ${shortCitation(r)}` })),
   };
 }

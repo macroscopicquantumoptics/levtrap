@@ -135,7 +135,7 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   await expect(tweezer).toContainText(
     "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
   );
-  await expect(tweezer).not.toContainText("levtrap disagrees");
+  await expect(tweezer).not.toContainText("levtrap disagrees with Jain");
   await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
   // the WS2 paper is read (C4), but its power split is not stated: still to check
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("To be checked against Illetschek et al., arXiv:2607.09896");

@@ -165,6 +165,11 @@ test("Help → Validation keeps what the cards no longer say: the source and eac
     tweezer.papers[0].note,
     "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
   );
+  // one line per paper: Jain et al.'s second particle (#61) is not repeated; Zheng et al. (#70) has its own
+  assert.deepEqual(
+    tweezer.papers.map((x) => x.reference.disagrees),
+    [61, 70],
+  );
   const counter = presetDetails(PRESETS.find((p) => p.id === "counter")!);
   assert.equal(counter.check, null);
   assert.ok(counter.papers.some((x) => x.note === "To be checked against Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017)"));
