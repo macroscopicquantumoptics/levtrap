@@ -203,8 +203,9 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           check={positive}
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
+        {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
+        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
+        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
         <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
         {!charged && charge}
         {!custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>}
