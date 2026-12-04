@@ -38,7 +38,7 @@ async function holdEngine(page: Page): Promise<() => void> {
 
 /** The tweezer at 100 mW, computed by the engine; its frequencies. */
 async function editAndSolve(page: Page): Promise<string[]> {
-  await selectPart(page, "beam0");
+  await selectPart(page, "field:0");
   await setField(page, "beam0-power", "100 mW");
   await settled(page);
   await expect(page.getByTestId("engine-status")).toContainText("Computed in");
@@ -118,7 +118,7 @@ test.describe("2: the last result comes back with the setup", () => {
   test("on a phone the tag stays beside the verdict", async ({ page }) => {
     for (const view of ["phone", "narrow"] as View[]) {
       await open(page, "preset=tweezer", view);
-      await selectPart(page, "beam0");
+      await selectPart(page, "field:0");
       await setField(page, "beam0-power", "100 mW");
       await settled(page);
       const release = await holdEngine(page);
@@ -154,7 +154,7 @@ test.describe("1: compare with a pinned setup", () => {
     await expect(page.getByTestId("freq-x-change")).toHaveCount(0);
     await expect(page.getByTestId("pin")).toBeDisabled();
 
-    await selectPart(page, "beam0");
+    await selectPart(page, "field:0");
     await setField(page, "beam0-wavelength", "1550 nm");
     await settled(page);
     await expect(page.getByTestId("pin")).toBeEnabled();
