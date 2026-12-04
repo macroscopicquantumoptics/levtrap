@@ -24,9 +24,13 @@ export function Notation({ text }: { text: string }) {
   );
 }
 
-/** A subscript's size, of the text's, and how far it is lowered, in its own em. */
+/**
+ * A subscript's size, of the text's, and how far it is lowered, in its own
+ * em: until its foot meets the line's, so the label stays within its line
+ * and the plot's rows of labels (14 px apart, labels.ts) still clear.
+ */
 const SIZE = 0.75;
-const DROP = 0.35;
+const DROP = 0.1;
 
 /** Inside an SVG <text>: each subscript lowered and smaller, the text after it back on the baseline. */
 export function SvgNotation({ text }: { text: string }) {
