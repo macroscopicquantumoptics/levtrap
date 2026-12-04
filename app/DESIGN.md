@@ -229,7 +229,7 @@ next. The reason each one is visible is in the last column.
 
 | Input | Where | Why visible |
 |---|---|---|
-| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
+| Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), GaP (#120), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |

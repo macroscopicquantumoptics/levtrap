@@ -1,9 +1,10 @@
 /**
  * The particle materials added for #112: diamond, polystyrene and silicon
- * nitride, each with n, k, density and a source, shown as soon as picked.
+ * nitride, each with n, k, density and a source, shown as soon as picked;
+ * and gallium phosphide (#120).
  */
 import { expect, test } from "@playwright/test";
-import { open, selectPart } from "./helpers";
+import { open, selectPart, shot } from "./helpers";
 
 test("diamond, polystyrene and Si3N4 are in the material list with their values", async ({ page }) => {
   await open(page, "preset=tweezer");
@@ -25,4 +26,19 @@ test("diamond, polystyrene and Si3N4 are in the material list with their values"
   await expect(inspector).toContainText("n = 2.011");
   await expect(inspector).toContainText("3170 kg/m³");
   await expect(inspector).toContainText("Luke et al.");
+});
+
+test("GaP is in the material list, with Bond's index at 1064 nm (#120)", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await selectPart(page, "particle");
+  const material = page.getByTestId("field-particle-material");
+  expect(await material.locator("option").allTextContents()).toContain("GaP");
+  const inspector = page.getByTestId("inspector");
+  // the tweezer's beam is 1064 nm
+  await material.selectOption("GaP");
+  await expect(inspector).toContainText("n = 3.106");
+  await expect(inspector).toContainText("4138 kg/m³");
+  await expect(inspector).toContainText("Bond");
+  await expect(inspector).toContainText("Khmelevskaia et al.");
+  await shot(page, "materials-gap-desktop-light");
 });

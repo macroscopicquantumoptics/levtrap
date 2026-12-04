@@ -70,8 +70,8 @@ may later get its own DOI; there is none yet.
   potential, sweeps, radiation pattern and heating; setups saved as files or
   shared as links.
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
-  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
-  density. Each material's values come with their source
+  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
+  (GaP), or any n, k and density. Each material's values come with their source
   (`src/levtrap/materials.py`).
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
