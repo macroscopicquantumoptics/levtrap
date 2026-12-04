@@ -153,6 +153,19 @@ test("the fit shows a tweezer at the focus scale and a Paul trap at the electrod
   assert.equal(fitScene(hybrid, room).mode, "electrodes");
 });
 
+test("Fit takes in a big particle: a 2 µm sphere in the tweezer shows whole, the default is unchanged (#119)", () => {
+  const tweezer = preset("tweezer");
+  const small = fitScene(tweezer, room);
+  // the default sphere does not set the scale: the focus does
+  const w0 = beamGeometry(beam, 1).w0;
+  near(small.pxPerMetre, Math.min(56 / w0, (0.22 * room.width) / (w0 / Math.tan(beamGeometry(beam, 1).theta))));
+  const big = fitScene({ ...tweezer, particle: { ...tweezer.particle, radius: 2e-6 } }, room);
+  // its diameter is a third of the room's height, and the view's half-size holds it
+  near(2 * 2e-6 * big.pxPerMetre, room.height / 3);
+  assert.ok(big.halfView > 2e-6 * 3);
+  assert.ok(big.pxPerMetre < small.pxPerMetre / 4);
+});
+
 test("the three views: oblique, down the beam, and from the side", () => {
   const s = preset("tweezer");
   const along = viewDirection("along", s);

@@ -108,7 +108,10 @@ for it).
   turns the view, the wheel or a pinch zooms about the pointer, right-drag
   pans. The axes in the corner turn with the view.
 * **Two scales.** A trap with light only fits the focus (micrometres); a
-  trap with electrodes fits the electrodes (millimetres). The zoom crosses
+  trap with electrodes fits the electrodes (millimetres). Either way the
+  particle shows whole: its diameter is at most a third of the drawing's
+  smaller side, so a 2 µm sphere in a tweezer zooms the view out (#119,
+  `particleScale`). The zoom crosses
   from one to the other without a step, and the scale bar follows: it is a
   round length (1, 2 or 5 × 10ⁿ) that is exactly as long as it says. When
   the view is far smaller than the electrodes, they are drawn faint, so the

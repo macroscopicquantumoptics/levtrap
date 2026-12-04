@@ -94,6 +94,17 @@ test("the view fits the focus of a tweezer and the electrodes of a Paul trap", (
   assert.ok(top > box.inset.top, "the rods fit in the height");
 });
 
+test("a big particle fits the flat drawing too (#119)", () => {
+  const big = { ...DEFAULT_SETUP, particle: { ...DEFAULT_SETUP.particle, radius: 2e-6 } };
+  const v = fitView(big, box);
+  const h = box.height - box.inset.top - box.inset.bottom;
+  const w = box.width - box.inset.left - box.inset.right;
+  near(2 * 2e-6 * v.scale, Math.min(w, h) / 3);
+  // the default sphere does not change the default view
+  const small = fitView(DEFAULT_SETUP, box);
+  assert.ok(2 * DEFAULT_SETUP.particle.radius * small.scale < Math.min(w, h) / 3);
+});
+
 test("a low-NA beam still fits: the view is limited by its Rayleigh range", () => {
   const setup = { ...DEFAULT_SETUP, trap: { fields: [{ ...beam, focus: { NA: 0.1 } }] } };
   const v = fitView(setup, box);
