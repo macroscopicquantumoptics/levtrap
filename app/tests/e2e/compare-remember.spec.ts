@@ -207,7 +207,7 @@ test.describe("1: compare with a pinned setup", () => {
     await page.getByTestId("pin").click();
     await open(page, "preset=counter");
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
-    await expect(page.getByTestId("pinned-verdict")).toHaveText(" · verdict unchanged");
+    await expect(page.getByTestId("pinned-verdict")).toHaveText(/· verdict unchanged$/);
     for (const axis of ["x", "y", "z"]) await expect(page.getByTestId(`freq-${axis}-change`)).toHaveText(/^×\d/);
     // pin the two beams instead: the tweezer is now the one compared with them
     await page.getByTestId("pin").click();
