@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { RECORDED } from "../recorded.ts";
-import { axisPoints, edgeQ, edgesAt, insideFirstRegion, mapRange, Q_MAX, regionEdges } from "./stability.ts";
+import { axisPoints, edgeQ, edgesAt, insideFirstRegion, mapRange, Q_MAX, regionEdges, samePoint } from "./stability.ts";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const close = (got: number, want: number, tol: number, what: string) => assert.ok(Math.abs(got - want) <= tol, `${what}: ${got} vs ${want}`);
@@ -82,4 +82,16 @@ test("the map widens for a trap beyond the first region, up to Q_MAX", () => {
   assert.equal(lower.length, 101);
   assert.deepEqual(upper[0], [0, 1]);
   assert.deepEqual(lower.at(-1)![0], 1);
+});
+
+test("axes at one point share a sentence: the linear trap's x and y, not z", () => {
+  const groups = samePoint(axisPoints(RECORDED["paul-linear"]!)!);
+  assert.deepEqual(
+    groups.map((g) => g.map((p) => p.axis)),
+    [["x", "y"], ["z"]],
+  );
+  // q of opposite sign is one point of the map (it plots |q|)
+  const p = (axis: "x" | "y" | "z", a: number, q: number) => ({ axis, a, q, inside: null, edge: null });
+  assert.equal(samePoint([p("x", 0.01, 0.3), p("y", 0.01, -0.3), p("z", -0.02, 0.6)]).length, 2);
+  assert.equal(samePoint([p("x", 0.01, 0.3), p("y", 0.02, 0.3)]).length, 2);
 });

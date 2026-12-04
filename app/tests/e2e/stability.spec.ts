@@ -25,9 +25,15 @@ for (const [view, scheme] of [
     await expect(page.getByTestId("plot-stability-dot")).toHaveCount(3);
     const axes = page.getByTestId("stability-axes");
     // the end caps pull a little outward across the rods: a slightly below 0
-    await expect(axes).toContainText("x: q = 0.317, a = −7.93e−4, inside; at this a the edge is at q = 0.909, so q is 35 % of the way there.");
+    // x and y sit at one point: one sentence for both
+    await expect(axes).toContainText("x and y: q = 0.317, a = −7.93e−4, inside; at this a the edge is at q = 0.909, so q is 35 % of the way there.");
     await expect(axes).toContainText("z: q = 0, a = 0.00159");
     await expect(axes).toContainText("no RF along z; the static well holds it.");
+    // on a phone the sentences scroll into view under the map, which keeps its height (#120)
+    const box = (await page.getByTestId("plot-stability-chart").boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(140);
+    const under = (await axes.boundingBox())!;
+    expect(under.y).toBeGreaterThanOrEqual(box.y + box.height - 1);
     await shot(page, `stability-paul-linear-${view}-${scheme}`);
   });
 }
@@ -40,7 +46,7 @@ test("at 2.5 kHz q is four times larger: x and y outside, the map wider", async 
   await page.keyboard.press("Escape");
   await page.getByTestId("tab-stability").click();
   const axes = page.getByTestId("stability-axes");
-  await expect(axes).toContainText("x: q = 1.27, a = −0.00317, outside the region: no stable motion along x.");
+  await expect(axes).toContainText("x and y: q = 1.27, a = −0.00317, outside the region: no stable motion along x and y.");
   await expect(page.getByTestId("plot-stability-dot")).toHaveCount(3);
   await shot(page, "stability-paul-unstable-desktop-light");
   // the table lists the points with the edges

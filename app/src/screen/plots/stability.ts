@@ -82,3 +82,16 @@ export function regionEdges(qMax: number): { lower: [number, number][]; upper: [
   const keep = qs.flatMap((q, i) => (q <= qMax + 1e-9 ? [i] : []));
   return { lower: keep.map((i) => [qs[i], a0[i]]), upper: keep.map((i) => [qs[i], b1[i]]) };
 }
+
+/**
+ * The axes that sit at one point of the map, together, in axis order: a
+ * linear or ring trap's two radial axes have the same a and |q|, and one
+ * sentence says it for both (#120). Grouped as the sentence rounds them, to
+ * `digits` significant digits.
+ */
+export function samePoint(points: readonly AxisPoint[], digits = 3): AxisPoint[][] {
+  const key = (p: AxisPoint) => `${Math.abs(p.q).toPrecision(digits)}|${p.a.toPrecision(digits)}`;
+  const groups = new Map<string, AxisPoint[]>();
+  for (const p of points) groups.set(key(p), [...(groups.get(key(p)) ?? []), p]);
+  return [...groups.values()];
+}

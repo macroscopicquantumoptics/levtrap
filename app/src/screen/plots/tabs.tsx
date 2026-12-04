@@ -43,7 +43,7 @@ import {
   type InfoAxis,
   type InfoChoice,
 } from "./sweep.ts";
-import { axisPoints, mapRange, NO_PAUL, regionEdges, type AxisPoint } from "./stability.ts";
+import { axisPoints, mapRange, NO_PAUL, regionEdges, samePoint, type AxisPoint } from "./stability.ts";
 import { PythonDialog, type PythonText } from "../files/PythonDialog.tsx";
 import { sweepPythonScript } from "../files/sweepPython.ts";
 import styles from "./tabs.module.css";
@@ -261,13 +261,15 @@ function HeatingTable({ setup, result, toggle }: { setup: Setup; result: Result;
 
 // --- Stability (a Paul trap's Mathieu a and q, #120) -----------------------------------------
 
-/** Where one axis sits, in a sentence. */
-function axisSentence(p: AxisPoint, qMax: number): string {
+/** Where axes at one point sit (samePoint: the radial pair of a trap together), in a sentence. */
+function axisSentence(group: AxisPoint[], qMax: number): string {
+  const p = group[0];
+  const axes = group.map((g) => g.axis).join(" and ");
   const q = Math.abs(p.q);
-  const at = `${p.axis}: q = ${formatNumber(q, 3, true)}, a = ${formatNumber(p.a, 3, true)}`;
-  if (q > qMax) return `${at}, beyond the map: outside the region, no stable motion along ${p.axis}.`;
-  if (!p.inside) return `${at}, outside the region: no stable motion along ${p.axis}.`;
-  if (q === 0) return `${at}: no RF along ${p.axis}; the static well holds it.`;
+  const at = `${axes}: q = ${formatNumber(q, 3, true)}, a = ${formatNumber(p.a, 3, true)}`;
+  if (q > qMax) return `${at}, beyond the map: outside the region, no stable motion along ${axes}.`;
+  if (!p.inside) return `${at}, outside the region: no stable motion along ${axes}.`;
+  if (q === 0) return `${at}: no RF along ${axes}; the static well holds it.`;
   if (p.edge === null) return `${at}, inside.`;
   return `${at}, inside; at this a the edge is at q = ${formatNumber(p.edge, 3, true)}, so q is ${Math.round((100 * q) / p.edge)} % of the way there.`;
 }
@@ -281,7 +283,8 @@ export function StabilityTab({ setup, result, source }: ResultTabProps) {
   const { lower, upper } = regionEdges(qMax);
   const effective = Object.entries(result.paul?.a_effective ?? {}).filter(([, a]) => a != null);
   return (
-    <div className={styles.tab} data-testid="stability">
+    // the sentences under the map scroll into view where the drawer is short (a phone), so the map keeps its height
+    <div className={`${styles.tab} ${styles.scrolls}`} data-testid="stability">
       <Plot
         id="stability"
         title="Where each axis of the Paul trap sits in its first stability region (Mathieu a against |q|)"
@@ -298,7 +301,9 @@ export function StabilityTab({ setup, result, source }: ResultTabProps) {
         source={source}
       />
       <p className={styles.atTrap} data-testid="stability-axes">
-        {points.map((p) => axisSentence(p, qMax)).join(" ")}
+        {samePoint(points)
+          .map((g) => axisSentence(g, qMax))
+          .join(" ")}
         {effective.length > 0 &&
           ` With the light, its static force adds to a (${effective.map(([ax, a]) => `${formatNumber(a, 3, true)} along ${ax}`).join(", ")}): the verdict then judges the trap by the full Floquet criterion, not by this region alone.`}
       </p>

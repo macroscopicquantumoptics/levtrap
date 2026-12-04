@@ -7,6 +7,27 @@
   transition: opacity 150ms;
 }
 
+/*
+ * A tab with sentences under its plot (Stability, #120): where the drawer is
+ * too short for both (a phone), the plot keeps the height its axes need and
+ * the sentences scroll into view under it, instead of running over it.
+ */
+.scrolls {
+  overflow-y: auto;
+}
+
+.scrolls > figure {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 180px;
+}
+
+@media (max-width: 720px) {
+  .scrolls > figure {
+    min-height: 250px;
+  }
+}
+
 .tab[data-pending] {
   opacity: 0.55;
 }
