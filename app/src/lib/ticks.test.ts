@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { interpolate, niceTicks, siPrefix } from "./ticks.ts";
+import { decadeLabel, interpolate, logPrefix, niceTicks, siPrefix } from "./ticks.ts";
 
 test("ticks are round and inside the range", () => {
   assert.deepEqual(niceTicks(0, 10), [0, 2, 4, 6, 8, 10]);
@@ -35,4 +35,22 @@ test("interpolation between samples, nothing outside them", () => {
   assert.equal(interpolate(points, -0.1), null);
   assert.equal(interpolate(points, 3.1), null);
   assert.equal(interpolate([], 1), null);
+});
+
+test("a log axis has one prefix, so its title's unit is its ticks' (#119)", () => {
+  // a radius swept from 10 nm to 1 µm: in nm, ticks 10, 100, 1000
+  const { factor, prefix } = logPrefix(1e-8, 1e-6);
+  assert.equal(prefix, "n");
+  assert.deepEqual([1e-8, 1e-7, 1e-6].map((v) => decadeLabel(v / factor)), ["10", "100", "1000"]);
+  // an RF frequency from 1 kHz to 100 kHz: in kHz
+  assert.equal(logPrefix(1e3, 1e5).prefix, "k");
+  // no data: no prefix
+  assert.deepEqual(logPrefix(Infinity, 0), { factor: 1, prefix: "" });
+});
+
+test("a decade reads as a number near 1 and as a power of ten far from it", () => {
+  assert.deepEqual([0.01, 0.1, 1, 10, 1000].map(decadeLabel), ["0.01", "0.1", "1", "10", "1000"]);
+  assert.equal(decadeLabel(1e4), "10⁴");
+  assert.equal(decadeLabel(1e-3), "10⁻³");
+  assert.equal(decadeLabel(1e-12), "10⁻¹²");
 });

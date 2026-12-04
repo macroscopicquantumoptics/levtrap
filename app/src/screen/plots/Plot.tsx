@@ -10,7 +10,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
 import { plainNotation } from "../../lib/notation.ts";
-import { niceTicks, siPrefix } from "../../lib/ticks.ts";
+import { decadeLabel, logPrefix, niceTicks, siPrefix } from "../../lib/ticks.ts";
 import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
@@ -86,7 +86,8 @@ interface Scale {
   ticks(lo: number, hi: number, count: number): number[];
 }
 
-function scaleOf(axis: AxisSpec, maxAbs: number): Scale {
+/** The axis's scale for values up to `maxAbs` in size; a log axis takes its prefix from `minAbs` to `maxAbs`. */
+function scaleOf(axis: AxisSpec, maxAbs: number, minAbs = maxAbs): Scale {
   const t = axis.log ? (v: number) => Math.log10(v) : (v: number) => v;
   const inv = axis.log ? (u: number) => 10 ** u : (u: number) => u;
   if (axis.display) {
@@ -101,11 +102,13 @@ function scaleOf(axis: AxisSpec, maxAbs: number): Scale {
     };
   }
   if (axis.log) {
+    // one prefix for the whole axis, so the title's unit is the ticks' (#119): 10, 100, 1000 under "(nm)"
+    const { factor, prefix } = axis.unit ? logPrefix(minAbs, maxAbs) : { factor: 1, prefix: "" };
     return {
       t,
       inv,
-      unit: axis.unit,
-      tick: (v) => formatSI(v, axis.unit, 3, true).replace(axis.unit ? ` ${axis.unit}` : "", "").replace(/ /g, "") || "1",
+      unit: `${prefix}${axis.unit}`,
+      tick: (v) => decadeLabel(v / factor),
       value: (v) => formatSI(v, axis.unit, 3),
       ticks: (lo, hi) => decades(lo, hi, 1),
     };
@@ -242,17 +245,18 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
 
   const ok = (axis: AxisSpec, v: number) => Number.isFinite(v) && (!axis.log || v > 0);
   const all = series.flatMap((s) => s.points).filter(([px, py]) => ok(x, px) && ok(y, py));
-  const sx0 = scaleOf(x, Math.max(...all.map(([px]) => Math.abs(px)), 0));
+  const sx0 = scaleOf(x, Math.max(...all.map(([px]) => Math.abs(px)), 0), Math.min(...all.map(([px]) => Math.abs(px))));
   // the x range holds the data and the shaded bands (an unstable run with no data in it still shows)
   const xsT = [...all.map(([px]) => px), ...bands.flatMap((b) => [b.from, b.to])].filter((v) => ok(x, v)).map((v) => sx0.t(v));
   const [fullLo, fullHi] = xsT.length ? [Math.min(...xsT), Math.max(...xsT)] : [0, 1];
   const [u0, u1] = view ?? [fullLo, fullHi === fullLo ? fullLo + 1 : fullHi];
   const visible = all.filter(([px]) => sx0.t(px) >= u0 - 1e-12 && sx0.t(px) <= u1 + 1e-12);
-  const sx = scaleOf(x, Math.max(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))));
+  const sx = scaleOf(x, Math.max(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))), Math.min(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))));
   const forY = (fitTo ? series.filter((s) => fitTo.includes(s.id)) : series)
     .flatMap((s) => s.points)
     .filter(([px, py]) => ok(x, px) && ok(y, py) && sx.t(px) >= u0 - 1e-12 && sx.t(px) <= u1 + 1e-12);
-  const sy0 = scaleOf(y, Math.max(...(forY.length ? forY : visible).map(([, py]) => Math.abs(py)), 0));
+  const yAbs = (forY.length ? forY : visible).map(([, py]) => Math.abs(py));
+  const sy0 = scaleOf(y, Math.max(...yAbs, 0), Math.min(...yAbs));
   const ysT = (forY.length ? forY : visible).map(([, py]) => sy0.t(py));
   let [v0, v1] = ysT.length ? [Math.min(...ysT), Math.max(...ysT)] : [0, 1];
   if (v1 === v0) [v0, v1] = [v0 - 1, v1 + 1];
@@ -464,8 +468,10 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
 }
 
 function Table({ id, x, y, series }: PlotProps) {
-  const sx = scaleOf(x, Math.max(...series.flatMap((s) => s.points.map(([px]) => Math.abs(px))), 0));
-  const sy = scaleOf(y, Math.max(...series.flatMap((s) => s.points.map(([, py]) => Math.abs(py))), 0));
+  const xs = series.flatMap((s) => s.points.map(([px]) => Math.abs(px)));
+  const ys = series.flatMap((s) => s.points.map(([, py]) => Math.abs(py)));
+  const sx = scaleOf(x, Math.max(...xs, 0), Math.min(...xs));
+  const sy = scaleOf(y, Math.max(...ys, 0), Math.min(...ys));
   return (
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="The plot's data as a table">
       <table className={styles.table} data-testid={`plot-${id}-table`}>

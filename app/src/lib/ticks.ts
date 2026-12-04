@@ -38,6 +38,27 @@ export function siPrefix(maxAbs: number): { factor: number; prefix: string } {
   return { factor, prefix };
 }
 
+/**
+ * One SI prefix for a log axis from `lo` to `hi` (positive), so its title's
+ * unit is its ticks' (#119): the prefix of the middle of the range, 10 nm
+ * to 1 µm in nm. Ticks then read as numbers in that unit (decadeLabel).
+ */
+export function logPrefix(lo: number, hi: number): { factor: number; prefix: string } {
+  const a = Math.abs(lo);
+  const b = Math.abs(hi);
+  if (!(a > 0) || !(b > 0)) return siPrefix(Math.max(a, b));
+  return siPrefix(Math.sqrt(a * b));
+}
+
+const SUPERSCRIPT = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+
+/** A decade on a log axis, in the axis's unit: 0.01 to 1000 as numbers, beyond as a power of ten ("10⁻⁶"). */
+export function decadeLabel(x: number): string {
+  const n = Math.round(Math.log10(x));
+  if (n >= -2 && n <= 3) return n < 0 ? (10 ** n).toFixed(-n) : String(10 ** n);
+  return `10${String(n).replace("-", "⁻").replace(/\d/g, (d) => SUPERSCRIPT[Number(d)])}`;
+}
+
 /** Linear interpolation of y at x in points sorted by x; null outside their range. */
 export function interpolate(points: readonly (readonly [number, number])[], x: number): number | null {
   if (!points.length || x < points[0][0] || x > points[points.length - 1][0]) return null;

@@ -407,7 +407,8 @@ and the parts row.
 
 Every plot is the same component (`src/screen/plots/Plot.tsx`, inline SVG
 in the theme's colours): SI-prefixed ticks, log axes where a quantity spans
-decades, a crosshair readout by pointer or arrow keys, drag to zoom and Fit
+decades (one prefix for the whole axis, so its title's unit is its ticks':
+a radius swept from 10 nm to 1 µm reads "(nm)" under 10, 100, 1000, #119), a crosshair readout by pointer or arrow keys, drag to zoom and Fit
 to go back, a direct label on each line and a legend, a Table of the same
 data, and Export as PNG, SVG (the colours written in) or CSV (SI units).
 A direct label goes where it is clearest of every line, above or below its
