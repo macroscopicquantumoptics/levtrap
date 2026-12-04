@@ -4,7 +4,7 @@
  * and gallium phosphide (#120).
  */
 import { expect, test } from "@playwright/test";
-import { open, selectPart, shot } from "./helpers";
+import { open, selectPart, settled, shot } from "./helpers";
 
 test("diamond, polystyrene and Si3N4 are in the material list with their values", async ({ page }) => {
   await open(page, "preset=tweezer");
@@ -40,5 +40,7 @@ test("GaP is in the material list, with Bond's index at 1064 nm (#120)", async (
   await expect(inspector).toContainText("4138 kg/m³");
   await expect(inspector).toContainText("Bond");
   await expect(inspector).toContainText("Khmelevskaia et al.");
+  // the strip with the GaP sphere's numbers, not the silica one's greyed
+  await settled(page);
   await shot(page, "materials-gap-desktop-light");
 });
