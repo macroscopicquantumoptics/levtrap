@@ -7,6 +7,7 @@ import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/
 import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
 import { shownFrequency } from "./answer.ts";
+import type { Quantity } from "./compare.ts";
 import type { FormulaId } from "./formulas.ts";
 import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
 
@@ -20,6 +21,8 @@ export interface Explanation {
   meaning: string;
   /** the value as shown, with its unit */
   value: string;
+  /** the pinned setup's value and how this one changed from it (#120, compare.ts) */
+  pinned?: { value: string; change: string };
   /** the full SI value, for the clipboard */
   copy: string;
   formula: FormulaId;
@@ -189,8 +192,14 @@ export interface Secondary {
   id: string;
   label: string;
   value: string;
+  /** the value as numbers, to compare with a pinned setup's (#120); without it the row compares as shown */
+  quantity?: Quantity;
   explain(): Explanation;
 }
+
+const meters = (v: number) => formatSI(v, "m");
+const ratio = (values: (number | null | undefined)[], format: (v: number) => string): Quantity => ({ values, way: "ratio", format });
+const delta = (values: (number | null | undefined)[], format: (v: number) => string): Quantity => ({ values, way: "delta", format });
 
 /** The numbers behind the headline ones, each with its explanation. */
 export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
@@ -205,6 +214,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "position",
       label: "Position (x, y, z)",
       value,
+      quantity: delta(eq.map((c) => (Math.abs(c) < 1e-15 ? 0 : c)), meters),
       explain: () => ({
         title: "Equilibrium position",
         meaning: "Where the particle comes to rest: the point where all the forces on it cancel out.",
@@ -231,6 +241,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "stiffness",
       label: `Stiffness (${modeNames})`,
       value,
+      quantity: ratio(ks, (v) => formatSI(v, "N/m")),
       explain: () => ({
         title: "Stiffness",
         meaning: "How strongly the trap pulls the particle back when it moves a little away, like the stiffness of a spring.",
@@ -309,6 +320,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "mass",
       label: "Mass",
       value,
+      quantity: ratio([result.particle.mass], (v) => formatMass(v)),
       explain: () => ({
         title: "Mass",
         meaning: "How heavy the particle is, from its size and the density of its material.",
@@ -335,6 +347,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "mathieu-q",
       label: "Mathieu q (x, y, z)",
       value: qValue,
+      quantity: ratio(AXES.map((a) => pb.q[a]), (v) => formatNumber(v, 3)),
       explain: () => ({
         title: "Mathieu q",
         meaning: "How hard the oscillating voltage drives the particle along each axis; once its size passes about 0.9, either sign, it throws the particle out.",
@@ -356,6 +369,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "mathieu-a",
       label: "Mathieu a (x, y, z)",
       value: aValue,
+      quantity: delta(AXES.map((a) => pb.a[a]), (v) => formatSci(v, 3)),
       explain: () => ({
         title: "Mathieu a",
         meaning: "How strongly the steady voltages pull the particle towards the centre (above zero) or push it away (below zero) along each axis.",
@@ -381,6 +395,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         id: "micromotion",
         label: "Micromotion amplitude",
         value,
+        quantity: ratio([Math.hypot(...mm)], meters),
         explain: () => ({
           title: "Micromotion amplitude",
           meaning: "How far the particle jiggles in step with the oscillating voltage, because it rests away from the point where that voltage's field is zero.",
@@ -405,6 +420,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "scattered",
       label: "Scattered power",
       value: sca,
+      quantity: ratio([o.P_sca], (v) => formatSI(v, "W")),
       explain: () => ({
         title: "Scattered power",
         meaning: "How much light the particle throws out of the beams, as power.",
@@ -451,6 +467,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "absorbed",
       label: "Absorbed power",
       value: abs,
+      quantity: ratio([o.P_abs], (v) => formatSI(v, "W")),
       explain: () => ({
         title: "Absorbed power",
         meaning: "How much of the light the particle soaks up and turns into heat, as power.",
@@ -482,6 +499,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: `lens${lens.field}-focus`,
       label: `Focus moved by the lens${which}`,
       value: formatSI(shift, "m"),
+      quantity: delta([shift], meters),
       explain: () => ({
         title: "Focus moved by the lens",
         meaning: "How far the lens, tilted or moved off centre, moves the focus from where a lined-up lens puts it.",
@@ -500,6 +518,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: `lens${lens.field}-clipping`,
       label: `Clipped by the lens${which}`,
       value: `${formatNumber(100 * lens.clipping_loss, 3)} %`,
+      quantity: delta([100 * lens.clipping_loss], (v) => `${formatNumber(v, 3)} %`),
       explain: () => ({
         title: "Light clipped by the lens",
         meaning: "The share of the beam's light that misses the lens and never reaches the focus.",
@@ -515,6 +534,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         id: `lens${lens.field}-axis`,
         label: `Trap axis tilted${which}`,
         value: `${formatNumber(lens.trap_axis_tilt_mrad, 3)} mrad`,
+        quantity: delta([lens.trap_axis_tilt_mrad], (v) => `${formatNumber(v, 3)} mrad`),
         explain: () => ({
           title: "Trap axis tilted",
           meaning: "How far the trap's axis turns away from the beam's direction when the lens is tilted or off centre.",
@@ -542,6 +562,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: `mirror${mirror.field}-reflected`,
       label: `Reflected by the mirror${which}`,
       value,
+      quantity: delta([100 * mirror.reflected], (v) => `${formatNumber(v, 3)} %`),
       explain: () => ({
         title: "Light reflected to the focus",
         meaning: "The share of the beam's power the mirror sends to the focus: what does not go through its hole or past its rim.",
@@ -561,6 +582,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: `mirror${mirror.field}-rim`,
       label: `Light from up to${which}`,
       value: rim,
+      quantity: delta([mirror.rim_angle_deg], (v) => `${formatNumber(v, 4)}°`),
       explain: () => ({
         title: mirror.deep ? "Rim angle (a deep mirror: light from beyond 90°)" : "Rim angle",
         meaning: "The widest angle from the mirror's axis at which its light reaches the focus: how far round the particle the mirror reaches.",
@@ -584,6 +606,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "damping",
       label: `Gas damping γ/2π in ${subscript(env.gas)}`,
       value,
+      quantity: ratio([r.gas_damping / (2 * Math.PI)], (v) => formatSI(v, "Hz")),
       explain: () => ({
         title: "Gas damping",
         meaning: "How fast the gas around the particle slows its motion down, like friction.",
@@ -604,6 +627,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "reheating",
       label: `Reheating in phonons/s (${modeNames})`,
       value: reheat,
+      quantity: ratio(r.reheating_phonons_per_s, (v) => formatSci(v, 3)),
       explain: () => ({
         title: "Reheating rate",
         meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy per second.",
@@ -644,6 +668,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         id: "recoil",
         label: `Photon recoil Γ/Ω (${modeNames})`,
         value,
+        quantity: ratio(recoilRatio, (v) => formatSci(v, 3)),
         explain: () => ({
           title: "Photon recoil per radian of swing",
           meaning: "How much the light's kicks heat the motion while the particle swings through one radian, about a sixth of a full swing, counted in the smallest steps of motion energy.",
@@ -679,6 +704,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         id: "crossover",
         label: `Recoil exceeds gas heating below (${modeNames})`,
         value,
+        quantity: ratio(crossover, (v) => `${toFieldText(v, "pressure", "mbar", 2)} mbar`),
         explain: () => ({
           title: "Recoil-limited below",
           meaning: "The pressure below which the light's kicks heat the particle's motion more than the gas does.",

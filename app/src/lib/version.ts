@@ -52,6 +52,27 @@ export function versionLabel(build: Build): string {
 export const isDirty = (build: Build) => build.version.endsWith(".dirty");
 
 /**
+ * The engine build this page was built with: the staged wheel's content hash
+ * (engine/build.ts, #96); "" when no wheel was staged at build time.
+ */
+export const PAGE_ENGINE_BUILD: string = process.env.NEXT_PUBLIC_ENGINE_BUILD ?? "";
+
+/**
+ * The build a result kept in the browser (the last result, a pinned setup's,
+ * #120) is tagged with, and must match to be shown again: the build string,
+ * with the wheel's content hash when one was staged. null when the build does
+ * not pin the code down: a page built without a version, or one with
+ * uncommitted changes (".dirty") and no wheel hash, whose code can change
+ * under the same name. Then nothing is kept for later visits, so a number
+ * from other code is never shown as this page's.
+ */
+export function resultBuild(page: Build = PAGE_BUILD, wheel: string = PAGE_ENGINE_BUILD): string | null {
+  if (!page.version) return null;
+  if (wheel) return `${page.version} wheel ${wheel}`;
+  return isDirty(page) ? null : page.version;
+}
+
+/**
  * The lines of "Copy as Python" that install levtrap. It is not on PyPI, so
  * pip installs the commit the page was built from, which gives the same
  * numbers. A page built without a commit (a development build outside git)
@@ -101,13 +122,15 @@ export function engineWords(v: EngineVersions | null): string {
  * string, so its package version is named with it.
  */
 export function provenance(
-  origin: "engine" | "preset" | null,
+  origin: "engine" | "preset" | "saved" | null,
   resultEngine: string,
   computedAt: string | null | undefined,
   engine: EngineVersions | null,
   page: Build = PAGE_BUILD,
 ): Provenance {
   if (origin === "preset") return { engine: resultEngine, computed: null, recorded: true };
+  // kept from an earlier visit (#120): the engine that computed it then, named when it was kept
+  if (origin === "saved") return { engine: resultEngine, computed: computedAt ?? null, recorded: false };
   let name = engine?.version || page.version || resultEngine;
   if (engine?.backend === "local") name = `${resultEngine} (local Python engine)`;
   return { engine: name, computed: computedAt ?? null, recorded: false };
