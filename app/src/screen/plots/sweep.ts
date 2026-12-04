@@ -380,7 +380,8 @@ export const OUTPUTS: SweepOutput[] = [
   },
   {
     id: "depth",
-    label: "Depth (k_BT)",
+    // in k_BT, which the plot's axis says with its subscript: a menu's option cannot set one (#119)
+    label: "Depth",
     unit: "",
     read: (r) => [{ name: "depth", value: r.stable ? r.depth.kT : null }],
   },

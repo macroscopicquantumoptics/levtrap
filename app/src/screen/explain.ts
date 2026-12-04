@@ -18,7 +18,7 @@ export interface Explanation {
    * explanation opens with it, before the formula (#113).
    */
   meaning: string;
-  /** the value as shown, with its unit */
+  /** the value as shown, with its unit; subscripts written k_{B}T (lib/notation.ts) */
   value: string;
   /** the full SI value, for the clipboard */
   copy: string;
@@ -147,7 +147,7 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
   return {
     title: "Trap depth",
     meaning: DEPTH_MEANING,
-    value: `${formatNumber(result.depth.kT, 3)} k_BT`,
+    value: `${formatNumber(result.depth.kT, 3)} k_{B}T`,
     copy: `${result.depth.J} J`,
     formula: "depth",
     inputs: [
@@ -156,7 +156,7 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
       { symbol: "T", value: `${formatNumber(temperature, 3, true)} K`, note: "temperature of the environment" },
       ...result.modes.map((m) => ({
         symbol: `U_${m.name}`,
-        value: m.depth == null ? "—" : `${formatNumber(m.depth / (KB * temperature), 3)} k_BT`,
+        value: m.depth == null ? "—" : `${formatNumber(m.depth / (KB * temperature), 3)} k_{B}T`,
         note: `depth along ${m.name}`,
       })),
     ],

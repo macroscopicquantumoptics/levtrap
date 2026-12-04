@@ -65,16 +65,16 @@ test("a Paul-trap frequency is explained by a, q and the RF frequency", () => {
 
 test("the depth is explained in joules, kelvin and per axis", () => {
   const e = explainDepth(RECORDED.tweezer!, tweezer.setup);
-  assert.equal(e.value, "386 k_BT");
+  assert.equal(e.value, "386 k_{B}T");
   assert.deepEqual(
     e.inputs.map((i) => [i.symbol, i.value]),
     [
       ["U", "1.60 aJ"],
       [String.raw`U / k_\mathrm{B}`, "116 kK"],
       ["T", "300 K"],
-      ["U_x", "574 k_BT"],
-      ["U_y", "574 k_BT"],
-      ["U_z", "386 k_BT"],
+      ["U_x", "574 k_{B}T"],
+      ["U_y", "574 k_{B}T"],
+      ["U_z", "386 k_{B}T"],
     ],
   );
 });

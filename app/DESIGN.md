@@ -470,6 +470,13 @@ touch screen. Islands have a 12 px radius and one shadow.
   of the part in front, and nothing else.
 * **Numbers:** three significant figures, SI prefix, a real minus sign, a
   thin "·" between values of a triple.
+* **Symbols** are set with real subscripts wherever they appear, as in the
+  results strip: k<sub>B</sub>T, f<sub>x</sub>, T<sub>eff</sub>,
+  γ<sub>fb</sub>/2π (#119). Strings write them `k_{B}T` (`src/lib/notation.ts`);
+  `Notation` sets them as `<sub>` in HTML and as a lowered `<tspan>` in a
+  plot's SVG, so an exported SVG or PNG keeps them. A menu's `<option>`
+  cannot hold a subscript, so the Sweep's output menu says "Depth" and the
+  plot's axis says "Depth (k<sub>B</sub>T)".
 * **Names:** parts are named by kind and numbered only when there are two
   ("Beam", then "Beam 1" and "Beam 2").
 * **A shared link** shows the page's title, "levtrap: optical and Paul traps

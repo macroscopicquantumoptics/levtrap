@@ -169,6 +169,12 @@
   white-space: nowrap;
 }
 
+/* a subscript in running text (Notation.tsx): smaller, and not taller than the line (#119) */
+.sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
 .menuRule {
   height: 1px;
   margin: 5px 4px;

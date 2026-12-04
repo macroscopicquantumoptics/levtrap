@@ -23,6 +23,7 @@ export type TargetId = "x" | "y" | "z" | "depth";
 
 export interface Target {
   id: TargetId;
+  /** subscripts written f_{x} (lib/notation.ts) */
   label: string;
   /** the unit typed */
   unit: string;
@@ -30,10 +31,10 @@ export interface Target {
 }
 
 export const TARGETS: Target[] = [
-  { id: "x", label: "f_x", unit: "kHz", quantity: "frequency" },
-  { id: "y", label: "f_y", unit: "kHz", quantity: "frequency" },
-  { id: "z", label: "f_z", unit: "kHz", quantity: "frequency" },
-  { id: "depth", label: "Depth (k_BT)", unit: "", quantity: "number" },
+  { id: "x", label: "f_{x}", unit: "kHz", quantity: "frequency" },
+  { id: "y", label: "f_{y}", unit: "kHz", quantity: "frequency" },
+  { id: "z", label: "f_{z}", unit: "kHz", quantity: "frequency" },
+  { id: "depth", label: "Depth (k_{B}T)", unit: "", quantity: "number" },
 ];
 
 /** A target's value in a result; null where the trap has none (not stable, no mode). */

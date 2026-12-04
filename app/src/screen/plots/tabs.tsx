@@ -17,6 +17,7 @@ import { sourceOf, useAnswer } from "../hooks.ts";
 import type { Provenance } from "../../lib/version.ts";
 import { canonical, environmentOf, pressureText, subscript } from "../model.ts";
 import { NumberField, SelectField } from "../ui/fields.tsx";
+import { Notation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import { atTrapNA, axisCuts, collectedAgainstNA, harmonic, heatingCurves, informationAgainstNA, LENS_DIRECTIONS, polarCut, potential, trapLensNote, type LensDirection } from "./data.ts";
 import { Plot, type PlotSeries, type Tone } from "./Plot.tsx";
@@ -136,9 +137,9 @@ export function PotentialTab({ setup, engine, recorded }: TabProps) {
     <div className={styles.tab} data-pending={solving.pending || undefined}>
       <Plot
         id="potential"
-        title={`Potential along each eigen-axis in k_BT at ${formatNumber(T, 3, true)} K; the harmonic trap of the same stiffness dashed`}
+        title={`Potential along each eigen-axis in k_{B}T at ${formatNumber(T, 3, true)} K; the harmonic trap of the same stiffness dashed`}
         x={{ label: "Displacement from the equilibrium", unit: "m" }}
-        y={{ label: "Potential", unit: "", display: { unit: "k_BT", factor: 1 } }}
+        y={{ label: "Potential", unit: "", display: { unit: "k_{B}T", factor: 1 } }}
         series={series}
         fitTo={cuts.map((c) => c.name)}
         dashed="harmonic, same stiffness"
@@ -265,7 +266,7 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
     <div className={styles.sweepControls} data-testid="spectrum-controls">
       <NumberField
         id="spectrum-feedback"
-        label="Feedback damping γ_fb/2π"
+        label={<Notation text="Feedback damping γ_{fb}/2π" />}
         value={feedback}
         quantity="frequency"
         unit="Hz"
@@ -295,7 +296,9 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
                 <th scope="col">Frequency</th>
                 <th scope="col">Linewidth γ/2π</th>
                 <th scope="col">Phonons</th>
-                <th scope="col">T_eff</th>
+                <th scope="col">
+                  <Notation text="T_{eff}" />
+                </th>
                 <th scope="col">rms displacement</th>
               </tr>
             </thead>
@@ -323,11 +326,11 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
     <div className={styles.tab} data-testid="spectrum">
       <Plot
         id="spectrum"
-        title={`Displacement spectrum at ${pressureText(env.pressure)}${cooled}; each peak's area is k_BT_eff/(mΩ²)`}
+        title={`Displacement spectrum at ${pressureText(env.pressure)}${cooled}; each peak's area is k_{B}T_{eff}/(mΩ²)`}
         x={{ label: "Frequency", unit: "Hz" }}
         y={{ label: "Displacement PSD", unit: "m²/Hz", log: true, display: { unit: "m²/Hz", factor: 1 } }}
         series={series}
-        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_eff ${formatSI(m.temperature, "K", 3)}` }))}
+        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_{eff} ${formatSI(m.temperature, "K", 3)}` }))}
         controls={controls}
         source={source}
       />
@@ -735,7 +738,7 @@ export function SweepTab({ setup, engine }: TabProps) {
         id="sweep"
         title={output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects, against ${swept.label}` : `${output.label} against ${swept.label}`}
         x={xAxis}
-        y={output.unit ? { label: output.label, unit: output.unit } : { label: output.label, unit: "", display: { unit: output.id === "depth" ? "k_BT" : "", factor: 1 } }}
+        y={output.unit ? { label: output.label, unit: output.unit } : { label: output.label, unit: "", display: { unit: output.id === "depth" ? "k_{B}T" : "", factor: 1 } }}
         series={[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points }))}
         bands={unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" }))}
         markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}

@@ -14,7 +14,7 @@ test("the spectrum shows a peak per mode, and feedback cools them", async ({ pag
   await expect(plot.locator("path[data-series]")).toHaveCount(3);
   await expect(page.getByTestId("plot-spectrum-marker")).toHaveCount(3);
   // at 1e-6 mbar photon recoil heats each mode above room temperature
-  await expect(page.getByTestId("plot-spectrum-marker").first()).toContainText(/T_eff [\d.]+ K/);
+  await expect(page.getByTestId("plot-spectrum-marker").first()).toContainText(/Teff [\d.]+ K/);
   await shot(page, "plot-spectrum-desktop-light");
 
   await page.getByTestId("spectrum-table-toggle").click();

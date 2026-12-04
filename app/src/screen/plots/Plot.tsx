@@ -9,10 +9,12 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
+import { plainNotation } from "../../lib/notation.ts";
 import { niceTicks, siPrefix } from "../../lib/ticks.ts";
 import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
+import { Notation, SvgNotation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import type { Provenance } from "../../lib/version.ts";
 import { download, plotCsv, pngBlob, svgText } from "./export.ts";
@@ -42,6 +44,7 @@ export interface AxisSpec {
   display?: { unit: string; factor: number };
 }
 
+/** The plot's text (title, axis labels and units, marked values) may hold subscripts, written k_{B}T (lib/notation.ts). */
 export interface PlotProps {
   /** test ids and file names */
   id: string;
@@ -153,7 +156,7 @@ export function Plot(props: PlotProps) {
     setError(null);
     try {
       if (kind === "csv") {
-        const header = ["series", `${x.label} [${x.unit || "1"}]`, `${y.label} [${y.unit || "1"}]`];
+        const header = ["series", `${plainNotation(x.label)} [${x.unit || "1"}]`, `${plainNotation(y.label)} [${y.unit || "1"}]`];
         const rows = series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py]));
         download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows, props.source ?? null)], { type: "text/csv" }));
         return;
@@ -170,7 +173,9 @@ export function Plot(props: PlotProps) {
   return (
     <figure className={styles.figure} data-testid={`plot-${id}`} data-plot>
       <figcaption className={styles.caption}>
-        <span className={styles.title}>{title}</span>
+        <span className={styles.title}>
+          <Notation text={title} />
+        </span>
         {series.length > 1 && (
           <ul className={styles.legend} aria-label="Series">
             {series
@@ -281,7 +286,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
   // marker's (#109) do not write over each other
   const top = topLabels(
     bands.map((b) => ({ from: px(sx.t(b.from)), to: px(sx.t(b.to)), text: b.label })),
-    markers.map((m) => ({ x: px(sx.t(m.x)), text: m.label })),
+    markers.map((m) => ({ x: px(sx.t(m.x)), text: plainNotation(m.label) })),
     MARGIN.left,
     width - MARGIN.right,
   );
@@ -314,7 +319,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
       className={styles.chart}
       tabIndex={0}
       role="img"
-      aria-label={`${title}. Arrow keys read values; the Table button lists them.`}
+      aria-label={`${plainNotation(title)}. Arrow keys read values; the Table button lists them.`}
       data-testid={`plot-${id}-chart`}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -367,12 +372,10 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
         ))}
         <line className={styles.axis} x1={MARGIN.left} x2={width - MARGIN.right} y1={MARGIN.top + plotH} y2={MARGIN.top + plotH} />
         <text className={styles.axisTitle} x={MARGIN.left + plotW / 2} y={height - 4} textAnchor="middle">
-          {x.label}
-          {sx.unit ? ` (${sx.unit})` : ""}
+          <SvgNotation text={`${x.label}${sx.unit ? ` (${sx.unit})` : ""}`} />
         </text>
         <text className={styles.axisTitle} transform={`translate(13 ${MARGIN.top + plotH / 2}) rotate(-90)`} textAnchor="middle">
-          {y.label}
-          {sy.unit ? ` (${sy.unit})` : ""}
+          <SvgNotation text={`${y.label}${sy.unit ? ` (${sy.unit})` : ""}`} />
         </text>
 
         <g clipPath={`url(#clip-${id})`}>
@@ -395,7 +398,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
             <g key={`${m.label}-${m.x}`} data-testid={`plot-${id}-marker`}>
               <line className={styles.markerLine} x1={px(sx.t(m.x))} x2={px(sx.t(m.x))} y1={MARGIN.top} y2={MARGIN.top + plotH} />
               <text className={styles.markerLabel} x={markerAt[i].x} y={rowBaseline(MARGIN.top, markerAt[i].row)} textAnchor={markerAt[i].anchor} data-row={markerAt[i].row}>
-                {m.label}
+                <SvgNotation text={m.label} />
               </text>
             </g>
           ))}
@@ -450,7 +453,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
           {readout.map(({ s, v }) => (
             <p key={s.id} className={styles.tooltipRow}>
               <span className={styles.key} data-tone={s.tone} data-dashed={s.dashed || undefined} aria-hidden="true" />
-              <span className={styles.tooltipValue}>{v === null ? "—" : sy.value(v)}</span>
+              <span className={styles.tooltipValue}>{v === null ? "—" : <Notation text={sy.value(v)} />}</span>
               <span className={styles.tooltipName}>{s.label}</span>
             </p>
           ))}
@@ -469,8 +472,12 @@ function Table({ id, x, y, series }: PlotProps) {
         <thead>
           <tr>
             <th scope="col">Series</th>
-            <th scope="col">{x.label}</th>
-            <th scope="col">{y.label}</th>
+            <th scope="col">
+              <Notation text={x.label} />
+            </th>
+            <th scope="col">
+              <Notation text={y.label} />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -480,8 +487,12 @@ function Table({ id, x, y, series }: PlotProps) {
                 <th scope="row">
                   <span className={styles.key} data-tone={s.tone} data-dashed={s.dashed || undefined} aria-hidden="true" /> {s.label}
                 </th>
-                <td>{sx.value(px)}</td>
-                <td>{sy.value(py)}</td>
+                <td>
+                  <Notation text={sx.value(px)} />
+                </td>
+                <td>
+                  <Notation text={sy.value(py)} />
+                </td>
               </tr>
             )),
           )}
