@@ -115,18 +115,31 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
   expect(png.data.length).toBeGreaterThan(20_000);
 });
 
-test("the picker says where each preset's values come from", async ({ page }) => {
+test("the picker's badges say what each preset is checked against; Help → Validation says where the values come from (#119)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await fileMenu(page, "open-presets");
-  await expect(page.getByTestId("preset-tweezer-source")).toContainText("Example values, not from a paper yet");
-  // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); the card says what does match (#111)
-  await expect(page.getByTestId("preset-tweezer-source")).toContainText(
+  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
+  await expect(page.getByTestId("preset-counter-badge")).toHaveText("paper comparison pending");
+  // the cards no longer carry the source, the issue numbers or the papers; the dialog no longer ends with the papers waiting
+  await expect(page.getByTestId("presets")).not.toContainText("Example values");
+  await expect(page.getByTestId("presets")).not.toContainText("#61");
+  await expect(page.getByTestId("presets-sources")).toHaveCount(0);
+  await expect(page.getByTestId("presets-foot")).toContainText("Help (?) → Validation");
+  await page.getByTestId("presets-close").click();
+  await page.getByTestId("help").click();
+  await page.getByTestId("help-checks").locator("summary").click();
+  const tweezer = page.getByTestId("help-checks-tweezer");
+  await expect(tweezer).toContainText("checked against OTT");
+  await expect(tweezer).toContainText("Example values, not from a paper yet");
+  // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); what does match is said (#111)
+  await expect(tweezer).toContainText(
     "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
   );
-  await expect(page.getByTestId("preset-tweezer-source")).not.toContainText("disagrees");
-  await expect(page.getByTestId("preset-counter-source")).toContainText("to be checked against Yoneda and Aikawa");
+  await expect(tweezer).not.toContainText("levtrap disagrees");
+  await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
   // the WS2 paper is read (C4), but its power split is not stated: still to check
-  await expect(page.getByTestId("preset-ws2-bottle-source")).toContainText("to be checked against Illetschek et al., arXiv:2607.09896");
-  await expect(page.getByTestId("presets-sources").locator("a")).toHaveCount(4);
+  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("To be checked against Illetschek et al., arXiv:2607.09896");
+  // each paper with a DOI is linked
+  await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]').first()).toBeVisible();
   await shot(page, "presets-sources-desktop-light");
 });

@@ -1,26 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { issueUrl } from "./answer.ts";
-import { PRESETS, type Preset } from "./presets.ts";
-import { disagreementNote, type Reference, shortCitation } from "./referenceTypes.ts";
+import { PRESETS, presetBadge, type Preset } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { TRIES, type Try } from "./tries.ts";
-import { Scene } from "./Scene.tsx";
+import { SceneThumbnail } from "./Scene.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./PresetPicker.module.css";
-
-/** One entry per paper (a paper can give several reference entries, e.g. two particles). */
-function uniqueByPaper(refs: Reference[]): Reference[] {
-  const seen = new Set<string>();
-  return refs.filter((r) => {
-    const key = r.doi ?? r.title;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
 export interface PresetPickerProps {
   open: boolean;
@@ -32,8 +19,20 @@ export interface PresetPickerProps {
   onClose(): void;
 }
 
-const NO_INSET = { top: 6, right: 6, bottom: 6, left: 6 };
-const nothing = () => {};
+/** What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover. */
+function Badge({ preset }: { preset: Preset }) {
+  const badge = presetBadge(preset);
+  return (
+    <span
+      className={`${ui.tag} ${styles.badge}`}
+      data-tone={badge.tone}
+      data-testid={`preset-${preset.id}-badge`}
+      title={preset.ott ?? "levtrap's numbers for this trap type are still to be compared with a paper's. Help → Validation lists the papers."}
+    >
+      {badge.text}
+    </span>
+  );
+}
 
 /** The preset a newcomer should start from (#113): the simplest trap, marked on its card. */
 export const START_HERE = "tweezer";
@@ -41,7 +40,8 @@ export const START_HERE = "tweezer";
 /**
  * Start from a trap, never from an empty form: one card per trap type. Two
  * sentences on top say what levitation is and what the screen does (#113);
- * each card lists its things to try (tries.ts).
+ * each card lists its things to try (tries.ts) and carries a badge for what
+ * its numbers are checked against; the details are in Help → Validation (#119).
  */
 export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -85,7 +85,7 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
               <li key={preset.id} className={styles.item}>
                 <button type="button" className={styles.card} data-testid={`preset-${preset.id}`} aria-current={preset.id === current.id || undefined} onClick={() => onPick(preset)}>
                   <span className={styles.picture} aria-hidden="true">
-                    <Scene setup={preset.setup} result={RECORDED[preset.id] ?? null} selected={null} onSelect={nothing} inset={NO_INSET} labels={false} grid={false} thumbnail />
+                    <SceneThumbnail setup={preset.setup} result={RECORDED[preset.id] ?? null} />
                   </span>
                   <span className={styles.text}>
                     <span className={styles.name}>
@@ -96,18 +96,20 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
                         </span>
                       )}
                       {preset.id === current.id && <span className={ui.tag}>open now</span>}
+                    </span>
+                    <span className={styles.blurb}>{preset.blurb}</span>
+                    <span className={styles.badges}>
+                      <Badge preset={preset} />
                       {preset.illustrative && (
-                        <span className={ui.tag} data-testid={`preset-${preset.id}-illustrative`}>
+                        <span className={ui.tag} data-testid={`preset-${preset.id}-illustrative`} title="Its values are an illustration, not a paper's setup">
                           illustrative
                         </span>
                       )}
-                    </span>
-                    <span className={styles.blurb}>{preset.blurb}</span>
-                    <span className={styles.source} data-testid={`preset-${preset.id}-source`}>
-                      {preset.source}
-                      {preset.pending ? " · not computed yet" : ""}
-                      {preset.references[0]?.status === "wanted" && <> · to be checked against {shortCitation(preset.references[0])}</>}
-                      {preset.references[0]?.disagrees && <> · {disagreementNote(preset.references[0])}</>}
+                      {preset.pending && (
+                        <span className={ui.tag} data-testid={`preset-${preset.id}-pending`}>
+                          not computed yet
+                        </span>
+                      )}
                     </span>
                   </span>
                 </button>
@@ -139,37 +141,9 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
               </li>
             ))}
           </ul>
-          <p className={styles.foot} data-testid="presets-sources">
-            Each preset will become a setup from a paper once its values are checked against the paper
-            (docs/validation/references.md). Papers waiting:{" "}
-            {uniqueByPaper(PRESETS.flatMap((p) => p.references.filter((r) => r.status === "wanted" || r.disagrees))).map((r, i) => (
-              <span key={r.id}>
-                {i > 0 && "; "}
-                {r.doi ? (
-                  <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer">
-                    {shortCitation(r)}
-                  </a>
-                ) : (
-                  shortCitation(r)
-                )}
-              </span>
-            ))}
-            .
+          <p className={styles.foot} data-testid="presets-foot">
+            What each trap is checked against, and the papers still to compare: Help (?) → Validation.
           </p>
-          {PRESETS.some((p) => p.pending) && (
-            <p className={styles.foot}>
-              A trap marked “not computed yet” is drawn and can be edited; its numbers arrive with the engine (
-              {PRESETS.filter((p) => p.pending).map((p, i) => (
-                <span key={p.id}>
-                  {i > 0 && ", "}
-                  <a href={issueUrl(p.pending!)} target="_blank" rel="noreferrer">
-                    issue #{p.pending}
-                  </a>
-                </span>
-              ))}
-              ).
-            </p>
-          )}
         </div>
       )}
     </dialog>

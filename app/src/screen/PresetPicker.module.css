@@ -186,10 +186,17 @@
   line-height: 1.35;
 }
 
-.source {
-  margin-top: 2px;
-  color: var(--text-faint);
-  font-size: 12px;
+/* the badges under the blurb: what the numbers are checked against (#119) */
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.badge[data-tone="checked"] {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
 }
 
 .foot {

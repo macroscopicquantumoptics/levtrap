@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField } from "../engine/types.ts";
 import { withParticle } from "./model.ts";
-import { buildPresets, PRESETS } from "./presets.ts";
+import { buildPresets, presetBadge, presetDetails, PRESETS } from "./presets.ts";
 import type { Reference } from "./referenceTypes.ts";
 import { disagreementNote, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
@@ -127,4 +127,48 @@ test("the counter-propagating bottle beams are the WS2 pair from both sides, hol
   assert.ok(r.stable && Math.max(...r.equilibrium!.map(Math.abs)) < 1e-12);
   const f = Object.fromEntries(r.modes!.map((m) => [m.name, m.frequency ?? NaN]));
   assert.ok(Math.abs(f.x / f.y - 1) < 1e-6 && f.z > f.x);
+});
+
+test("each card carries one badge for what its numbers are checked against (#119)", () => {
+  const badges = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).text]));
+  assert.deepEqual(badges, {
+    tweezer: "checked against OTT",
+    counter: "paper comparison pending",
+    "paul-linear": "paper comparison pending",
+    "paul-ring": "paper comparison pending",
+    "ws2-bottle": "checked against OTT",
+    "ws2-counter-bottle": "paper comparison pending",
+  });
+  // the OTT checks name their tests (docs/validation/README.md): OTT's own benchmark, and OTT run on the WS2 dark trap
+  assert.match(PRESETS.find((p) => p.id === "tweezer")!.ott!, /OTT v1's own tests/);
+  assert.match(PRESETS.find((p) => p.id === "ws2-bottle")!.ott!, /OTT v1 run in MATLAB/);
+  // a verified paper levtrap agrees with, once used, makes the badge the paper's
+  const paper: Reference = {
+    id: "someone2030",
+    slot: "single_beam_tweezer",
+    status: "verified",
+    authors: "A. Someone, B. Other",
+    title: "A tweezer",
+    journal: "Phys. Rev. A 1, 1 (2030)",
+    doi: null,
+    setup: DEFAULT_SETUP,
+    schema_gaps: [],
+  };
+  const tweezer = buildPresets([paper]).find((p) => p.id === "tweezer")!;
+  assert.deepEqual(presetBadge(tweezer), { text: "from a checked paper", tone: "checked" });
+});
+
+test("Help → Validation keeps what the cards no longer say: the source and each paper (#119)", () => {
+  const tweezer = presetDetails(PRESETS.find((p) => p.id === "tweezer")!);
+  assert.equal(tweezer.source, "Example values, not from a paper yet.");
+  assert.equal(
+    tweezer.papers[0].note,
+    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
+  );
+  const counter = presetDetails(PRESETS.find((p) => p.id === "counter")!);
+  assert.equal(counter.check, null);
+  assert.ok(counter.papers.some((x) => x.note === "To be checked against Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017)"));
+  const ws2 = presetDetails(PRESETS.find((p) => p.id === "ws2-bottle")!);
+  assert.match(ws2.source, /^Illustrative, not validated: after Illetschek et al\., arXiv:2607\.09896/);
+  assert.deepEqual(ws2.papers.map((x) => x.note), ["To be checked against Illetschek et al., arXiv:2607.09896 (2026)"]);
 });

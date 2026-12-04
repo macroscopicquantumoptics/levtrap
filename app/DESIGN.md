@@ -96,7 +96,11 @@ The scene is the trap in 3D (`src/screen/scene3d/`, react-three-fiber),
 drawn from the setup, one drawable per kind of field. The flat SVG drawing
 of the prototype stays for three jobs: the preset cards' thumbnails, the
 moment while three.js loads, and browsers without WebGL (`?scene=svg` asks
-for it).
+for it). A thumbnail (`SceneThumbnail`) is drawn at a fixed size and scaled
+to its card by the SVG's viewBox, once per layout of the picker, so it shows
+with the card's first render instead of after the page has measured it
+(#119: on a first visit the pictures stayed grey for seconds while three.js
+loaded).
 
 * **Camera.** Orthographic, so a length across the view is drawn at the same
   scale wherever it is, and the scale bar is true everywhere in the picture.
@@ -568,23 +572,32 @@ gravity, a beam's direction and focus position.
 * The unit-aware fields are written here, not ported from QUOP (its code was
   not reachable from this work). Radius, diameter and mass are linked, as
   are NA, waist and half-angle (`src/lib/linked.ts`).
-* Presets are example values. Each card names the paper its trap type is
-  waiting for (`docs/validation/references.json`, C3). A verified entry the
-  schema can hold replaces the example and is cited (`buildPresets`,
-  tested), with no change to the screen. A verified entry levtrap disagrees
-  with beyond its tolerance (C4: an issue and `known_disagreement`) is named
-  on the card with its issue, but does not replace the example: today the
-  tweezer's paper, Jain et al. 2016 (#61). When the entry has a `check` (what
-  levtrap does match, and on which unstated parameter; a test in
-  `tests/test_literature.py` holds it), the card gives the check instead of
-  the bare disagreement, so it reads as a check (#111): "Jain et al. …:
+* Presets are example values. Each card carries one small badge for what its
+  numbers are checked against (#119, `presetBadge`): "checked against OTT"
+  (green) where the tests run this very trap against OTT (the tweezer: OTT
+  v1's own sphere benchmark; the WS₂ bottle beam: OTT run in MATLAB on the
+  same two beams), "paper comparison pending" otherwise, and "from a checked
+  paper" once a verified paper replaces the example. Hovering the badge says
+  the check in a sentence. The rest, which used to crowd every card and close
+  the dialog (the source, issue numbers, the papers waiting), is in
+  Help → Validation (`presetDetails`): per preset its badge, the check, where
+  the values come from, and each paper still to compare or that levtrap
+  disagrees with, linked to its DOI, then the link to `docs/validation`. The
+  picker ends with one line pointing there. The papers come from
+  `docs/validation/references.json` (C3). A verified entry the schema can
+  hold replaces the example and is cited (`buildPresets`, tested). A
+  verified entry levtrap disagrees with beyond its tolerance (C4: an issue
+  and `known_disagreement`) is named in Help → Validation with its issue, but
+  does not replace the example: today the tweezer's paper, Jain et al. 2016
+  (#61). When the entry has a `check` (what levtrap does match, and on which
+  unstated parameter; a test in `tests/test_literature.py` holds it), the
+  check is given instead of the bare disagreement (#111): "Jain et al. …:
   levtrap gives the paper's frequencies within about 6 % with the objective
-  filled to 0.7; the paper does not give its filling (issue #61)". The card
-  names levtrap: the preset's own numbers are not Jain's setup.
+  filled to 0.7; the paper does not give its filling (issue #61)".
 * One preset is illustrative only (#52): the WS₂ bottle beam, a dark trap
   after Illetschek et al., arXiv:2607.09896, as the old site had it. Its card
-  is tagged "illustrative" and says it is not validated, and that the paper
-  does not give the power split (the split that darkens the focus is used,
+  is tagged "illustrative"; Help → Validation says it is not validated, and
+  that the paper does not give the power split (the split that darkens the focus is used,
   0.37 : 0.63 of 0.8 W, as `examples/paper_2607_09896.py` computes). It
   becomes a cited setup once C3 verifies a dark-trap reference. A second
   illustrative preset, "WS₂ counter-propagating bottle beams" (#97), is the

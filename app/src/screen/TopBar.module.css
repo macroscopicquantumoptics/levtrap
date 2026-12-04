@@ -123,6 +123,21 @@
   margin: 2px 0 0;
 }
 
+/* a preset's badge, as on its card in the picker (#119) */
+.checkBadge {
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+.checkBadge[data-tone="checked"] {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+
+.conventionList .checksMore {
+  margin-top: 8px;
+}
+
 .about {
   margin: 0 0 6px;
   color: var(--text-muted);
