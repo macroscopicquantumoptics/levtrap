@@ -15,7 +15,7 @@ import { formatNumber, formatSI } from "../../lib/format.ts";
 import { plainNotation } from "../../lib/notation.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { canonical } from "../model.ts";
-import { NumberField } from "../ui/fields.tsx";
+import { DERIVED_DIGITS, NumberField } from "../ui/fields.tsx";
 import { Notation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import { defaultKnobs, designKnobs, designMethod, findDesign, PENALTY, POWER_RANGE, readTarget, SCALE_STEPS, TARGETS, typicalMiss, type DesignMethod, type Found, type TargetId } from "./design.ts";
@@ -125,6 +125,8 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
                 value={v ?? 0}
                 quantity={t.quantity}
                 unit={t.unit}
+                // the trap's own number until a target is typed: a few figures, not the solver's six (#119)
+                digits={wanted[t.id] === undefined ? DERIVED_DIGITS : undefined}
                 disabled={!use[t.id]}
                 check={(x) => (x > 0 ? null : "Must be greater than 0.")}
                 onCommit={(x) => setWanted((w) => ({ ...w, [t.id]: x }))}

@@ -180,7 +180,8 @@ test("NA, waist and half-angle are one focus", async ({ page }) => {
   await open(page, "preset=tweezer");
   await selectPart(page, "lens:0");
   await expect(page.getByTestId("field-lens0-NA")).toHaveValue("0.8");
-  await expect(page.getByTestId("field-lens0-waist")).toHaveValue("0.254011");
+  // the waist worked out from the NA shows four figures (#119)
+  await expect(page.getByTestId("field-lens0-waist")).toHaveValue("0.254");
   // the waist typed back is the same lens: the same numbers
   await setField(page, "lens0-waist", "0.254011 µm");
   await settled(page);
@@ -221,9 +222,10 @@ test("diameter and mass are the radius, said differently", async ({ page }) => {
   // the material's values and their source, before any result
   await expect(page.getByTestId("inspector")).toContainText("n = 1.450");
   await expect(page.getByTestId("inspector")).toContainText("Source:");
-  await page.getByTestId("advanced").locator("summary").click();
+  // the diameter sits under the radius (#119); the mass, worked out, shows four figures
   await expect(page.getByTestId("field-particle-diameter")).toHaveValue("200");
-  await expect(page.getByTestId("field-particle-mass")).toHaveValue("9.21534");
+  await page.getByTestId("advanced").locator("summary").click();
+  await expect(page.getByTestId("field-particle-mass")).toHaveValue("9.215");
   await setField(page, "particle-diameter", "300 nm");
   await expect(page.getByTestId("field-particle-radius")).toHaveValue("150");
   await setField(page, "particle-mass", "9.21534 fg");

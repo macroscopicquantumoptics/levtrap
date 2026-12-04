@@ -18,18 +18,27 @@ export interface NumberFieldProps {
   check?(value: number): string | null;
   note?: ReactNode;
   disabled?: boolean;
+  /**
+   * Significant figures shown. 6 keeps what was typed; a value the screen
+   * worked out (a mass from the radius, a waist from the NA, a target from
+   * the result) shows DERIVED_DIGITS, as the files keep full precision (#119).
+   */
+  digits?: number;
 }
+
+/** Significant figures for a value worked out, not typed (#119). */
+export const DERIVED_DIGITS = 4;
 
 /**
  * A number with its unit. Type a value, optionally with a unit ("200 mW");
  * Enter or leaving the field applies it, Esc puts the old value back.
  */
-export function NumberField({ id, label, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled }: NumberFieldProps) {
+export function NumberField({ id, label, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6 }: NumberFieldProps) {
   const [unit, setUnit] = useState(firstUnit);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const units = unitSymbols(quantity);
-  const text = draft ?? toFieldText(value, quantity, unit);
+  const text = draft ?? toFieldText(value, quantity, unit, digits);
 
   function commit() {
     if (draft === null) return;

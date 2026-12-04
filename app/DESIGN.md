@@ -469,7 +469,12 @@ touch screen. Islands have a 12 px radius and one shadow.
 * **The engine's sentences are shown as they are.** The screen adds the name
   of the part in front, and nothing else.
 * **Numbers:** three significant figures, SI prefix, a real minus sign, a
-  thin "·" between values of a triple.
+  thin "·" between values of a triple. A field keeps what was typed (up to
+  six figures), but a value the screen worked out shows four (#119,
+  `DERIVED_DIGITS`): the mass from the radius, the waist from the NA (or the
+  NA from the waist, whichever was not typed), and Design's targets until one
+  is typed (321.7 kHz, not 321.733 kHz). Files and exports keep full
+  precision.
 * **Symbols** are set with real subscripts wherever they appear, as in the
   results strip: k<sub>B</sub>T, f<sub>x</sub>, T<sub>eff</sub>,
   γ<sub>fb</sub>/2π (#119). Strings write them `k_{B}T` (`src/lib/notation.ts`);

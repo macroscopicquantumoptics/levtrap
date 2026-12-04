@@ -32,7 +32,7 @@ import {
 } from "./model.ts";
 import { getMaterial, MATERIAL_NAMES } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
-import { NumberField, SelectField } from "./ui/fields.tsx";
+import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
@@ -199,6 +199,7 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           value={sphereMass(p.radius, density) * 1e3}
           quantity="mass"
           unit="fg"
+          digits={DERIVED_DIGITS}
           check={positive}
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
@@ -554,6 +555,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
           label="NA"
           value={na}
           quantity="number"
+          digits={given === "NA" ? undefined : DERIVED_DIGITS}
           check={(v) => (v > 0 && v < n ? null : `Must be between 0 and the medium index (${formatNumber(n, 4, true)}).`)}
           onCommit={(v) => edit(filling != null ? { kind: "lens", NA: v, filling, ...aberrated } : { kind: "lens", NA: v, ...mapped })}
         />
@@ -574,6 +576,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
             value={waist}
             quantity="length"
             unit="µm"
+            digits={given === "waist" ? undefined : DERIVED_DIGITS}
             check={positive}
             onCommit={(v) => edit({ kind: "lens", waist: v, ...mapped })}
             note={`Linked to the NA${order ? ` for this mode (order ${order})` : ""}. The setup keeps the ${given}.`}
@@ -635,6 +638,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
           value={(angle * 180) / Math.PI}
           quantity="angle"
           unit="°"
+          digits={given === "half-angle" ? undefined : DERIVED_DIGITS}
           check={(v) => (v > 0 && v <= 90 ? null : "Must be between 0° and 90°.")}
           onCommit={(v) => edit({ kind: "lens", angle_deg: v, ...mapped })}
         />
