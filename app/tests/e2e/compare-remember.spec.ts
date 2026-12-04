@@ -25,6 +25,16 @@ async function keepsResults(page: Page): Promise<boolean> {
   return !/development build \(no version\)/.test(version) && (!/\.dirty/.test(version) || manifest.ok());
 }
 
+/**
+ * Switch the open page to a theme: the page reads the colour scheme once, when it loads
+ * (lib/theme.ts), so the emulated one alone does not repaint it.
+ */
+async function theme(page: Page, scheme: Scheme) {
+  await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+  await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), scheme);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+}
+
 /** Hold every request to the engine until `release()`: the page waits as it would for Pyodide. */
 async function holdEngine(page: Page): Promise<() => void> {
   let release!: () => void;
@@ -74,7 +84,7 @@ test.describe("2: the last result comes back with the setup", () => {
     await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
     await expect(page.getByTestId("busy")).toBeVisible();
     for (const scheme of SCHEMES) {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await theme(page, scheme);
       await shot(page, `remember-saved-desktop-${scheme}`);
     }
     release();
@@ -129,7 +139,7 @@ test.describe("2: the last result comes back with the setup", () => {
         await expect(tag).toBeInViewport();
         await expectNoSidewaysScroll(page);
         for (const scheme of SCHEMES) {
-          await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+          await theme(page, scheme);
           await shot(page, `remember-saved-${view}-${scheme}`);
         }
       }
@@ -170,7 +180,7 @@ test.describe("1: compare with a pinned setup", () => {
     await page.getByTestId("freq-x").click();
     await expect(page.getByTestId("explain-pinned")).toHaveText(/^Pinned setup: 227 kHz \(×0\.\d{3}\)$/);
     for (const scheme of SCHEMES) {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await theme(page, scheme);
       await shot(page, `compare-explain-desktop-${scheme}`);
     }
     await page.keyboard.press("Escape");
@@ -181,7 +191,7 @@ test.describe("1: compare with a pinned setup", () => {
     await expect(page.getByTestId("more-stiffness-change")).toHaveText(/×0\.\d{3}/);
     await expect(page.getByTestId("more-position-change")).toHaveText(/[+−]\d/);
     for (const scheme of SCHEMES) {
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+      await theme(page, scheme);
       await shot(page, `compare-more-desktop-${scheme}`);
     }
     await page.getByTestId("more").click();
