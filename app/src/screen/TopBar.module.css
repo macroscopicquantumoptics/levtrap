@@ -176,6 +176,9 @@
     left: 8px;
     right: 8px;
     width: auto;
+    /* within the window, however much Help holds (Validation's fold, #119): the rest scrolls */
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
   }
 }
 
