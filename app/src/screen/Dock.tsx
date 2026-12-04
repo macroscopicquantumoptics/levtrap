@@ -8,7 +8,7 @@ import { formatSI } from "../lib/format.ts";
 import type { Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
-import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
+import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip } from "./ResultsStrip.tsx";
@@ -17,7 +17,7 @@ import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront";
+export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "forces", label: "Forces" },
@@ -28,6 +28,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "heating", label: "Heating" },
   { id: "spectrum", label: "Spectrum" },
   { id: "wavefront", label: "Wavefront" },
+  // a Paul trap's Mathieu a and q on the first stability region (#120)
+  { id: "stability", label: "Stability" },
 ];
 
 export interface DockProps {
@@ -184,5 +186,6 @@ function Panel({
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "stability") return <StabilityTab setup={setup} result={result} source={source} />;
   return <HeatingTab setup={setup} result={result} source={source} />;
 }

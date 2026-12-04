@@ -1,0 +1,58 @@
+/**
+ * #120: a Paul trap's stability map: the first stability region of the
+ * Mathieu equation, with each axis of the trap on it; the tab is greyed for a
+ * trap without a Paul trap. src/screen/plots/stability.test.ts checks the
+ * region's edges.
+ */
+import { expect, test } from "@playwright/test";
+import { open, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
+
+for (const [view, scheme] of [
+  ["desktop", "light"],
+  ["desktop", "dark"],
+  ["phone", "light"],
+] as [View, Scheme][]) {
+  test(`the linear Paul trap at 5 kHz sits inside the region, at 35 % of its edge (${view}, ${scheme})`, async ({ page }) => {
+    await open(page, "preset=paul-linear", view, scheme);
+    const tab = page.getByTestId("tab-stability");
+    await expect(tab).not.toHaveAttribute("data-unavailable");
+    await tab.scrollIntoViewIfNeeded();
+    await tab.click();
+    const plot = page.getByTestId("plot-stability");
+    await expect(plot).toContainText("Mathieu a against |q|");
+    await expect(page.getByTestId("plot-stability-region")).toContainText("stable");
+    // x and y at the same |q| (one on the other), z on the a axis
+    await expect(page.getByTestId("plot-stability-dot")).toHaveCount(3);
+    const axes = page.getByTestId("stability-axes");
+    // the end caps pull a little outward across the rods: a slightly below 0
+    await expect(axes).toContainText("x: q = 0.317, a = −7.93e−4, inside; at this a the edge is at q = 0.909, so q is 35 % of the way there.");
+    await expect(axes).toContainText("z: q = 0, a = 0.00159");
+    await expect(axes).toContainText("no RF along z; the static well holds it.");
+    await shot(page, `stability-paul-linear-${view}-${scheme}`);
+  });
+}
+
+test("at 2.5 kHz q is four times larger: x and y outside, the map wider", async ({ page }) => {
+  await open(page, "preset=paul-linear");
+  await selectPart(page, "field:0");
+  await setField(page, "paul0-rf_frequency", "2.5 kHz");
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("tab-stability").click();
+  const axes = page.getByTestId("stability-axes");
+  await expect(axes).toContainText("x: q = 1.27, a = −0.00317, outside the region: no stable motion along x.");
+  await expect(page.getByTestId("plot-stability-dot")).toHaveCount(3);
+  await shot(page, "stability-paul-unstable-desktop-light");
+  // the table lists the points with the edges
+  await page.getByTestId("plot-stability-table-toggle").click();
+  await expect(page.getByTestId("plot-stability-table")).toContainText("along x");
+});
+
+test("a trap without a Paul trap has no map: the tab is greyed and says why", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  const tab = page.getByTestId("tab-stability");
+  await expect(tab).toHaveAttribute("data-unavailable", "");
+  await expect(tab).toHaveAttribute("title", /for Paul traps/);
+  await tab.click();
+  await expect(page.getByTestId("tab-note")).toContainText("This trap has no Paul trap.");
+});

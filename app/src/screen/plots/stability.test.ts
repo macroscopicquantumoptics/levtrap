@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { RECORDED } from "../recorded.ts";
+import { axisPoints, edgeQ, edgesAt, insideFirstRegion, mapRange, Q_MAX, regionEdges } from "./stability.ts";
+
+const repo = fileURLToPath(new URL("../../../../", import.meta.url));
+const close = (got: number, want: number, tol: number, what: string) => assert.ok(Math.abs(got - want) <= tol, `${what}: ${got} vs ${want}`);
+
+test("the first region ends at q = 0.908 on the q axis (b_1(q) = 0)", () => {
+  // q = 0.9080463, the root of the characteristic value b_1 (the engine's own test_paul.py checks it there)
+  close(edgeQ(0)!, 0.9080463, 2e-5, "q at a = 0");
+  assert.equal(insideFirstRegion(0, 0.9), true);
+  assert.equal(insideFirstRegion(0, 0.92), false);
+});
+
+test("the edges at q = 0, at q = 1, and their series at small q", () => {
+  // q = 0: the harmonic oscillator, stable for 0 < a < 1
+  assert.deepEqual(edgesAt(0), { a0: 0, b1: 1 });
+  // q = 1: a_0 = -0.45513860, b_1 = -0.11024882, as SciPy's mathieu_a and mathieu_b give them
+  close(edgesAt(1)!.a0, -0.4551386, 1e-7, "a_0(1)");
+  close(edgesAt(1)!.b1, -0.11024882, 1e-7, "b_1(1)");
+  // small q: a_0 = -q²/2 + 7q⁴/128 - 29q⁶/2304, b_1 = 1 - q - q²/8 + q³/64 - q⁴/1536 (DLMF 28.6.1, 28.6.4)
+  const q = 0.1;
+  close(edgesAt(q)!.a0, -(q ** 2) / 2 + (7 * q ** 4) / 128 - (29 * q ** 6) / 2304, 1e-8, "a_0(0.1)");
+  close(edgesAt(q)!.b1, 1 - q - q ** 2 / 8 + q ** 3 / 64 - q ** 4 / 1536, 1e-8, "b_1(0.1)");
+  // the sign of q does not matter
+  assert.deepEqual(edgesAt(-0.5), edgesAt(0.5));
+  assert.equal(edgesAt(Q_MAX + 0.1), null);
+});
+
+test("between grid points the edges agree with the engine's characteristic values", () => {
+  const qs = [0.005, 0.123, 0.4567, 0.9, 1.333, 2.718];
+  const code = `
+import json, sys
+sys.path.insert(0, "src")
+from levtrap._numeric import mathieu_a, mathieu_b
+print(json.dumps([[mathieu_a(0, q), mathieu_b(1, q)] for q in json.loads(sys.argv[1])]))
+`;
+  const engine = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", code, JSON.stringify(qs)], { cwd: repo, encoding: "utf8" })) as [number, number][];
+  qs.forEach((q, i) => {
+    // linear between steps of 0.01: within (0.01)²/8 of the curvature, a few 1e-5
+    close(edgesAt(q)!.a0, engine[i][0], 5e-5, `a_0(${q})`);
+    close(edgesAt(q)!.b1, engine[i][1], 5e-5, `b_1(${q})`);
+  });
+});
+
+test("the edge at another a: a trap with a DC offset leaves the region sooner", () => {
+  assert.ok(edgeQ(0.1)! < edgeQ(0)!);
+  assert.ok(edgeQ(-0.1)! > edgeQ(0)!);
+  // b_1 at the q found is the a asked for
+  close(edgesAt(edgeQ(0.2)!)!.b1, 0.2, 1e-5, "b_1(edge(0.2))");
+  // a ≥ 1 is outside at any q
+  assert.equal(edgeQ(1), null);
+});
+
+test("the linear Paul trap at 5 kHz: x and y at q = 0.32, inside, the edge at 0.908; z held by the end caps", () => {
+  const points = axisPoints(RECORDED["paul-linear"]!)!;
+  assert.deepEqual(
+    points.map((p) => p.axis),
+    ["x", "y", "z"],
+  );
+  const [x, y, z] = points;
+  close(Math.abs(x.q), 0.32, 0.005, "|q_x|");
+  assert.equal(Math.abs(y.q), Math.abs(x.q));
+  assert.equal(x.inside, true);
+  close(x.edge!, 0.908, 0.001, "edge");
+  // no RF along the rods: q_z = 0, and the end caps' static well, 0 < a_z < 1
+  assert.equal(z.q, 0);
+  assert.ok(z.a > 0 && z.a < 1);
+  assert.equal(z.inside, true);
+  assert.equal(mapRange(points), 1);
+  assert.equal(axisPoints(RECORDED.tweezer!), null);
+});
+
+test("the map widens for a trap beyond the first region, up to Q_MAX", () => {
+  const at = (q: number) => [{ axis: "x" as const, a: 0, q, inside: insideFirstRegion(0, q), edge: edgeQ(0) }];
+  assert.equal(mapRange(at(1.6)), 1.9);
+  assert.equal(mapRange(at(50)), Q_MAX);
+  const { lower, upper } = regionEdges(1);
+  assert.equal(lower.length, 101);
+  assert.deepEqual(upper[0], [0, 1]);
+  assert.deepEqual(lower.at(-1)![0], 1);
+});

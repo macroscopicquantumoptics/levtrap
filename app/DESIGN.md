@@ -374,10 +374,11 @@ result the strip already has, and Sweep runs one solve per value when asked.
 A tab that cannot compute for the setup is greyed, with the reason as its
 tooltip (#81): Radiation without light or with an asphere or a mirror (any
 other beams have a pattern: counter-propagating and crossed beams, coherent or
-not, #76); Heating and Spectrum without light; Wavefront without an asphere
-(`src/screen/plots/availability.ts`). It still opens, to say the same.
+not, #76); Heating and Spectrum without light; Wavefront without an asphere;
+Stability without a Paul trap (#120) (`src/screen/plots/availability.ts`).
+It still opens, to say the same.
 
-On a phone the eight tabs do not fit; the row scrolls sideways (#103). The
+On a phone the nine tabs do not fit; the row scrolls sideways (#103). The
 edge with more tabs past it fades out, and a small round arrow on that edge
 scrolls on by most of the row. Both go away at the end they reached. The
 fade is a mask on the row's own pixels, so it needs no colour and looks the
@@ -397,6 +398,7 @@ and the parts row.
 | Radiation | Where the scattered light goes, in two planes through the beam axis (polar); the fraction a lens of each NA collects, forward, backward and the two together (their cones never overlap for NA ≤ n, so the fractions add); and the fraction of the position information a lens collects, per axis, for a lens chosen backward, forward, forward + backward, or at the side on the x or y axis (#75). The trapping lens's NA is marked, and a line under the plot gives what lenses of that NA collect: the trapping lens itself looking back, one of the same NA opposite it, and both. With several beams (#76) the pattern is that of all of them (beams that interfere scatter their summed field; the others add their light), and the trapping lens is the one the first beam goes through: forward and backward at its NA are along and against that beam. Beams going the same way as the first (the same direction, not merely the same axis) share that lens, so its NA is the largest of theirs, at most n (#97). In the WS₂ bottle beam Beam 1 has NA 0.30 and Beam 2 NA 0.71: the lens has NA 0.71. With several beams the line says whose NA it is. |
 | Heating | The reheating rate of each mode against pressure (10⁻⁹ to 10³ mbar), with photon recoil alone dashed, the setup's pressure marked, and a dot where recoil and gas heat equally. When the force has a curl, the pressures below which the particle spirals out are shaded and the threshold is marked ("spirals out below 65.4 mbar", #101). "At 1e-6 mbar" shows the rates as a table. |
 | Wavefront | For a real lens (#49): the wavefront error about its best focus across the beam on the lens, on a diverging scale (red ahead, blue behind a perfect converging wave), with its intensity-weighted rms, the lens readout's number. Tilt and defocus are taken out (the focus moved instead). Without a real lens the tab says how to choose one. |
+| Stability | For a Paul trap (#120): the first stability region of the Mathieu equation, a₀(\|q\|) < a < b₁(\|q\|), filled between its two edges, with a dot for each axis of the trap at its \|q\| and a from the result (the strip's, so it follows every edit). Under the plot, a sentence per axis: inside or outside, and how far along q is to the edge at its own a (the linear trap at 5 kHz: x and y at q = 0.317, 35 % of the way to 0.909). An axis with no RF (a linear trap's own axis) sits on the a axis, held by its static well. With light, the static force moves a far up; the sentence gives those a's and says that the verdict then uses the full Floquet criterion. The edges are the engine's characteristic values (`levtrap._numeric.mathieu_a`, `mathieu_b`) on a grid of q to 3 in steps of 0.01, recorded by `npm run record` into `plots/mathieu.ts`; the map runs to q = 1, wider for a trap beyond it. `src/screen/plots/stability.ts`. |
 | Spectrum | The displacement spectrum each mode would show on an analyser (E4): a Lorentzian at its frequency, γ/2π wide, whose area is k_BT_eff/(mΩ²); T_eff balances the reheating against the damping, and is marked on each peak. "Feedback damping" adds linewidth to every mode (ideal cold damping: no added noise) and cools them. "Occupation" shows, per mode, the linewidth, phonon number, T_eff and rms displacement. Computed in the page from the result (`plots/spectrum.ts`, a copy of `levtrap.spectrum`); for traps with light, as the rates are. |
 
 Every plot is the same component (`src/screen/plots/Plot.tsx`, inline SVG
@@ -415,7 +417,10 @@ on Spectrum below 600 px, a peak's label sat on "along y").
 Series take the axis colours, or `--series-a` and `--series-b` for two
 series that are not axes; both sets pass the colour-vision checks in each
 theme. A dashed line is always a second version of the same quantity (a
-model, a fit, one part of a sum), said once in the legend.
+model, a fit, one part of a sum), said once in the legend. A region filled
+between two lines (Stability's stable region, #120) is in `--ok`, named
+inside it; a plot whose marked points are data (Stability's axes) lists them
+in its Table and CSV after the lines.
 
 ## 8. Tokens
 
