@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { isAbortError, type Engine, type EngineStatus } from "../engine/client.ts";
 import type { Setup, Want, Vec3 } from "../engine/types.ts";
+import { browserIsApple, modifierKey } from "../lib/keys.ts";
 import { provenance, type Provenance } from "../lib/version.ts";
 import { answerFromError, instantAnswer, NO_ANSWER, type Answer } from "./answer.ts";
 import { canonical } from "./model.ts";
@@ -17,6 +18,11 @@ const NO_ENGINE: Answer = {
 };
 const noop = () => {};
 const subscribeNever = () => noop;
+
+/** "⌘" on a Mac, "Ctrl" elsewhere (#119); "Ctrl" in the static build, then the browser's after hydration. */
+export function useModifierKey(): string {
+  return modifierKey(useSyncExternalStore(subscribeNever, browserIsApple, () => false));
+}
 
 export interface Solving {
   /** What to show now. While a new answer is computed this is still the previous one. */

@@ -7,7 +7,7 @@ import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
 import { engineWords, PAGE_BUILD, VALIDATION_URL, versionLabel } from "../lib/version.ts";
 import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
-import { useDismiss } from "./hooks.ts";
+import { useDismiss, useModifierKey } from "./hooks.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
@@ -50,6 +50,7 @@ export interface TopBarProps {
 export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, status, files }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
+  const mod = useModifierKey();
   const next = theme === "dark" ? "light" : "dark";
   return (
     <header className={styles.bar}>
@@ -177,7 +178,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History and view">
-        <button type="button" className={ui.iconButton} aria-label="Undo" title="Undo (Ctrl Z)" disabled={!canUndo} onClick={onUndo} data-testid="undo">
+        <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
           <Icon name="undo" />
         </button>
         <Menu
@@ -235,7 +236,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             </>
           )}
         </Menu>
-        <button type="button" className={ui.iconButton} aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled={!canRedo} onClick={onRedo} data-testid="redo">
+        <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
           <Icon name="redo" />
         </button>
       </div>
@@ -388,6 +389,8 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
   const close = useCallback(() => setOpen(false), []);
   useDismiss(node, open, close);
   const v = status?.state === "ready" ? status.versions : null;
+  // ⌘ on a Mac, as Screen.tsx takes it (#119)
+  const mod = useModifierKey();
   return (
     <span className={ui.anchor} ref={setNode}>
       <button type="button" className={ui.iconButton} aria-label="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
@@ -403,8 +406,8 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
             <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
             <li>New here? Open the menu (≡) at the top left, then Start from a preset. Each trap lists things to try.</li>
           </ol>
-          <p className={styles.keys}>
-            <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
+          <p className={styles.keys} data-testid="help-keys">
+            <kbd>{mod}</kbd> <kbd>Z</kbd> undoes · <kbd>{mod}</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
           </p>
           <Conventions />
           <Validation />
