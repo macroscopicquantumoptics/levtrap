@@ -477,7 +477,8 @@ touch screen. Islands have a 12 px radius and one shadow.
   thin "·" between values of a triple. A field keeps what was typed (up to
   six figures), but a value the screen worked out shows four (#119,
   `DERIVED_DIGITS`): the mass from the radius, the waist from the NA (or the
-  NA from the waist, whichever was not typed), and Design's targets until one
+  NA from the waist, whichever was not typed), a material's n and k, and
+  Design's targets until one
   is typed (321.7 kHz, not 321.733 kHz). Files and exports keep full
   precision.
 * **Symbols** are set with real subscripts wherever they appear, as in the
@@ -662,6 +663,7 @@ shows them in order. Names end in the view and the theme.
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
+| `fixes-*` | #119: the particle labelled `r 100 nm` with Diameter under Radius; a 2 µm sphere whole in the fitted scene; the picker's badges with its pictures drawn at once (desktop light and dark, phone); Help → Validation with each preset's check, source and papers; the Spectrum with T<sub>eff</sub> and k<sub>B</sub>T set as subscripts; four figures in worked-out fields and Design's targets; a radius sweep titled in nm; Help with ⌘ on a Mac. `presets-sources-*`, `presets-ws2-*` and `newcomers-picker-*` are retaken with the badges, `release-help-*` with Help's Validation fold. |
 
 ## 14. What this was built without
 
