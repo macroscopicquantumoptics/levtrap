@@ -55,6 +55,10 @@ test("the lens sits upstream inside the view, where the cone is 40 % of it", () 
   near(slow, 0.9 * half);
   // a waist wider than that: the lens is drawn close, not past the focus
   near(lensDistance(5e-6, coneHalfAngle({ waist: 5e-6 }, 1.064e-6), half), 0.2 * half);
+  // a big particle keeps the lens 1.5 radii away, within the view (#119)
+  near(lensDistance(g.w0, g.theta, half, 2.5e-6), 2.5e-6);
+  near(lensDistance(g.w0, g.theta, half, 1e-5), 0.9 * half);
+  near(lensDistance(g.w0, g.theta, half, 1e-9), L);
 });
 
 test("linear Paul electrodes: rod surfaces r0 from the axis, RF on x, end caps at ±z0", () => {

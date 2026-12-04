@@ -113,13 +113,15 @@ export function beamGeometry(beam: BeamField, nMedium: number): BeamGeometry {
 
 /**
  * How far upstream of the focus the lens is drawn [m]: where the cone is 40 %
- * of the view's half-size wide, kept within the view. The lens is a symbol of
- * the focusing optic; its distance is not the focal length.
+ * of the view's half-size wide, kept within the view, and at least `clear`
+ * away (1.5 particle radii: a big sphere is not drawn through the lens, #119).
+ * The lens is a symbol of the focusing optic; its distance is not the focal
+ * length.
  */
-export function lensDistance(w0: number, theta: number, halfView: number): number {
+export function lensDistance(w0: number, theta: number, halfView: number, clear = 0): number {
   const wide = 0.4 * halfView;
   const reach = wide > w0 ? Math.sqrt(wide * wide - w0 * w0) / Math.tan(theta) : 0;
-  return Math.min(Math.max(reach, 0.2 * halfView), 0.9 * halfView);
+  return Math.min(Math.max(reach, 0.2 * halfView, clear), 0.9 * halfView);
 }
 
 /**
