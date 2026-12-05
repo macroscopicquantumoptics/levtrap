@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 from .materials import MATERIALS
 
-__all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "loads", "dumps", "DEFAULT_SETUP"]
+__all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "size_warnings", "loads", "dumps", "DEFAULT_SETUP"]
 
 VERSION = 1
 
@@ -32,6 +32,17 @@ ABERRATION_MAX = 1.0
 
 #: Lab axes a Paul trap's own axis can point along (``axis``; z when not given).
 PAUL_AXES = ("x", "y", "z")
+
+#: The size parameter ka = 2π n_medium a / λ (a the radius, λ a beam's vacuum wavelength) up to which
+#: levtrap is checked (#122): the Mie coefficients against Bohren & Huffman's BHMIE up to ka = 12
+#: (tests/test_tmatrix_mie.py), and OTT's axial-equilibrium benchmark at ka = 3π ≈ 9.4
+#: (tests/test_examples.py). Above it a solve still runs and warns (:func:`size_warnings`).
+KA_TESTED = 12.0
+#: Above this ka a setup is refused: the T-matrix order (ka + 3 ka^⅓, OTT's ka2nmax) makes a solve take
+#: minutes in the browser (timings in docs/ARCHITECTURE.md, "Limits").
+KA_MAX = 40.0
+#: The most fields a trap may have (#122); the largest preset has four beams, and every beam adds a solve.
+MAX_FIELDS = 12
 
 #: Real lenses a beam can be focused by (``focus.kind = "asphere"``, :mod:`levtrap.lens`).
 LENSES = ("354330-C",)
@@ -328,13 +339,41 @@ def parse(setup: dict | str) -> dict:
     for i, f in enumerate(trap["fields"]):
         _check_in_setup(f, f"trap.fields[{i}]", trap["fields"], s)
     s["trap"] = trap
+    _check_size(s)
     return s
+
+
+def size_parameter(s: dict) -> float:
+    """The largest size parameter ka = 2π n_medium a / λ of the particle over the setup's beams
+    (0 without a beam). The T-matrix is truncated at order ka + 3 ka^⅓, so a solve's cost grows with it."""
+    n, a = s["environment"]["medium_index"], s["particle"]["radius"]
+    return max((2 * math.pi * n * a / f["wavelength"] for f in s["trap"]["fields"] if f["kind"] == "beam"),
+               default=0.0)
+
+
+def _check_size(s: dict) -> None:
+    ka = size_parameter(s)
+    if ka > KA_MAX:
+        raise SetupError("particle.radius", f"is too large for the light: its size parameter ka is about "
+                                            f"{math.floor(ka + 0.5)}, and levtrap takes at most {KA_MAX:g} "
+                                            "(beyond it a solve takes minutes)")
+
+
+def size_warnings(s: dict) -> list[str]:
+    """A warning when a parsed setup's particle is larger, next to the light, than levtrap is checked for."""
+    ka = size_parameter(s)
+    if ka <= KA_TESTED:
+        return []
+    return [f"particle.radius: the particle is large for the light (size parameter ka about {math.floor(ka + 0.5)}); "
+            f"levtrap is checked up to ka = {KA_TESTED:g}, so treat the results with care"]
 
 
 def _fields(fields: Any) -> list[dict]:
     """Each field of ``trap.fields`` checked on its own, and their ids unique."""
     if not isinstance(fields, list) or not fields:
         raise SetupError("trap.fields", "must be a non-empty list")
+    if len(fields) > MAX_FIELDS:
+        raise SetupError("trap.fields", f"has {len(fields)} fields; levtrap takes at most {MAX_FIELDS}")
     out, ids = [], set()
     for i, f in enumerate(fields):
         path = f"trap.fields[{i}]"

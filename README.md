@@ -62,7 +62,7 @@ may later get its own DOI; there is none yet.
 
 ## What it does
 
-* **Optical, Paul and hybrid traps on one screen:** any number of beams
+* **Optical, Paul and hybrid traps on one screen:** up to twelve fields: beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself, in a plain sentence first
   and then its formula; each preset lists a few one-click things to try,
@@ -73,6 +73,11 @@ may later get its own DOI; there is none yet.
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
   density. Each material's values come with their source
   (`src/levtrap/materials.py`).
+  In a beam, a particle with a radius up to about twice the wavelength is checked
+  (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
+  computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
+  is refused, as its solve would take minutes. A Paul trap alone holds any
+  size.
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.

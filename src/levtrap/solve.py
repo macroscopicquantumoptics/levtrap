@@ -23,7 +23,7 @@ import numpy as np
 from . import __version__
 from .particle import particle_at, particle_tmatrix, resolve_particle
 from .rates import rates_block
-from .setup import SetupError, parse, unknown_keys
+from .setup import SetupError, parse, size_warnings, unknown_keys
 
 __all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
            "RESULT_VERSION", "WANTS", "pattern_result"]
@@ -201,7 +201,7 @@ def read_setup(setup: dict | str, want: tuple[str, ...] = ()) -> tuple[dict, dic
     """
     raw = json.loads(setup) if isinstance(setup, str) else setup
     s = parse(raw)
-    warnings = [f"{path}: unknown key, ignored" for path in unknown_keys(raw)]
+    warnings = [f"{path}: unknown key, ignored" for path in unknown_keys(raw)] + size_warnings(s)
     check_supported(s)
     given = dict(s["particle"])  # before the material fills n, k
     resolve_particle(s)

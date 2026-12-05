@@ -293,6 +293,7 @@ is 1 in vacuum.
 | Engine starting | The same, with "Starting the engine 35%". A preset's numbers are on screen before the engine is ready. |
 | Not computed yet | Dashes, an empty ring, the reason, and a link to the issue. |
 | Invalid setup | Dashes, the reason in the engine's words, and a button that selects the part to fix. |
+| Particle too large | A particle past the size levtrap is checked for (size parameter ka above 12) is computed, with "The particle is large for the light: …" and what brings ka down. Past ka = 40 it is an invalid setup: "Particle: radius is too large for the light …" (#122). |
 | Engine failed | The reason. |
 
 Numbers have three significant figures and an SI prefix ("96.8 kHz").
@@ -364,6 +365,11 @@ from before a deploy, still cached, with the engine from after it, #96),
 the bar also says "levtrap was updated." with a Reload button. It stays on
 narrow screens, where the engine line is hidden. `src/engine/build.ts`;
 docs/ARCHITECTURE.md §3 says how the build is known.
+A solve cannot be interrupted in the browser, so when one runs long after
+the setup has changed (a huge sphere typed by mistake, then corrected) and
+the new setup has waited 5 s, the engine is restarted (#122): the line says
+"Engine starting: restarting after a long solve 40%" until the fresh engine
+is ready, and the new setup is computed then. `src/engine/transports.ts`.
 
 ## 7. The plots drawer
 
@@ -630,6 +636,7 @@ shows them in order. Names end in the view and the theme.
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
+| `engine-restart-*`, `large-particle-*`, `too-large-particle-*` | #122: the engine restarting after a long solve no one waits for any more; a 2.5 µm sphere at 1064 nm computed with its warning; a 10 µm one refused, naming the particle. |
 
 ## 14. What this was built without
 

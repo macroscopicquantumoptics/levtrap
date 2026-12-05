@@ -5,10 +5,12 @@
  * While it loads it reports the stage and, while files are arriving, the
  * megabytes arrived out of those asked for (download.ts).
  *
- * Solves run one at a time in arrival order. A solve cancelled while still
- * queued is dropped; Python cannot be interrupted mid-solve without
- * cross-origin isolation, which GitHub Pages does not offer, so a running
- * solve finishes and the client ignores its answer.
+ * Solves run one at a time in arrival order, each announced ("started")
+ * when it begins. A solve cancelled while still queued is dropped; Python
+ * cannot be interrupted mid-solve without cross-origin isolation, which
+ * GitHub Pages does not offer, so a running solve finishes and the client
+ * ignores its answer, or, when a newer solve has waited too long behind it,
+ * terminates this worker and starts a fresh one (transports.ts, #122).
  */
 import { parseManifest } from "./build.ts";
 import { DownloadMeter, LoadProgress, meteredFetch, throttle } from "./download.ts";
@@ -110,6 +112,7 @@ async function pump(): Promise<void> {
         post({ type: "cancelled", id: job.id });
         continue;
       }
+      post({ type: "started", id: job.id });
       const t0 = performance.now();
       const response = solveJson(job.setup, job.want, job.start ?? "null");
       post({ type: "result", id: job.id, response, elapsed: (performance.now() - t0) / 1000 });

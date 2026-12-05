@@ -21,6 +21,7 @@ export type WarningCode =
   | "spirals-out"
   | "pseudopotential-inaccurate"
   | "ring-endcap"
+  | "large-particle"
   | "other";
 
 export interface Warning {
@@ -137,6 +138,14 @@ export const RULES: Rule[] = [
     pattern: /^endcap_voltage is not used by a ring trap; use dc_voltage$/,
     fatal: false,
     text: () => "A ring trap does not use the end-cap voltage: set the DC voltage instead.",
+  },
+  {
+    // #122: beyond the size parameter levtrap is checked for (setup.KA_TESTED)
+    code: "large-particle",
+    pattern: /^particle\.radius: the particle is large for the light \(size parameter ka about (\d+)\); levtrap is checked up to ka = ([\d.]+)/,
+    fatal: false,
+    text: (m) => `The particle is large for the light: its size parameter ka is about ${m[1]}, and levtrap is checked up to ka = ${m[2]}.`,
+    hint: () => "Treat the numbers with care, or check them another way. A smaller particle or a longer wavelength brings ka down.",
   },
 ];
 

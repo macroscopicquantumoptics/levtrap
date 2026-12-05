@@ -116,6 +116,16 @@ function environment(e: Json, path: string): Json {
   };
 }
 
+/**
+ * The size parameter ka = 2π n_medium a / λ up to which levtrap is checked
+ * (setup.KA_TESTED, #122): above it a solve warns; above KA_MAX a setup is
+ * refused, because the T-matrix order (ka + 3 ka^⅓) makes a solve take
+ * minutes in the browser. MAX_FIELDS caps the fields of a trap.
+ */
+export const KA_TESTED = 12;
+export const KA_MAX = 40;
+export const MAX_FIELDS = 12;
+
 /** Real lenses a beam can be focused by (setup.LENSES). */
 export const LENSES = ["354330-C"] as const;
 /** Zernike terms focus.aberration may name (#83; levtrap.setup.ABERRATIONS), and their limit in waves rms. */
@@ -278,6 +288,7 @@ export function validateSetup(input: unknown): Setup {
   const trap: Json = { ...obj(get(s, "trap", ""), "trap") };
   const fields = get(trap, "fields", "trap");
   if (!Array.isArray(fields) || fields.length === 0) throw new SetupError("trap.fields", "must be a non-empty list");
+  if (fields.length > MAX_FIELDS) throw new SetupError("trap.fields", `has ${fields.length} fields; levtrap takes at most ${MAX_FIELDS}`);
   const out: Json[] = [];
   const ids = new Set<string>();
   fields.forEach((raw_f, i) => {
@@ -318,5 +329,30 @@ export function validateSetup(input: unknown): Setup {
   });
   trap.fields = out;
   s.trap = trap;
+  const ka = sizeParameter(s as unknown as Setup);
+  if (ka > KA_MAX) {
+    throw new SetupError(
+      "particle.radius",
+      `is too large for the light: its size parameter ka is about ${Math.round(ka)}, and levtrap takes at most ${g(KA_MAX)} (beyond it a solve takes minutes)`,
+    );
+  }
   return s as unknown as Setup;
+}
+
+/** The largest size parameter ka = 2π n_medium a / λ of the particle over the setup's beams (0 without a beam; setup.size_parameter). */
+export function sizeParameter(setup: Setup): number {
+  const n = setup.environment?.medium_index ?? 1;
+  const a = setup.particle.radius;
+  let ka = 0;
+  for (const f of setup.trap.fields) if (f.kind === "beam") ka = Math.max(ka, (2 * Math.PI * n * a) / f.wavelength);
+  return ka;
+}
+
+/** A warning when a valid setup's particle is larger, next to the light, than levtrap is checked for (setup.size_warnings). */
+export function sizeWarnings(setup: Setup): string[] {
+  const ka = sizeParameter(setup);
+  if (ka <= KA_TESTED) return [];
+  return [
+    `particle.radius: the particle is large for the light (size parameter ka about ${Math.round(ka)}); levtrap is checked up to ka = ${g(KA_TESTED)}, so treat the results with care`,
+  ];
 }

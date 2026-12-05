@@ -1,6 +1,7 @@
 "use client";
 
 import type { Field, Setup } from "../engine/types.ts";
+import { MAX_FIELDS } from "../engine/validate.ts";
 import { addField, hasKind, newBeam, newGravity, newPaulTrap, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuItem } from "./ui/Menu.tsx";
@@ -19,6 +20,9 @@ export function AddField({ setup, onEdit, side = "above" }: AddFieldProps) {
   const beams = hasKind(setup, "beam");
   const paul = hasKind(setup, "paul");
   const gravity = hasKind(setup, "gravity");
+  // the engine takes at most MAX_FIELDS fields (#122); a Paul trap and gravity come once, so only beams can reach it
+  const full = setup.trap.fields.length >= MAX_FIELDS;
+  const fullTag = full ? `${MAX_FIELDS} fields at most` : undefined;
   return (
     <Menu
       label="Add a field"
@@ -43,6 +47,8 @@ export function AddField({ setup, onEdit, side = "above" }: AddFieldProps) {
                   icon="beam"
                   title="Counter-propagating beam"
                   note="Opposes the first beam at the same focus"
+                  tag={fullTag}
+                  disabled={full}
                   testId="add-counter-beam"
                   onSelect={() => add(newBeam(setup, "counter"))}
                 />
@@ -50,12 +56,14 @@ export function AddField({ setup, onEdit, side = "above" }: AddFieldProps) {
                   icon="beam"
                   title="Co-propagating beam"
                   note="Travels with the first beam; the two can interfere"
+                  tag={fullTag}
+                  disabled={full}
                   testId="add-co-beam"
                   onSelect={() => add(newBeam(setup, "co"))}
                 />
               </>
             ) : (
-              <MenuItem icon="beam" title="Beam" note="A focused laser beam along z" testId="add-beam" onSelect={() => add(newBeam(setup, "co"))} />
+              <MenuItem icon="beam" title="Beam" note="A focused laser beam along z" tag={fullTag} disabled={full} testId="add-beam" onSelect={() => add(newBeam(setup, "co"))} />
             )}
             <MenuItem
               icon="paul"

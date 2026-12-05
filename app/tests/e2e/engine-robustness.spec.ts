@@ -1,0 +1,140 @@
+/**
+ * A huge solve cannot freeze the app (#122). The particle's size next to the
+ * light is checked on both sides of the engine: a large one warns, one far
+ * larger is refused before a solve starts. And a solve that runs long while a
+ * newer one waits behind it is stopped by restarting the engine's worker.
+ *
+ * The restart runs the real worker with a stand-in for pyodide.mjs (as
+ * engine-loading.spec.ts does): its solve_json spins for ten minutes on a
+ * particle above 1 µm, the way Python would on a huge sphere, and answers any
+ * other setup from the local Python engine (scripts/devserver.py, by a
+ * synchronous request, as Python would block the worker).
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { PYODIDE_URL } from "../../src/engine/protocol";
+import { RESTART_STAGE } from "../../src/engine/transports";
+import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
+import { LOCAL_API } from "./ports";
+
+const fakePyodide = `
+export async function loadPyodide() {
+  await new Promise((r) => setTimeout(r, 1500));
+  return {
+    async loadPackage() {},
+    pyimport: () => ({ install: async () => {} }),
+    runPython: (code) => (code.includes("json.dumps") ? JSON.stringify({ python: "3.13.2", numpy: "2.2.5", levtrap: "0.0.0" }) : undefined),
+    globals: {
+      get: () => (setup, want, start) => {
+        if (JSON.parse(setup).particle.radius > 1e-6) {
+          const end = Date.now() + 600000;
+          while (Date.now() < end) {}
+        }
+        const x = new XMLHttpRequest();
+        x.open("POST", ${JSON.stringify(LOCAL_API)}, false);
+        x.setRequestHeader("Content-Type", "application/json");
+        x.send(JSON.stringify({ method: "solve", args: [setup, want, start] }));
+        const r = JSON.parse(x.responseText);
+        return r.ok ? r.result : JSON.stringify({ ok: false, error: { kind: "internal", message: r.error } });
+      },
+    },
+    FS: { writeFile: () => {} },
+  };
+}
+`;
+
+async function fakeEngine(page: Page) {
+  await page.context().route(`${PYODIDE_URL}**`, (route) =>
+    route.request().url() === `${PYODIDE_URL}pyodide.mjs`
+      ? route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/javascript" }, body: fakePyodide })
+      : route.fulfill({ status: 404, body: "" }),
+  );
+  await page.context().route("**/wheels/manifest.json", (route) => route.fulfill({ json: { wheel: "test/levtrap-0.0.0-py3-none-any.whl", build: "test" } }));
+  await page.context().route("**/wheels/test/*.whl", (route) => route.fulfill({ body: Buffer.alloc(16), contentType: "application/zip" }));
+  // every text the engine line shows, however briefly
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    new MutationObserver(() => {
+      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      if (text && seen.at(-1) !== text) seen.push(text);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+}
+
+test("a long solve no one waits for is stopped, and the newer one is answered", async ({ page }) => {
+  // the newer setup's solves go to the local engine, slow on a busy machine
+  test.setTimeout(300_000);
+  const errors = collectErrors(page);
+  await fakeEngine(page);
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("./?preset=tweezer");
+  await sceneDrawn(page);
+  const line = page.getByTestId("engine-status");
+  await expect(line).toHaveText("Recorded from the engine for this preset", { timeout: 30_000 });
+  await selectPart(page, "particle");
+  // a 2 µm sphere: the stand-in engine spins on it for ten minutes
+  await setField(page, "particle-radius", "2000 nm");
+  await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
+  await page.waitForTimeout(500);
+  const t0 = Date.now();
+  await setField(page, "particle-radius", "150 nm");
+  // after five seconds behind it, the engine restarts and says why
+  await expect(line).toHaveText(new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
+  await shot(page, "engine-restart-desktop-light");
+  // answered long before the spinning solve would have ended
+  await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 180_000 });
+  expect(Date.now() - t0).toBeLessThan(240_000);
+  await expect(line).toHaveText(/^Computed in /);
+  await expect(page.getByTestId("field-particle-radius")).toHaveValue("150");
+  // the answer for 150 nm, from the local Python engine
+  const restarted = await frequencies(page);
+  await page.goto(`./?backend=local&api=${encodeURIComponent(LOCAL_API)}&preset=tweezer`);
+  await sceneDrawn(page);
+  await selectPart(page, "particle");
+  await setField(page, "particle-radius", "150 nm");
+  await settled(page);
+  expect(await frequencies(page)).toEqual(restarted);
+  expect(errors).toEqual([]);
+});
+
+test("a large particle warns, and one far larger is refused before a solve", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await selectPart(page, "particle");
+  // ka = 2π a / λ ≈ 15 at 1064 nm: solved, with a warning
+  await setField(page, "particle-radius", "2500 nm");
+  await settled(page);
+  const verdict = page.getByTestId("verdict");
+  await expect(verdict).toContainText("The particle is large for the light: its size parameter ka is about 15, and levtrap is checked up to ka = 12.");
+  await shot(page, "large-particle-desktop-light");
+  // a 10 µm sphere (ka ≈ 59): refused at once, naming the part
+  await setField(page, "particle-radius", "10000 nm");
+  await settled(page);
+  await expect(verdict).toContainText("Particle: radius is too large for the light: its size parameter ka is about 59, and levtrap takes at most 40");
+  await shot(page, "too-large-particle-desktop-light");
+});
+
+test("a shared link with a 1 mm sphere is refused, and the page starts as usual", async ({ page }) => {
+  const LZString = (await import("lz-string")).default;
+  const setup = {
+    version: 1,
+    particle: { radius: 1e-3, material: "SiO2" },
+    trap: { fields: [{ kind: "beam", id: "beam1", wavelength: 1.064e-6, power: 0.2, focus: { kind: "lens", NA: 0.8 } }] },
+  };
+  await page.goto(`./?backend=local&api=${encodeURIComponent(LOCAL_API)}#setup=${LZString.compressToEncodedURIComponent(JSON.stringify(setup))}`);
+  await sceneDrawn(page);
+  await expect(page.getByTestId("link-refused")).toContainText("particle.radius is too large for the light: its size parameter ka is about 5905");
+});
+
+test("the add-field menu stops at twelve fields", async ({ page }) => {
+  const LZString = (await import("lz-string")).default;
+  const beam = (i: number) => ({ kind: "beam", id: `b${i}`, wavelength: 1.064e-6, power: 0.02, focus: { kind: "lens", NA: 0.8 }, position: [0, 0, i * 1e-6] });
+  const setup = { version: 1, particle: { radius: 1e-7, material: "SiO2" }, trap: { fields: Array.from({ length: 12 }, (_, i) => beam(i)) } };
+  await page.goto(`./?backend=local&api=${encodeURIComponent(LOCAL_API)}#setup=${LZString.compressToEncodedURIComponent(JSON.stringify(setup))}`);
+  await sceneDrawn(page);
+  await expect(page.getByTestId("link-refused")).toHaveCount(0);
+  await page.getByTestId("add-field").click();
+  for (const id of ["add-counter-beam", "add-co-beam"]) {
+    await expect(page.getByTestId(id)).toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByTestId(id)).toContainText("12 fields at most");
+  }
+});

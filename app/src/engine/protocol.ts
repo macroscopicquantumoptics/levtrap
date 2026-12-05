@@ -25,7 +25,7 @@ export type WorkerRequest =
   | { type: "init"; wheelBase: string }
   /** setup, want and start are JSON text, handed to levtrap.solve.solve_json as is (start: null, or a lab position to follow). */
   | { type: "solve"; id: number; setup: string; want: string; start?: string }
-  /** Drop a queued solve; a solve already running finishes and is ignored. */
+  /** Drop a queued solve; a solve already running finishes and is ignored (or the client restarts the worker, transports.ts). */
   | { type: "cancel"; id: number };
 
 /** Worker -> client */
@@ -34,6 +34,8 @@ export type WorkerReply =
   | { type: "progress"; stage: string; fraction: number; download?: Download }
   | { type: "ready"; versions: Versions }
   | { type: "fatal"; error: string }
+  /** the worker begins computing this solve (the client restarts the worker when it runs long unwanted, #122) */
+  | { type: "started"; id: number }
   /** response is the JSON text solve_json returned */
   | { type: "result"; id: number; response: string; elapsed: number }
   | { type: "cancelled"; id: number };
