@@ -224,12 +224,15 @@ class PaulField:
     def secular(self) -> dict:
         """Per axis x, y, z: Mathieu a, q, pseudopotential and exact secular
         frequency [Hz] (``None`` where not confining / unstable), and whether
-        the axis lies in the first stability region."""
+        the axis is stable: in the first stability region, or, with no RF along
+        it (q = 0), any a > 0."""
         out = dict(a={}, q={}, pseudopotential={}, exact={}, stable={})
         for i, ax in enumerate("xyz"):
             a, q = float(self.a[i]), float(self.q[i])
             w2 = (self.Omega / 2) ** 2 * (a + q**2 / 2)
-            beta = mathieu_beta(a, q)
+            # with no RF along an axis (q = 0) the motion is x'' + a x = 0: a static
+            # well, stable for every a > 0, not only inside the first region (a < 1)
+            beta = mathieu_beta(a, q) if q != 0 else floquet_beta(a, q)
             out["a"][ax], out["q"][ax] = a, q
             out["pseudopotential"][ax] = math.sqrt(w2) / (2 * math.pi) if w2 > 0 else None
             out["exact"][ax] = beta * self.Omega / (4 * math.pi) if beta is not None else None

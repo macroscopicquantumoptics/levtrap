@@ -217,7 +217,7 @@ Models per field:
 | beam | `mie` (T-matrix) | sphere, any size | OTT port |
 | beam | `dipole` (overlay only) | radius ≪ λ | `dipole.py` |
 | paul | `pseudopotential` | Mathieu \|q\| ≲ 0.4 | Mathieu equation |
-| paul | `mathieu` (exact secular frequency) | inside first stability region | Floquet exponent |
+| paul | `mathieu` (exact secular frequency) | inside first stability region (an axis with no RF: any a > 0) | Floquet exponent |
 | gravity | exact | — | — |
 
 ## 6. Result (version 1)
