@@ -15,7 +15,7 @@ transverse far-field amplitude
 (``Y_theta``, ``Y_phi`` as in :func:`levtrap.special.spharm`) satisfies
 ``integral |F|^2 dOmega = sum |a|^2 + |b|^2`` by orthonormality of the
 vector spherical harmonics.  With beams scaled to watts (as in
-:func:`levtrap.api.build_beam`), ``|F|^2`` is the radiated power per solid
+:func:`levtrap.beams.coherent_beam`), ``|F|^2`` is the radiated power per solid
 angle, dP/dOmega in W/sr.  Which coefficients go in:
 
 * scattered light: ``2p, 2q`` (OTT's "scattered" coefficients p, q are half

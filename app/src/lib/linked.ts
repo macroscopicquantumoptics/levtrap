@@ -42,7 +42,7 @@ export type Mapping = "ott" | "sine";
 
 /**
  * The engine's relation between the waist W (1/e² radius at the focus) and
- * the convergence half-angle (api._beam_angle): tan θ = λ_m w_p / (π W) with
+ * the convergence half-angle (levtrap.beams.beam_angle): tan θ = λ_m w_p / (π W) with
  * OTT's mapping, sin θ = λ_m w_p / (π W) with the sine one (90° below the
  * diffraction limit); λ_m = λ / n the wavelength in the medium.
  */

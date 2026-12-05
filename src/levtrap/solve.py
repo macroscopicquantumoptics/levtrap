@@ -20,11 +20,11 @@ from typing import Any, Iterable
 import numpy as np
 
 from . import __version__
-from .materials import get_material
+from .particle import particle_at, particle_tmatrix, resolve_particle
 from .rates import rates_block
 from .setup import SetupError, parse, unknown_keys
 
-__all__ = ["solve", "solve_json", "check_supported", "check_simple", "scan_box", "resolve_particle", "UnsupportedSetup",
+__all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
            "RESULT_VERSION", "WANTS", "pattern_result"]
 
 RESULT_VERSION = 1
@@ -65,31 +65,6 @@ def check_supported(s: dict) -> None:
                                "(a hand-given n and k hold at one wavelength)")
 
 
-def check_simple(s: dict) -> None:
-    """The original engine's limits, still those of :mod:`levtrap.api` (the
-    current web page): one beam, or two coherent beams, along +z with the
-    focus at the origin."""
-    check_supported(s)
-    fields = s["trap"]["fields"]
-    if any(f["kind"] == "paul" for f in fields):
-        raise UnsupportedSetup("paul fields are not computed by this page")
-    beams = [f for f in fields if f["kind"] == "beam"]
-    if len(beams) > 2:
-        raise UnsupportedSetup("more than two beams are not computed yet")
-    for i, b in enumerate(beams):
-        dx, dy, dz = b["direction"]
-        if dx or dy or dz <= 0:
-            raise UnsupportedSetup(f"trap.fields[{i}].direction: only beams along +z are computed yet")
-        if any(b["position"]):
-            raise UnsupportedSetup(f"trap.fields[{i}].position: only a focus at the origin is computed yet")
-    if len(beams) == 2:
-        a, b = beams
-        linked = (a["coherent_with"] is not None and a["coherent_with"] == b.get("id")) or \
-                 (b["coherent_with"] is not None and b["coherent_with"] == a.get("id"))
-        if not linked:
-            raise UnsupportedSetup("two beams that are not coherent with each other are not computed yet")
-
-
 def scan_box(beams: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     """Centre and half-widths [m] of the region searched for the equilibrium:
     around the mean of the foci, 3 um along each beam's axis and 1.5 um across
@@ -103,42 +78,6 @@ def scan_box(beams: list[dict]) -> tuple[np.ndarray, np.ndarray]:
         ranges = np.maximum(ranges, SCAN_RANGES[0] + (SCAN_RANGES[2] - SCAN_RANGES[0]) * d)
     ranges = ranges + np.abs(pos - centre).max(axis=0)
     return centre, ranges
-
-
-def resolve_particle(s: dict) -> dict:
-    """Fill the particle's missing n, k and density from its material at the
-    beam wavelength (in place); returns the particle.  Without a beam only the
-    density is needed and taken from the material."""
-    p = s["particle"]
-    beam = next((f for f in s["trap"]["fields"] if f["kind"] == "beam"), None)
-    if beam is None:
-        if p["density"] is None:
-            p["density"] = get_material(p["material"], 1.064e-6)["density"]
-        return p
-    wl = beam["wavelength"]
-    if p["material"] is not None and (p["n"] is None or p["k"] is None or p["density"] is None):
-        m = get_material(p["material"], wl)
-        if not m["valid"] and p["n"] is None:
-            raise SetupError("particle.material", f"no refractive-index data for {p['material']} at "
-                                                  f"{wl * 1e9:.0f} nm; give n and k")
-        for key in ("n", "k", "density"):
-            if p[key] is None:
-                p[key] = m[key]
-    return p
-
-
-def _particle_at(given: dict, wavelength: float) -> dict:
-    """The particle (as given in the setup) with n, k and density at a wavelength."""
-    p = dict(given)
-    if p["material"] is not None and (p["n"] is None or p["k"] is None or p["density"] is None):
-        m = get_material(p["material"], wavelength)
-        if not m["valid"] and p["n"] is None:
-            raise SetupError("particle.material", f"no refractive-index data for {p['material']} at "
-                                                  f"{wavelength * 1e9:.0f} nm; give n and k")
-        for key in ("n", "k", "density"):
-            if p[key] is None:
-                p[key] = m[key]
-    return p
 
 
 def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
@@ -197,8 +136,8 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
       ``residual`` brightness there (:func:`_coherent_pairs`, #79).
     * ``models``, ``warnings`` — what was used and what to be careful about.
     """
-    # late imports: api and the fields pull in the whole engine
-    from .api import _single_beam, _tmatrix
+    # late imports: the beams and the fields pull in the whole engine
+    from .beams import single_beam
     from .derived import KB, mie_efficiencies, sphere_mass
     from .fields import GravityField
     from .optics import optical_fields
@@ -236,9 +175,9 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
             return lensed[id(b)]["beam"]
         if id(b) in mirrored:
             return mirrored[id(b)]["beam"]
-        return _single_beam(b, n_medium)
+        return single_beam(b, n_medium)
 
-    optical = optical_fields(s, unit_beam, lambda wl: _tmatrix(_particle_at(given, wl), wl, nm)[0])
+    optical = optical_fields(s, unit_beam, lambda wl: particle_tmatrix(particle_at(given, wl), wl, nm)[0])
     paul = None
     if paul_setup is not None:
         from .fields.paul import E_CHARGE, PaulField
@@ -413,7 +352,7 @@ def _recoil_parts(beams: list[dict], parts: list[dict]) -> list[dict] | None:
 def _mirrors(s: dict) -> dict:
     """For each beam focused by a parabolic mirror: the mirror's beam (about
     the focus, the beam's position) and its numbers, by ``id`` of the beam's dict."""
-    from .api import mirror_focus
+    from .focusing import mirror_focus
     out = {}
     for i, f in enumerate(s["trap"]["fields"]):
         if f["kind"] == "beam" and f["focus"]["kind"] == "parabolic_mirror":
@@ -425,7 +364,7 @@ def _place_aspheres(s: dict) -> dict:
     """For each beam focused by a real lens: move its ``position`` to the lens's
     best focus (in place, on the parsed copy) and keep the lens's beam and
     numbers, by ``id`` of the beam's dict."""
-    from .api import asphere_focus
+    from .focusing import asphere_focus
     from .optics import beam_rotation
     out = {}
     for i, f in enumerate(s["trap"]["fields"]):
@@ -443,8 +382,8 @@ def _lens_block(s: dict, lensed: dict, modes: list[dict], detail: bool = False) 
     """The ``lenses`` block: per beam focused by a real lens, where the focus
     went, the light lost on the lens, and how far the trap's axis tilts; with
     ``detail`` (``want=["lens"]``) also its traced ``rays`` and ``wavefront``
-    (:func:`levtrap.api.lens_detail`)."""
-    from .api import lens_detail
+    (:func:`levtrap.focusing.lens_detail`)."""
+    from .focusing import lens_detail
     from .optics import beam_rotation
     out = []
     for entry in sorted(lensed.values(), key=lambda e: e["index"]):
@@ -475,7 +414,7 @@ def _field_block(optical, centre, ranges, points: int | None = None) -> dict:
     (absolute, not from the centre), and ``I[j][i]`` is the intensity at
     ``(u[i], v[j])``. Beams that do not interfere add their intensities; a
     coherent group is one field. ``I = 4 k^2 sum |E|^2`` with each beam
-    scaled to watts, as :func:`levtrap.api.field3d`.
+    scaled to watts, as :func:`levtrap.api.field3d` (a volume, for the Pyodide check).
     """
     points = points or FIELD_POINTS
     centre = np.asarray(centre, dtype=float)
@@ -766,13 +705,13 @@ def pattern_result(s: dict, r, optical=None) -> dict:
     n and k are then taken at each field's own wavelength, as :func:`solve`
     does; a resolved particle would carry the first beam's n to every field.
     """
-    from .api import _single_beam, _tmatrix
+    from .beams import single_beam
     from .optics import optical_fields
     from .pattern import pattern_block
 
     nm = float(s["environment"]["medium_index"])
     if optical is None:
-        optical = optical_fields(s, _single_beam, lambda wl: _tmatrix(_particle_at(s["particle"], wl), wl, nm)[0])
+        optical = optical_fields(s, single_beam, lambda wl: particle_tmatrix(particle_at(s["particle"], wl), wl, nm)[0])
     r = np.asarray(r, dtype=float)
     parts = [(f.incident_at(r), f.T) for f in optical]
     lens = trap_lens(s)
@@ -789,11 +728,9 @@ def beam_NA(b: dict, n_medium: float) -> float:
     ``n_medium`` by construction: an NA at or above ``n_medium`` is refused,
     the setup allows angles up to 90 degrees, and a waist gives an angle
     below 90."""
-    from .api import _beam_angle
+    from .beams import beam_angle, mode_order
 
-    m = [int(v) for v in b["mode"]["indices"]]
-    order = (2 * m[0] + abs(m[1])) if b["mode"]["type"] == "lg" else (m[0] + m[1])
-    angle = _beam_angle(b["focus"], float(b["wavelength"]), n_medium, order)
+    angle = beam_angle(b["focus"], float(b["wavelength"]), n_medium, mode_order(b["mode"]))
     return n_medium * math.sin(angle)
 
 

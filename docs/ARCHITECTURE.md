@@ -43,7 +43,10 @@ app/ (Next static export, React, three.js)     the screen
 engine client (TS)  ── Web Worker ──  Pyodide + levtrap wheel
                                          │
 src/levtrap/setup.py     parse, validate, migrate a Setup
-src/levtrap/solve.py     Setup -> Result; picks models, runs them
+src/levtrap/solve.py     Setup -> Result; picks models, runs them (the one entry point)
+src/levtrap/beams.py     a beam field as an OTT beam in its own frame; optics.py places it in the lab
+src/levtrap/particle.py  the particle's n, k, density at a wavelength, and its T-matrix
+src/levtrap/focusing.py  beams focused by a real optic (asphere, parabolic mirror)
 src/levtrap/fields/      one module per field kind (optical, paul, gravity)
 src/levtrap/rates.py     gas damping, recoil, heating
 src/levtrap/spectrum.py  displacement spectrum, occupation, effective temperature (E4)
@@ -58,9 +61,13 @@ Rules:
 * `src/levtrap` imports numpy and the standard library only. SciPy is a test
   dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
   the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
-* `api.py` keeps the engine's JSON entry points (`solve`, `field3d`, the asphere's
-  `lens_trap`), dispatched by `api.handle`; the old site's `compute`, `sweep` and
-  `presets` went with `web/` (E2).
+* One entry point: `solve.solve_json` (Setup JSON in, Result JSON out) is what
+  the worker and `scripts/devserver.py` call (#122). It builds beams with `beams.py` (`single_beam`, `beam_angle`), the particle's
+  T-matrix with `particle.py`, and beams focused by a real optic with
+  `focusing.py` (asphere, parabolic mirror). `api.py` keeps what the Pyodide
+  check runs besides `solve` (`benchmark`, the field volume `field3d`) and the
+  material table; the original engine's entry points (`prepare`, `lens_trap`,
+  `lens_sweep`, `handle`, …) are retired.
 * Static site, no server, ever.
 
 How the browser gets the engine. `npm run wheel` (`app/scripts/stage-wheel.mjs`)

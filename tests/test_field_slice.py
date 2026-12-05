@@ -5,8 +5,8 @@ import copy
 import numpy as np
 import pytest
 
-from levtrap import api
-from levtrap.setup import DEFAULT_SETUP
+from levtrap.beams import coherent_beam
+from levtrap.setup import DEFAULT_SETUP, parse
 from levtrap.solve import solve
 
 
@@ -27,11 +27,11 @@ def _at(block, plane, i, j):
     return r, P["I"][j][i]
 
 
-def test_the_slice_is_the_field_api_field3d_draws():
+def test_the_slice_is_the_beams_field():
     s = copy.deepcopy(DEFAULT_SETUP)
     f = solve(s, want=["field"])["field"]
     assert set(f["planes"]) == {"xz", "yz", "xy"}
-    beam, _ = api.build_beam(*api.prepare(dict(setup=s)))
+    beam = coherent_beam(parse(s))
     rng = np.random.default_rng(0)
     for plane in f["planes"]:
         nodes = [(int(rng.integers(0, 81)), int(rng.integers(0, 81))) for _ in range(12)]

@@ -212,7 +212,8 @@ f, torque, spin = forcetorque(beam, T, position=np.array([[0, 0, z_eq]]).T)
 
 ### Units
 
-Public functions in `levtrap.api` and `levtrap.derived` take and return
+Public functions in `levtrap.solve` (the one entry point: Setup in, Result out),
+`levtrap.api` and `levtrap.derived` take and return
 SI units. Internally the code uses OTT conventions:
 
 * Lengths are in metres; `k_medium = 2π n_medium / λ₀`.
@@ -227,7 +228,9 @@ SI units. Internally the code uses OTT conventions:
 
 ```
 src/levtrap/   special.py vswf.py translate.py bsc.py tmatrix.py force.py
-               traps.py derived.py dipole.py materials.py lens.py api.py
+               traps.py derived.py dipole.py materials.py lens.py mirror.py
+               setup.py solve.py beams.py particle.py focusing.py optics.py
+               fields/ solver.py rates.py pattern.py spectrum.py api.py
 tests/         ported OTT tests + analytic checks (pytest)
 app/           the screen: Next static export, React, TypeScript, three.js.
                src/engine (typed engine client, Pyodide worker, setup

@@ -67,9 +67,9 @@ def test_an_underfilled_objective_focuses_the_paraxial_gaussian():
 
     import numpy as np
 
-    from levtrap.api import _single_beam
+    from levtrap.beams import single_beam
     s = parse(tweezer({"kind": "lens", "NA": 0.9, "filling": 0.3}))
-    beam = _single_beam(s["trap"]["fields"][0], 1.0)
+    beam = single_beam(s["trap"]["fields"][0], 1.0)
     wl = s["trap"]["fields"][0]["wavelength"]
     w0 = wl / (math.pi * 0.27)
     y = np.linspace(0, 3 * w0, 601)

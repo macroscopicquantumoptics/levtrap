@@ -2,7 +2,7 @@
 
 A beam field of a setup is built in its own frame (propagating along +z,
 focus at its origin, polarisation in its own x-y plane: the OTT beam of
-:func:`levtrap.api._single_beam`) and then placed in the lab by a rotation R
+:func:`levtrap.beams.single_beam`) and then placed in the lab by a rotation R
 that takes +z to the beam's ``direction`` and a translation to its
 ``position``.
 

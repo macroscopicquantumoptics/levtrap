@@ -16,7 +16,8 @@ import pathlib
 import numpy as np
 import pytest
 
-from levtrap.api import _beam_angle, _single_beam, build_beam, build_tmatrix
+from levtrap.beams import beam_angle, coherent_beam, single_beam
+from levtrap.particle import particle_tmatrix
 from levtrap.force import forcetorque
 from levtrap.setup import parse
 from levtrap.solve import resolve_particle, solve
@@ -46,18 +47,18 @@ def _setup(split):
 @pytest.fixture(scope="module")
 def trap():
     s = _setup(REF["split"])
-    beam, _ = build_beam(s)
-    T, _ = build_tmatrix(s)
+    beam = coherent_beam(s)
+    T, _ = particle_tmatrix(s["particle"], INP["wavelength"], INP["medium_index"])
     return s, beam, T
 
 
 def test_angles_and_dark_split():
     s = _setup((0.5, 0.5))
     fields = s["trap"]["fields"]
-    angles = [_beam_angle(b["focus"], INP["wavelength"], INP["medium_index"],
+    angles = [beam_angle(b["focus"], INP["wavelength"], INP["medium_index"],
                           2 * b["mode"]["indices"][0] + abs(b["mode"]["indices"][1])) for b in fields]
     assert angles == pytest.approx(REF["angles"], rel=1e-12)
-    e = [float(np.sum(np.abs(_single_beam(b, 1.0).em_field_xyz(np.zeros((1, 3)))) ** 2)) for b in fields]
+    e = [float(np.sum(np.abs(single_beam(b, 1.0).em_field_xyz(np.zeros((1, 3)))) ** 2)) for b in fields]
     assert [e[1] / (e[0] + e[1]), e[0] / (e[0] + e[1])] == pytest.approx(REF["split"], rel=1e-9)
 
 

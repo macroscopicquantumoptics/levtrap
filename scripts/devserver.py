@@ -17,7 +17,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.insert(0, os.path.join(ROOT, "src"))
 
-from levtrap import api  # noqa: E402
+from levtrap.solve import solve_json  # noqa: E402
+
+#: what POST /api answers: the app asks for solve only
+METHODS = {"solve": solve_json}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -47,7 +50,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         try:
-            out = dict(ok=True, result=api.handle(body["method"], *body.get("args", [])))
+            out = dict(ok=True, result=METHODS[body["method"]](*body.get("args", [])))
         except Exception as exc:  # pragma: no cover - dev tool
             out = dict(ok=False, error=f"{type(exc).__name__}: {exc}")
         data = json.dumps(out).encode()

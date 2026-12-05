@@ -9,7 +9,8 @@ import copy
 import numpy as np
 import pytest
 
-from levtrap.api import _single_beam, _tmatrix
+from levtrap.beams import single_beam
+from levtrap.particle import particle_tmatrix
 from levtrap.derived import C
 from levtrap.dipole import dipole_force
 from levtrap.fields import OpticalField
@@ -32,7 +33,7 @@ def fields_of(s, nmax_factor=1.0):
     p = parse(s)
     resolve_particle(p)
     nm = p["environment"]["medium_index"]
-    return p, optical_fields(p, _single_beam, lambda wl: _tmatrix(p["particle"], wl, nm)[0], nmax_factor)
+    return p, optical_fields(p, single_beam, lambda wl: particle_tmatrix(p["particle"], wl, nm)[0], nmax_factor)
 
 
 def total(fields, r):
@@ -82,7 +83,7 @@ def test_rotated_coefficients_agree_with_the_rotated_frame(d):
     sign convention of Bsc.rotate."""
     p, (frame,) = fields_of(setup({"direction": d}))
     spec = p["trap"]["fields"][0]
-    unit = _single_beam(spec, 1.0)
+    unit = single_beam(spec, 1.0)
     coeffs = OpticalField(_group_beam([spec], [unit], np.zeros(3), frame.T.Nmax[0]), frame.T, 1.0)
     r = points()
     assert rel(coeffs.force(r), frame.force(r)) < 1e-6

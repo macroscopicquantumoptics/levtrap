@@ -14,7 +14,7 @@ import math
 import numpy as np
 import pytest
 
-from levtrap.api import _beam_angle, _single_beam
+from levtrap.beams import beam_angle, single_beam
 from levtrap.setup import DEFAULT_SETUP, SetupError, parse
 from levtrap.solve import solve
 from levtrap.special import sbesselj
@@ -31,7 +31,7 @@ def setup(focus, radius=50e-9):
 
 def focal_radius(focus):
     """The 1/e^2 intensity radius across the focus, perpendicular to the polarisation."""
-    beam = _single_beam(parse(setup(focus))["trap"]["fields"][0], 1.0)
+    beam = single_beam(parse(setup(focus))["trap"]["fields"][0], 1.0)
     y = np.linspace(0, 4e-6, 1601)
     intensity = np.sum(np.abs(beam.em_field_xyz(np.stack([0 * y, y, 0 * y], 1))) ** 2, 1)
     return y[np.argmax(intensity < intensity[0] * math.exp(-2))]
@@ -54,8 +54,8 @@ def test_the_sine_mapping_focuses_the_textbook_gaussian():
 def test_the_waist_means_what_the_mapping_says():
     w = 1.2e-6
     s = WL / (math.pi * w)
-    assert _beam_angle({"waist": w, "mapping": "sine"}, WL, 1.0, 0) == pytest.approx(math.asin(s), rel=1e-12)
-    assert _beam_angle({"waist": w}, WL, 1.0, 0) == pytest.approx(math.atan(s), rel=1e-12)
+    assert beam_angle({"waist": w, "mapping": "sine"}, WL, 1.0, 0) == pytest.approx(math.asin(s), rel=1e-12)
+    assert beam_angle({"waist": w}, WL, 1.0, 0) == pytest.approx(math.atan(s), rel=1e-12)
 
 
 def test_a_waist_below_the_diffraction_limit_is_refused_only_with_the_sine_mapping():

@@ -14,7 +14,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from levtrap.api import _single_beam
+from levtrap.beams import single_beam
 from levtrap.optics import _group_beam, dark_split, focus_field
 from levtrap.setup import parse
 from levtrap.solve import solve
@@ -43,7 +43,7 @@ def pair(setup):
     s = parse(setup)
     specs = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
     nm = float(s["environment"]["medium_index"])
-    return specs, [_single_beam(b, nm) for b in specs], nm
+    return specs, [single_beam(b, nm) for b in specs], nm
 
 
 def test_the_dark_split_of_the_bottle_beam_is_otts():

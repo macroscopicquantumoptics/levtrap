@@ -12,7 +12,7 @@ Beam: two coherent, circularly polarised LG beams at 1550 nm in vacuum,
 0.8 W.  The paper does not state how the power is split between the two
 beams or how a waist maps onto OTT's BscPmGauss; here the split nulls the
 field at the focus (:func:`dark_split`) and waists use OTT's paraxial
-far-field mapping (see levtrap.api._beam_angle).  These are assumptions —
+far-field mapping (see levtrap.beams.beam_angle).  These are assumptions —
 see docs/paper/README.md.
 
 Everything a trap is (equilibrium, frequencies, depths, scattered and
@@ -36,7 +36,8 @@ import time
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from levtrap.api import _single_beam, build_beam, build_tmatrix  # noqa: E402
+from levtrap.beams import coherent_beam, single_beam  # noqa: E402
+from levtrap.particle import particle_tmatrix  # noqa: E402
 from levtrap.derived import C, recoil_ratio  # noqa: E402
 from levtrap.force import forcetorque  # noqa: E402
 from levtrap.materials import get_material  # noqa: E402
@@ -74,7 +75,7 @@ def dark_split(wavelength=WL):
     (#79), which a Result reports per coherent pair and the app's "Darken the
     focus" button uses."""
     beams = parse(setup("WS2", 300e-9, (0.5, 0.5), wavelength))["trap"]["fields"]
-    s = engine_dark_split(beams, [_single_beam(b, 1.0) for b in beams])["split"]
+    s = engine_dark_split(beams, [single_beam(b, 1.0) for b in beams])["split"]
     return 1 - s, s
 
 
@@ -100,8 +101,10 @@ SPLIT = (0.5, 0.5)  # replaced by dark_split() in main()
 def _beam_and_T(s, multipoles=None):
     s = parse(s)
     resolve_particle(s)
-    beam, P = build_beam(s)
-    T, _ = build_tmatrix(s, dict(multipoles=multipoles) if multipoles else None)
+    beam = coherent_beam(s)
+    P = beam.power
+    f = s["trap"]["fields"][0]
+    T, _ = particle_tmatrix(s["particle"], f["wavelength"], s["environment"]["medium_index"], multipoles)
     return s, beam, P, T
 
 
@@ -172,7 +175,7 @@ def radius_sweep(material="WS2", radii=None):
 def shade_unstable(ax, xs, stable):
     xs = np.asarray(xs)
     h = (xs[1] - xs[0]) / 2
-    for x, s in zip(xs, stable):
+    for x, s in zip(xs, stable, strict=True):
         if not s:
             ax.axvspan(x - h, x + h, color="0.85", lw=0, zorder=0)
 
@@ -199,7 +202,7 @@ def main():
     # ---- Fig 1a / S1: force map over intensity, full and MQ-only ---------
     fig, axs = plt.subplots(1, 2, figsize=(10, 5.2), constrained_layout=True)
     mq_only = dict(ED=False, MD=False, EQ=False, MQ=True, higher=False)
-    for ax, (title, mp) in zip(axs, [("all multipoles", None), ("magnetic quadrupole only", mq_only)]):
+    for ax, (title, mp) in zip(axs, [("all multipoles", None), ("magnetic quadrupole only", mq_only)], strict=True):
         M = force_map(setup(radius=300e-9), multipoles=mp)
         if mp:  # solve() takes no multipole mask: the axial zero from the map's centre column
             zs = np.linspace(-1.2e-6, 1.2e-6, 121)

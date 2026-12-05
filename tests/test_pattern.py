@@ -421,16 +421,17 @@ def test_multi_beam_pattern_integrates_to_P_sca(beams):
 
 def test_single_beam_along_z_is_unchanged():
     """#76: for one beam along +z the pattern is the one of the beam built
-    directly (``api.build_beam``), translated to the equilibrium: the frame
+    directly (``beams.coherent_beam``), translated to the equilibrium: the frame
     change of the multi-beam path is the identity there."""
-    from levtrap.api import build_beam, build_tmatrix
+    from levtrap.beams import coherent_beam
+    from levtrap.particle import particle_tmatrix
     from levtrap.setup import parse
     from levtrap.solve import resolve_particle
     r = solve(DEFAULT_SETUP, want=["pattern"])
     s = parse(DEFAULT_SETUP)
     resolve_particle(s)
-    beam, _ = build_beam(s)
-    T, _ = build_tmatrix(s)
+    beam = coherent_beam(s)
+    T, _ = particle_tmatrix(s["particle"], 1.064e-6, 1.0)
     ref = pt.pattern_block(beam.translate_xyz(np.asarray(r["equilibrium"])), T, n_medium=1.0, trap_NA=0.8)
     p = r["pattern"]
     for key in ("scattered", "total", "collection", "information_efficiency", "at_trap_NA", "P_sca"):
