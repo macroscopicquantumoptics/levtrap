@@ -15,7 +15,11 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import pathlib
+import platform
+
+import numpy as np
 
 from levtrap.bsc import clear_caches
 from levtrap.solve import solve_json
@@ -43,6 +47,19 @@ def reduce(response: dict) -> dict:
     result = dict(response["result"])
     result.pop("time", None)
     return dict(response, result=thin(result))
+
+
+def machine() -> str:
+    """What the last digits of a solve depend on besides the code: the CPU, NumPy and the BLAS thread count.
+    Where it matches the recording's, the outputs must be bit-identical (test_solve_regression.py)."""
+    cpu = ""
+    try:
+        with open("/proc/cpuinfo") as f:
+            cpu = next((line.split(":", 1)[1].strip() for line in f if line.startswith("model name")), "")
+    except OSError:
+        pass
+    threads = ",".join(os.environ.get(v, "-") for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"))
+    return f"{platform.machine()} | {cpu} x{os.cpu_count()} | numpy {np.__version__} | threads {threads}"
 
 
 def fresh() -> None:
@@ -73,7 +90,7 @@ def main() -> None:
     for case in cases:
         case["output"] = run(case)
         print(case["name"], "ok" if case["output"]["ok"] else case["output"]["error"])
-    FIXTURE.write_text(json.dumps(dict(cases=cases)) + "\n")
+    FIXTURE.write_text(json.dumps(dict(machine=machine(), cases=cases)) + "\n")
 
 
 if __name__ == "__main__":
