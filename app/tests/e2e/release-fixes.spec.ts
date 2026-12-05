@@ -4,6 +4,7 @@
  * diameter, a big sphere in the scene, the picker's badges, subscripts,
  * digits, a log axis's unit, the picker's pictures, and ⌘ on a Mac.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
 
@@ -60,28 +61,65 @@ for (const [view, scheme] of [
   ["phone", "light"],
 ] as [View, Scheme][]) {
   test(`3, 7: the picker's cards carry a badge, their pictures drawn at once (${view}, ${scheme})`, async ({ page }) => {
+    // each picture as React first puts it in the page: a MutationObserver's callback runs before the browser lays
+    // the page out, so before any ResizeObserver could measure a box. A picture that measured before drawing
+    // would be an empty box here; drawn at once, it holds its shapes, scaled by its viewBox
+    await page.addInitScript(() => {
+      const first: { shapes: number; viewBox: boolean; sized: boolean }[] = [];
+      const seen = new WeakSet<Element>();
+      (window as unknown as { thumbnailsFirst: typeof first }).thumbnailsFirst = first;
+      new MutationObserver((records) => {
+        for (const r of records) {
+          for (const node of r.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            const found = node.matches("[data-thumbnail]") ? [node] : [...node.querySelectorAll("[data-thumbnail]")];
+            for (const t of found) {
+              if (seen.has(t)) continue;
+              seen.add(t);
+              const svgs = [...t.querySelectorAll("svg")];
+              first.push({
+                // the fewest shapes of its two drawings (one per layout)
+                shapes: svgs.length ? Math.min(...svgs.map((svg) => svg.querySelectorAll("path, circle").length)) : 0,
+                viewBox: svgs.length > 0 && svgs.every((svg) => svg.hasAttribute("viewBox")),
+                sized: svgs.some((svg) => svg.hasAttribute("width") || svg.hasAttribute("height")),
+              });
+            }
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
     // a first visit: the picker opens over the tweezer
     await open(page, "", view, scheme);
     const picker = page.getByTestId("presets");
     await expect(picker).toBeVisible();
-    // the pictures are there with the cards, without waiting: read in the same moment the picker shows
+    const first = await page.evaluate(() => (window as unknown as { thumbnailsFirst: { shapes: number; viewBox: boolean; sized: boolean }[] }).thumbnailsFirst);
+    expect(first).toHaveLength(6);
+    for (const f of first) {
+      expect(f.shapes).toBeGreaterThan(0);
+      expect(f.viewBox).toBe(true);
+      expect(f.sized).toBe(false);
+    }
+    // and shown at their card's size, the one drawing that fits it
     const drawn = await page.evaluate(() =>
       [...document.querySelectorAll('[data-testid="presets"] [data-thumbnail]')].map((t) => {
         const svg = [...t.querySelectorAll("svg")].find((s) => getComputedStyle(s).display !== "none");
         const box = svg?.getBoundingClientRect();
-        return { shapes: svg ? svg.querySelectorAll("path, circle").length : 0, width: box?.width ?? 0, height: box?.height ?? 0 };
+        return { width: box?.width ?? 0, height: box?.height ?? 0 };
       }),
     );
     expect(drawn).toHaveLength(6);
     for (const d of drawn) {
-      expect(d.shapes).toBeGreaterThan(0);
       expect(d.width).toBeGreaterThan(50);
       expect(d.height).toBeGreaterThan(50);
     }
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "checked");
+    // the tweezer's OTT check is on another sphere, and two papers on its trap type give other numbers (#61, #70)
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("differs from a paper");
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "differs");
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("title", /differ from a paper's; an issue tracks it/);
     await expect(page.getByTestId("preset-paul-linear-badge")).toHaveText("paper comparison pending");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("checked against OTT");
+    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("data-tone", "checked");
+    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /298 nm radius, 2 nm smaller than this preset's/);
     await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveText("illustrative");
     await expect(picker).not.toContainText("not from a paper yet");
     await expect(picker).not.toContainText("Papers waiting");
@@ -94,7 +132,13 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await page.getByTestId("help").click();
   const checks = page.getByTestId("help-checks");
   await checks.locator("summary").click();
-  await expect(page.getByTestId("help-checks-tweezer")).toContainText("OTT v1's own tests");
+  const tweezer = page.getByTestId("help-checks-tweezer");
+  await expect(tweezer).toContainText("differs from a paper");
+  // the OTT benchmark says it is another sphere; the papers that differ are named with their issues
+  await expect(tweezer).toContainText("OTT v1's own test");
+  await expect(tweezer).toContainText("That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water");
+  await expect(tweezer).toContainText("(issue #61)");
+  await expect(tweezer).toContainText("(issue #70)");
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("Illustrative, not validated");
   await expect(page.getByTestId("help-checks-paul-ring")).toContainText("paper comparison pending");
   await expect(checks.getByRole("link", { name: "docs/validation" })).toBeVisible();
@@ -114,11 +158,16 @@ test("4: k_BT, f_x, T_eff and γ_fb/2π are set with subscripts", async ({ page 
   await page.getByTestId("tab-design").click();
   await expect(page.getByTestId("design").locator('label[for="field-design-x"] sub')).toHaveText("x");
   await expect(page.getByTestId("design").locator('label[for="field-design-depth"] sub')).toHaveText("B");
+  // nothing in a tab is written with an underscore: each checked while it is open (a tab is in the page only then)
+  await expect(page.getByTestId("design")).not.toContainText("_");
+  // the unit menus' names are plain text, not the fields' ids
+  await expect(page.getByTestId("unit-design-x")).toHaveAttribute("aria-label", "Unit of fx");
   // the Potential's title and its axis, in the SVG
   await page.getByTestId("tab-potential").click();
   const potential = page.getByTestId("plot-potential");
   await expect(potential.locator("figcaption sub").first()).toHaveText("B");
   await expect(potential.locator("svg text tspan", { hasText: /^B$/ }).first()).toBeAttached();
+  await expect(potential).not.toContainText("_");
   // the Spectrum's title, its markers and its feedback field
   await page.getByTestId("tab-spectrum").click();
   const spectrum = page.getByTestId("plot-spectrum");
@@ -127,11 +176,9 @@ test("4: k_BT, f_x, T_eff and γ_fb/2π are set with subscripts", async ({ page 
   await expect(spectrum.locator("figcaption sub").nth(1)).toHaveText("eff");
   await expect(page.getByTestId("plot-spectrum-marker").first().locator("tspan", { hasText: /^eff$/ })).toBeAttached();
   await expect(page.locator('label[for="field-spectrum-feedback"] sub')).toHaveText("fb");
+  await expect(page.getByTestId("unit-spectrum-feedback")).toHaveAttribute("aria-label", "Unit of Feedback damping γfb/2π");
   await shot(page, "fixes-notation-spectrum-desktop-light");
-  // nothing on the page is written with an underscore
-  for (const id of ["design", "plot-potential", "plot-spectrum"]) {
-    if (await page.getByTestId(id).count()) await expect(page.getByTestId(id)).not.toContainText("_");
-  }
+  await expect(spectrum).not.toContainText("_");
   // the Sweep's menu cannot set a subscript: it says Depth, and the plot's axis gives the unit
   await page.getByTestId("tab-sweep").click();
   await expect(page.getByTestId("field-sweep-output").locator('option[value="depth"]')).toHaveText("Depth");
@@ -163,6 +210,8 @@ test("6: a radius swept on a log axis is titled in the unit of its ticks", async
   await settled(page);
   await page.getByTestId("tab-sweep").click();
   await page.getByTestId("field-sweep-param").selectOption("particle-radius");
+  // the depth, in k_BT: the menu cannot say so, the title, the axis and the CSV do
+  await page.getByTestId("field-sweep-output").selectOption("depth");
   // the default range, 10 nm to 1 µm, in log
   await expect(page.getByTestId("sweep-log")).toBeChecked();
   const count = page.getByTestId("field-sweep-count");
@@ -175,6 +224,12 @@ test("6: a radius swept on a log axis is titled in the unit of its ticks", async
   const ticks = await svg.locator("text").allTextContents();
   expect(ticks).toEqual(expect.arrayContaining(["10", "100", "1000"]));
   expect(ticks.some((t) => /nm$/.test(t) && t !== "Particle · radius (nm)")).toBe(false);
+  await expect(page.getByTestId("plot-sweep").locator("figcaption")).toContainText("Depth in kBT against Particle · radius");
+  await expect(page.getByTestId("plot-sweep").locator("figcaption sub")).toHaveText("B");
+  await page.getByTestId("plot-sweep-export").click();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByTestId("plot-sweep-csv").click()]);
+  const csv = readFileSync((await file.path())!, "utf8").split("\n");
+  expect(csv[1]).toBe("series,Particle · radius [m],Depth [k_BT]");
   await shot(page, "fixes-sweep-axis-desktop-light");
 });
 
