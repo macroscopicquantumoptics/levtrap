@@ -8,6 +8,8 @@ export interface NumberFieldProps {
   /** also the test id: `field-${id}` */
   id: string;
   label: ReactNode;
+  /** the label in plain text, for the unit menu's accessible name, when the label is not a string (a <Notation>, #119) */
+  name?: string;
   /** SI value */
   value: number;
   quantity: Quantity;
@@ -33,7 +35,7 @@ export const DERIVED_DIGITS = 4;
  * A number with its unit. Type a value, optionally with a unit ("200 mW");
  * Enter or leaving the field applies it, Esc puts the old value back.
  */
-export function NumberField({ id, label, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6 }: NumberFieldProps) {
+export function NumberField({ id, label, name, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6 }: NumberFieldProps) {
   const [unit, setUnit] = useState(firstUnit);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export function NumberField({ id, label, value, quantity, unit: firstUnit = "", 
         {units.length > 1 ? (
           <select
             className={styles.unit}
-            aria-label={`Unit of ${typeof label === "string" ? label : id}`}
+            aria-label={`Unit of ${name ?? (typeof label === "string" ? label : id)}`}
             data-testid={`unit-${id}`}
             value={unit}
             disabled={disabled}

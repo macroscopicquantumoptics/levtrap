@@ -11,6 +11,7 @@ import type { Engine } from "../../engine/client.ts";
 import { isAbortError } from "../../engine/client.ts";
 import type { LensResult, Pattern, Result, Setup, Want } from "../../engine/types.ts";
 import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
+import { plainNotation } from "../../lib/notation.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { answerFromError } from "../answer.ts";
 import { sourceOf, useAnswer } from "../hooks.ts";
@@ -252,6 +253,9 @@ function HeatingTable({ setup, result, toggle }: { setup: Setup; result: Result;
 
 // --- Spectrum --------------------------------------------------------------------------------
 
+/** The Spectrum's feedback field, with its subscript (lib/notation.ts) */
+const FEEDBACK = "Feedback damping γ_{fb}/2π";
+
 export function SpectrumTab({ setup, result, source }: ResultTabProps) {
   const [table, setTable] = useState(false);
   // feedback damping, as the linewidth it adds, γ_fb / 2π [Hz]; the same on every mode
@@ -266,7 +270,8 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
     <div className={styles.sweepControls} data-testid="spectrum-controls">
       <NumberField
         id="spectrum-feedback"
-        label={<Notation text="Feedback damping γ_{fb}/2π" />}
+        label={<Notation text={FEEDBACK} />}
+        name={plainNotation(FEEDBACK)}
         value={feedback}
         quantity="frequency"
         unit="Hz"
@@ -736,9 +741,9 @@ export function SweepTab({ setup, engine }: TabProps) {
     plot = (
       <Plot
         id="sweep"
-        title={output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects, against ${swept.label}` : `${output.label} against ${swept.label}`}
+        title={output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects, against ${swept.label}` : `${output.label}${output.display ? ` in ${output.display}` : ""} against ${swept.label}`}
         x={xAxis}
-        y={output.unit ? { label: output.label, unit: output.unit } : { label: output.label, unit: "", display: { unit: output.id === "depth" ? "k_{B}T" : "", factor: 1 } }}
+        y={output.unit ? { label: output.label, unit: output.unit } : { label: output.label, unit: "", display: { unit: output.display ?? "", factor: 1 } }}
         series={[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points }))}
         bands={unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" }))}
         markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}

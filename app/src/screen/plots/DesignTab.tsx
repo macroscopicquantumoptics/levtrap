@@ -122,6 +122,7 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
                 key={`${t.id}-${v === null ? "none" : "some"}`}
                 id={`design-${t.id}`}
                 label={<Notation text={t.label} />}
+                name={plainNotation(t.label)}
                 value={v ?? 0}
                 quantity={t.quantity}
                 unit={t.unit}

@@ -17,7 +17,7 @@ import { Menu, MenuItem } from "../ui/Menu.tsx";
 import { Notation, SvgNotation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import type { Provenance } from "../../lib/version.ts";
-import { download, plotCsv, pngBlob, svgText } from "./export.ts";
+import { csvColumn, download, plotCsv, pngBlob, svgText } from "./export.ts";
 import { placeLineLabels, rowBaseline, topBoxes, topLabels } from "./labels.ts";
 import styles from "./Plot.module.css";
 
@@ -159,7 +159,7 @@ export function Plot(props: PlotProps) {
     setError(null);
     try {
       if (kind === "csv") {
-        const header = ["series", `${plainNotation(x.label)} [${x.unit || "1"}]`, `${plainNotation(y.label)} [${y.unit || "1"}]`];
+        const header = ["series", csvColumn(x), csvColumn(y)];
         const rows = series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py]));
         download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows, props.source ?? null)], { type: "text/csv" }));
         return;
