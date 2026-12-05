@@ -9,6 +9,9 @@ test("the WS2 bottle beam is offered as illustrative, and opens a dark trap", as
   await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toContainText("illustrative");
   // its beams are checked against OTT on this very trap; the rest is in Help → Validation (#119)
   await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("checked against OTT");
+  // the picture shows its card, below the fold of the picker's list
+  await page.getByTestId("preset-ws2-bottle").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("preset-ws2-bottle-badge")).toBeInViewport();
   await shot(page, "presets-ws2-desktop-light");
   await page.getByTestId("preset-ws2-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();

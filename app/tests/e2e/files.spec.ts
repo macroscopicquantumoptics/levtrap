@@ -1,6 +1,7 @@
 /** Presets, save/open and the share link (D6, issue #22). */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { PRESETS, presetDetails } from "../../src/screen/presets.ts";
 import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
 
 async function fileMenu(page: Page, item: string) {
@@ -118,7 +119,8 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
 test("the picker's badges say what each preset is checked against; Help → Validation says where the values come from (#119)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await fileMenu(page, "open-presets");
-  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
+  // OTT's benchmark for the tweezer is another sphere, and two papers give other numbers: it must not look checked
+  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("differs from a paper");
   await expect(page.getByTestId("preset-counter-badge")).toHaveText("paper comparison pending");
   // the cards no longer carry the source, the issue numbers or the papers; the dialog no longer ends with the papers waiting
   await expect(page.getByTestId("presets")).not.toContainText("Example values");
@@ -129,7 +131,7 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   await page.getByTestId("help").click();
   await page.getByTestId("help-checks").locator("summary").click();
   const tweezer = page.getByTestId("help-checks-tweezer");
-  await expect(tweezer).toContainText("checked against OTT");
+  await expect(tweezer).toContainText("differs from a paper");
   await expect(tweezer).toContainText("Example values, not from a paper yet");
   // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); what does match is said (#111)
   await expect(tweezer).toContainText(
@@ -139,7 +141,13 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
   // the WS2 paper is read (C4), but its power split is not stated: still to check
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("To be checked against Illetschek et al., arXiv:2607.09896");
-  // each paper with a DOI is linked
-  await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]').first()).toBeVisible();
+  // each paper with a DOI is linked, under its preset: Jain et al., Yoneda and Aikawa, Dania et al., Millen et al.
+  await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]')).toHaveCount(4);
+  for (const p of PRESETS) {
+    const dois = presetDetails(p).papers.flatMap(({ reference: r }) => (r.doi ? [r.doi] : []));
+    const block = page.getByTestId(`help-checks-${p.id}`);
+    await expect(block.locator('a[href^="https://doi.org/"]')).toHaveCount(dois.length);
+    for (const doi of dois) await expect(block.locator(`a[href="https://doi.org/${doi}"]`)).toBeVisible();
+  }
   await shot(page, "presets-sources-desktop-light");
 });

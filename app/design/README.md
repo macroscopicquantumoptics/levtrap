@@ -184,8 +184,10 @@ At 375 px:
 
 ## 6. Presets, files and links (D6)
 
-The picker says where each preset's values come from: example values for
-now, and the paper each will be checked against (C3).
+Each card in the picker carries a badge for what its numbers are checked
+against (#119). Help → Validation has the rest: per preset the check behind
+the badge, where its values come from (example values for now) and each
+paper it will be checked against (C3) or that levtrap disagrees with, linked.
 
 ![Preset sources](screens/presets-sources-desktop-light.webp)
 
@@ -227,8 +229,10 @@ rim 3.75 mm above it.
 
 ## 9. An illustrative preset: the WS₂ bottle beam (#52)
 
-The picker's fifth card, tagged "illustrative": not validated, after
-arXiv:2607.09896, with the power split that darkens the focus.
+The picker's fifth card, tagged "illustrative", its badge "checked against
+OTT": levtrap computes its two beams as OTT v1 does. Help → Validation says
+it is not validated against the paper (arXiv:2607.09896), which does not
+give the power split; the one that darkens the focus is used.
 
 ![The WS₂ card](screens/presets-ws2-desktop-light.webp)
 

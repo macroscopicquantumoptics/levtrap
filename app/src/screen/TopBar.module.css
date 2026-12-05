@@ -137,6 +137,12 @@
   color: var(--ok);
 }
 
+/* a paper on this trap type gives other numbers (#119) */
+.checkBadge[data-tone="differs"] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
 .conventionList .checksMore {
   margin-top: 8px;
 }

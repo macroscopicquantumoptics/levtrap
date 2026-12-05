@@ -574,12 +574,17 @@ gravity, a beam's direction and focus position.
   not reachable from this work). Radius, diameter and mass are linked, as
   are NA, waist and half-angle (`src/lib/linked.ts`).
 * Presets are example values. Each card carries one small badge for what its
-  numbers are checked against (#119, `presetBadge`): "checked against OTT"
-  (green) where the tests run this very trap against OTT (the tweezer: OTT
-  v1's own sphere benchmark; the WS₂ bottle beam: OTT run in MATLAB on the
-  same two beams), "paper comparison pending" otherwise, and "from a checked
-  paper" once a verified paper replaces the example. Hovering the badge says
-  the check in a sentence. The rest, which used to crowd every card and close
+  numbers are checked against (#119, `presetBadge`): "from a checked paper"
+  (green) once a verified paper replaces the example; "differs from a paper"
+  (amber) where a verified paper on the trap type gives other numbers (C4:
+  the tweezer, Jain et al. #61 and Zheng et al. #70), even though OTT v1's
+  own sphere benchmark holds, since that benchmark is another sphere
+  (1.2 µm polystyrene in water, a beam given by its angle); "checked against
+  OTT" (green) where the tests run OTT on the preset's own beams (the WS₂
+  bottle beam: OTT run in MATLAB, its forces on a sphere 2 nm smaller); and
+  "paper comparison pending" otherwise. Hovering the badge says why in a
+  sentence, and each OTT sentence says how its test differs from the
+  preset. The rest, which used to crowd every card and close
   the dialog (the source, issue numbers, the papers waiting), is in
   Help → Validation (`presetDetails`): per preset its badge, the check, where
   the values come from, and each paper still to compare or that levtrap
@@ -626,8 +631,10 @@ gravity, a beam's direction and focus position.
 6. **Teaching switches and the dark-focus helper are gone from the screen.**
    E2 asks for a human decision on the multipole switches. The dark-focus
    power split could come back as an action on a pair of interfering beams.
-7. **Example presets.** Is it right to ship presets marked "Example values,
-   not from a paper yet" until C3 has verified entries? The Paul presets
+7. **Example presets.** Is it right to ship presets with example values
+   (badged "paper comparison pending" or "differs from a paper"; Help →
+   Validation says "Example values, not from a paper yet") until C3 has
+   verified entries? The Paul presets
    use 30 elementary charges so that the linear trap of ARCHITECTURE §4
    (300 V, 5 kHz, r₀ 1 mm) is stable with q = 0.32.
 8. **The look.** Colours, type and density as in the screenshots.

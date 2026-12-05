@@ -202,6 +202,12 @@
   color: var(--ok);
 }
 
+/* a paper on this trap type gives other numbers (#119) */
+.badge[data-tone="differs"] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
 .foot {
   margin: 12px 0 0;
   color: var(--text-faint);

@@ -35,9 +35,11 @@ export interface Preset {
   /** the issue that makes the engine compute this trap type, while it cannot */
   pending?: number;
   /**
-   * What the computation of this very trap is checked against in the tests
-   * apart from a paper, in one sentence (docs/validation/README.md): OTT v1's
-   * own benchmark, or OTT run on the same trap. Gives the card its badge.
+   * What the computation of this trap type is checked against in the tests
+   * apart from a paper, in one sentence that says how the check differs from
+   * the preset (docs/validation/README.md): OTT v1's own benchmark (another
+   * sphere), or OTT run on the same beams. Gives the card its badge, unless a
+   * paper levtrap disagrees with says otherwise (presetBadge).
    */
   ott?: string;
   setup: Setup;
@@ -46,15 +48,28 @@ export interface Preset {
 /** The card's badge (#119): one short phrase, the details in Help → Validation (presetDetails). */
 export interface PresetBadge {
   text: string;
-  /** "checked": against OTT or a paper; "pending": the paper comparison is still to come */
-  tone: "checked" | "pending";
+  /**
+   * "checked": against OTT or a paper; "differs": a paper on this trap type
+   * gives other numbers (C4: an issue tracks it); "pending": the paper
+   * comparison is still to come
+   */
+  tone: "checked" | "differs" | "pending";
+  /** the badge's hover text, a sentence */
+  title: string;
 }
+
+const SEE_HELP = "Help → Validation has the details.";
 
 export function presetBadge(p: Preset): PresetBadge {
   // buildPresets uses a verified paper levtrap agrees with: the preset is that paper's setup
-  if (p.references.some((r) => r.status === "verified" && !r.disagrees)) return { text: "from a checked paper", tone: "checked" };
-  if (p.ott) return { text: "checked against OTT", tone: "checked" };
-  return { text: "paper comparison pending", tone: "pending" };
+  const agreed = p.references.find((r) => r.status === "verified" && !r.disagrees);
+  if (agreed) return { text: "from a checked paper", tone: "checked", title: `The setup of ${shortCitation(agreed)}, whose numbers levtrap reproduces.` };
+  // a paper levtrap disagrees with outweighs an OTT check made on another sphere: the card must not look checked
+  if (p.references.some((r) => r.disagrees)) {
+    return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
+  }
+  if (p.ott) return { text: "checked against OTT", tone: "checked", title: p.ott };
+  return { text: "paper comparison pending", tone: "pending", title: `levtrap's numbers for this trap type are still to be compared with a paper's. ${SEE_HELP}` };
 }
 
 /**
@@ -93,7 +108,7 @@ const BASE: Base[] = [
     blurb: "A silica nanosphere held at the focus of one 1064 nm beam.",
     source: EXAMPLE,
     // tests/test_examples.py: OTT v1's testExamples.m sphere benchmark
-    ott: "levtrap reproduces the values of OTT v1's own tests for a sphere in a single focused beam: its equilibrium and its stiffness along and across the beam.",
+    ott: "levtrap reproduces OTT v1's own test of a sphere in a single focused beam: its equilibrium and its stiffness along and across the beam. That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water, in a beam given by its angle rather than through a lens.",
     setup: DEFAULT_SETUP,
   },
   {
@@ -130,7 +145,7 @@ const BASE: Base[] = [
       "Illustrative, not validated: after Illetschek et al., arXiv:2607.09896. The paper does not give the power split; the one that darkens the focus is used",
     illustrative: true,
     // tests/test_ott_dark_trap.py
-    ott: "On this two-beam dark trap, levtrap's beam agrees with OTT v1 run in MATLAB to 1e-12, and its forces to 1e-10.",
+    ott: "levtrap computes these two beams as OTT v1 run in MATLAB does, to 1e-12, and their forces to 1e-10 on a WS₂ sphere of 298 nm radius, 2 nm smaller than this preset's.",
     setup: {
       version: 1,
       particle: { radius: 3e-7, material: "WS2" },

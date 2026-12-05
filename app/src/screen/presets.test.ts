@@ -132,16 +132,29 @@ test("the counter-propagating bottle beams are the WS2 pair from both sides, hol
 test("each card carries one badge for what its numbers are checked against (#119)", () => {
   const badges = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).text]));
   assert.deepEqual(badges, {
-    tweezer: "checked against OTT",
+    // OTT's own benchmark holds, but on another sphere, and Jain et al. (#61) and Zheng et al. (#70) give other numbers
+    tweezer: "differs from a paper",
     counter: "paper comparison pending",
     "paul-linear": "paper comparison pending",
     "paul-ring": "paper comparison pending",
     "ws2-bottle": "checked against OTT",
     "ws2-counter-bottle": "paper comparison pending",
   });
-  // the OTT checks name their tests (docs/validation/README.md): OTT's own benchmark, and OTT run on the WS2 dark trap
-  assert.match(PRESETS.find((p) => p.id === "tweezer")!.ott!, /OTT v1's own tests/);
-  assert.match(PRESETS.find((p) => p.id === "ws2-bottle")!.ott!, /OTT v1 run in MATLAB/);
+  const tones = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).tone]));
+  assert.equal(tones.tweezer, "differs");
+  assert.equal(tones["ws2-bottle"], "checked");
+  // the OTT checks name their tests (docs/validation/README.md) and how they differ from the preset:
+  // OTT's own benchmark is a polystyrene sphere in water; OTT on the WS2 dark trap used a 298 nm sphere
+  const tweezerOtt = PRESETS.find((p) => p.id === "tweezer")!.ott!;
+  assert.match(tweezerOtt, /OTT v1's own test/);
+  assert.match(tweezerOtt, /not this preset: its sphere is polystyrene, 1\.2 µm in radius, in water/);
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  assert.match(ws2.ott!, /OTT v1 run in MATLAB/);
+  assert.match(ws2.ott!, /298 nm radius, 2 nm smaller than this preset's/);
+  assert.equal(ws2.setup.particle.radius, 3e-7);
+  // the badge's hover text: the OTT sentence where it is the check, else where to read more
+  assert.equal(presetBadge(ws2).title, ws2.ott);
+  assert.match(presetBadge(PRESETS.find((p) => p.id === "tweezer")!).title, /differ from a paper's; an issue tracks it/);
   // a verified paper levtrap agrees with, once used, makes the badge the paper's
   const paper: Reference = {
     id: "someone2030",
@@ -155,7 +168,7 @@ test("each card carries one badge for what its numbers are checked against (#119
     schema_gaps: [],
   };
   const tweezer = buildPresets([paper]).find((p) => p.id === "tweezer")!;
-  assert.deepEqual(presetBadge(tweezer), { text: "from a checked paper", tone: "checked" });
+  assert.deepEqual(presetBadge(tweezer), { text: "from a checked paper", tone: "checked", title: "The setup of Someone and Other, Phys. Rev. A 1, 1 (2030), whose numbers levtrap reproduces." });
 });
 
 test("Help → Validation keeps what the cards no longer say: the source and each paper (#119)", () => {

@@ -27,7 +27,7 @@ function Badge({ preset }: { preset: Preset }) {
       className={`${ui.tag} ${styles.badge}`}
       data-tone={badge.tone}
       data-testid={`preset-${preset.id}-badge`}
-      title={preset.ott ?? "levtrap's numbers for this trap type are still to be compared with a paper's. Help → Validation lists the papers."}
+      title={badge.title}
     >
       {badge.text}
     </span>
