@@ -158,8 +158,8 @@ def test_an_axis_without_rf_is_stable_for_any_positive_a():
     """With q = 0 the Mathieu equation is x'' + a x = 0: a static well, stable for
     every a > 0, also above the first region's a = 1 (no RF, no parametric
     resonance). Strong end caps put a linear trap's own axis at a_z = 1.2."""
-    f = dict(kind="paul", geometry="linear", rf_voltage=4430.0, rf_frequency=F_RF, endcap_voltage=14200.0,
-             r0=R0, z0=2e-3, geometry_factors=dict(radial=1.0, axial=0.3))
+    f = {"kind": "paul", "geometry": "linear", "rf_voltage": 4430.0, "rf_frequency": F_RF, "endcap_voltage": 14200.0,
+         "r0": R0, "z0": 2e-3, "geometry_factors": {"radial": 1.0, "axial": 0.3}}
     p = field(f)
     assert p.q[2] == 0 and p.a[2] > 1 and in_first_region(p.a[0], p.q[0])
     r = solve(setup(f))
