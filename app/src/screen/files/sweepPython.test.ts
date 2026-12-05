@@ -19,6 +19,7 @@ import { PRESETS } from "../presets.ts";
 import { RECORDED } from "../recorded.ts";
 import { allPowerKnob } from "../plots/design.ts";
 import { defaultRange, informationOutput, OUTPUTS, sweepParams, type InfoChoice, type SweepOutput, type SweepParam } from "../plots/sweep.ts";
+import type { Build } from "../../lib/version.ts";
 import { sweepPythonScript, sweptUnit } from "./sweepPython.ts";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -133,18 +134,39 @@ test("each sweep output's Python reads a result as the page does", { timeout: 60
   });
 });
 
-/** Run a sweep's script in a fresh folder; the CSV it writes, as its head line, header and rows. */
-function runScript(script: string): { head: string; header: string[]; rows: string[][] } {
+/** Run a sweep's script in a fresh folder; the CSV it writes, as its head line, header and rows, and what it printed. */
+function runScript(script: string): { head: string; header: string[]; rows: string[][]; stdout: string } {
   const dir = mkdtempSync(join(tmpdir(), "levtrap-sweep-"));
   try {
     const run = spawnSync(python, ["-"], { input: script, encoding: "utf8", cwd: dir, env });
     assert.equal(run.status, 0, run.stderr);
     const [head, header, ...rows] = readFileSync(join(dir, "levtrap-sweep.csv"), "utf8").trim().split(/\r?\n/);
-    return { head, header: header.split(","), rows: rows.map((r) => r.split(",")) };
+    return { head, header: header.split(","), rows: rows.map((r) => r.split(",")), stdout: run.stdout };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
+
+/** The package version in pyproject.toml, which levtrap.__version__ gives. */
+const pkgVersion = /^version\s*=\s*"([^"]+)"/m.exec(readFileSync(join(repo, "pyproject.toml"), "utf8"))![1];
+const BUILD: Build = { version: `${pkgVersion}+c48e3c4`, commit: "c48e3c4" + "0".repeat(33) };
+
+/**
+ * Python to put before a script: levtrap.solve.solve replaced by a stand-in
+ * that records the `start` it is given and answers at once, stable with its
+ * equilibrium at (v, 0, 0) for the swept power v and "jumped" above 0.35 W.
+ */
+const FAKE_SOLVE = `
+import json as _json, levtrap.solve as _solve
+_starts = []
+def _fake(s, want=None, start=None):
+    _starts.append(start)
+    v = s["trap"]["fields"][0]["power"]
+    return {"stable": True, "equilibrium": [v, 0.0, 0.0], "depth": {"kT": v}, "followed": {"start": start, "jumped": v > 0.35} if start is not None else None}
+_solve.solve = _fake
+import atexit
+atexit.register(lambda: print("STARTS", _json.dumps(_starts)))
+`;
 
 const param = (setup: Setup, id: string) => sweepParams(setup).find((p) => p.id === id)!;
 const output = (id: string) => OUTPUTS.find((o) => o.id === id)!;
@@ -152,9 +174,10 @@ const output = (id: string) => OUTPUTS.find((o) => o.id === id)!;
 test("the sweep script runs: the tweezer's power, its frequencies at the preset's power as recorded", { timeout: 300_000 }, () => {
   const setup = preset("tweezer");
   const power = param(setup, "beam0-power");
-  const script = sweepPythonScript({ setup, name: "Optical tweezer", param: power, from: 0.2, to: 0.4, count: 2, log: false, follow: true, output: output("frequencies") });
+  const script = sweepPythonScript({ setup, name: "Optical tweezer", param: power, from: 0.2, to: 0.4, count: 2, log: false, follow: true, output: output("frequencies") }, BUILD);
   const { head, header, rows } = runScript(script);
-  assert.match(head, /^# levtrap \S+, computed \d{4}-\d\d-\d\dT/);
+  // the build, as the page's own CSVs name it (# levtrap 0.1.0+c48e3c4, …)
+  assert.match(head, new RegExp(`^# levtrap ${pkgVersion.replaceAll(".", "\\.")}\\+c48e3c4, computed \\d{4}-\\d\\d-\\d\\dT`));
   assert.deepEqual(header, ["Beam · power [W]", "stable", "jumped", "Trap frequencies along x [Hz]", "Trap frequencies along y [Hz]", "Trap frequencies along z [Hz]"]);
   assert.equal(rows.length, 2);
   assert.deepEqual(
@@ -201,6 +224,46 @@ test("the sweep script runs: the tweezer sphere's refractive index, its scattere
   assert.ok(Math.abs(Number(rows[0][3]) - recorded.optical!.P_sca) <= 1e-6 * recorded.optical!.P_sca, `${rows[0][3]} vs ${recorded.optical!.P_sca}`);
   // a higher index scatters more
   assert.ok(Number(rows[1][3]) > Number(rows[0][3]));
+});
+
+test("the sweep script follows one trap: each value starts from the last stable equilibrium, and says where it jumped", { timeout: 60_000 }, () => {
+  const setup = preset("tweezer");
+  const power = param(setup, "beam0-power");
+  const sweep = { setup, name: "Optical tweezer", param: power, from: 0.1, to: 0.4, count: 4, log: false, output: output("depth") };
+  const followed = runScript(FAKE_SOLVE + sweepPythonScript({ ...sweep, follow: true }, BUILD));
+  const starts = JSON.parse(/^STARTS (.*)$/m.exec(followed.stdout)![1]) as (number[] | null)[];
+  // the first from scratch, then each from the one before
+  assert.deepEqual(starts, [null, [0.1, 0, 0], [0.2, 0, 0], [0.30000000000000004, 0, 0]]);
+  assert.deepEqual(followed.header, ["Beam · power [W]", "stable", "jumped", "Depth (k_BT) [1]"]);
+  assert.deepEqual(
+    followed.rows.map((r) => r[2]),
+    ["False", "False", "False", "True"],
+  );
+  // not following: every value from scratch, and no "jumped" column
+  const fresh = runScript(FAKE_SOLVE + sweepPythonScript({ ...sweep, follow: false }, BUILD));
+  assert.deepEqual(JSON.parse(/^STARTS (.*)$/m.exec(fresh.stdout)![1]), [null, null, null, null]);
+  assert.deepEqual(fresh.header, ["Beam · power [W]", "stable", "Depth (k_BT) [1]"]);
+});
+
+test("a value the engine cannot compute yet is a gap in the script's CSV, as on the screen", { timeout: 120_000 }, () => {
+  // two colours need a material: solve raises UnsupportedSetup (a NotImplementedError, not a ValueError)
+  const setup = withParticle(preset("counter"), { material: null, n: 1.45, k: 0, density: 2200 });
+  const wavelength = param(setup, "beam1-wavelength");
+  const { header, rows, stdout } = runScript(sweepPythonScript({ setup, name: "Counter", param: wavelength, from: 532e-9, to: 800e-9, count: 2, log: false, follow: false, output: output("depth") }, BUILD));
+  // no value computed, so no column of the quantity either; each value a row with nothing but its input
+  assert.deepEqual(header, ["Beam 2 · wavelength [m]", "stable"]);
+  assert.deepEqual(
+    rows.map((r) => r.slice(1)),
+    [[""], [""]],
+  );
+  assert.match(stdout, /5\.32e-07: .*material/);
+});
+
+test("the CSV names what is installed when it is not the page's version", { timeout: 60_000 }, () => {
+  const setup = preset("tweezer");
+  const script = sweepPythonScript({ setup, name: "Optical tweezer", param: param(setup, "beam0-power"), from: 0.1, to: 0.2, count: 2, log: false, follow: false, output: output("depth") }, { version: "9.9.9+abcdef0", commit: "abcdef0" });
+  const { head } = runScript(FAKE_SOLVE + script);
+  assert.match(head, new RegExp(`^# levtrap ${pkgVersion.replaceAll(".", "\\.")} \\(the page runs 9\\.9\\.9\\+abcdef0\\), computed `));
 });
 
 test("the swept input's unit in the CSV is SI", () => {

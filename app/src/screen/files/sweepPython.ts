@@ -78,7 +78,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 import levtrap
-from levtrap.solve import solve
+from levtrap.solve import UnsupportedSetup, solve
 
 setup = ${pythonLiteral(setup)}
 
@@ -88,6 +88,7 @@ FOLLOW = ${follow ? "True" : "False"}  # start each value from the trap found at
 WANT = [${(output.want ?? []).map((w) => JSON.stringify(w)).join(", ")}]  # blocks to compute besides the headline numbers
 INPUT = ${JSON.stringify(`${param.label} [${unit}]`)}  # the CSV's columns
 QUANTITY, UNIT = ${JSON.stringify(label)}, ${JSON.stringify(yUnit)}
+BUILD = ${JSON.stringify(build.version)}  # the build the page runs, as the CSV's first line names it
 
 
 def with_value(setup, v):
@@ -108,7 +109,7 @@ for v in values:
     s = with_value(setup, v)
     try:
         result = solve(s, want=WANT, start=start if FOLLOW else None)
-    except ValueError as error:  # the engine refuses this value: a gap, as on the screen
+    except (ValueError, UnsupportedSetup) as error:  # the engine refuses this value: a gap, as on the screen
         print(f"{v:.6g}: {error}")
         rows.append({INPUT: v})
         continue
@@ -127,7 +128,9 @@ for v in values:
     print(f"{v:.6g}:", "stable" if result["stable"] else "no stable trap")
 
 with open(${JSON.stringify(file)}, "w", newline="", encoding="utf-8") as f:
-    f.write(f"# levtrap {levtrap.__version__}, computed {datetime.now(timezone.utc).isoformat()}\\n")
+    # the page's build where the installed levtrap is its version; otherwise what is installed, and the page's
+    engine = BUILD if BUILD.split("+")[0] == levtrap.__version__ else f"{levtrap.__version__} (the page runs {BUILD or 'a development build'})"
+    f.write(f"# levtrap {engine}, computed {datetime.now(timezone.utc).isoformat()}\\n")
     writer = csv.DictWriter(f, [INPUT, "stable", *(["jumped"] if FOLLOW else []), *columns])
     writer.writeheader()
     writer.writerows(rows)
