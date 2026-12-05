@@ -54,6 +54,42 @@ test("at 2.5 kHz q is four times larger: x and y outside, the map wider", async 
   await expect(page.getByTestId("plot-stability-table")).toContainText("along x");
 });
 
+test("strong end caps: z above the region's a = 1, still held by its static well, as the verdict says", async ({ page }) => {
+  await open(page, "preset=paul-linear");
+  await selectPart(page, "field:0");
+  await setField(page, "paul0-endcap_voltage", "3800 V");
+  await setField(page, "paul0-rf_voltage", "1180 V");
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("verdict")).toContainText("Stable trap");
+  await page.getByTestId("tab-stability").click();
+  const axes = page.getByTestId("stability-axes");
+  await expect(axes).toContainText("no RF along z; the static well holds it.");
+  await expect(axes).toContainText("x and y: q = 1.25");
+  await expect(axes).not.toContainText("no stable motion");
+});
+
+test("with light the sentence follows the verdict: the RF's own point outside the region, the trap stable", async ({ page }) => {
+  await open(page, "preset=paul-linear");
+  await selectPart(page, "field:0");
+  await setField(page, "paul0-rf_frequency", "2.5 kHz");
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await page.getByTestId("add-field").click();
+  await page.getByTestId("add-beam").click();
+  await settled(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("verdict")).toContainText("Stable trap");
+  await page.getByTestId("tab-stability").click();
+  const axes = page.getByTestId("stability-axes");
+  await expect(axes).toContainText("x and y: q = 1.27, a = −0.00317 from the RF alone; with the light's static force the full a is");
+  await expect(axes).toContainText("By the full Floquet criterion the motion is stable along x and y.");
+  await expect(axes).toContainText("the verdict judges each axis by its full a.");
+  await expect(axes).not.toContainText("no stable motion");
+  await expect(axes).not.toContainText("outside the region");
+  await shot(page, "stability-paul-light-desktop-light");
+});
+
 test("a trap without a Paul trap has no map: the tab is greyed and says why", async ({ page }) => {
   await open(page, "preset=tweezer");
   const tab = page.getByTestId("tab-stability");

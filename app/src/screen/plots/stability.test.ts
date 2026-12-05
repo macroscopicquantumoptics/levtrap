@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { RECORDED } from "../recorded.ts";
-import { axisPoints, edgeQ, edgesAt, insideFirstRegion, mapRange, Q_MAX, regionEdges, samePoint } from "./stability.ts";
+import type { Result } from "../../engine/types.ts";
+import { axisPoints, axisSentence, edgeQ, edgesAt, insideFirstRegion, mapRange, Q_MAX, regionEdges, samePoint, type AxisPoint } from "./stability.ts";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const close = (got: number, want: number, tol: number, what: string) => assert.ok(Math.abs(got - want) <= tol, `${what}: ${got} vs ${want}`);
@@ -13,6 +14,18 @@ test("the first region ends at q = 0.908 on the q axis (b_1(q) = 0)", () => {
   close(edgeQ(0)!, 0.9080463, 2e-5, "q at a = 0");
   assert.equal(insideFirstRegion(0, 0.9), true);
   assert.equal(insideFirstRegion(0, 0.92), false);
+});
+
+test("below the lower edge a_0(q) is outside too: a negative DC voltage pushes a trap out", () => {
+  // a_0(0.5) = -0.12177, b_1(0.5) = 0.47065 (the engine's mathieu_a(0, 0.5), mathieu_b(1, 0.5))
+  assert.equal(insideFirstRegion(-0.1, 0.5), true);
+  assert.equal(insideFirstRegion(-0.13, 0.5), false);
+  assert.equal(insideFirstRegion(0.48, 0.5), false);
+  // at q = 1 the region runs from -0.455 to -0.110: a = 0 is above it, a = -0.5 below
+  assert.equal(insideFirstRegion(-0.3, 1), true);
+  assert.equal(insideFirstRegion(-0.5, 1), false);
+  const [x] = axisPoints(paulResult({ x: -0.5, y: -0.5, z: 1 }, { x: -1, y: 1, z: 0 }))!;
+  assert.equal(axisSentence([x], 1.2), "x: q = 1, a = −0.5, outside the region: no stable motion along x.");
 });
 
 test("the edges at q = 0, at q = 1, and their series at small q", () => {
@@ -94,4 +107,73 @@ test("axes at one point share a sentence: the linear trap's x and y, not z", () 
   const p = (axis: "x" | "y" | "z", a: number, q: number) => ({ axis, a, q, inside: null, edge: null });
   assert.equal(samePoint([p("x", 0.01, 0.3), p("y", 0.01, -0.3), p("z", -0.02, 0.6)]).length, 2);
   assert.equal(samePoint([p("x", 0.01, 0.3), p("y", 0.02, 0.3)]).length, 2);
+});
+
+/** A result with only a Paul block, as axisPoints reads it. */
+type Axes<T> = Record<AxisPoint["axis"], T>;
+function paulResult(a: Axes<number>, q: Axes<number>, light?: { a_effective: Partial<Axes<number>>; with_light: Partial<Axes<number | null>> }): Result {
+  const none = { x: null, y: null, z: null };
+  return {
+    paul: {
+      a,
+      q,
+      stable: true,
+      secular: { pseudopotential: none, exact: none, ...(light ? { with_light: light.with_light } : {}) },
+      ...(light ? { a_effective: light.a_effective } : {}),
+      micromotion: null,
+    },
+  } as unknown as Result;
+}
+
+test("an axis with no RF is held by its static well for any a > 0, also above the region's a = 1", () => {
+  // x'' + a x = 0: no parametric drive; the engine calls it stable (test_paul.py), and so does the sentence
+  const points = axisPoints(paulResult({ x: -0.6, y: -0.6, z: 1.2 }, { x: -1.25, y: 1.25, z: 0 }))!;
+  const z = points[2];
+  assert.equal(z.inside, false);
+  assert.equal(axisSentence([z], 1.5), "z: q = 0, a = 1.2: no RF along z; the static well holds it.");
+  const pushed = axisPoints(paulResult({ x: 0.01, y: 0.01, z: -0.02 }, { x: 0.3, y: 0.3, z: 0 }))![2];
+  assert.match(axisSentence([pushed], 1), /pushes the particle out: no stable motion along z\.$/);
+});
+
+test("with light the sentence follows the engine's verdict, not the RF's own point on the map", () => {
+  // the linear trap of test_hybrid.py at 1000 V with the tweezer's beam and gravity: the RF's own
+  // (a, q) is outside the first region, but the light's static force makes the trap stable
+  const code = `
+import copy, json, sys
+sys.path.insert(0, "src"); sys.path.insert(0, "tests")
+from test_hybrid import setup
+from levtrap.solve import solve
+r = solve(setup([{}], paul={"rf_voltage": 1000}, gravity=True))
+print(json.dumps({"stable": r["stable"], "paul": r["paul"]}))
+`;
+  const result = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", code], { cwd: repo, encoding: "utf8" })) as Result;
+  assert.equal(result.stable, true);
+  const points = axisPoints(result)!;
+  const [x, y, z] = points;
+  assert.equal(x.inside, false);
+  assert.deepEqual([x.light?.stable, y.light?.stable, z.light?.stable], [true, true, true]);
+  close(x.light!.a, 8281, 1, "full a along x");
+  const groups = samePoint(points);
+  assert.deepEqual(
+    groups.map((g) => g.map((p) => p.axis)),
+    [["x", "y"], ["z"]],
+  );
+  const text = groups.map((g) => axisSentence(g, mapRange(points))).join(" ");
+  assert.equal(
+    text,
+    "x and y: q = 1.06, a = −7.93e−4 from the RF alone; with the light's static force the full a is 8280 along x and 13000 along y, where the first region does not apply. By the full Floquet criterion the motion is stable along x and y. " +
+      "z: q = 0, a = 0.00159 from the RF alone; with the light's static force the full a is 1500 along z, where the first region does not apply. By the full Floquet criterion the motion is stable along z.",
+  );
+  assert.doesNotMatch(text, /no stable motion|outside the region/);
+});
+
+test("with light, a parametric resonance along an axis is said as one, and turned axes are not judged by the region", () => {
+  const result = paulResult({ x: 0, y: 0, z: 0 }, { x: -1.2, y: 1.2, z: 0 }, { a_effective: { x: 4, y: 4.2 }, with_light: { x: null, y: 1e5 } });
+  const [x, y, z] = axisPoints(result)!;
+  assert.equal(axisSentence([x], 1.4), "x: q = 1.2, a = 0 from the RF alone; with the light's static force the full a is 4 along x, where the first region does not apply. By the full Floquet criterion the RF drives a parametric resonance: no stable motion along x.");
+  assert.match(axisSentence([y], 1.4), /the motion is stable along y\.$/);
+  assert.equal(z.light, null);
+  assert.match(axisSentence([z], 1.4), /^z: q = 0, a = 0 from the RF alone; .* by the pseudopotential\.$/);
+  // a stable and a resonant axis at one RF point get a sentence each
+  assert.equal(samePoint([x, y]).length, 2);
 });

@@ -43,7 +43,7 @@ import {
   type InfoAxis,
   type InfoChoice,
 } from "./sweep.ts";
-import { axisPoints, mapRange, NO_PAUL, regionEdges, samePoint, type AxisPoint } from "./stability.ts";
+import { axisPoints, axisSentence, mapRange, NO_PAUL, regionEdges, samePoint } from "./stability.ts";
 import { PythonDialog, type PythonText } from "../files/PythonDialog.tsx";
 import { sweepPythonScript } from "../files/sweepPython.ts";
 import styles from "./tabs.module.css";
@@ -261,19 +261,6 @@ function HeatingTable({ setup, result, toggle }: { setup: Setup; result: Result;
 
 // --- Stability (a Paul trap's Mathieu a and q, #120) -----------------------------------------
 
-/** Where axes at one point sit (samePoint: the radial pair of a trap together), in a sentence. */
-function axisSentence(group: AxisPoint[], qMax: number): string {
-  const p = group[0];
-  const axes = group.map((g) => g.axis).join(" and ");
-  const q = Math.abs(p.q);
-  const at = `${axes}: q = ${formatNumber(q, 3, true)}, a = ${formatNumber(p.a, 3, true)}`;
-  if (q > qMax) return `${at}, beyond the map: outside the region, no stable motion along ${axes}.`;
-  if (!p.inside) return `${at}, outside the region: no stable motion along ${axes}.`;
-  if (q === 0) return `${at}: no RF along ${axes}; the static well holds it.`;
-  if (p.edge === null) return `${at}, inside.`;
-  return `${at}, inside; at this a the edge is at q = ${formatNumber(p.edge, 3, true)}, so q is ${Math.round((100 * q) / p.edge)} % of the way there.`;
-}
-
 export function StabilityTab({ setup, result, source }: ResultTabProps) {
   if (!setup.trap.fields.some((f) => f.kind === "paul")) return <Note title="Stability">{NO_PAUL}</Note>;
   if (!result) return <Note title="Stability">The stability map appears here once the trap is computed.</Note>;
@@ -281,7 +268,7 @@ export function StabilityTab({ setup, result, source }: ResultTabProps) {
   if (!points) return <Note title="Stability">This result has no Mathieu a and q.</Note>;
   const qMax = mapRange(points);
   const { lower, upper } = regionEdges(qMax);
-  const effective = Object.entries(result.paul?.a_effective ?? {}).filter(([, a]) => a != null);
+  const hybrid = points.some((p) => p.light !== undefined);
   return (
     // the sentences under the map scroll into view where the drawer is short (a phone), so the map keeps its height
     <div className={`${styles.tab} ${styles.scrolls}`} data-testid="stability">
@@ -295,7 +282,7 @@ export function StabilityTab({ setup, result, source }: ResultTabProps) {
           { id: "a0", label: "lower edge a₀(q)", tone: "ink", points: lower },
         ]}
         region={{ lower: "a0", upper: "b1", label: "stable", at: [0.3, 0.3] }}
-        dots={points.filter((p) => Math.abs(p.q) <= qMax).map((p) => ({ x: Math.abs(p.q), y: p.a, tone: p.axis, label: `along ${p.axis}` }))}
+        dots={points.filter((p) => Math.abs(p.q) <= qMax).map((p) => ({ x: Math.abs(p.q), y: p.a, tone: p.axis, label: hybrid ? `along ${p.axis}, the RF alone` : `along ${p.axis}` }))}
         exportDots
         at="|q|"
         source={source}
@@ -304,8 +291,7 @@ export function StabilityTab({ setup, result, source }: ResultTabProps) {
         {samePoint(points)
           .map((g) => axisSentence(g, qMax))
           .join(" ")}
-        {effective.length > 0 &&
-          ` With the light, its static force adds to a (${effective.map(([ax, a]) => `${formatNumber(a, 3, true)} along ${ax}`).join(", ")}): the verdict then judges the trap by the full Floquet criterion, not by this region alone.`}
+        {hybrid && " With light, the dots place the RF's own a and q; the verdict judges each axis by its full a."}
       </p>
     </div>
   );

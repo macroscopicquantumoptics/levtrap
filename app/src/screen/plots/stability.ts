@@ -9,6 +9,7 @@
  * Pure; stability.test.ts.
  */
 import type { PaulResult, Result } from "../../engine/types.ts";
+import { formatNumber } from "../../lib/format.ts";
 import { FIRST_REGION } from "./mathieu.ts";
 
 /** Why there is no map for a setup without a Paul trap: the tab greys with it (availability.ts) and says it. */
@@ -58,15 +59,31 @@ export interface AxisPoint {
   inside: boolean | null;
   /** the |q| of the region's upper edge at this a, or null */
   edge: number | null;
+  /**
+   * With light (a hybrid trap): the axis's full Mathieu a, the RF's plus the
+   * light's static force (`a_effective`), and whether the engine finds the
+   * motion along it stable by the Floquet criterion in any band (its
+   * `with_light` frequency is not null). The first region then does not
+   * apply. Undefined without light; null with light on an axis the engine
+   * does not judge this way (the trap's axes turned away from the electrodes').
+   */
+  light?: { a: number; stable: boolean } | null;
 }
 
 /** Where each axis of a Paul trap sits on the map; null for a result without a Paul trap. */
 export function axisPoints(result: Result | null): AxisPoint[] | null {
   const paul: PaulResult | null | undefined = result?.paul;
   if (!paul) return null;
+  const effective = paul.a_effective ?? {};
+  const hybrid = Object.values(effective).some((a) => a != null);
   return (["x", "y", "z"] as const).map((axis) => {
     const [a, q] = [paul.a[axis], paul.q[axis]];
-    return { axis, a, q, inside: insideFirstRegion(a, q), edge: edgeQ(a) };
+    const point: AxisPoint = { axis, a, q, inside: insideFirstRegion(a, q), edge: edgeQ(a) };
+    if (hybrid) {
+      const full = effective[axis];
+      point.light = full == null ? null : { a: full, stable: paul.secular.with_light?.[axis] != null };
+    }
+    return point;
   });
 }
 
@@ -90,8 +107,40 @@ export function regionEdges(qMax: number): { lower: [number, number][]; upper: [
  * `digits` significant digits.
  */
 export function samePoint(points: readonly AxisPoint[], digits = 3): AxisPoint[][] {
-  const key = (p: AxisPoint) => `${Math.abs(p.q).toPrecision(digits)}|${p.a.toPrecision(digits)}`;
+  const light = (p: AxisPoint) => (p.light === undefined ? "" : p.light === null ? "|turned" : `|${p.light.stable}`);
+  const key = (p: AxisPoint) => `${Math.abs(p.q).toPrecision(digits)}|${p.a.toPrecision(digits)}${light(p)}`;
   const groups = new Map<string, AxisPoint[]>();
   for (const p of points) groups.set(key(p), [...(groups.get(key(p)) ?? []), p]);
   return [...groups.values()];
+}
+
+const n = (x: number) => formatNumber(x, 3, true);
+
+/**
+ * Where axes at one point (a group from samePoint) sit, in a sentence: the
+ * Stability tab's text under the map. It says what the engine's verdict
+ * says: without light, inside or outside the first region (an axis with no
+ * RF is held by its static well for any a > 0); with light, the full a and
+ * the Floquet verdict, as the first region does not apply then (#120).
+ */
+export function axisSentence(group: readonly AxisPoint[], qMax: number): string {
+  const p = group[0];
+  const axes = group.map((g) => g.axis).join(" and ");
+  const q = Math.abs(p.q);
+  const at = `${axes}: q = ${n(q)}, a = ${n(p.a)}`;
+  if (p.light === null) {
+    return `${at} from the RF alone; with the light the trap's axes turn away from the electrodes', so the verdict holds ${axes} by the pseudopotential.`;
+  }
+  if (p.light) {
+    const full = group.map((g) => `${n(g.light!.a)} along ${g.axis}`).join(" and ");
+    const verdict = p.light.stable
+      ? `the motion is stable along ${axes}`
+      : `the RF drives a parametric resonance: no stable motion along ${axes}`;
+    return `${at} from the RF alone; with the light's static force the full a is ${full}, where the first region does not apply. By the full Floquet criterion ${verdict}.`;
+  }
+  if (q === 0) return p.a > 0 ? `${at}: no RF along ${axes}; the static well holds it.` : `${at}: no RF along ${axes}, and the static force pushes the particle out: no stable motion along ${axes}.`;
+  if (q > qMax) return `${at}, beyond the map: outside the region, no stable motion along ${axes}.`;
+  if (!p.inside) return `${at}, outside the region: no stable motion along ${axes}.`;
+  if (p.edge === null) return `${at}, inside.`;
+  return `${at}, inside; at this a the edge is at q = ${n(p.edge)}, so q is ${Math.round((100 * q) / p.edge)} % of the way there.`;
 }
