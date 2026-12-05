@@ -1,0 +1,61 @@
+"""Records ``solve_regression.json``: the full ``solve_json`` output of the
+app's presets and of setups that reach every step of :func:`levtrap.solve.solve`
+(every ``want`` block, the asphere, the mirror, a followed start, a Paul trap
+alone and with light, two wavelengths, an unknown key, a refusal).
+``tests/test_solve_regression.py`` checks that the engine still gives these.
+
+The cases live in the fixture (``setup``, ``want``, ``start``); this script
+re-records their outputs. Run it only when a result is meant to change, and
+say why in the commit:
+
+    PYTHONPATH=src python tests/fixtures/record_solve_regression.py
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+
+from levtrap.solve import solve_json
+
+FIXTURE = pathlib.Path(__file__).with_name("solve_regression.json")
+#: lists longer than LONG (the pattern's and the field's grids, the lens's
+#: wavefront) keep every SAMPLE-th entry, so the file stays small; the force
+#: curves (61 points) are kept whole
+LONG, SAMPLE = 64, 6
+
+
+def thin(x):
+    """``x`` with every list longer than :data:`LONG` sampled, at every depth."""
+    if isinstance(x, dict):
+        return {k: thin(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [thin(v) for v in (x[::SAMPLE] if len(x) > LONG else x)]
+    return x
+
+
+def reduce(response: dict) -> dict:
+    """The output as kept: no ``time`` (it is the wall clock), and long lists sampled (:func:`thin`)."""
+    if not response.get("ok"):
+        return response
+    result = dict(response["result"])
+    result.pop("time", None)
+    return dict(response, result=thin(result))
+
+
+def run(case: dict) -> dict:
+    out = json.loads(solve_json(json.dumps(case["setup"]), json.dumps(case.get("want", [])),
+                                json.dumps(case.get("start"))))
+    return reduce(out)
+
+
+def main() -> None:
+    cases = json.loads(FIXTURE.read_text())["cases"]
+    for case in cases:
+        case["output"] = run(case)
+        print(case["name"], "ok" if case["output"]["ok"] else case["output"]["error"])
+    FIXTURE.write_text(json.dumps(dict(cases=cases)) + "\n")
+
+
+if __name__ == "__main__":
+    main()
