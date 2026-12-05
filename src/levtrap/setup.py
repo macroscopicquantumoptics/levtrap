@@ -324,7 +324,15 @@ def parse(setup: dict | str) -> dict:
     s["particle"] = _particle(_obj(_get(s, "particle", ""), "particle"), "particle")
     s["environment"] = _environment(_obj(s.get("environment") or {}, "environment"), "environment")
     trap = dict(_obj(_get(s, "trap", ""), "trap"))
-    fields = _get(trap, "fields", "trap")
+    trap["fields"] = _fields(_get(trap, "fields", "trap"))
+    for i, f in enumerate(trap["fields"]):
+        _check_in_setup(f, f"trap.fields[{i}]", trap["fields"], s)
+    s["trap"] = trap
+    return s
+
+
+def _fields(fields: Any) -> list[dict]:
+    """Each field of ``trap.fields`` checked on its own, and their ids unique."""
     if not isinstance(fields, list) or not fields:
         raise SetupError("trap.fields", "must be a non-empty list")
     out, ids = [], set()
@@ -341,32 +349,36 @@ def parse(setup: dict | str) -> dict:
                 raise SetupError(f"{path}.id", f"is used twice ({fid!r})")
             ids.add(fid)
         out.append(f)
-    for i, f in enumerate(out):
-        path = f"trap.fields[{i}]"
-        if f["kind"] == "beam" and f["coherent_with"] is not None:
-            other = next((g for g in out if g.get("id") == f["coherent_with"]), None)
-            if other is None or other is f or other["kind"] != "beam":
-                raise SetupError(f"{path}.coherent_with", "must be the id of another beam")
-            if other["wavelength"] != f["wavelength"]:
-                raise SetupError(f"{path}.coherent_with", "coherent beams must share one wavelength")
-        if f["kind"] == "beam" and f["focus"].get("NA") is not None \
-                and f["focus"]["NA"] >= s["environment"]["medium_index"]:
-            raise SetupError(f"{path}.focus.NA", "must be smaller than the medium index "
-                                                f"({s['environment']['medium_index']:g})")
-        if f["kind"] == "beam" and f["focus"].get("waist") is not None and f["focus"].get("mapping") == "sine":
-            from .special import paraxial_beam_waist
-            m = f["mode"]["indices"]
-            order = 2 * m[0] + abs(m[1]) if f["mode"]["type"] == "lg" else m[0] + m[1]
-            limit = f["wavelength"] / s["environment"]["medium_index"] * paraxial_beam_waist(order) / math.pi
-            if f["focus"]["waist"] <= limit:
-                raise SetupError(f"{path}.focus.waist", f"must be larger than the diffraction limit ({limit:g} m) "
-                                                        "with the sine mapping")
-        if f["kind"] == "paul" and s["particle"]["charge"] == 0:
-            raise SetupError("particle.charge", "a Paul trap needs a charged particle; set the charge "
-                                                "(in elementary charges)")
-    trap["fields"] = out
-    s["trap"] = trap
-    return s
+    return out
+
+
+def _check_in_setup(f: dict, path: str, fields: list[dict], s: dict) -> None:
+    """The checks of a field that need the rest of the setup: the beam it is
+    coherent with, the medium its focus is in, the particle's charge."""
+    if f["kind"] == "paul" and s["particle"]["charge"] == 0:
+        raise SetupError("particle.charge", "a Paul trap needs a charged particle; set the charge "
+                                            "(in elementary charges)")
+    if f["kind"] == "beam":
+        _check_beam_in_setup(f, path, fields, s["environment"]["medium_index"])
+
+
+def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float) -> None:
+    if f["coherent_with"] is not None:
+        other = next((g for g in fields if g.get("id") == f["coherent_with"]), None)
+        if other is None or other is f or other["kind"] != "beam":
+            raise SetupError(f"{path}.coherent_with", "must be the id of another beam")
+        if other["wavelength"] != f["wavelength"]:
+            raise SetupError(f"{path}.coherent_with", "coherent beams must share one wavelength")
+    if f["focus"].get("NA") is not None and f["focus"]["NA"] >= n_medium:
+        raise SetupError(f"{path}.focus.NA", f"must be smaller than the medium index ({n_medium:g})")
+    if f["focus"].get("waist") is not None and f["focus"].get("mapping") == "sine":
+        from .special import paraxial_beam_waist
+        m = f["mode"]["indices"]
+        order = 2 * m[0] + abs(m[1]) if f["mode"]["type"] == "lg" else m[0] + m[1]
+        limit = f["wavelength"] / n_medium * paraxial_beam_waist(order) / math.pi
+        if f["focus"]["waist"] <= limit:
+            raise SetupError(f"{path}.focus.waist", f"must be larger than the diffraction limit ({limit:g} m) "
+                                                    "with the sine mapping")
 
 
 _KNOWN = {

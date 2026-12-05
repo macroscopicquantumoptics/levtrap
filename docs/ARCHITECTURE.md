@@ -62,7 +62,12 @@ Rules:
   dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
   the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
 * One entry point: `solve.solve_json` (Setup JSON in, Result JSON out) is what
-  the worker and `scripts/devserver.py` call (#122). It builds beams with `beams.py` (`single_beam`, `beam_angle`), the particle's
+  the worker and `scripts/devserver.py` call (#122). `solve()` runs one
+  function per step, each testable alone (`tests/test_solve_steps.py`):
+  `read_setup` (parse, check, resolve the particle), `build_fields`,
+  `locate_trap`, `optics_at`, `rates_at`, the dynamics, then
+  `optional_blocks`; a Paul trap alone has its own path (`_solve_paul`).
+  It builds beams with `beams.py` (`single_beam`, `beam_angle`), the particle's
   T-matrix with `particle.py`, and beams focused by a real optic with
   `focusing.py` (asphere, parabolic mirror). `api.py` keeps what the Pyodide
   check runs besides `solve` (`benchmark`, the field volume `field3d`) and the
