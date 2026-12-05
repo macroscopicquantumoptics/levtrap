@@ -13,9 +13,11 @@ say why in the commit:
 
 from __future__ import annotations
 
+import importlib
 import json
 import pathlib
 
+from levtrap.bsc import clear_caches
 from levtrap.solve import solve_json
 
 FIXTURE = pathlib.Path(__file__).with_name("solve_regression.json")
@@ -43,7 +45,24 @@ def reduce(response: dict) -> dict:
     return dict(response, result=thin(result))
 
 
+def fresh() -> None:
+    """Empty the engine's caches, so a case gives what it gives in a fresh
+    process: a cached translation or rotation is keyed on its distance or
+    matrix rounded to 12 digits, so one cached by an earlier solve can move
+    the last digits."""
+    clear_caches()
+    for name, caches in (("levtrap.beams", ("_BEAM_CACHE",)), ("levtrap.focusing", ("_LENS_BEAMS", "_MIRROR_BEAMS")),
+                         ("levtrap.api", ("_BEAM_CACHE", "_LENS_BEAMS", "_MIRROR_BEAMS"))):
+        try:
+            module = importlib.import_module(name)
+        except ImportError:
+            continue
+        for cache in caches:
+            getattr(module, cache, {}).clear()
+
+
 def run(case: dict) -> dict:
+    fresh()
     out = json.loads(solve_json(json.dumps(case["setup"]), json.dumps(case.get("want", [])),
                                 json.dumps(case.get("start"))))
     return reduce(out)
