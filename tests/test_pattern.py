@@ -453,7 +453,7 @@ def test_trapping_lens_is_as_wide_as_the_widest_beam_going_its_way():
     """#97: beams that go the same way as the first share its objective, which
     must then be as wide as the widest of them. In the WS2 dark trap (the first
     two beams of FOUR_BEAM) beam 1 has NA 0.30 and beam 2 NA 0.71: the trapping
-    lens's NA is beam 2's. From the waists (api._beam_angle, OTT's mapping):
+    lens's NA is beam 2's. From the waists (beams.beam_angle, OTT's mapping):
     tan(angle) = lambda w_p / (pi W), w_p = paraxial_beam_waist(order)."""
     from levtrap.special import paraxial_beam_waist
     two = dict(FOUR_BEAM, trap={"fields": FOUR_BEAM["trap"]["fields"][:2]})
