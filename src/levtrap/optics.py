@@ -111,7 +111,7 @@ def _group_beam(specs: list[dict], units: list[Bsc], origin: np.ndarray, particl
     the sum's power depend on their phases)."""
     powers = [max(float(b["power"]), 0.0) for b in specs]
     total = None
-    for spec, unit, p in zip(specs, units, powers):
+    for spec, unit, p in zip(specs, units, powers, strict=True):
         b = unit * (math.sqrt(p) * np.exp(1j * float(spec["phase"])))
         R = beam_rotation(spec["direction"])
         if not np.allclose(R, np.eye(3)):
@@ -201,7 +201,7 @@ def dark_split(specs: list[dict], units: list[Bsc]) -> dict | None:
     if len(specs) != 2:
         raise ValueError("the dark split is for a pair of coherent beams")
     origin = specs[0]["position"]
-    a, b = (focus_field(s, u, origin) for s, u in zip(specs, units))
+    a, b = (focus_field(s, u, origin) for s, u in zip(specs, units, strict=True))
     ia, ib = float(np.vdot(a, a).real), float(np.vdot(b, b).real)
     if ia + ib <= 0:
         return None
@@ -209,7 +209,7 @@ def dark_split(specs: list[dict], units: list[Bsc]) -> dict | None:
     split = ia / (ia + ib)
     residual = 1 + cross / math.sqrt(ia * ib) if ia > 0 and ib > 0 else 1.0
     # the engine's rescaling of the group at that split: (P1 + P2) / power of the coherent sum
-    at = [dict(s, power=f) for s, f in zip(specs, (1 - split, split))]
+    at = [dict(s, power=f) for s, f in zip(specs, (1 - split, split), strict=True)]
     summed = _group_beam(at, units, np.asarray(origin, dtype=float), 0, normalise=False)
     if summed.power > 0:
         residual *= 1.0 / summed.power

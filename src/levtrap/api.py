@@ -155,7 +155,7 @@ def build_beam(s: dict, options: dict | None = None) -> tuple[Bsc, float]:
     powers = [max(float(b["power"]), 0.0) for b in specs]
     beams = [_single_beam(b, nm) for b in specs]
     total = None
-    for spec, b, p in zip(specs, beams, powers):
+    for spec, b, p in zip(specs, beams, powers, strict=True):
         b = b * (math.sqrt(p) * np.exp(1j * float(spec["phase"])))
         total = b if total is None else total + b
     # Beams of different shape are not orthogonal, so the coherent sum

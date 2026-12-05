@@ -64,7 +64,7 @@ def test_the_occupation_balances_heating_and_damping(results):
     r = results[100.0]
     b = spectrum_block(r)
     T = DEFAULT_SETUP["environment"]["temperature"]
-    for mode, rates in zip(b["modes"], r["rates"]["modes"]):
+    for mode, rates in zip(b["modes"], r["rates"]["modes"], strict=True):
         assert mode["occupation"] == pytest.approx(rates["reheating"] / r["rates"]["gas_damping"], rel=1e-12)
         # at 1 mbar the gas dominates: the mode is at the gas temperature
         assert mode["temperature"] == pytest.approx(T, rel=1e-3)
@@ -74,7 +74,7 @@ def test_the_occupation_balances_heating_and_damping(results):
     # feedback cools: T_eff falls as gamma_gas / (gamma_gas + gamma_fb)
     cold = spectrum_block(results[1e-4], feedback=1e3)
     g = results[1e-4]["rates"]["gas_damping"]
-    for a, c in zip(hot["modes"], cold["modes"]):
+    for a, c in zip(hot["modes"], cold["modes"], strict=True):
         assert c["temperature"] == pytest.approx(a["temperature"] * g / (g + 1e3), rel=1e-9)
         assert c["linewidth"] == pytest.approx((g + 1e3) / (2 * np.pi), rel=1e-12)
     # per-mode feedback

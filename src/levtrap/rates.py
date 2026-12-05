@@ -293,7 +293,7 @@ def recoil_tensors(parts: Sequence[dict]) -> dict:
     P = np.array([max(float(p["P_sca"]), 0.0) for p in parts])
     w = P / P.sum() if P.sum() > 0 else np.full(len(parts), 1 / len(parts))
     S, B, X, m = np.zeros((3, 3)), np.zeros((3, 3)), np.zeros((3, 3)), np.zeros(3)
-    for wf, p in zip(w, parts):
+    for wf, p in zip(w, parts, strict=True):
         ebar = np.zeros(3)
         for d, wb in p["beams"]:
             e = np.asarray(d, float)
@@ -449,7 +449,7 @@ def _beam_moment(beams: Iterable[dict]) -> tuple[np.ndarray, bool]:
     w = np.array([b["power"] for b in beams], float)
     w = w / w.sum() if w.sum() > 0 else np.full(len(beams), 1 / len(beams))
     same = all(np.allclose(m, moments[0]) for m in moments)
-    return sum(wi * m for wi, m in zip(w, moments)), same
+    return sum(wi * m for wi, m in zip(w, moments, strict=True)), same
 
 
 def _usable(parts) -> bool:

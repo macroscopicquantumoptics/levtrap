@@ -7,6 +7,7 @@ pattern) or power balance; nothing here is a fitted number.
 
 import json
 import math
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -246,8 +247,8 @@ def test_mie_forward_lobe_narrows():
     """
     xs = [1.0, 3.0, 6.0, 12.0]
     widths = [_forward_halfwidth(x) for x in xs]
-    assert all(b < a for a, b in zip(widths, widths[1:])), widths
-    for x, w in zip(xs[2:], widths[2:]):
+    assert all(b < a for a, b in pairwise(widths)), widths
+    for x, w in zip(xs[2:], widths[2:], strict=True):
         assert x * math.sin(w) == pytest.approx(1.616, rel=0.25), (x, w)
 
 

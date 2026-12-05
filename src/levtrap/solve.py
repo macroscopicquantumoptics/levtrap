@@ -325,7 +325,7 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=paul is not None) if stable else None
     dyn = result["dynamics"]
     if dyn is not None and dyn["unstable"]:
-        growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"]) if g > 0]
+        growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"], strict=True) if g > 0]
         p_star = dyn["pressure_threshold"]
         warnings.append(f"The particle spirals out at this pressure: the curl of the force grows its motion "
                         f"along {', '.join(growing)} at {max(dyn['growth_rate']):.3g} /s, faster than the gas "
@@ -401,12 +401,12 @@ def _recoil_parts(beams: list[dict], parts: list[dict]) -> list[dict] | None:
     if len(groups) != len(parts) or any("second" not in p for p in parts):
         return None
     out = []
-    for group, p in zip(groups, parts):
+    for group, p in zip(groups, parts, strict=True):
         w = np.array([max(float(beams[i]["power"]), 0.0) for i in group])
         w = w / w.sum() if w.sum() > 0 else np.full(len(group), 1 / len(group))
         info = {k: p[k] for k in ("k", "info_scattered", "info_incident", "info_cross") if k in p}
         out.append(dict(P_sca=p["P_sca"], mean=p["mean"], second=p["second"], **info,
-                        beams=[(beams[i]["direction"], float(wi)) for i, wi in zip(group, w)]))
+                        beams=[(beams[i]["direction"], float(wi)) for i, wi in zip(group, w, strict=True)]))
     return out
 
 
@@ -725,7 +725,7 @@ def breakdown(s: dict, fields, optical, paul, r_eq, modes, trap) -> list[dict]:
         else:
             names.append(("gravity", [i for i, g in enumerate(s["trap"]["fields"]) if g["kind"] == "gravity"]))
     out = []
-    for f, (kind, idx) in zip(fields, names):
+    for f, (kind, idx) in zip(fields, names, strict=True):
         stiff = {}
         for m in modes:
             e = np.asarray(m["axis"], float)

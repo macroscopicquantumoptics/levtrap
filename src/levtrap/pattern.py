@@ -451,7 +451,7 @@ def pattern_block(ibeam, T=None, *, n_medium: float, trap_NA: float | None = Non
     # field's information columns by omega_ref / omega_i = k_ref / k_i (the first field's units),
     # so fields of different wavelengths add as information, not as power (#76)
     k_ref = abs(parts[0][0].k_medium)
-    for (a, b), (beam, _) in zip(cols, parts):
+    for (a, b), (beam, _) in zip(cols, parts, strict=True):
         s = math.sqrt(k_ref / abs(beam.k_medium))
         a[:, 2:5] *= s
         b[:, 2:5] *= s

@@ -29,7 +29,7 @@ def _setup(split):
     common = dict(kind="beam", wavelength=INP["wavelength"], polarisation="circular+",
                   direction=[0, 0, 1], position=[0, 0, 0])
     fields = []
-    for i, (w, mode, phase, frac) in enumerate(zip(INP["waists"], INP["modes"], INP["phases"], split)):
+    for i, (w, mode, phase, frac) in enumerate(zip(INP["waists"], INP["modes"], INP["phases"], split, strict=True)):
         f = dict(common, id=f"b{i + 1}", power=INP["power"] * frac, focus=dict(kind="lens", waist=w),
                  mode=dict(type="lg", indices=list(mode)), phase=phase)
         if i:

@@ -70,7 +70,7 @@ def test_every_check_of_the_physics_links_a_test_that_exists():
         links = re.findall(r"\]\(([^)]+)\)", text)
         assert links, f"{title}: no link to the test or document behind it"
         files = [(here / link).resolve() for link in links]
-        for link, path in zip(links, files):
+        for link, path in zip(links, files, strict=True):
             assert path.is_file(), f"{title}: {link} does not exist"
         sources = "\n".join(p.read_text(encoding="utf-8") for p in files)
         for name in re.findall(r"`(test_\w+)`", text):
@@ -113,7 +113,7 @@ def test_the_table_is_current():
     up to their last printed digit (which may differ between numpy builds)."""
     old, new = V.README.read_text(), V.readme()
     assert NUMBER.sub("#", old) == NUMBER.sub("#", new), "run: python3 -m levtrap.validation"
-    for a, b in zip(NUMBER.finditer(old), NUMBER.finditer(new)):
+    for a, b in zip(NUMBER.finditer(old), NUMBER.finditer(new), strict=True):
         x, y = float(a.group().rstrip(".")), float(b.group().rstrip("."))
         assert x == pytest.approx(y, rel=0.01, abs=1e-12), f"{a.group()} is now {b.group()}: run python3 -m levtrap.validation"
     for e in REFS["verified"] + REFS["wanted"]:

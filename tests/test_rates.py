@@ -132,7 +132,7 @@ def test_result_rates_block(default):
     env = DEFAULT_SETUP["environment"]
     assert r["gas"]["species"] == env["gas"] and r["gas"]["pressure"] == env["pressure"]
     assert len(r["modes"]) == 3 and len(r["recoil_heating"]) == 3
-    for m, mode in zip(r["modes"], default["modes"]):
+    for m, mode in zip(r["modes"], default["modes"], strict=True):
         Om = 2 * math.pi * mode["frequency"]
         assert m["reheating"] == pytest.approx(m["gas_heating"] + m["recoil_heating"])
         assert m["Q"] == pytest.approx(Om / r["gas_damping"])

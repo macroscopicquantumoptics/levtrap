@@ -42,7 +42,7 @@ def test_a_tilt_sweep_follows_the_same_trap_and_flags_the_same_jumps_as_the_old_
     old = json.loads(api.lens_sweep(json.dumps(dict(wavelength=1.55e-6, power=0.5, particle=PARTICLE, lens=dict(diameter_mm=2.5))),
                                     "tilt_y_deg", json.dumps(values)))["points"]
     new = sweep(values)
-    for v, o, n in zip(values, old, new):
+    for v, o, n in zip(values, old, new, strict=True):
         assert n["stable"] == o["stable"], v
         assert n.get("followed", {}).get("jumped", False) == o["jumped"], v
         if o["stable"]:

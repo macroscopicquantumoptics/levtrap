@@ -137,7 +137,7 @@ def test_ws2_dark_trap_spirals_out_in_vacuum(ws2):
     d = ws2["dynamics"]
     assert d["unstable"]
     names = [m["name"] for m in ws2["modes"]]
-    g = dict(zip(names, d["growth_rate"]))
+    g = dict(zip(names, d["growth_rate"], strict=True))
     assert g["x"] > 0 and g["y"] > 0 and g["z"] < 0
     # the curl is in the x-y block, as the light's spin about z gives
     assert abs(d["curl"]["xy"]) > 0.05 * ws2["modes"][0]["stiffness"]
