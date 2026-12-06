@@ -16,7 +16,9 @@ test("every number explains itself", async ({ page }) => {
   await expect(formula.locator("[aria-label]").first()).toHaveAttribute("aria-label", "f = √(k / m) / 2π");
   await expect(explain).toContainText("18.8 µN/m");
   await expect(explain).toContainText("9.22 fg");
-  await expect(explain).toContainText("Mie theory (T-matrix): exact for a homogeneous sphere of any size. Valid here.");
+  await expect(explain).toContainText("Mie theory (T-matrix): exact for a homogeneous sphere of any size. Valid here");
+  // the ideal lens's frequencies are an upper estimate (#121)
+  await expect(explain).toContainText("an ideal lens (a Gaussian of the NA) gives the stiffest focus");
   await shot(page, "explain-frequency-desktop-light");
   await page.keyboard.press("Escape");
   await expect(explain).toHaveCount(0);
