@@ -183,6 +183,8 @@ export interface TrapMode {
   stiffness: number | null;
   /** J, to the nearest barrier along this axis */
   depth: number | null;
+  /** the barrier lies past the end of the line, where the potential still rises: the depth is a lower bound (#121; absent before) */
+  depth_lower_bound?: boolean;
 }
 
 export interface ModelInfo {
@@ -454,6 +456,18 @@ export interface Multipoles {
   higher: number;
 }
 
+/** The particle and its plane-wave Mie efficiencies at one beam's wavelength [m] (#121) */
+export interface OpticalAtWavelength {
+  wavelength: number;
+  n: number;
+  k: number;
+  Qext: number;
+  Qsca: number;
+  Qabs: number;
+  size_parameter: number;
+  Qsca_multipoles: Multipoles;
+}
+
 export interface Result {
   version: 1;
   /** with a start (continuation): where the search began, and whether the followed trap vanished */
@@ -465,10 +479,15 @@ export interface Result {
   equilibrium: Vec3 | null;
   /** empty when there is no equilibrium */
   modes: TrapMode[];
-  /** the smallest depth over the modes; zero when not stable */
-  depth: { J: number; K: number; kT: number };
-  /** n and k resolved from the material at the beam's wavelength (null without a beam); mass in kg */
-  particle: { n: number | null; k: number | null; density: number; mass: number; charge?: number };
+  /**
+   * The lowest barrier over the modes' axes and the two diagonals between
+   * the two lowest; zero when not stable. `lower_bound`: the true depth is
+   * higher; `along`: a mode's name or "between z and x", with its unit
+   * `axis` (#121; absent in results from before it).
+   */
+  depth: { J: number; K: number; kT: number; lower_bound?: boolean; along?: string | null; axis?: Vec3 | null };
+  /** n and k resolved from the material at the first beam's wavelength, `wavelength` [m] (null without a beam); mass in kg */
+  particle: { n: number | null; k: number | null; density: number; mass: number; charge?: number; wavelength?: number };
   /** null when the trap has no beam */
   optical: {
     /** W, at the equilibrium */
@@ -485,6 +504,10 @@ export interface Result {
     /** W: the beams' own scattered power per multipole at the equilibrium; adds up to P_sca (#80) */
     P_sca_multipoles?: Multipoles;
     Nmax: { beam: number; particle: number };
+    /** m: the wavelength the efficiencies are at (the first beam's, #121) */
+    wavelength?: number;
+    /** with beams of several wavelengths: the particle's n, k and the efficiencies at each (#121) */
+    by_wavelength?: OpticalAtWavelength[];
   } | null;
   /** present for a Paul trap */
   paul?: PaulResult | null;

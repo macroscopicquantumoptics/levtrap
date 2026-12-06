@@ -9,7 +9,8 @@
 2. 3D Newton iteration on F(r) = 0, steps limited to a quarter of the
    smallest field length scale.
 2b. Only if that gives no stable equilibrium (#59): every restoring zero
-   crossing on the three lines of a box :data:`WIDER` times as large,
+   crossing on the three lines of a box :data:`WIDER` times as large (or
+   as large as the caller's ``reach``, the optics' own scale, #121),
    nearest to the centre first, each a seed for a short Newton run
    (:func:`_wider_search`); the first stable equilibrium wins, otherwise
    step 2's answer stands. A trap step 2 finds is therefore never changed,
@@ -28,7 +29,12 @@
    motion spiral out when the damping is weak.
 5. Depth along each eigen-axis: U(s) = -integral F . e ds on a line through
    the equilibrium, barrier = smaller of the two sides
-   (:func:`levtrap.traps.trap_depth`).
+   (:func:`levtrap.traps.trap_depth`). A line whose barrier lies past its
+   end, with the potential still rising there, is doubled (at most
+   :data:`DEPTH_DOUBLINGS` times); if it still is, its depth is a lower
+   bound (:func:`levtrap.traps.well_depth`, #121). The trap's depth is the
+   lowest over the three axes and the two diagonals between the axes of the
+   two lowest (:func:`_trap_depth`).
 """
 
 from __future__ import annotations
@@ -39,7 +45,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .fields import total_force
-from .traps import find_traps, trap_depth
+from .traps import find_traps, well_depth
 
 __all__ = ["Trap", "find_trap", "stiffness", "dynamics", "curl", "without_noise", "damping_needed", "NONCONSERVATIVE_WARN"]
 
@@ -58,6 +64,10 @@ class Trap:
     modes: list[dict] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     jumped: bool = False  # a start was given and the equilibrium followed from it vanished
+    #: the trap's depth (#121): ``J``, the lowest barrier over the mode axes and the diagonals between the
+    #: two lowest (:func:`_trap_depth`), ``lower_bound``, ``axis`` (the line it is along) and ``along``
+    #: (a mode's name, or "between z and x"); None when not stable
+    depth: dict | None = None
     wider: bool = False  # found by the fallback search (the first seed gave no stable trap)
 
 
@@ -171,7 +181,10 @@ def _lab_aligned(ev: np.ndarray, evec: np.ndarray) -> np.ndarray:
     return evec
 
 
-WIDER = 2.0  # the fallback search box, in units of the first one
+WIDER = 2.0  # the fallback search box, in units of the first one (or the optics' reach, if larger)
+DEPTH_DOUBLINGS = 2  # a depth line whose barrier lies past its end is doubled up to this many times (#121)
+DIAGONAL_MARGIN = 0.02  # a diagonal's coarse depth within this above the axes' lowest is computed in full
+DIAGONAL_LOWER = 1e-3  # a diagonal sets the depth when lower than the axes' by more than this share
 FALLBACK_ITER = 12  # Newton steps per fallback seed
 FALLBACK_STALL = 3  # ... and it is dropped if |F| has not halved after this many
 
@@ -194,7 +207,7 @@ def _seeds(fields, centre, ranges, points) -> list[np.ndarray]:
     return sorted(out, key=lambda r: float(np.linalg.norm((r - centre) / ranges)))
 
 
-def _wider_search(fields, centre, ranges, points, h, L, skip=None) -> np.ndarray | None:
+def _wider_search(fields, centre, ranges, points, h, L, skip=None, reach=None) -> np.ndarray | None:
     """The fallback when the first seed gives no stable trap: every restoring
     zero on the three lines of a box :data:`WIDER` times as large, nearest
     first, except ``skip`` (the first seed, already tried); Newton from each,
@@ -202,7 +215,7 @@ def _wider_search(fields, centre, ranges, points, h, L, skip=None) -> np.ndarray
     if |F| has not halved (from a seed in a trap's basin it converges in a
     handful; near a trap that has just vanished it creeps and never does).
     The first stable equilibrium wins."""
-    box = np.asarray(ranges) * WIDER
+    box = _widest(ranges, reach)
     found: list[np.ndarray] = []
     for r0 in _seeds(fields, centre, box, points):
         if skip is not None and np.linalg.norm(r0 - skip) < L * 1e-2:
@@ -218,8 +231,68 @@ def _wider_search(fields, centre, ranges, points, h, L, skip=None) -> np.ndarray
     return None
 
 
+def _widest(ranges, reach=None) -> np.ndarray:
+    """The fallback box's half-widths: :data:`WIDER` times the first box, or
+    ``reach`` (the optics' own scale, #121) where that is larger."""
+    box = np.asarray(ranges, dtype=float) * WIDER
+    return box if reach is None else np.maximum(box, np.asarray(reach, dtype=float))
+
+
+def _line_depth(fields, r_eq, axis, half: float, points: int, limit: float) -> tuple[float, bool]:
+    """The depth along r_eq + s axis, |s| <= half (:func:`levtrap.traps.well_depth`).
+    While it is a lower bound the line is doubled, keeping its spacing (so its
+    points are among the new ones), at most :data:`DEPTH_DOUBLINGS` times and
+    not past ``limit`` [m]. Returns ``(depth, lower_bound)``."""
+    for _ in range(DEPTH_DOUBLINGS + 1):
+        s = np.linspace(-half, half, points)
+        depth, lower = well_depth(s, total_force(fields, r_eq + np.outer(s, axis)) @ axis, 0.0)
+        if not lower or 2 * half > limit * (1 + 1e-9):
+            break
+        half, points = 2 * half, 2 * points - 1
+    return depth, lower
+
+
+def _trap_depth(fields, r_eq, modes: list[dict], box, points: int, limit_box) -> dict:
+    """The trap's depth (#121): the lowest barrier over the three mode axes
+    and the two diagonals between the axes of the two lowest, (a1 ± a2)/√2,
+    where a way out between them is often lower than along either. A way out
+    in another direction can still be lower; the depth is a lower bound when
+    the line it was found on is.
+
+    Each diagonal is first scanned on every third point of a full line
+    (cheap, and those points are among the full line's, whose translations
+    are then cached); its coarse depth reads 1-8 % low on the presets and
+    references, never high. Only a diagonal whose coarse depth comes within
+    :data:`DIAGONAL_MARGIN` above the axes' lowest is computed in full, and
+    it counts only when that is lower by more than :data:`DIAGONAL_LOWER`
+    (a ring trap's diagonals tie with its axes). In a trap symmetric about
+    the plane of the two axes the two diagonals are mirror images: when their
+    coarse profiles agree to round-off, one is computed in full."""
+    best = min(modes, key=lambda m: m["depth"])
+    out = dict(J=best["depth"], lower_bound=not best["bounded"], axis=[float(v) for v in best["axis"]],
+               along=best["name"])
+    first, second = sorted(modes, key=lambda m: m["depth"])[:2]
+    coarse = (points - 1) // 3 + 1 if (points - 1) % 3 == 0 else points
+    scanned = []
+    for sign in (1, -1):
+        a = (np.asarray(first["axis"]) + sign * np.asarray(second["axis"])) / np.sqrt(2)
+        half = float(np.linalg.norm(a * box))
+        s = np.linspace(-half, half, coarse)
+        profile = total_force(fields, r_eq + np.outer(s, a)) @ a
+        scanned.append((a, half, profile, well_depth(s, profile, 0.0)[0]))
+    mirrored = np.allclose(scanned[0][2], scanned[1][2], rtol=1e-9, atol=1e-9 * np.abs(scanned[0][2]).max())
+    for a, half, _, rough in scanned[:1] if mirrored else scanned:
+        if rough >= best["depth"] * (1 + DIAGONAL_MARGIN):
+            continue
+        depth, lower = _line_depth(fields, r_eq, a, half, points, float(np.linalg.norm(a * limit_box)))
+        if depth < out["J"] * (1 - DIAGONAL_LOWER):
+            out = dict(J=depth, lower_bound=lower, axis=[float(v) for v in a],
+                       along=f"between {first['name']} and {second['name']}")
+    return out
+
+
 def find_trap(fields, mass: float, *, centre=(0.0, 0.0, 0.0), ranges=(1.5e-6, 1.5e-6, 3e-6),
-              points: int = 61, depth_points: int | None = None, start=None) -> Trap:
+              points: int = 61, depth_points: int | None = None, start=None, reach=None) -> Trap:
     """Equilibrium, modes and depth of the summed force of ``fields``.
 
     ``ranges`` are the half-widths [m] of the scan along x, y, z around
@@ -227,7 +300,15 @@ def find_trap(fields, mass: float, *, centre=(0.0, 0.0, 0.0), ranges=(1.5e-6, 1.
     with ``name`` (the lab axis it is closest to), ``axis`` (unit vector),
     ``stiffness`` [N/m], ``frequency`` [Hz] (``None`` unless the stiffness
     is positive), ``depth`` [J] and ``bounded`` (False: the barrier lies
-    beyond the scan and the depth is a lower bound).
+    beyond the line, even doubled, and the potential still rises there, so
+    the depth is a lower bound, :func:`levtrap.traps.well_depth`). A stable
+    trap's ``depth`` is the lowest over the mode axes and the diagonals
+    between the two lowest (:func:`_trap_depth`).
+
+    ``reach`` [m] (optional): half-widths the fallback search and the depth
+    lines may reach to, where larger than :data:`WIDER` times ``ranges``:
+    the optics' own scale (a few Rayleigh ranges along a beam, #121).
+    Without it the depth lines are not extended past ``ranges``.
 
     ``start`` (continuation, as a sweep follows one trap): Newton from this
     point first; if it converges to a stable equilibrium that is the trap.
@@ -262,7 +343,7 @@ def find_trap(fields, mass: float, *, centre=(0.0, 0.0, 0.0), ranges=(1.5e-6, 1.
             K0, _ = stiffness(fields, r_eq, h)
             stable = bool(np.all(np.linalg.eigvalsh(0.5 * (K0 + K0.T)) > 0))
         if not stable:
-            wider = _wider_search(fields, centre, ranges, points, h, L, skip=r0)
+            wider = _wider_search(fields, centre, ranges, points, h, L, skip=r0, reach=reach)
             if wider is not None:
                 r_eq, ok = wider, True
                 out.wider = True
@@ -286,16 +367,18 @@ def find_trap(fields, mass: float, *, centre=(0.0, 0.0, 0.0), ranges=(1.5e-6, 1.
     order = sorted(range(3), key=lambda i: dom[i]) if len(set(dom)) == 3 else list(range(3))
 
     modes = []
+    # a line is extended only towards the caller's reach: without one (a Paul trap alone, whose lines
+    # end at its electrodes) the scan is all there is
+    limit_box = np.asarray(ranges, dtype=float) if reach is None else _widest(ranges, reach)
     for i in order:
         a, k = axes[i], float(ev[i])
-        half = float(np.linalg.norm(a * ranges))
-        s = np.linspace(-half, half, depth_points)
-        fs = total_force(fields, r_eq + np.outer(s, a)) @ a
-        depth, bounded = trap_depth(s, fs, 0.0) if k > 0 else (0.0, False)
+        depth, lower = (_line_depth(fields, r_eq, a, float(np.linalg.norm(a * ranges)), depth_points,
+                                    float(np.linalg.norm(a * limit_box)))
+                        if k > 0 else (0.0, True))
         modes.append(dict(name=AXIS_NAMES[dom[i]] if len(set(dom)) == 3 else f"mode{len(modes) + 1}",
                           axis=a, stiffness=k,
                           frequency=float(np.sqrt(k / mass) / (2 * np.pi)) if k > 0 else None,
-                          depth=float(depth), bounded=bool(bounded)))
+                          depth=float(depth), bounded=not lower))
     out.converged = True
     out.equilibrium = r_eq
     out.K = Ks
@@ -305,6 +388,8 @@ def find_trap(fields, mass: float, *, centre=(0.0, 0.0, 0.0), ranges=(1.5e-6, 1.
     out.K_error = np.abs(K - K2) / 3
     out.modes = modes
     out.stable = bool(np.all(ev > 0))
+    if out.stable:
+        out.depth = _trap_depth(fields, r_eq, modes, ranges, depth_points, limit_box)
     return out
 
 

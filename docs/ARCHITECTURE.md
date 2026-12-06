@@ -211,10 +211,19 @@ class Field(Protocol):
 
 `solve.py` sums the forces of all fields and, on the summed force:
 
-* finds the equilibrium (3D Newton from a coarse scan),
+* finds the equilibrium (3D Newton from a coarse scan, ±3 µm along each
+  beam and ±1.5 µm across it); if that finds no stable trap, a wider search
+  reaches as far as the optics: four Rayleigh ranges along each beam focused
+  by a lens and three waists across it, plus the particle's radius
+  (`solve.optics_reach`, #121), so a weak beam holding a sphere several
+  Rayleigh ranges past its focus is found,
 * takes the 3×3 stiffness matrix by central differences, diagonalises its
   symmetric part, and reports eigen-frequencies and eigen-axes,
-* integrates the depth along each eigen-axis to the nearest barrier,
+* integrates the depth along each eigen-axis to the nearest barrier, and
+  along the two diagonals between the axes of the two lowest, where a way out
+  is often lower than along either (#121); a line whose barrier lies past its
+  end, the potential still rising there, is doubled towards the optics' reach,
+  and if it still is, the depth along it is a lower bound,
 * checks the motion with the full matrix, curl included, and the gas
   damping (`dynamics`, #101).
 
@@ -268,8 +277,10 @@ Models per field:
   "version": 1,
   "stable": true,
   "equilibrium": [0, 0, 4.0e-7],
-  "modes": [{"axis": [1,0,0], "frequency": 1.5e5, "stiffness": 1e-6, "depth": 3e-19}, …],
-  "depth": {"J": 3e-19, "K": 2.2e4, "kT": 72},
+  "modes": [{"axis": [1,0,0], "frequency": 1.5e5, "stiffness": 1e-6, "depth": 3e-19,
+             "depth_lower_bound": false}, …],   // the barrier is past the line's end, still rising (#121)
+  "depth": {"J": 3e-19, "K": 2.2e4, "kT": 72,  // the lowest over the axes and two diagonals (#121)
+            "lower_bound": false, "along": "between z and x", "axis": [0.71, 0, 0.71]},
   "optical": {"P_sca": …, "P_abs": …, "Qsca": …, "Qabs": …,
               "Qsca_multipoles": {"ED": …, "MD": …, "EQ": …, "MQ": …, "EO": …, "MO": …, "higher": …},  // plane wave (#80)
               "P_sca_multipoles": {"ED": …, …}},   // W: the beams' own split of P_sca at the equilibrium (#80)

@@ -83,7 +83,9 @@ def test_gaussian_well_depth():
     for m in t.modes:
         assert m["stiffness"] == pytest.approx(U0 / w**2, rel=1e-4)
         assert m["depth"] == pytest.approx(U0, rel=1e-3)  # trapezoid on 401 points, edge at 4 w
-        assert m["bounded"] is False  # the barrier is at infinity: a lower bound
+        # the barrier is at infinity, but at 4 w the potential has flattened to within 1e-3 of it:
+        # the depth is not a lower bound worth the name (#121, traps.well_depth)
+        assert m["bounded"] is True
 
 
 def test_saddle_is_not_stable():

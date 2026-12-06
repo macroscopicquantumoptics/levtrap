@@ -124,8 +124,10 @@ def test_no_trap_warnings():
 def test_mode_list(default):
     modes = S.mode_list(default.trap)
     assert [m["name"] for m in modes] == [m["name"] for m in default.trap.modes]
-    assert set(modes[0]) == {"name", "axis", "frequency", "stiffness", "depth"}
+    assert set(modes[0]) == {"name", "axis", "frequency", "stiffness", "depth", "depth_lower_bound"}
     assert all(isinstance(v, float) for v in modes[0]["axis"])
+    # the solver's bounded flag, turned round: a depth line whose barrier is past its end, still rising (#121)
+    assert [m["depth_lower_bound"] for m in modes] == [not m["bounded"] for m in default.trap.modes]
 
 
 def test_optics_and_rates(default):
