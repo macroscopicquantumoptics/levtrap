@@ -5,13 +5,13 @@ import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
 import { formatSI } from "../lib/format.ts";
-import type { Provenance } from "../lib/version.ts";
+import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
-import { ResultsStrip } from "./ResultsStrip.tsx";
+import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
@@ -51,17 +51,35 @@ export interface DockProps {
   onEdit?(setup: Setup): void;
   /** the Radiation tab's pattern, once computed, for the results export (#75) */
   onPattern?(setup: Setup, pattern: Pattern): void;
+  /** the pinned setup to compare with, and pinning (#120) */
+  pinned?: Pinned | null;
+  onPin?(): void;
+  onUnpin?(): void;
+  /** the answer is the one saved with this setup on the last visit (#120): its tooltip */
+  saved?: string | null;
   /** the setup's name, as the top bar shows it: it heads the Sweep's Python (#120) */
   name?: string;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, name }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
-      <ResultsStrip setup={setup} answer={answer} pending={pending} status={status} expanded={expanded} onToggle={onToggle} onSelect={onSelect} />
+      <ResultsStrip
+        setup={setup}
+        answer={answer}
+        pending={pending}
+        status={status}
+        expanded={expanded}
+        onToggle={onToggle}
+        onSelect={onSelect}
+        pinned={pinned}
+        onPin={onPin}
+        onUnpin={onUnpin}
+        saved={saved}
+      />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
         <ScrollRow testId="tabs-scroll">
@@ -107,9 +125,6 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
   );
 }
 
-/** The engine build this page was built with ("" when no wheel was staged at build time). */
-const APP_ENGINE_BUILD: string = process.env.NEXT_PUBLIC_ENGINE_BUILD ?? "";
-
 /**
  * The page and the engine it loaded come from different builds: a page from
  * before a deploy (its HTML still cached) with the engine from after it (#96).
@@ -117,9 +132,9 @@ const APP_ENGINE_BUILD: string = process.env.NEXT_PUBLIC_ENGINE_BUILD ?? "";
  */
 function StaleEngine({ status }: { status: EngineStatus | null }) {
   const build = status?.state === "ready" ? status.versions.build : undefined;
-  if (!engineMismatch(APP_ENGINE_BUILD, build)) return null;
+  if (!engineMismatch(PAGE_ENGINE_BUILD, build)) return null;
   return (
-    <p className={styles.stale} role="status" data-testid="engine-stale" title={`page built with engine ${APP_ENGINE_BUILD}, engine loaded ${build}`}>
+    <p className={styles.stale} role="status" data-testid="engine-stale" title={`page built with engine ${PAGE_ENGINE_BUILD}, engine loaded ${build}`}>
       levtrap was updated.
       <button type="button" className={`${ui.button} ${styles.reload}`} data-testid="engine-reload" onClick={() => window.location.reload()}>
         Reload
@@ -147,6 +162,7 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
     if (answer.origin === "preset") text = "Recorded from the engine for this preset";
+    else if (answer.origin === "saved") text = "Saved from your last visit; computing it again";
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";
   }

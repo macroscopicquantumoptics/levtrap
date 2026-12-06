@@ -1,10 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { csvHeadLine, engineWords, installLines, ISSUE_URL_LIMIT, plotCsvHeadLine, provenance, reportUrl, versionLabel, type Build } from "./version.ts";
+import { csvHeadLine, engineWords, installLines, ISSUE_URL_LIMIT, plotCsvHeadLine, provenance, reportUrl, resultBuild, versionLabel, type Build } from "./version.ts";
 
 const COMMIT = "c48e3c4d1f2a3b4c5d6e7f8091a2b3c4d5e6f708";
 const BUILD: Build = { version: "0.1.0+c48e3c4", commit: COMMIT };
 const DEV: Build = { version: "", commit: "" };
+
+test("a kept result is tagged with a build that pins the code down, or with none (#120)", () => {
+  assert.equal(resultBuild(BUILD, ""), "0.1.0+c48e3c4");
+  // the wheel's content hash names the engine's code exactly
+  assert.equal(resultBuild(BUILD, "a1b2c3d4e5f6"), "0.1.0+c48e3c4 wheel a1b2c3d4e5f6");
+  assert.equal(resultBuild({ version: "0.1.0+c48e3c4.dirty", commit: COMMIT }, "a1b2c3d4e5f6"), "0.1.0+c48e3c4.dirty wheel a1b2c3d4e5f6");
+  // uncommitted changes with no wheel, or no version: the name does not say which code, so nothing is kept
+  assert.equal(resultBuild({ version: "0.1.0+c48e3c4.dirty", commit: COMMIT }, ""), null);
+  assert.equal(resultBuild(DEV, ""), null);
+  assert.equal(resultBuild(DEV, "a1b2c3d4e5f6"), null);
+});
+
+test("a saved result names the engine that computed it and when (#120)", () => {
+  assert.deepEqual(provenance("saved", "0.1.0+c48e3c4", "2026-12-01T09:30:00.000Z", null), { engine: "0.1.0+c48e3c4", computed: "2026-12-01T09:30:00.000Z", recorded: false });
+});
 
 test("the page names its build, or says it has none", () => {
   assert.equal(versionLabel(BUILD), "levtrap 0.1.0+c48e3c4");

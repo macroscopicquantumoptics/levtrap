@@ -341,7 +341,10 @@ Rules for every UI issue:
   trap: the scattering force pushes the particle out along z."
 * Plots are inline SVG, coloured from the theme tokens. Plotly is dropped.
 * Undo/redo, autosave to localStorage, share link with the setup in the URL
-  hash, light and dark.
+  hash, light and dark. The autosave keeps the last result with the build
+  that computed it, shown marked after a reload until the engine recomputes
+  it, and dropped for another setup or build; a pinned setup to compare with
+  is kept beside it (#120, `app/src/screen/autosave.ts`, `compare.ts`).
 
 Patterns are taken from QUOP (Apache 2.0): the HUD islands, inspector,
 number-draft fields, linked unit fields, formula sheet, snapshot undo, share
