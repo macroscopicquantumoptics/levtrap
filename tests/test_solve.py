@@ -6,9 +6,8 @@ import json
 
 import pytest
 
-from levtrap import api
 from levtrap.derived import C
-from levtrap.setup import parse, DEFAULT_SETUP, SetupError
+from levtrap.setup import DEFAULT_SETUP, SetupError
 from levtrap.solve import RESULT_VERSION, UnsupportedSetup, solve, solve_json
 
 # tests/testExamples.m (OTT v1): see tests/test_examples.py
@@ -129,20 +128,6 @@ def test_unsupported_setups_say_so(change):
         solve(s)
 
 
-@pytest.mark.parametrize("change", [
-    lambda s: s["trap"]["fields"][0].update(direction=[0, 0, -1]),
-    lambda s: s["trap"]["fields"][0].update(position=[0, 0, 1e-6]),
-    lambda s: s["trap"]["fields"].append({**s["trap"]["fields"][0], "id": "beam2"}),
-])
-def test_the_web_page_api_keeps_its_limits(change):
-    """solve() computes these (B1); the current page's api does not."""
-    from levtrap.solve import check_simple
-    s = copy.deepcopy(DEFAULT_SETUP)
-    change(s)
-    with pytest.raises(UnsupportedSetup):
-        check_simple(parse(s))
-
-
 def test_material_without_data():
     s = copy.deepcopy(DEFAULT_SETUP)
     s["particle"]["material"] = "WS2"  # tabulated at 1550 nm only
@@ -151,8 +136,8 @@ def test_material_without_data():
     assert err.value.path == "particle.material"
 
 
-def test_json_wrapper_and_dispatch():
-    out = json.loads(api.handle("solve", json.dumps(DEFAULT_SETUP)))
+def test_json_wrapper():
+    out = json.loads(solve_json(json.dumps(DEFAULT_SETUP)))
     assert out["ok"] and out["result"]["stable"]
     bad = json.loads(solve_json(json.dumps({**DEFAULT_SETUP, "particle": {"radius": -1}})))
     assert bad == dict(ok=False, kind="setup", path="particle.radius", error=bad["error"])

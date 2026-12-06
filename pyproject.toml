@@ -29,3 +29,11 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# ruff's long-standing defaults (pyflakes and pycodestyle's errors), pinned so that a newer ruff with a
+# wider default set checks the same, and B905: a zip() of lists of different lengths raises instead of
+# cutting the longer one short (#122). The physics keeps its letters (I for an intensity, l for an
+# LG index) and a one-line lambda where it reads best.
+select = ["E4", "E7", "E9", "F", "B905"]
+ignore = ["E741", "E731"]

@@ -62,7 +62,7 @@ may later get its own DOI; there is none yet.
 
 ## What it does
 
-* **Optical, Paul and hybrid traps on one screen:** any number of beams
+* **Optical, Paul and hybrid traps on one screen:** up to twelve fields: beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself, in a plain sentence first
   and then its formula; each preset lists a few one-click things to try,
@@ -75,6 +75,11 @@ may later get its own DOI; there is none yet.
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
   density. Each material's values come with their source
   (`src/levtrap/materials.py`).
+  In a beam, a particle with a radius up to about twice the wavelength is checked
+  (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
+  computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
+  is refused, as its solve would take minutes. A Paul trap alone holds any
+  size.
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.
@@ -217,7 +222,8 @@ f, torque, spin = forcetorque(beam, T, position=np.array([[0, 0, z_eq]]).T)
 
 ### Units
 
-Public functions in `levtrap.api` and `levtrap.derived` take and return
+Public functions in `levtrap.solve` (the one entry point: Setup in, Result out),
+`levtrap.api` and `levtrap.derived` take and return
 SI units. Internally the code uses OTT conventions:
 
 * Lengths are in metres; `k_medium = 2π n_medium / λ₀`.
@@ -232,7 +238,9 @@ SI units. Internally the code uses OTT conventions:
 
 ```
 src/levtrap/   special.py vswf.py translate.py bsc.py tmatrix.py force.py
-               traps.py derived.py dipole.py materials.py lens.py api.py
+               traps.py derived.py dipole.py materials.py lens.py mirror.py
+               setup.py solve.py beams.py particle.py focusing.py optics.py
+               fields/ solver.py rates.py pattern.py spectrum.py api.py
 tests/         ported OTT tests + analytic checks (pytest)
 app/           the screen: Next static export, React, TypeScript, three.js.
                src/engine (typed engine client, Pyodide worker, setup

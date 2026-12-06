@@ -15,16 +15,17 @@ from __future__ import annotations
 import json
 import math
 import time
-from typing import Any, Iterable
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable
 
 import numpy as np
 
 from . import __version__
-from .materials import get_material
+from .particle import particle_at, particle_tmatrix, resolve_particle
 from .rates import rates_block
-from .setup import SetupError, parse, unknown_keys
+from .setup import SetupError, parse, size_warnings, unknown_keys
 
-__all__ = ["solve", "solve_json", "check_supported", "check_simple", "scan_box", "resolve_particle", "UnsupportedSetup",
+__all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
            "RESULT_VERSION", "WANTS", "pattern_result"]
 
 RESULT_VERSION = 1
@@ -65,31 +66,6 @@ def check_supported(s: dict) -> None:
                                "(a hand-given n and k hold at one wavelength)")
 
 
-def check_simple(s: dict) -> None:
-    """The original engine's limits, still those of :mod:`levtrap.api` (the
-    current web page): one beam, or two coherent beams, along +z with the
-    focus at the origin."""
-    check_supported(s)
-    fields = s["trap"]["fields"]
-    if any(f["kind"] == "paul" for f in fields):
-        raise UnsupportedSetup("paul fields are not computed by this page")
-    beams = [f for f in fields if f["kind"] == "beam"]
-    if len(beams) > 2:
-        raise UnsupportedSetup("more than two beams are not computed yet")
-    for i, b in enumerate(beams):
-        dx, dy, dz = b["direction"]
-        if dx or dy or dz <= 0:
-            raise UnsupportedSetup(f"trap.fields[{i}].direction: only beams along +z are computed yet")
-        if any(b["position"]):
-            raise UnsupportedSetup(f"trap.fields[{i}].position: only a focus at the origin is computed yet")
-    if len(beams) == 2:
-        a, b = beams
-        linked = (a["coherent_with"] is not None and a["coherent_with"] == b.get("id")) or \
-                 (b["coherent_with"] is not None and b["coherent_with"] == a.get("id"))
-        if not linked:
-            raise UnsupportedSetup("two beams that are not coherent with each other are not computed yet")
-
-
 def scan_box(beams: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     """Centre and half-widths [m] of the region searched for the equilibrium:
     around the mean of the foci, 3 um along each beam's axis and 1.5 um across
@@ -103,42 +79,6 @@ def scan_box(beams: list[dict]) -> tuple[np.ndarray, np.ndarray]:
         ranges = np.maximum(ranges, SCAN_RANGES[0] + (SCAN_RANGES[2] - SCAN_RANGES[0]) * d)
     ranges = ranges + np.abs(pos - centre).max(axis=0)
     return centre, ranges
-
-
-def resolve_particle(s: dict) -> dict:
-    """Fill the particle's missing n, k and density from its material at the
-    beam wavelength (in place); returns the particle.  Without a beam only the
-    density is needed and taken from the material."""
-    p = s["particle"]
-    beam = next((f for f in s["trap"]["fields"] if f["kind"] == "beam"), None)
-    if beam is None:
-        if p["density"] is None:
-            p["density"] = get_material(p["material"], 1.064e-6)["density"]
-        return p
-    wl = beam["wavelength"]
-    if p["material"] is not None and (p["n"] is None or p["k"] is None or p["density"] is None):
-        m = get_material(p["material"], wl)
-        if not m["valid"] and p["n"] is None:
-            raise SetupError("particle.material", f"no refractive-index data for {p['material']} at "
-                                                  f"{wl * 1e9:.0f} nm; give n and k")
-        for key in ("n", "k", "density"):
-            if p[key] is None:
-                p[key] = m[key]
-    return p
-
-
-def _particle_at(given: dict, wavelength: float) -> dict:
-    """The particle (as given in the setup) with n, k and density at a wavelength."""
-    p = dict(given)
-    if p["material"] is not None and (p["n"] is None or p["k"] is None or p["density"] is None):
-        m = get_material(p["material"], wavelength)
-        if not m["valid"] and p["n"] is None:
-            raise SetupError("particle.material", f"no refractive-index data for {p['material']} at "
-                                                  f"{wavelength * 1e9:.0f} nm; give n and k")
-        for key in ("n", "k", "density"):
-            if p[key] is None:
-                p[key] = m[key]
-    return p
 
 
 def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
@@ -197,98 +137,225 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
       ``residual`` brightness there (:func:`_coherent_pairs`, #79).
     * ``models``, ``warnings`` — what was used and what to be careful about.
     """
-    # late imports: api and the fields pull in the whole engine
-    from .api import _single_beam, _tmatrix
-    from .derived import KB, mie_efficiencies, sphere_mass
-    from .fields import GravityField
-    from .optics import optical_fields
-    from .solver import find_trap
-
     t0 = time.perf_counter()
+    want = check_wants(want)
+    s, given, warnings = read_setup(setup, want)
+    p = s["particle"]
+    mass = _mass(p)
+    if _paul_alone(s):
+        # a beam without power exerts no force: this is the Paul trap alone
+        paul_setup = next(f for f in s["trap"]["fields"] if f["kind"] == "paul")
+        return _solve_paul(s, paul_setup, _gravity(s, mass), mass, p, warnings, want, t0)
+    light = build_fields(s, given, mass)
+    trap, centre, ranges = locate_trap(light, mass, start)
+    warnings += trap.warnings + no_trap_warnings(trap, light.beams)
+    modes = mode_list(trap)
+    stable, paul_block, paul_model = trap.stable, None, None
+    if light.paul is not None:
+        stable, paul_block, paul_model = _hybrid_paul(light.paul, light.fields, trap, modes, mass,
+                                                      float(s["environment"]["temperature"]), warnings)
+    at = trap.equilibrium if trap.equilibrium is not None else centre
+    optics = optics_at(s, light, at)
+    result = _result_core(s, stable, trap, modes, mass, optics, paul_model, warnings)
+    if paul_block is not None:
+        result["paul"] = paul_block
+    pairs = _coherent_pairs(s, light.unit_beam)
+    if pairs:
+        result["coherent"] = pairs
+    if start is not None:
+        result["followed"] = dict(start=[float(v) for v in start], jumped=bool(trap.jumped))
+    if trap.equilibrium is not None:
+        result["breakdown"] = breakdown(s, light.fields, light.optical, light.paul, trap.equilibrium, modes, trap)
+    result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
+    result["models"] += rate_models
+    result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=light.paul is not None) if stable else None
+    warnings += spiral_warnings(modes, result["dynamics"])
+    optional_blocks(result, s, light, trap, modes, at, ranges, want)
+    result["time"] = time.perf_counter() - t0
+    return result
+
+
+# ---------------------------------------------------------------------------
+# the steps of solve(), in order
+# ---------------------------------------------------------------------------
+
+
+def check_wants(want: Iterable[str]) -> tuple[str, ...]:
+    """The extra blocks asked for, checked against :data:`WANTS`."""
     want = tuple(want)
     bad = [w for w in want if w not in WANTS]
     if bad:
         raise SetupError("want", f"unknown block {bad[0]!r}; choose from {', '.join(WANTS)}")
+    return want
+
+
+def read_setup(setup: dict | str, want: tuple[str, ...] = ()) -> tuple[dict, dict, list[str]]:
+    """Parse and check a setup and resolve its particle.
+
+    Returns the parsed setup (its particle's n, k and density filled in at
+    the first beam's wavelength), the particle as given (other wavelengths
+    need it) and the warnings so far (unknown keys). Raises
+    :class:`SetupError` for an invalid setup and :class:`UnsupportedSetup`
+    for one this engine does not compute, including a ``want`` it cannot
+    give for this setup.
+    """
     raw = json.loads(setup) if isinstance(setup, str) else setup
     s = parse(raw)
-    warnings = [f"{path}: unknown key, ignored" for path in unknown_keys(raw)]
+    warnings = [f"{path}: unknown key, ignored" for path in unknown_keys(raw)] + size_warnings(s)
     check_supported(s)
-    given = dict(s["particle"])  # before the material fills n, k: other wavelengths need it
-    p = resolve_particle(s)
-    env = s["environment"]
-    nm, temp = float(env["medium_index"]), float(env["temperature"])
-    mass = sphere_mass(float(p["radius"]), float(p["density"]))
+    given = dict(s["particle"])  # before the material fills n, k
+    resolve_particle(s)
+    if "pattern" in want and not _paul_alone(s) and any(
+            f["kind"] == "beam" and f["focus"]["kind"] in ("asphere", "parabolic_mirror") for f in s["trap"]["fields"]):
+        raise UnsupportedSetup("the radiation pattern is not computed yet for a beam focused by an asphere "
+                               "or a parabolic mirror")
+    return s, given, warnings
 
-    beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
-    gravity = [GravityField(mass, f["g"]) for f in s["trap"]["fields"] if f["kind"] == "gravity"]
-    paul_setup = next((f for f in s["trap"]["fields"] if f["kind"] == "paul"), None)
-    if paul_setup is not None and not any(float(b["power"]) > 0 for b in beams):
-        # a beam without power exerts no force: this is the Paul trap alone
-        return _solve_paul(s, paul_setup, gravity, mass, p, warnings, want, t0)
+
+def _mass(p: dict) -> float:
+    from .derived import sphere_mass
+    return sphere_mass(float(p["radius"]), float(p["density"]))
+
+
+def _paul_alone(s: dict) -> bool:
+    """A Paul trap and no beam with power (a beam without power exerts no force)."""
+    fields = s["trap"]["fields"]
+    return any(f["kind"] == "paul" for f in fields) and not any(
+        f["kind"] == "beam" and float(f["power"]) > 0 for f in fields)
+
+
+def _gravity(s: dict, mass: float) -> list:
+    from .fields import GravityField
+    return [GravityField(mass, f["g"]) for f in s["trap"]["fields"] if f["kind"] == "gravity"]
+
+
+@dataclass
+class Light:
+    """The fields of a setup with light (:func:`build_fields`).
+
+    ``beams`` are the setup's beam fields (an asphere's ``position`` moved to
+    its best focus), ``optical`` one :class:`levtrap.fields.OpticalField` per
+    coherent group, ``paul`` the Paul trap's field or ``None``, ``fields``
+    all of them with gravity, ``lensed`` and ``mirrored`` the beams focused
+    by a real lens or a mirror (by ``id`` of the beam's dict), and
+    ``unit_beam(spec, n_medium)`` a beam's unit-power beam in its own frame.
+    """
+
+    beams: list[dict]
+    optical: list
+    paul: Any
+    fields: list
+    lensed: dict
+    mirrored: dict
+    unit_beam: Callable
+
+
+def build_fields(s: dict, given: dict, mass: float) -> Light:
+    """The fields of a parsed, resolved setup with light: the optical fields
+    (beams through a lens, a real lens (E1) or a mirror; each wavelength with
+    the particle's own T-matrix), the Paul trap's and gravity's."""
+    from .beams import single_beam
+    from .optics import optical_fields
+
+    nm = float(s["environment"]["medium_index"])
     # a beam focused by a real lens (E1): its field is about the lens's best focus P*, which a tilt or a
     # decentre moves away from the beam's position (the focus of the aligned lens)
     lensed = _place_aspheres(s)
     mirrored = _mirrors(s)
-    beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
 
     def unit_beam(b, n_medium):
         if id(b) in lensed:
             return lensed[id(b)]["beam"]
         if id(b) in mirrored:
             return mirrored[id(b)]["beam"]
-        return _single_beam(b, n_medium)
+        return single_beam(b, n_medium)
 
-    optical = optical_fields(s, unit_beam, lambda wl: _tmatrix(_particle_at(given, wl), wl, nm)[0])
+    optical = optical_fields(s, unit_beam, lambda wl: particle_tmatrix(particle_at(given, wl), wl, nm)[0])
+    paul_setup = next((f for f in s["trap"]["fields"] if f["kind"] == "paul"), None)
     paul = None
     if paul_setup is not None:
         from .fields.paul import E_CHARGE, PaulField
-        paul = PaulField(paul_setup, float(p["charge"]) * E_CHARGE, mass)
-    fields = optical + ([paul] if paul else []) + gravity
-    P = sum(float(b["power"]) for b in beams)
-    n_p = complex(float(p["n"]), float(p["k"] or 0.0))
-    centre, ranges = scan_box(beams)
-    along_z = all(b["direction"][0] == 0 and b["direction"][1] == 0 for b in beams)
+        paul = PaulField(paul_setup, float(s["particle"]["charge"]) * E_CHARGE, mass)
+    fields = optical + ([paul] if paul else []) + _gravity(s, mass)
+    beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
+    return Light(beams, optical, paul, fields, lensed, mirrored, unit_beam)
 
-    trap = find_trap(fields, mass, centre=centre, ranges=ranges, points=SCAN_POINTS, start=start)
-    if paul is not None and not trap.stable:
+
+def locate_trap(light: Light, mass: float, start=None):
+    """Search the equilibrium around the beams' foci (:func:`scan_box`), from
+    ``start`` when given. With a Paul trap whose search found no stable trap
+    there, the electrodes' scale (mm) is scanned for a seed too. Returns
+    ``(trap, centre, ranges)``: the :class:`levtrap.solver.Trap`, and the
+    centre and half-widths [m] of the box it was found in."""
+    from .solver import _seed, find_trap
+
+    centre, ranges = scan_box(light.beams)
+    trap = find_trap(light.fields, mass, centre=centre, ranges=ranges, points=SCAN_POINTS, start=start)
+    if light.paul is not None and not trap.stable:
         # Two scales: the optical focus (um) was searched first. Now scan the
         # electrodes (mm) for a seed, and search a box of the optical size
         # around it (Newton steps are limited to the optical scale).
-        from .solver import _seed
-        box = np.asarray(paul.extent, dtype=float)
-        seed = _seed(fields, np.zeros(3), box, SCAN_POINTS)
+        box = np.asarray(light.paul.extent, dtype=float)
+        seed = _seed(light.fields, np.zeros(3), box, SCAN_POINTS)
         if seed is not None:
             fine = np.maximum(ranges, 2 * box / (SCAN_POINTS - 1))
-            wide = find_trap(fields, mass, centre=seed, ranges=fine, points=SCAN_POINTS)
+            wide = find_trap(light.fields, mass, centre=seed, ranges=fine, points=SCAN_POINTS)
             if wide.stable or trap.equilibrium is None:
                 trap, centre, ranges = wide, seed, fine
-    warnings += trap.warnings
-    r_eq = trap.equilibrium
-    if r_eq is None:
-        warnings.append("No stable trap: the force along the beam axis (z) never restores the particle."
-                        if along_z else
-                        "No stable trap: nowhere in the searched region does the force vanish and pull the "
-                        "particle back.")
-    elif not trap.stable:
-        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0]
-        warnings.append("No stable trap: the particle is pushed away along " + ", ".join(loose) + ".")
-    modes = [dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=m["frequency"],
-                  stiffness=m["stiffness"], depth=m["depth"]) for m in trap.modes]
-    stable = trap.stable
-    paul_block = paul_model = None
-    if paul is not None:
-        stable, paul_block, paul_model = _hybrid_paul(paul, fields, trap, modes, mass, temp, warnings)
-    U = min(m["depth"] for m in modes) if stable else 0.0
+    return trap, centre, ranges
 
-    wl = beams[0]["wavelength"]
-    eff = mie_efficiencies(float(p["radius"]), wl, n_p, nm)
-    at = r_eq if r_eq is not None else centre
-    parts = [f.scattering(at) for f in optical]
-    sc = dict(P_sca=sum(x["P_sca"] for x in parts), P_abs=sum(x["P_abs"] for x in parts))
+
+def no_trap_warnings(trap, beams: list[dict]) -> list[str]:
+    """Why there is no stable trap, if there is none."""
+    if trap.equilibrium is None:
+        along_z = all(b["direction"][0] == 0 and b["direction"][1] == 0 for b in beams)
+        return ["No stable trap: the force along the beam axis (z) never restores the particle."
+                if along_z else
+                "No stable trap: nowhere in the searched region does the force vanish and pull the "
+                "particle back."]
+    if not trap.stable:
+        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0]
+        return ["No stable trap: the particle is pushed away along " + ", ".join(loose) + "."]
+    return []
+
+
+def mode_list(trap) -> list[dict]:
+    """The trap's modes as the Result has them."""
+    return [dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=m["frequency"],
+                 stiffness=m["stiffness"], depth=m["depth"]) for m in trap.modes]
+
+
+def optics_at(s: dict, light: Light, at) -> dict:
+    """What the light does to the particle at ``at`` (the equilibrium, or the
+    searched centre): per optical field its scattering (``parts``), the
+    scattered and absorbed power and their split per multipole, and the
+    plane-wave Mie efficiencies at the first beam's wavelength (``eff``)."""
+    from .derived import mie_efficiencies
+
+    p = s["particle"]
+    n_p = complex(float(p["n"]), float(p["k"] or 0.0))
+    eff = mie_efficiencies(float(p["radius"]), light.beams[0]["wavelength"], n_p,
+                           float(s["environment"]["medium_index"]))
+    parts = [f.scattering(at) for f in light.optical]
     # the scattered power per multipole for these beams at the equilibrium (#80): the fields
     # are incoherent with each other, so their splits add
     split = {k: sum(x["P_sca_multipoles"][k] for x in parts) for k in parts[0]["P_sca_multipoles"]}
-    result: dict[str, Any] = dict(
+    return dict(eff=eff, parts=parts, P_sca=sum(x["P_sca"] for x in parts), P_abs=sum(x["P_abs"] for x in parts),
+                split=split, power=sum(float(b["power"]) for b in light.beams),
+                Nmax=dict(beam=max(f.beam.Nmax for f in light.optical), particle=light.optical[0].T.Nmax[0]))
+
+
+def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, optics: dict, paul_model,
+                 warnings: list[str]) -> dict[str, Any]:
+    """The Result's blocks every setup with light has: verdict, equilibrium,
+    modes, depth, particle, optical, models and warnings."""
+    from .derived import KB
+
+    p = s["particle"]
+    temp = float(s["environment"]["temperature"])
+    U = min(m["depth"] for m in modes) if stable else 0.0
+    r_eq, eff = trap.equilibrium, optics["eff"]
+    return dict(
         version=RESULT_VERSION,
         engine=__version__,
         stable=stable,
@@ -296,70 +363,69 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         modes=modes,
         depth=dict(J=U, K=U / KB, kT=U / (KB * temp)),
         particle=dict(n=p["n"], k=p["k"], density=p["density"], mass=mass, charge=p["charge"]),
-        optical=dict(P_sca=sc["P_sca"], P_abs=sc["P_abs"], power=P,
+        optical=dict(P_sca=optics["P_sca"], P_abs=optics["P_abs"], power=optics["power"],
                      Qext=eff["Qext"], Qsca=eff["Qsca"], Qabs=eff["Qabs"],
                      size_parameter=eff["x"],
                      # plane-wave Q_sca per multipole (Mie), and the beams' own split of P_sca (#80)
-                     Qsca_multipoles=eff["Qsca_multipoles"], P_sca_multipoles=split,
-                     Nmax=dict(beam=max(f.beam.Nmax for f in optical), particle=optical[0].T.Nmax[0])),
+                     Qsca_multipoles=eff["Qsca_multipoles"], P_sca_multipoles=optics["split"],
+                     Nmax=optics["Nmax"]),
         models=[dict(quantity="modes", **paul_model.as_dict()) if paul_model else
                 dict(quantity="modes", model="mie", validity="ok", notes=[]),
                 dict(quantity="optical", model="mie", validity="ok", notes=[])],
         warnings=warnings,
     )
-    if paul_block is not None:
-        result["paul"] = paul_block
-    pairs = _coherent_pairs(s, unit_beam)
-    if pairs:
-        result["coherent"] = pairs
-    if start is not None:
-        result["followed"] = dict(start=[float(v) for v in start], jumped=bool(trap.jumped))
-    if r_eq is not None:
-        result["breakdown"] = breakdown(s, fields, optical, paul, r_eq, modes, trap)
+
+
+def rates_at(s: dict, modes: list[dict], mass: float, optics: dict, beams: list[dict]):
+    """The ``rates`` block and its models (:func:`levtrap.rates.rates_block`)."""
+    eff = optics["eff"]
     q = eff["Qsca_multipoles"]
-    rates, rate_models = rates_block(s, modes=modes, mass=mass, P_sca=sc["P_sca"], P_abs=sc["P_abs"],
-                                     ed_fraction=q["ED"] / eff["Qsca"] if eff["Qsca"] > 0 else None,
-                                     scattering=_recoil_parts(beams, parts))
-    result["rates"] = rates
-    result["models"] += rate_models
-    result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=paul is not None) if stable else None
-    dyn = result["dynamics"]
-    if dyn is not None and dyn["unstable"]:
-        growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"]) if g > 0]
-        p_star = dyn["pressure_threshold"]
-        warnings.append(f"The particle spirals out at this pressure: the curl of the force grows its motion "
-                        f"along {', '.join(growing)} at {max(dyn['growth_rate']):.3g} /s, faster than the gas "
-                        f"damps it; "
-                        + (f"the gas holds it above {p_star:.3g} Pa." if p_star is not None
-                           else "no gas pressure damps it enough."))
+    return rates_block(s, modes=modes, mass=mass, P_sca=optics["P_sca"], P_abs=optics["P_abs"],
+                       ed_fraction=q["ED"] / eff["Qsca"] if eff["Qsca"] > 0 else None,
+                       scattering=_recoil_parts(beams, optics["parts"]))
+
+
+def spiral_warnings(modes: list[dict], dyn: dict | None) -> list[str]:
+    """A warning when the curl of the force grows the motion faster than the gas damps it (#101)."""
+    if dyn is None or not dyn["unstable"]:
+        return []
+    growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"], strict=True) if g > 0]
+    p_star = dyn["pressure_threshold"]
+    return [f"The particle spirals out at this pressure: the curl of the force grows its motion "
+            f"along {', '.join(growing)} at {max(dyn['growth_rate']):.3g} /s, faster than the gas "
+            f"damps it; "
+            + (f"the gas holds it above {p_star:.3g} Pa." if p_star is not None
+               else "no gas pressure damps it enough.")]
+
+
+def optional_blocks(result: dict, s: dict, light: Light, trap, modes: list[dict], at, ranges, want) -> None:
+    """Add the blocks asked for (``curves``, ``dipole``, ``field``, ``pattern``,
+    ``lens``) and those of a mirror or a real lens, to ``result`` in place."""
     if "curves" in want or "dipole" in want:
-        radius = float(p["radius"])
+        radius = float(s["particle"]["radius"])
 
         def dipole(line):
-            return sum((f.dipole_force(line, radius) if f in optical else f.force(line)) for f in fields)
+            return sum((f.dipole_force(line, radius) if f in light.optical else f.force(line)) for f in light.fields)
 
-        result["curves"] = _curves(fields, at, ranges, SCAN_POINTS, modes, dipole if "dipole" in want else None)
+        result["curves"] = _curves(light.fields, at, ranges, SCAN_POINTS, modes, dipole if "dipole" in want else None)
     if "field" in want:
-        result["field"] = _field_block(optical, at, ranges)
+        result["field"] = _field_block(light.optical, at, ranges)
     if "pattern" in want:
-        if lensed or mirrored:
-            raise UnsupportedSetup("the radiation pattern is not computed yet for a beam focused by an asphere "
-                                   "or a parabolic mirror")
-        result["pattern"] = pattern_result(s, r_eq if r_eq is not None else np.zeros(3), optical)
+        r_eq = trap.equilibrium
+        result["pattern"] = pattern_result(s, r_eq if r_eq is not None else np.zeros(3), light.optical)
         result["models"].append(dict(quantity="pattern", model="mie", validity="ok", notes=[]))
         if r_eq is None:
             result["warnings"].append("Radiation pattern taken with the particle at the focus "
                                       "(there is no equilibrium).")
-    if mirrored:
-        result["mirrors"] = [dict(field=e["index"], **e["info"]) for e in sorted(mirrored.values(), key=lambda e: e["index"])]
+    if light.mirrored:
+        result["mirrors"] = [dict(field=e["index"], **e["info"])
+                             for e in sorted(light.mirrored.values(), key=lambda e: e["index"])]
         result["models"].append(dict(quantity="mirror", model="paraboloid far field", validity="ok",
                                      notes=["geometric optics on the mirror; far field projected on VSWFs"]))
-    if lensed:
-        result["lenses"] = _lens_block(s, lensed, modes, detail="lens" in want)
+    if light.lensed:
+        result["lenses"] = _lens_block(s, light.lensed, modes, detail="lens" in want)
         result["models"].append(dict(quantity="lens", model="ray-trace", validity="ok",
                                      notes=["Thorlabs 354330-C, Zemax prescription; far field projected on VSWFs"]))
-    result["time"] = time.perf_counter() - t0
-    return result
 
 
 def _coherent_pairs(s: dict, unit_beam) -> list[dict]:
@@ -401,19 +467,19 @@ def _recoil_parts(beams: list[dict], parts: list[dict]) -> list[dict] | None:
     if len(groups) != len(parts) or any("second" not in p for p in parts):
         return None
     out = []
-    for group, p in zip(groups, parts):
+    for group, p in zip(groups, parts, strict=True):
         w = np.array([max(float(beams[i]["power"]), 0.0) for i in group])
         w = w / w.sum() if w.sum() > 0 else np.full(len(group), 1 / len(group))
         info = {k: p[k] for k in ("k", "info_scattered", "info_incident", "info_cross") if k in p}
         out.append(dict(P_sca=p["P_sca"], mean=p["mean"], second=p["second"], **info,
-                        beams=[(beams[i]["direction"], float(wi)) for i, wi in zip(group, w)]))
+                        beams=[(beams[i]["direction"], float(wi)) for i, wi in zip(group, w, strict=True)]))
     return out
 
 
 def _mirrors(s: dict) -> dict:
     """For each beam focused by a parabolic mirror: the mirror's beam (about
     the focus, the beam's position) and its numbers, by ``id`` of the beam's dict."""
-    from .api import mirror_focus
+    from .focusing import mirror_focus
     out = {}
     for i, f in enumerate(s["trap"]["fields"]):
         if f["kind"] == "beam" and f["focus"]["kind"] == "parabolic_mirror":
@@ -425,7 +491,7 @@ def _place_aspheres(s: dict) -> dict:
     """For each beam focused by a real lens: move its ``position`` to the lens's
     best focus (in place, on the parsed copy) and keep the lens's beam and
     numbers, by ``id`` of the beam's dict."""
-    from .api import asphere_focus
+    from .focusing import asphere_focus
     from .optics import beam_rotation
     out = {}
     for i, f in enumerate(s["trap"]["fields"]):
@@ -443,8 +509,8 @@ def _lens_block(s: dict, lensed: dict, modes: list[dict], detail: bool = False) 
     """The ``lenses`` block: per beam focused by a real lens, where the focus
     went, the light lost on the lens, and how far the trap's axis tilts; with
     ``detail`` (``want=["lens"]``) also its traced ``rays`` and ``wavefront``
-    (:func:`levtrap.api.lens_detail`)."""
-    from .api import lens_detail
+    (:func:`levtrap.focusing.lens_detail`)."""
+    from .focusing import lens_detail
     from .optics import beam_rotation
     out = []
     for entry in sorted(lensed.values(), key=lambda e: e["index"]):
@@ -475,7 +541,7 @@ def _field_block(optical, centre, ranges, points: int | None = None) -> dict:
     (absolute, not from the centre), and ``I[j][i]`` is the intensity at
     ``(u[i], v[j])``. Beams that do not interfere add their intensities; a
     coherent group is one field. ``I = 4 k^2 sum |E|^2`` with each beam
-    scaled to watts, as :func:`levtrap.api.field3d`.
+    scaled to watts, as :func:`levtrap.api.field3d` (a volume, for the Pyodide check).
     """
     points = points or FIELD_POINTS
     centre = np.asarray(centre, dtype=float)
@@ -550,26 +616,9 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     warnings += trap.warnings + model.notes
     r_eq = trap.equilibrium
     unstable = [ax for ax, ok in sec["stable"].items() if not ok]
-    if unstable:
-        warnings.append("No stable trap: outside the first Mathieu stability region along "
-                        + ", ".join(unstable) + ".")
-    elif r_eq is None:
-        warnings.append("No stable trap: the Paul trap does not confine the particle here.")
-    elif not trap.stable:
-        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0]
-        warnings.append("No stable trap: the particle is pushed away along " + ", ".join(loose) + ".")
+    warnings += _paul_warnings(trap, unstable)
     stable = bool(trap.stable and not unstable)
-
-    use_exact = model.name == "mathieu"
-    modes = []
-    for m in trap.modes:
-        freq, k = m["frequency"], m["stiffness"]
-        aligned = max(abs(v) for v in m["axis"]) > 1 - 1e-9
-        if use_exact and aligned and sec["exact"].get(m["name"]) is not None:
-            freq = sec["exact"][m["name"]]
-            k = mass * (2 * math.pi * freq) ** 2
-        modes.append(dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=freq,
-                          stiffness=k, depth=m["depth"]))
+    modes = _paul_modes(trap, sec, model, mass)
     U = min(m["depth"] for m in modes) if stable else 0.0
     result: dict[str, Any] = dict(
         version=RESULT_VERSION,
@@ -595,6 +644,33 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     if "field" in want:
         result["field"] = None  # no light
     return result
+
+
+def _paul_warnings(trap, unstable: list[str]) -> list[str]:
+    """Why a Paul trap alone does not trap, if it does not."""
+    if unstable:
+        return ["No stable trap: outside the first Mathieu stability region along " + ", ".join(unstable) + "."]
+    if trap.equilibrium is None:
+        return ["No stable trap: the Paul trap does not confine the particle here."]
+    if not trap.stable:
+        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0]
+        return ["No stable trap: the particle is pushed away along " + ", ".join(loose) + "."]
+    return []
+
+
+def _paul_modes(trap, sec: dict, model, mass: float) -> list[dict]:
+    """A Paul trap's modes: along an electrode axis with the Mathieu model,
+    the exact secular frequency instead of the pseudopotential's."""
+    modes = []
+    for m in trap.modes:
+        freq, k = m["frequency"], m["stiffness"]
+        aligned = max(abs(v) for v in m["axis"]) > 1 - 1e-9
+        if model.name == "mathieu" and aligned and sec["exact"].get(m["name"]) is not None:
+            freq = sec["exact"][m["name"]]
+            k = mass * (2 * math.pi * freq) ** 2
+        modes.append(dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=freq,
+                          stiffness=k, depth=m["depth"]))
+    return modes
 
 
 def _dynamics(s: dict, trap, modes: list[dict], mass: float, hybrid: bool = False) -> dict | None:
@@ -725,7 +801,7 @@ def breakdown(s: dict, fields, optical, paul, r_eq, modes, trap) -> list[dict]:
         else:
             names.append(("gravity", [i for i, g in enumerate(s["trap"]["fields"]) if g["kind"] == "gravity"]))
     out = []
-    for f, (kind, idx) in zip(fields, names):
+    for f, (kind, idx) in zip(fields, names, strict=True):
         stiff = {}
         for m in modes:
             e = np.asarray(m["axis"], float)
@@ -766,13 +842,13 @@ def pattern_result(s: dict, r, optical=None) -> dict:
     n and k are then taken at each field's own wavelength, as :func:`solve`
     does; a resolved particle would carry the first beam's n to every field.
     """
-    from .api import _single_beam, _tmatrix
+    from .beams import single_beam
     from .optics import optical_fields
     from .pattern import pattern_block
 
     nm = float(s["environment"]["medium_index"])
     if optical is None:
-        optical = optical_fields(s, _single_beam, lambda wl: _tmatrix(_particle_at(s["particle"], wl), wl, nm)[0])
+        optical = optical_fields(s, single_beam, lambda wl: particle_tmatrix(particle_at(s["particle"], wl), wl, nm)[0])
     r = np.asarray(r, dtype=float)
     parts = [(f.incident_at(r), f.T) for f in optical]
     lens = trap_lens(s)
@@ -789,11 +865,9 @@ def beam_NA(b: dict, n_medium: float) -> float:
     ``n_medium`` by construction: an NA at or above ``n_medium`` is refused,
     the setup allows angles up to 90 degrees, and a waist gives an angle
     below 90."""
-    from .api import _beam_angle
+    from .beams import beam_angle, mode_order
 
-    m = [int(v) for v in b["mode"]["indices"]]
-    order = (2 * m[0] + abs(m[1])) if b["mode"]["type"] == "lg" else (m[0] + m[1])
-    angle = _beam_angle(b["focus"], float(b["wavelength"]), n_medium, order)
+    angle = beam_angle(b["focus"], float(b["wavelength"]), n_medium, mode_order(b["mode"]))
     return n_medium * math.sin(angle)
 
 

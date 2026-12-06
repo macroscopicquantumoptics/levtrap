@@ -14,7 +14,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from levtrap.api import _single_beam
+from levtrap.beams import single_beam
 from levtrap.optics import _group_beam, dark_split, focus_field
 from levtrap.setup import parse
 from levtrap.solve import solve
@@ -26,7 +26,7 @@ INP = REF["inputs"]
 def bottle(split=(0.5, 0.5), phase=math.pi, polarisation="circular+", extra=()):
     """The paper's LG00 + LG10 pair (OTT's inputs), with the second beam's phase and polarisation."""
     fields = list(extra)
-    for i, (w, mode, frac) in enumerate(zip(INP["waists"], INP["modes"], split)):
+    for i, (w, mode, frac) in enumerate(zip(INP["waists"], INP["modes"], split, strict=True)):
         f = dict(kind="beam", id=f"b{i + 1}", wavelength=INP["wavelength"], power=INP["power"] * frac,
                  focus=dict(kind="lens", waist=w), mode=dict(type="lg", indices=list(mode)),
                  polarisation="circular+" if i == 0 else polarisation, phase=0.0 if i == 0 else phase)
@@ -43,7 +43,7 @@ def pair(setup):
     s = parse(setup)
     specs = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
     nm = float(s["environment"]["medium_index"])
-    return specs, [_single_beam(b, nm) for b in specs], nm
+    return specs, [single_beam(b, nm) for b in specs], nm
 
 
 def test_the_dark_split_of_the_bottle_beam_is_otts():
@@ -61,7 +61,7 @@ def test_at_the_dark_split_the_focus_is_dark():
     s = dark_split(specs, units)["split"]
     intensity = {}
     for name, frac in (("dark", s), ("even", 0.5)):
-        for spec, p in zip(specs, (1 - frac, frac)):
+        for spec, p in zip(specs, (1 - frac, frac), strict=True):
             spec["power"] = p
         beam = _group_beam(specs, units, np.zeros(3), 0)
         intensity[name] = float(np.sum(np.abs(beam.em_field_xyz(np.zeros((1, 3)))) ** 2))
@@ -71,10 +71,10 @@ def test_at_the_dark_split_the_focus_is_dark():
 def measured_residual(specs, units, split):
     """|E|^2 at the first beam's focus in the field the engine traps with (the group rescaled to its
     total power, optics._group_beam), over the two beams' intensities there added."""
-    specs = [dict(s, power=p) for s, p in zip(specs, (1 - split, split))]
+    specs = [dict(s, power=p) for s, p in zip(specs, (1 - split, split), strict=True)]
     origin = np.asarray(specs[0]["position"], dtype=float)
     E = _group_beam(specs, units, origin, 0).em_field_xyz(np.zeros((1, 3)))[0]
-    a, b = (focus_field(s, u, origin) for s, u in zip(specs, units))
+    a, b = (focus_field(s, u, origin) for s, u in zip(specs, units, strict=True))
     added = specs[0]["power"] * np.vdot(a, a).real + specs[1]["power"] * np.vdot(b, b).real
     return float(np.vdot(E, E).real / added)
 

@@ -12,7 +12,8 @@ import copy
 import numpy as np
 import pytest
 
-from levtrap.api import _single_beam, _tmatrix
+from levtrap.beams import single_beam
+from levtrap.particle import particle_tmatrix
 from levtrap.fields import OpticalField
 from levtrap.force import forcetorque
 from levtrap.setup import DEFAULT_SETUP, parse
@@ -26,8 +27,8 @@ def objective():
     s["trap"]["fields"][0]["focus"] = {"kind": "lens", "NA": 0.8, "filling": 1.0}
     s = parse(s)
     b = s["trap"]["fields"][0]
-    beam = _single_beam(b, 1.0) * np.sqrt(b["power"])
-    T, _ = _tmatrix(s["particle"], b["wavelength"], 1.0)
+    beam = single_beam(b, 1.0) * np.sqrt(b["power"])
+    T, _ = particle_tmatrix(s["particle"], b["wavelength"], 1.0)
     return OpticalField(beam, T, 1.0)
 
 

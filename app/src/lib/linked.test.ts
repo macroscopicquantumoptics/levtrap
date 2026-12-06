@@ -26,13 +26,13 @@ test("the paraxial waist factor is the engine's", () => {
 });
 
 test("NA and waist are one focus, by the engine's relation", () => {
-  // the engine's angle for a waist (levtrap.api._beam_angle), here for the default beam
+  // the engine's angle for a waist (levtrap.beams.beam_angle), here for the default beam
   const py = JSON.parse(
     execFileSync(
       process.env.PYTHON ?? "python3",
       [
         "-c",
-        "import json,sys; sys.path.insert(0,'src'); from levtrap.api import _beam_angle as a; print(json.dumps([a({'waist': 1e-6}, 1.064e-6, 1.0, 0), a({'waist': 1.59e-6}, 1.55e-6, 1.33, 2), a({'NA': 0.8}, 1.064e-6, 1.0, 0)]))",
+        "import json,sys; sys.path.insert(0,'src'); from levtrap.beams import beam_angle as a; print(json.dumps([a({'waist': 1e-6}, 1.064e-6, 1.0, 0), a({'waist': 1.59e-6}, 1.55e-6, 1.33, 2), a({'NA': 0.8}, 1.064e-6, 1.0, 0)]))",
       ],
       { cwd: repo, encoding: "utf8" },
     ),

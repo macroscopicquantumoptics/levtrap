@@ -132,7 +132,7 @@ def test_result_rates_block(default):
     env = DEFAULT_SETUP["environment"]
     assert r["gas"]["species"] == env["gas"] and r["gas"]["pressure"] == env["pressure"]
     assert len(r["modes"]) == 3 and len(r["recoil_heating"]) == 3
-    for m, mode in zip(r["modes"], default["modes"]):
+    for m, mode in zip(r["modes"], default["modes"], strict=True):
         Om = 2 * math.pi * mode["frequency"]
         assert m["reheating"] == pytest.approx(m["gas_heating"] + m["recoil_heating"])
         assert m["Q"] == pytest.approx(Om / r["gas_damping"])
@@ -274,11 +274,12 @@ def test_recoil_tensors_two_beams():
 
 def _scattered_moments(radius, n):
     """<n> and <n n> of the Mie pattern for a sphere at the focus of an x-polarised NA 0.8 beam."""
-    from levtrap.api import _single_beam, _tmatrix
+    from levtrap.beams import single_beam
+    from levtrap.particle import particle_tmatrix
     from levtrap.fields import OpticalField
-    beam = _single_beam(dict(wavelength=1.064e-6, mode=dict(type="lg", indices=[0, 0]),
+    beam = single_beam(dict(wavelength=1.064e-6, mode=dict(type="lg", indices=[0, 0]),
                              focus=dict(kind="lens", NA=0.8), polarisation="x"), 1.0)
-    T, _ = _tmatrix(dict(radius=radius, n=n, k=0.0), 1.064e-6, 1.0)
+    T, _ = particle_tmatrix(dict(radius=radius, n=n, k=0.0), 1.064e-6, 1.0)
     return OpticalField(beam, T, 1.0).scattering(np.zeros(3))
 
 

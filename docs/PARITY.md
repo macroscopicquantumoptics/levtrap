@@ -43,7 +43,7 @@ and the displacement spectrum with feedback cooling (E4,
 | Second coherent beam, relative phase | In the app | Add field → beam, "Interferes with", phase (D1). |
 | Component ratio P₂/P₁ | Dropped | Each beam has its own power. |
 | Dark-focus auto power split | **Decided: dropped** | A helper, not an input; it could return as an action on a pair of interfering beams ("make the focus dark"). The paper example computes its split itself. |
-| Multipole switches (ED, MD, EQ, MQ, n ≥ 3) | **Decided: dropped** | Teaching toggles; they make the physics wrong on purpose. The engine keeps the option for scripts (`api.build_tmatrix(s, {"multipoles": …})`; the paper example uses it for Fig. S1). |
+| Multipole switches (ED, MD, EQ, MQ, n ≥ 3) | **Decided: dropped** | Teaching toggles; they make the physics wrong on purpose. The engine keeps the option for scripts (`levtrap.particle.particle_tmatrix(…, multipoles={…})`; the paper example uses it for Fig. S1). |
 | Dipole-approximation overlay | In the app | Plots → Forces → "Dipole approximation" (D5, #41). |
 | z range, x/y range, points per line | Dropped | The engine chooses the scan; plots zoom and Fit (D5). |
 | Temperature | In the app | Environment. |
@@ -96,7 +96,8 @@ and the displacement spectrum with feedback cooling (E4,
 | Old | Status | Where, or why |
 |---|---|---|
 | Paper reproduction, arXiv:2607.09896 (`examples/paper_2607_09896.py`, `docs/paper/`) | **Decided: kept** | A Python example, now on `levtrap.solve` (E2); it reproduces the old numbers (stable window 292–305 nm, z_eq and frequencies to 1e-5); the depths are 7–25 % larger because `solve` follows each mode to its barrier rather than stopping at a fixed scan. |
-| `api.compute`, `api.sweep`, `api.presets` (the old site's engine entry) | Deleted with `web/` | With `api.analyse`, `sweep_point` and the old presets. The Pyodide check now runs `solve`; `tests/test_solve.py` keeps `analyse`'s numbers for the default setup, recorded before it went. `api._single_beam`, `_tmatrix`, `build_beam`, `build_tmatrix`, `field3d` (for [#48](https://github.com/macroscopicquantumoptics/levtrap/issues/48)), `lens_trap` and `asphere_focus` stay. |
+| `api.compute`, `api.sweep`, `api.presets` (the old site's engine entry) | Deleted with `web/` | With `api.analyse`, `sweep_point` and the old presets. The Pyodide check now runs `solve`; `tests/test_solve.py` keeps `analyse`'s numbers for the default setup, recorded before it went. `api._single_beam`, `_tmatrix`, `build_beam`, `build_tmatrix`, `field3d` (for [#48](https://github.com/macroscopicquantumoptics/levtrap/issues/48)), `lens_trap` and `asphere_focus` stayed; since [#122](https://github.com/macroscopicquantumoptics/levtrap/issues/122) see the next row. |
+| `api.prepare`, `lens_trap`, `lens_sweep`, `handle`, `intensity_volume`, `build_beam`, `build_tmatrix`, `solve.check_simple` (the original engine's entry points) | Retired ([#122](https://github.com/macroscopicquantumoptics/levtrap/issues/122)) | One entry point: `solve.solve_json`, with one set of checks. What `solve` used from `api.py` has modules of its own: `levtrap.beams` (`single_beam`, `beam_angle`, `coherent_beam`), `levtrap.particle` (`particle_tmatrix`, `resolve_particle`) and `levtrap.focusing` (`asphere_focus`, `lens_detail`, `mirror_focus`). `api.py` keeps `benchmark` and `field3d` for the Pyodide check, and `materials`. The lens-tilt page's numbers that `tests/test_asphere.py` and `tests/test_continuation.py` compare with are recorded in `tests/fixtures/lens_tilt_page.json`; `scripts/devserver.py` answers `solve` alone. |
 | Plotly (from the CDN) | Deleted with `web/` | The app draws its plots itself (D5). |
 
 ## Done (E2, part 2)

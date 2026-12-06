@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { DEFAULT_SETUP } from "./setup.ts";
-import { SetupError, validateSetup } from "./validate.ts";
+import { KA_MAX, KA_TESTED, MAX_FIELDS, SetupError, sizeParameter, sizeWarnings, validateSetup } from "./validate.ts";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const fixture = JSON.parse(readFileSync(`${repo}tests/fixtures/setup_v1.json`, "utf8"));
@@ -97,16 +97,26 @@ const CASES: Case[] = [
   ["mirror no rim", edit((s) => (s.trap.fields[0].focus = { kind: "parabolic_mirror", focal_length: 3e-3, beam_diameter: 1e-2 }))],
   ["mirror too long", edit((s) => (s.trap.fields[0].focus = { kind: "parabolic_mirror", focal_length: 0.5, rim_radius: 9e-3, beam_diameter: 1e-2 }))],
   ["focus kind", edit((s) => (s.trap.fields[0].focus = { kind: "mirror", NA: 0.5 }))],
+  // the particle's size next to the light, and the number of fields (#122)
+  ["large sphere warns", edit((s) => (s.particle.radius = 3e-6))],
+  ["large sphere in water", edit((s) => { s.particle.radius = 2.5e-6; s.environment.medium_index = 1.33; })],
+  ["10 um sphere refused", edit((s) => (s.particle.radius = 10e-6))],
+  ["1 mm sphere refused", edit((s) => (s.particle.radius = 1e-3))],
+  ["large sphere, ka at the shorter of two wavelengths", edit((s) => { s.particle.radius = 4e-6; s.trap.fields.push({ ...beam, id: "b2", wavelength: 3e-6 }); })],
+  ["large sphere in a Paul trap alone", edit((s) => { s.particle.radius = 50e-6; s.particle.charge = 1e4; s.trap.fields = [paul]; })],
+  ["twelve fields", edit((s) => { s.trap.fields = Array.from({ length: 12 }, () => ({ kind: "gravity" })); })],
+  ["thirteen fields", edit((s) => { s.trap.fields = Array.from({ length: 13 }, () => ({ kind: "gravity" })); })],
 ];
 
 const CODE = `
 import json, sys
 sys.path.insert(0, 'src')
-from levtrap.setup import parse, SetupError
+from levtrap.setup import parse, size_warnings, SetupError
 out = []
 for case in json.load(sys.stdin):
     try:
-        out.append(dict(ok=True, setup=parse(case)))
+        s = parse(case)
+        out.append(dict(ok=True, setup=s, warnings=size_warnings(s)))
     except SetupError as e:
         out.append(dict(ok=False, path=e.path, message=e.message))
 print(json.dumps(out))
@@ -114,7 +124,8 @@ print(json.dumps(out))
 
 function inTs(input: unknown) {
   try {
-    return { ok: true, setup: validateSetup(input) };
+    const setup = validateSetup(input);
+    return { ok: true, setup, warnings: sizeWarnings(setup) };
   } catch (e) {
     assert.ok(e instanceof SetupError, String(e));
     return { ok: false, path: e.path, message: e.detail };
@@ -144,4 +155,20 @@ test("validateSetup agrees with levtrap.setup.parse", () => {
 test("the shared fixture is valid and normalises to itself", () => {
   const once = validateSetup(fixture);
   assert.deepEqual(validateSetup(once), once);
+});
+
+test("a particle large next to the light warns, and one far larger is refused (#122)", () => {
+  const at = (radius: number) => edit((s) => (s.particle.radius = radius));
+  // 1064 nm in vacuum: ka = 2π a / λ
+  assert.deepEqual(sizeWarnings(validateSetup(at(1e-6))), []);
+  assert.equal(sizeParameter(validateSetup(at(1e-6))).toFixed(3), ((2 * Math.PI * 1e-6) / 1.064e-6).toFixed(3));
+  const [warning] = sizeWarnings(validateSetup(at(3e-6)));
+  assert.match(warning, /^particle\.radius: .*ka about 18\b.*checked up to ka = 12/);
+  assert.throws(() => validateSetup(at(10e-6)), (e: SetupError) => e.path === "particle.radius" && /ka is about 59\b.*at most 40/.test(e.detail));
+  assert.throws(() => validateSetup(at(1e-3)), /ka is about 5905\b/);
+  assert.throws(
+    () => validateSetup(edit((s) => (s.trap.fields = Array.from({ length: MAX_FIELDS + 1 }, () => ({ kind: "gravity" }))))),
+    /trap\.fields: has 13 fields; levtrap takes at most 12/,
+  );
+  assert.ok(KA_TESTED < KA_MAX);
 });

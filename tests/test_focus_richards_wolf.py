@@ -20,7 +20,7 @@ import pytest
 from scipy.integrate import trapezoid
 from scipy.special import jv
 
-from levtrap.api import _single_beam
+from levtrap.beams import single_beam
 from levtrap.setup import DEFAULT_SETUP, parse
 
 WL = 1.064e-6
@@ -50,7 +50,7 @@ def richards_wolf(points, filling, spherical_waves=0.0):
 def levtrap_beam(filling):
     s = copy.deepcopy(DEFAULT_SETUP)
     s["trap"]["fields"][0].update(wavelength=WL, focus={"kind": "lens", "NA": NA, "filling": filling})
-    return _single_beam(parse(s)["trap"]["fields"][0], 1.0)
+    return single_beam(parse(s)["trap"]["fields"][0], 1.0)
 
 
 def intensity(E):
@@ -136,7 +136,7 @@ def aberrated_beam(filling, aberration):
     s = copy.deepcopy(DEFAULT_SETUP)
     s["trap"]["fields"][0].update(wavelength=WL, focus={"kind": "lens", "NA": NA, "filling": filling,
                                                         "aberration": aberration})
-    return _single_beam(parse(s)["trap"]["fields"][0], 1.0)
+    return single_beam(parse(s)["trap"]["fields"][0], 1.0)
 
 
 @pytest.mark.parametrize("aberration", [{"spherical": 0.09}, {"spherical": -0.05}, {"coma_x": 0.1}, {"coma_y": 0.1},
