@@ -56,7 +56,7 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
 | **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
-| **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z, ⌘ Z and ⌘ Shift Z on a Mac (Help and the buttons' tooltips say the key of the computer they are on, #119). Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). |
+| **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z, ⌘ Z and ⌘ Shift Z on a Mac (Help and the buttons' tooltips say the key of the computer they are on, #119). Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). The last result the engine computed for it is kept with it, tagged with the build that computed it, and shown at once after a reload, marked as saved, until the engine has computed it again (#120, §6). |
 | **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model, the static verdict and, apart, the motion with the curl: spirals out or not, growth rates, damping needed, the pressure below which it spirals out, #101; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Every export names the build that computed its numbers (#111, `src/lib/version.ts`, `docs/RELEASING.md`): the results CSV starts with a line `# levtrap 0.1.0+c48e3c4, computed <ISO 8601 time>`, the JSON has `result.engine` and `result.computed`, and a preset's recorded numbers say they are recorded, with their version and no time; a plot's CSV starts with the same line for the numbers it draws (the tab's own answer, or the strip's for Heating and Spectrum, or the sweep's solves), then when it was exported. Copy as Python installs the commit the page was built from, from GitHub (levtrap is not on PyPI; a build without a commit installs main and says so). Report a problem, last in the menu and in Help, opens a new GitHub issue in a new tab with the setup's share link and the build in its text; a link too long for GitHub's form is left out, and the text says so. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
 
 Three more rules came out of building it:
@@ -301,6 +301,7 @@ is 1 in vacuum.
 | Not stable | A red diamond, the reason along which axis ("No stable trap along z: …"), then the usual cause and what to change. An axis without a restoring force shows a dash. |
 | Recomputing | The previous numbers, dimmed, and "Computing" on the right. |
 | Engine starting | The same, with "Starting the engine 35%". A preset's numbers are on screen before the engine is ready. |
+| Saved result | After a reload, an edited setup's last result, at full strength, with a "Saved result" tag before the verdict (its tooltip names the build and the time it was computed) and "Computing" on the right, until the engine has computed it again (#120). |
 | Not computed yet | Dashes, an empty ring, the reason, and a link to the issue. |
 | Invalid setup | Dashes, the reason in the engine's words, and a button that selects the part to fix. |
 | Engine failed | The reason. |
@@ -353,6 +354,41 @@ the curl needs and that pressure (#101).
 split at the equilibrium, and in its explanation each multipole's power
 beside its share for a plane wave on the same sphere (#80). The two differ:
 a focused or structured beam excites each order with its own weight.
+
+**The saved result** (#120, `src/screen/autosave.ts`). The autosave keeps
+the last result the engine computed for the setup, with the build that
+computed it (`lib/version.ts` `resultBuild`: the build string, with the
+wheel's content hash when one is staged). A reload shows it at once, as a
+preset's recording is, but marked: the "Saved result" tag, "Saved from your
+last visit; computing it again" in the engine line, and the strip stays busy
+until the engine's own answer replaces it. It is dropped, never shown, when
+it was computed for another setup or by another build. A build whose name
+does not pin its code down (uncommitted changes and no wheel hash, or no
+version) keeps none. A different build could show it marked as old, but a
+stale number on screen for ten seconds is worse than "No result yet": a
+fixed bug would come back until the engine answers. An answer from an engine
+of another build than the page's (#96) is not kept either.
+
+**Compare with a pinned setup** (#120, `src/screen/compare.ts`). **Pin**,
+beside More (its icon only on a phone), pins the setup on screen with its
+result. While you edit, a line across the top of the strip says what the
+numbers are compared with: "Compared with Optical tweezer · verdict
+unchanged" (or "verdict changed: was stable trap"), and **Unpin** ends it.
+Each headline number gets a small line under it: a ratio for what scales
+(the frequencies, the depth: "×0.470"), and "same" when it reads the same at
+three figures. Under More every row compares the same way: a ratio for the
+stiffness, mass, powers, damping, reheating, recoil and pressures; a
+difference for what can be zero or change sign (the position, Mathieu a,
+the lens's focus shift and clipping, the mirror's share and angle: "−216
+nm"); a row without numbers compares as shown ("was spirals out below 65.4
+mbar"), and one the pinned setup has not got is "new". An explanation
+names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
+On a phone the line keeps to one row: "Compared with" goes, a long name is
+cut short, Unpin stays. The pin is kept in the browser beside the autosave
+(`levtrap.pin`), with its result and that result's build; after a reload
+from another build the engine computes the pinned setup again. Pinning the
+setup on screen while it is the pinned one is disabled; pinning another
+replaces the pin.
 
 The line at the right of the tabs says where the numbers came from:
 "Recorded from the engine for this preset" or "Computed in 240 ms".
@@ -670,6 +706,8 @@ shows them in order. Names end in the view and the theme.
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
+| `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
+| `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |
 | `fixes-*` | #119: the particle labelled `r 100 nm` with Diameter under Radius; a 2 µm sphere whole in the fitted scene; the picker's badges with its pictures drawn at once (desktop light and dark, phone); Help → Validation with each preset's check, source and papers; the Spectrum with T<sub>eff</sub> and k<sub>B</sub>T set as subscripts; four figures in worked-out fields and Design's targets; a radius sweep of the depth, its axis titled in nm and its title in k<sub>B</sub>T; Help with ⌘ on a Mac. `presets-sources-*`, `presets-ws2-*` and `newcomers-picker-*` are retaken with the badges, `release-help-*` with Help's Validation fold. |
 
 ## 14. What this was built without

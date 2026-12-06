@@ -202,6 +202,18 @@ page and Report a problem.
 
 <img width="250" alt="Help, phone" src="screens/release-help-phone-light.webp"> <img width="250" alt="Help, 320 px, dark" src="screens/release-help-narrow-dark.webp">
 
+After a reload (#120): the tweezer at 100 mW shows its saved result at once,
+tagged "Saved result", while the engine computes it again.
+
+![Saved result](screens/remember-saved-desktop-light.webp)
+
+The tweezer pinned, then at 1550 nm (#120): each number's change from the
+pinned one, under More too, and in its explanation.
+
+![Compared with a pinned setup](screens/compare-more-desktop-light.webp)
+
+<img width="250" alt="Compared, phone" src="screens/compare-phone-light.webp"> <img width="250" alt="Compared, 320 px, dark" src="screens/compare-narrow-dark.webp">
+
 ## 7. A real lens (E1)
 
 The lens set to the ray-traced Thorlabs 354330-C, tilted 0.3° about y: the

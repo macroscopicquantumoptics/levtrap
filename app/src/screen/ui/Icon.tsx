@@ -17,6 +17,7 @@ export type IconName =
   | "table"
   | "play"
   | "pause"
+  | "pin"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -37,6 +38,7 @@ const PATHS: Record<IconName, string> = {
   table: "M2.5 3.5h11v9h-11zM2.5 6.5h11M2.5 9.5h11M6.5 3.5v9",
   play: "M5 3.2v9.6L12.6 8Z",
   pause: "M5.5 3.5v9M10.5 3.5v9",
+  pin: "M5.5 2.5h5M6.6 2.5 6.2 6.6 4 9h8L9.8 6.6 9.4 2.5M8 9v4.5",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   beam: "M2 3.5c3 0 4.5 3 6 4.5 1.5-1.5 3-4.5 6-4.5M2 12.5c3 0 4.5-3 6-4.5 1.5 1.5 3 4.5 6 4.5",
   lens: "M8 2c2 2.2 2 9.8 0 12-2-2.200-2-9.800 0-12Z",

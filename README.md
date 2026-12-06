@@ -69,7 +69,9 @@ may later get its own DOI; there is none yet.
   are checked against (the details in Help → Validation) and lists a few
   one-click things to try, and Play shows the particle's motion, on a phone too; plots of the forces,
   potential, sweeps, radiation pattern and heating; setups saved as files or
-  shared as links.
+  shared as links. Pin a setup to compare with: while you edit, each number
+  says how it changed from the pinned one ("×0.470" for a frequency, "+12 nm"
+  for a position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
   density. Each material's values come with their source
@@ -130,7 +132,10 @@ visits" at the bottom, and "Loading 4 of 8.5 MB" beside the results while an
 edit waits for the engine). A file the server compresses on the way, or
 sends without its size, leaves the total out until it is complete ("Engine:
 3.4 MB loaded"). Later visits use the browser cache. A preset shows its
-recorded numbers at once, so the wait comes with the first edit.
+recorded numbers at once, so the wait comes with the first edit. Your own
+setup is kept in the browser with its last result, so a reload shows that
+result at once, marked "Saved result", while the engine computes it again;
+a result from another version of the site is not shown.
 
 To run the screen locally from a clean clone, with the engine as native
 Python (fast, no Pyodide):

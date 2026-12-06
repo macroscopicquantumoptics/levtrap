@@ -11,8 +11,11 @@ import { presetForSetup } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { describeWarning, SPIRAL_CAUSE } from "./warnings.ts";
 
-/** "preset": the engine's result recorded for a preset; "engine": computed just now. */
-export type Origin = "engine" | "preset";
+/**
+ * "preset": the engine's result recorded for a preset; "engine": computed just now;
+ * "saved": computed on an earlier visit by this same build, kept with the setup (#120, autosave.ts).
+ */
+export type Origin = "engine" | "preset" | "saved";
 
 export type Notice =
   /** the engine cannot compute this setup yet; `ticket` is the issue that adds it */
@@ -25,8 +28,10 @@ export interface Answer {
   result: Result | null;
   origin: Origin | null;
   notice: Notice | null;
-  /** ISO 8601: when the engine returned `result` (origin "engine"); the exports carry it (#111) */
+  /** ISO 8601: when the engine returned `result` (origin "engine" or "saved"); the exports carry it (#111) */
   computed?: string;
+  /** origin "saved": the engine that computed it, as the exports name it */
+  engine?: string;
 }
 
 export const NO_ANSWER: Answer = { result: null, origin: null, notice: null };

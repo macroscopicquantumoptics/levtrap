@@ -86,6 +86,11 @@ export default function Explain({ explanation: e, anchor, onClose }: ExplainProp
           <p className={styles.explainValue} data-testid="explain-value">
             <Notation text={e.value} />
           </p>
+          {e.pinned && (
+            <p className={styles.explainPinned} data-testid="explain-pinned">
+              Pinned setup: <Notation text={e.pinned.value} /> <span className={styles.explainChange}>({e.pinned.change})</span>
+            </p>
+          )}
         </div>
         <button
           type="button"

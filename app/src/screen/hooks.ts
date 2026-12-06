@@ -42,7 +42,8 @@ export interface Solving {
  */
 export function sourceOf(answer: Answer, status: EngineStatus | null): Provenance | null {
   if (!answer.result) return null;
-  return provenance(answer.origin, answer.result.engine, answer.computed, status?.state === "ready" ? status.versions : null);
+  const engine = answer.origin === "saved" && answer.engine ? answer.engine : answer.result.engine;
+  return provenance(answer.origin, engine, answer.computed, status?.state === "ready" ? status.versions : null);
 }
 
 /**
