@@ -45,9 +45,22 @@ Sources
       two are not one sample.
 [PH] J. Brandrup, E. H. Immergut and E. A. Grulke (eds.), Polymer Handbook,
       4th ed. (Wiley, 1999): amorphous polystyrene 1.04-1.065 g/cm^3.
+[B65] W. L. Bond, "Measurement of the refractive indices of several
+      crystals", J. Appl. Phys. 36, 1674 (1965), doi:10.1063/1.1703106:
+      tabulated n of GaP at room temperature, 0.5-4 um.
+[K21] D. Khmelevskaia et al., "Directly grown crystalline gallium phosphide
+      on sapphire for nonlinear all-dielectric nanophotonics", Appl. Phys.
+      Lett. 118, 201101 (2021), doi:10.1063/5.0048969: tabulated n and k of
+      a GaP film on sapphire, 0.235-1.7 um, k to five decimals.  k is 0 from
+      687 nm on, i.e. below 5e-6, the table's last digit; a smaller k is not
+      resolved.  Its n agrees with [B65] to 0.1 % at 1064 and 1550 nm.
+[NSM] Ioffe Institute, "New Semiconductor Materials. Characteristics and
+      Properties", GaP mechanical properties,
+      https://www.ioffe.ru/SVA/NSM/Semicond/GaP/mechanic.html: density
+      4.138 g/cm^3.
 
 The source tables were read from the refractiveindex.info database: its
-data sets for [P23], [PT64], [L15] and [Z20] (it names the [PT64] set
+data sets for [P23], [PT64], [L15], [Z20], [B65] and [K21] (it names the [PT64] set
 "Phillip", a misspelling of Philipp).  Where a preset wavelength
 falls between two rows of a table, the value is interpolated linearly in
 wavelength between them, as refractiveindex.info does; the rows are quoted
@@ -114,6 +127,14 @@ _DIAMOND_NIR = {1064e-9: 2.3901655 + 0j, 1550e-9: 2.387783491 + 0j}
 # 532 nm and 1064 nm interpolated between the two rows around them.
 _POLYSTYRENE = {532e-9: 1.595582 + 5.636e-7j, 1064e-9: 1.569364 + 9.232e-7j, 1550e-9: 1.56484 + 1.89e-6j}
 
+# Gallium phosphide, n from [B65] (rows wavelength um, n):
+#   1.0  3.1192      1.4  3.0646
+#   1.1  3.0981      1.6  3.0509
+# 1064 and 1550 nm interpolated between the two rows around them.  k = 0 as
+# [K21] tabulates it at both (below 5e-6).  No row at 532 nm: GaP absorbs
+# there ([K21]: k = 0.047).
+_GAP = {1064e-9: 3.105696 + 0j, 1550e-9: 3.054325 + 0j}
+
 MATERIALS = {
     "SiO2": Material("SiO2", 2200.0, {1550e-9: 1.44 + 2.55e-16j}, _MALITSON, (0.21e-6, 3.71e-6),
                      "n: Malitson (1965) Sellmeier; k (1550 nm) and density: arXiv:2607.09896 Table I"),
@@ -139,6 +160,9 @@ MATERIALS = {
     "Si3N4": Material("Si3N4", 3170.0, {}, _LUKE, (0.31e-6, 5.504e-6),
                       "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um (LPCVD film); k = 0; "
                       "density: CRC Handbook 105th ed. (bulk)"),
+    "GaP": Material("GaP", 4138.0, _GAP, None, (0, 0),
+                    "n: Bond, J. Appl. Phys. 36, 1674 (1965), 1064 and 1550 nm; k = 0 (below 5e-6): "
+                    "Khmelevskaia et al., Appl. Phys. Lett. 118, 201101 (2021); density: Ioffe NSM archive"),
 }
 
 

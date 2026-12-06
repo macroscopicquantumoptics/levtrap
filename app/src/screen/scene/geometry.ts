@@ -69,7 +69,7 @@ export const TO_VIEWER: Vec3 = unit([-1, RECEDE, RECEDE]);
 
 /**
  * Half-angle of the focused cone [rad], by the engine's own definitions
- * (api._beam_angle): NA = n sin θ; a waist W gives the paraxial divergence
+ * (levtrap.beams.beam_angle): NA = n sin θ; a waist W gives the paraxial divergence
  * tan θ = λ / (π n W) of the fundamental mode (sin θ with the sine mapping, #64).
  */
 export function coneHalfAngle(focus: Focus, wavelength: number, nMedium = 1): number {

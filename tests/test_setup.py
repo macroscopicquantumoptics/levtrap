@@ -126,3 +126,49 @@ def test_unknown_keys_are_kept_and_reported():
     assert p["note"] == "from the future" and p["particle"]["shape"] == "rod"
     assert p["trap"]["fields"][0]["focus"]["tilt"] == 0.1
     assert unknown_keys(parse(DEFAULT_SETUP)) == []
+
+
+def test_size_parameter_warns_then_refuses():
+    """ka = 2π n_medium a / λ: warned above the range levtrap is checked over, refused far above (#122)."""
+    import math
+
+    from levtrap.setup import KA_MAX, KA_TESTED, size_parameter, size_warnings
+    wl = DEFAULT_SETUP["trap"]["fields"][0]["wavelength"]
+    n = DEFAULT_SETUP.get("environment", {}).get("medium_index", 1.0)
+
+    def at(ka):
+        return parse(edited(("particle", "radius"), ka * wl / (2 * math.pi * n)))
+
+    assert size_warnings(at(KA_TESTED * 0.99)) == []
+    assert size_parameter(at(7.0)) == pytest.approx(7.0)
+    (warning,) = size_warnings(at(18.2))
+    assert warning.startswith("particle.radius: ") and "ka about 18" in warning and "ka = 12" in warning
+    assert size_warnings(at(KA_MAX)) != []  # at the limit: still solved, with the warning
+    with pytest.raises(SetupError) as e:
+        at(KA_MAX * 1.01)
+    assert e.value.path == "particle.radius" and f"at most {KA_MAX:g}" in e.value.message
+    with pytest.raises(SetupError, match="ka is about 5905"):
+        parse(edited(("particle", "radius"), 1e-3, base=edited(("trap", "fields", 0, "wavelength"), 1.064e-6)))
+
+
+def test_size_counts_the_medium_and_every_beam():
+    import math
+
+    from levtrap.setup import size_parameter
+    s = copy.deepcopy(DEFAULT_SETUP)
+    s["particle"]["radius"] = 1e-6
+    s["environment"] = dict(s.get("environment", {}), medium_index=1.33)
+    s["trap"]["fields"].append(dict(copy.deepcopy(s["trap"]["fields"][0]), id="short", wavelength=532e-9))
+    assert size_parameter(parse(s)) == pytest.approx(2 * math.pi * 1.33 * 1e-6 / 532e-9)
+    # no beam, no size parameter: a Paul trap holds spheres of any size
+    paul = dict(version=1, particle=dict(radius=50e-6, n=1.45, density=2200, charge=1e4),
+                trap=dict(fields=[dict(kind="paul", geometry="ring", rf_voltage=50, rf_frequency=500, r0=1e-3, z0=7e-4)]))
+    assert size_parameter(parse(paul)) == 0.0
+
+
+def test_fields_are_capped():
+    from levtrap.setup import MAX_FIELDS
+    s = edited(("trap", "fields"), [{"kind": "gravity"}] * MAX_FIELDS)
+    assert len(parse(s)["trap"]["fields"]) == MAX_FIELDS
+    with pytest.raises(SetupError, match=f"has {MAX_FIELDS + 1} fields; levtrap takes at most {MAX_FIELDS}"):
+        parse(edited(("trap", "fields"), [{"kind": "gravity"}] * (MAX_FIELDS + 1)))

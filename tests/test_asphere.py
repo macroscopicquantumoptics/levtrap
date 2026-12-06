@@ -1,16 +1,17 @@
 """E1 (issue #23): a beam focused by a real lens, ``focus.kind = "asphere"``.
 
-The reference is the lens-tilt page's own API (:func:`levtrap.api.lens_trap`,
-tests/test_lens.py): the same inputs must give the same trap.
+The reference is the old lens-tilt page's engine (``levtrap.api.lens_trap``,
+its own ray trace and trap search), recorded in ``fixtures/lens_tilt_page.json``
+before it was retired (#122): the same inputs must give the same trap.
 """
 
 import copy
 import json
+import pathlib
 
 import numpy as np
 import pytest
 
-from levtrap import api
 from levtrap.setup import DEFAULT_SETUP, SetupError, parse
 from levtrap.solve import UnsupportedSetup, solve
 
@@ -26,13 +27,12 @@ def asphere_setup(tilt=(0.0, 0.0), decentre=(0.0, 0.0), diameter=2.5e-3, **beam)
     return s
 
 
-def lens_trap(tilt=(0.0, 0.0), decentre=(0.0, 0.0), diameter=2.5e-3):
-    req = dict(wavelength=1.55e-6, power=0.5, particle=PARTICLE,
-               lens=dict(diameter_mm=diameter * 1e3, tilt_x_deg=tilt[0], tilt_y_deg=tilt[1],
-                         decenter_x_mm=decentre[0] * 1e3, decenter_y_mm=decentre[1] * 1e3))
-    out = json.loads(api.lens_trap(json.dumps(req)))
-    assert out["ok"], out
-    return out["result"]
+PAGE = json.loads((pathlib.Path(__file__).parent / "fixtures" / "lens_tilt_page.json").read_text())
+
+
+def lens_trap(tilt=(0.0, 0.0), decentre=(0.0, 0.0)):
+    """The old page's trap for a 2.5 mm beam, as recorded."""
+    return next(t for t in PAGE["traps"] if t["tilt_deg"] == list(tilt) and t["decentre"] == list(decentre))
 
 
 def test_the_setup_takes_an_asphere():

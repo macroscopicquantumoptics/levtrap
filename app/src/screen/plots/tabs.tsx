@@ -45,6 +45,9 @@ import {
   type InfoAxis,
   type InfoChoice,
 } from "./sweep.ts";
+import { axisPoints, axisSentence, mapRange, NO_PAUL, regionEdges, samePoint } from "./stability.ts";
+import { PythonDialog, type PythonText } from "../files/PythonDialog.tsx";
+import { sweepPythonScript } from "../files/sweepPython.ts";
 import styles from "./tabs.module.css";
 
 export interface TabProps {
@@ -53,6 +56,13 @@ export interface TabProps {
   /** use the presets' recorded results */
   recorded: boolean;
 }
+
+/** The sweep's Python, in the dialog of "Copy as Python" (#120). */
+const SWEEP_PYTHON: PythonText = {
+  title: "Copy the sweep as Python",
+  lead: "This sweep, computed with the levtrap package: for each value, whether the trap is stable and the plotted numbers, written to a CSV.",
+  testId: "sweep-python-dialog",
+};
 
 const tone = (name: string): Tone => (name === "x" || name === "y" || name === "z" ? name : "ink");
 
@@ -247,6 +257,44 @@ function HeatingTable({ setup, result, toggle }: { setup: Setup; result: Result;
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+// --- Stability (a Paul trap's Mathieu a and q, #120) -----------------------------------------
+
+export function StabilityTab({ setup, result, source }: ResultTabProps) {
+  if (!setup.trap.fields.some((f) => f.kind === "paul")) return <Note title="Stability">{NO_PAUL}</Note>;
+  if (!result) return <Note title="Stability">The stability map appears here once the trap is computed.</Note>;
+  const points = axisPoints(result);
+  if (!points) return <Note title="Stability">This result has no Mathieu a and q.</Note>;
+  const qMax = mapRange(points);
+  const { lower, upper } = regionEdges(qMax);
+  const hybrid = points.some((p) => p.light !== undefined);
+  return (
+    // the sentences under the map scroll into view where the drawer is short (a phone), so the map keeps its height
+    <div className={`${styles.tab} ${styles.scrolls}`} data-testid="stability">
+      <Plot
+        id="stability"
+        title="Where each axis of the Paul trap sits in its first stability region (Mathieu a against |q|)"
+        x={{ label: "Mathieu |q|", unit: "" }}
+        y={{ label: "Mathieu a", unit: "" }}
+        series={[
+          { id: "b1", label: "upper edge b₁(q)", tone: "ink", points: upper },
+          { id: "a0", label: "lower edge a₀(q)", tone: "ink", points: lower },
+        ]}
+        region={{ lower: "a0", upper: "b1", label: "stable", at: [0.3, 0.3] }}
+        dots={points.filter((p) => Math.abs(p.q) <= qMax).map((p) => ({ x: Math.abs(p.q), y: p.a, tone: p.axis, label: hybrid ? `along ${p.axis}, the RF alone` : `along ${p.axis}` }))}
+        exportDots
+        at="|q|"
+        source={source}
+      />
+      <p className={styles.atTrap} data-testid="stability-axes">
+        {samePoint(points)
+          .map((g) => axisSentence(g, qMax))
+          .join(" ")}
+        {hybrid && " With light, the dots place the RF's own a and q; the verdict judges each axis by its full a."}
+      </p>
     </div>
   );
 }
@@ -550,7 +598,7 @@ interface SweepRun {
   computed?: string;
 }
 
-export function SweepTab({ setup, engine }: TabProps) {
+export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { name?: string }) {
   const params = sweepParams(setup);
   const [paramId, setParamId] = useState(params[0]?.id ?? "");
   const param = params.find((p) => p.id === paramId) ?? params[0];
@@ -568,6 +616,7 @@ export function SweepTab({ setup, engine }: TabProps) {
   const nMedium = environmentOf(setup).medium_index;
   const [follow, setFollow] = useState(true);
   const [run, setRun] = useState<SweepRun | null>(null);
+  const [python, setPython] = useState(false);
   const ctrl = useRef<AbortController | null>(null);
   const setupKey = canonical(setup);
 
@@ -696,6 +745,9 @@ export function SweepTab({ setup, engine }: TabProps) {
           Run
         </button>
       )}
+      <button type="button" className={ui.button} onClick={() => setPython(true)} data-testid="sweep-python" title="The script that runs this sweep with the levtrap package and writes a CSV">
+        Copy as Python
+      </button>
       {run && (
         <span className={styles.progress} data-testid="sweep-progress" role="status">
           {running ? `${run.results.length} of ${run.xs.length}` : run.results.length < run.xs.length ? `Stopped at ${run.results.length} of ${run.xs.length}` : `${run.xs.length} solves`}
@@ -737,7 +789,10 @@ export function SweepTab({ setup, engine }: TabProps) {
         ? { label: swept.label, unit: "Pa", log: isLogRun(run), display: { unit: "mbar", factor: 100 } }
         : swept.quantity === "phase"
           ? { label: swept.label, unit: "rad", log: isLogRun(run), display: { unit: "π rad", factor: Math.PI } }
-          : { label: swept.label, unit, log: isLogRun(run) };
+          : swept.quantity === "density"
+            ? // kg/m³ takes no SI prefix: "2.2 kkg/m³" would not read (#120)
+              { label: swept.label, unit: "kg/m³", log: isLogRun(run), display: { unit: "kg/m³", factor: 1 } }
+            : { label: swept.label, unit, log: isLogRun(run) };
     plot = (
       <Plot
         id="sweep"
@@ -751,9 +806,16 @@ export function SweepTab({ setup, engine }: TabProps) {
       />
     );
   }
+  const outputLabel = output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects` : output.label;
   return (
     <div className={styles.sweep} data-testid="sweep">
       {controls}
+      <PythonDialog
+        open={python}
+        text={SWEEP_PYTHON}
+        code={python ? sweepPythonScript({ setup, name, param, from, to, count, log: isLog, follow, output, outputLabel }) : ""}
+        onClose={() => setPython(false)}
+      />
       {run?.error && (
         <p className={styles.error} role="alert">
           Some values could not be computed: {run.error}

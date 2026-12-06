@@ -8,7 +8,7 @@ import { formatSI } from "../lib/format.ts";
 import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
-import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
+import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
@@ -17,7 +17,7 @@ import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront";
+export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "forces", label: "Forces" },
@@ -28,6 +28,8 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "heating", label: "Heating" },
   { id: "spectrum", label: "Spectrum" },
   { id: "wavefront", label: "Wavefront" },
+  // a Paul trap's Mathieu a and q on the first stability region (#120)
+  { id: "stability", label: "Stability" },
 ];
 
 export interface DockProps {
@@ -55,10 +57,12 @@ export interface DockProps {
   onUnpin?(): void;
   /** the answer is the one saved with this setup on the last visit (#120): its tooltip */
   saved?: string | null;
+  /** the setup's name, as the top bar shows it: it heads the Sweep's Python (#120) */
+  name?: string;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
   return (
@@ -110,7 +114,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} />
           </div>
           <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
             <Icon name="close" />
@@ -178,6 +182,7 @@ function Panel({
   recorded,
   onEdit,
   onPattern,
+  name,
 }: {
   tab: TabId;
   setup: Setup;
@@ -188,13 +193,15 @@ function Panel({
   recorded: boolean;
   onEdit?(setup: Setup): void;
   onPattern?(setup: Setup, pattern: Pattern): void;
+  name?: string;
 }) {
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
-  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "stability") return <StabilityTab setup={setup} result={result} source={source} />;
   return <HeatingTab setup={setup} result={result} source={source} />;
 }

@@ -1,6 +1,6 @@
 // Load the levtrap wheel in Pyodide (Node runner), reproduce the OTT
 // testExamples.m axial-equilibrium benchmark, and time solve() on two of
-// the app's setups, the field map and the asphere.
+// the app's setups and the asphere, and the field volume.
 //   node scripts/pyodide_check.mjs dist/levtrap-*.whl
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
@@ -50,11 +50,12 @@ for (const [key, setup] of Object.entries(setups)) {
   console.log(`field map volume (${v.dims.join("x")}): ${((performance.now() - t) / 1000).toFixed(2)} s`);
 }
 {
-  const req = { wavelength: 1.55e-6, power: 0.5, particle: { radius: 100e-9, n: 1.444, k: 0, density: 2200 },
-                lens: { diameter_mm: 2.5, tilt_y_deg: 0.5 } };
+  const setup = { version: 1, particle: { radius: 100e-9, n: 1.444, k: 0, density: 2200 },
+                  trap: { fields: [{ kind: "beam", wavelength: 1.55e-6, power: 0.5,
+                                     focus: { kind: "asphere", beam_diameter: 2.5e-3, tilt_deg: [0, 0.5] } }] } };
   const t = performance.now();
-  const out = JSON.parse(api.lens_trap(JSON.stringify(req)));
-  if (!out.ok) fail.push(`lens_trap: ${out.error}`);
+  const out = JSON.parse(solveJson(JSON.stringify(setup), "[]"));
+  if (!out.ok) fail.push(`asphere: ${out.error}`);
   else console.log(`asphere (0.5 deg, cold): ${((performance.now() - t) / 1000).toFixed(2)} s, stable=${out.result.stable}`);
 }
 if (fail.length) { console.error("FAILED:", fail); process.exit(1); }

@@ -247,7 +247,7 @@ def find_traps(position, force, keep_unstable: bool = False, depth_threshold_e: 
         old = traps
         traps = []
         for g in np.unique(gidx):
-            sel = [t for t, gi in zip(old, gidx) if gi == g]
+            sel = [t for t, gi in zip(old, gidx, strict=True) if gi == g]
             rngs = np.array([t["range"] for t in sel])
             mmf = np.array([t["minmax_force"] for t in sel])
             mmp = np.array([t["minmax_position"] for t in sel])

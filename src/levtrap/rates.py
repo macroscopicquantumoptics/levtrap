@@ -293,7 +293,7 @@ def recoil_tensors(parts: Sequence[dict]) -> dict:
     P = np.array([max(float(p["P_sca"]), 0.0) for p in parts])
     w = P / P.sum() if P.sum() > 0 else np.full(len(parts), 1 / len(parts))
     S, B, X, m = np.zeros((3, 3)), np.zeros((3, 3)), np.zeros((3, 3)), np.zeros(3)
-    for wf, p in zip(w, parts):
+    for wf, p in zip(w, parts, strict=True):
         ebar = np.zeros(3)
         for d, wb in p["beams"]:
             e = np.asarray(d, float)
@@ -449,7 +449,7 @@ def _beam_moment(beams: Iterable[dict]) -> tuple[np.ndarray, bool]:
     w = np.array([b["power"] for b in beams], float)
     w = w / w.sum() if w.sum() > 0 else np.full(len(beams), 1 / len(beams))
     same = all(np.allclose(m, moments[0]) for m in moments)
-    return sum(wi * m for wi, m in zip(w, moments)), same
+    return sum(wi * m for wi, m in zip(w, moments, strict=True)), same
 
 
 def _usable(parts) -> bool:
@@ -501,102 +501,115 @@ def rates_block(s: dict, *, modes: list[dict], mass: float, P_sca: float, P_abs:
     env = s["environment"]
     T, p, gas = env["temperature"], env["pressure"], env["gas"]
     radius = s["particle"]["radius"]
-    density = s["particle"]["density"]
     beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
-    wl = beams[0]["wavelength"]
     n_medium = env["medium_index"]
 
     g = gas_properties(gas, T)
-    kn = knudsen(p, radius, g["viscosity"], g["mass"], T)
     gamma = gas_damping(p, radius, mass, g["viscosity"], g["mass"], T)
-    mie = _usable(scattering)
-    info = mie and _informed(scattering)
-    validity = "ok"
-    if mie:
-        tens = recoil_tensors(scattering)
-    if info:
-        model = "information"
-        pattern = dict(scattered_moment=tens["second"], information=information_tensors(scattering, n_medium))
-        recoil_notes = ["backaction = position information of the scattered light (Tebbenjohanns, Frimmer & "
-                        "Novotny 2019), from the field at the equilibrium",
-                        "split: scattered photons (Mie pattern), beam photons (the incident field's gradient "
-                        "at the particle) and their interference"]
-    elif mie:
-        model = "mie-pattern"
-        pattern = dict(scattered_moment=tens["second"], scattered_mean=tens["mean"],
-                       beam_moment=tens["beam"], cross_moment=tens["cross"])
-        recoil_notes = ["position information not available: plane-wave photon picture",
-                        "scattered photons: Mie pattern at the equilibrium; "
-                        "beam photons: plane-wave shot noise along each beam"]
-        mixed = [p_ for p_ in scattering if len(p_["beams"]) > 1 and not _same_way([d for d, _ in p_["beams"]])]
-        if mixed:
-            validity = "approximate"
-            recoil_notes.append("coherent beams in different directions (e.g. a standing wave): the beam photons "
-                                "are averaged over the beams by power, as if uncorrelated with the scattered "
-                                "direction")
-    else:
-        model = "dipole-pattern"
-        moment, same_pol = _beam_moment(beams)
-        pattern = dict(scattered_moment=moment, beam_direction=beams[0]["direction"])
-        recoil_notes = ["scattered photons: electric-dipole pattern; beam photons: plane-wave shot noise"]
-        if ed_fraction is not None and ed_fraction < 0.95:
-            validity = "approximate"
-            recoil_notes.append(f"electric dipole carries {100 * ed_fraction:.0f}% of the scattered power; "
-                                "the dipole pattern is approximate")
-        if not _parallel([b["direction"] for b in beams]):
-            validity = "approximate"
-            recoil_notes.append("beams along different axes: recoil from the beam photons taken along "
-                                "the first beam, scattered pattern from each beam's own polarisation")
-        if not same_pol:
-            validity = "approximate"
-            recoil_notes.append("beams of different polarisation: patterns averaged by power, interference ignored")
-
+    recoil = _recoil_model(scattering, beams, ed_fraction, n_medium)
     per_mode = []
     for m in modes:
         f = m.get("frequency")
         Om = 2 * math.pi * f if f else None
         r = mode_rates(Omega=Om, axis=m["axis"], gamma=gamma, temperature=T, P_sca=P_sca,
-                       wavelength0=wl, mass=mass, radius=radius, gas=gas, n_medium=n_medium, **pattern)
+                       wavelength0=beams[0]["wavelength"], mass=mass, radius=radius, gas=gas, n_medium=n_medium,
+                       **recoil["pattern"])
         per_mode.append(dict(name=m.get("name"), axis=m["axis"], **r))
+    _recoil_caveats(recoil, n_medium, P_sca, P_abs)
 
-    if n_medium != 1:
-        validity = "approximate"
-        recoil_notes.append("photon momentum taken as n hbar omega / c in the medium")
-    if P_abs > 0 and P_abs > 0.01 * P_sca:
-        share = f" (P_abs = {P_abs / P_sca:.2g} P_sca)" if P_sca > 0 else ""
-        recoil_notes.append(f"absorbed photons{share} are not included: their recoil and the thermal "
-                            "emission would add to it")
-        if P_abs > 0.1 * P_sca:
-            validity = "approximate"
-    damping_notes = [f"Kn = {kn:.3g}"]
-    damping_validity = "ok"
-    if not 200 <= T <= 1000:
-        damping_validity = "approximate"
-        damping_notes.append("gas viscosity extrapolated outside about 200-1000 K")
-    if n_medium != 1:
-        damping_validity = "approximate"
-        damping_notes.append("medium index is not 1 but the gas model assumes a dilute gas")
-
+    kn = knudsen(p, radius, g["viscosity"], g["mass"], T)
     block: dict[str, Any] = dict(
         gas=dict(species=gas, pressure=p, temperature=T, molecular_mass=g["mass"],
                  viscosity=g["viscosity"], mean_free_path=mean_free_path(p, g["viscosity"], g["mass"], T),
                  knudsen=kn),
         gas_damping=gamma,
         stokes_damping=stokes_damping(radius, mass, g["viscosity"]),
-        epstein_damping=epstein_damping(p, radius, density, g["mass"], T),
+        epstein_damping=epstein_damping(p, radius, s["particle"]["density"], g["mass"], T),
         recoil_heating=[r["recoil_heating"] for r in per_mode],
         reheating_phonons_per_s=[r["reheating"] for r in per_mode],
         modes=per_mode,
         P_sca=P_sca,
         P_abs=P_abs,
     )
-    if mie:
+    tens = recoil["tensors"]
+    if tens is not None:
         # the scattered photons' direction moments (lab frame), for "how is this computed" (#78)
         block["scattered_moments"] = dict(mean=[float(v) for v in tens["mean"]],
                                           second=[[float(v) for v in row] for row in tens["second"]])
     models = [
-        dict(quantity="gas_damping", model="knudsen-interpolation", validity=damping_validity,
-             notes=damping_notes),
-        dict(quantity="recoil_heating", model=model, validity=validity, notes=recoil_notes),
+        _damping_model(kn, T, n_medium),
+        dict(quantity="recoil_heating", model=recoil["model"], validity=recoil["validity"], notes=recoil["notes"]),
     ]
     return block, models
+
+
+def _recoil_model(scattering, beams: list[dict], ed_fraction: float | None, n_medium: float) -> dict:
+    """How the recoil is computed (see :func:`rates_block`): the ``model``
+    ("information", "mie-pattern" or "dipole-pattern"), the ``pattern``
+    keywords :func:`mode_rates` takes, its ``validity`` and ``notes``, and the
+    scattered pattern's moments (``tensors``; ``None`` for the dipole pattern)."""
+    if not _usable(scattering):
+        return _dipole_recoil(beams, ed_fraction)
+    tens = recoil_tensors(scattering)
+    if _informed(scattering):
+        return dict(model="information", tensors=tens, validity="ok",
+                    pattern=dict(scattered_moment=tens["second"], information=information_tensors(scattering, n_medium)),
+                    notes=["backaction = position information of the scattered light (Tebbenjohanns, Frimmer & "
+                           "Novotny 2019), from the field at the equilibrium",
+                           "split: scattered photons (Mie pattern), beam photons (the incident field's gradient "
+                           "at the particle) and their interference"])
+    out = dict(model="mie-pattern", tensors=tens, validity="ok",
+               pattern=dict(scattered_moment=tens["second"], scattered_mean=tens["mean"],
+                            beam_moment=tens["beam"], cross_moment=tens["cross"]),
+               notes=["position information not available: plane-wave photon picture",
+                      "scattered photons: Mie pattern at the equilibrium; "
+                      "beam photons: plane-wave shot noise along each beam"])
+    if any(len(p_["beams"]) > 1 and not _same_way([d for d, _ in p_["beams"]]) for p_ in scattering):
+        out["validity"] = "approximate"
+        out["notes"].append("coherent beams in different directions (e.g. a standing wave): the beam photons "
+                            "are averaged over the beams by power, as if uncorrelated with the scattered "
+                            "direction")
+    return out
+
+
+def _dipole_recoil(beams: list[dict], ed_fraction: float | None) -> dict:
+    """The recoil from the electric-dipole pattern of the beams' polarisation (no Mie pattern)."""
+    moment, same_pol = _beam_moment(beams)
+    caveats = [
+        (ed_fraction is not None and ed_fraction < 0.95,
+         f"electric dipole carries {100 * (ed_fraction or 0):.0f}% of the scattered power; "
+         "the dipole pattern is approximate"),
+        (not _parallel([b["direction"] for b in beams]),
+         "beams along different axes: recoil from the beam photons taken along "
+         "the first beam, scattered pattern from each beam's own polarisation"),
+        (not same_pol, "beams of different polarisation: patterns averaged by power, interference ignored"),
+    ]
+    found = [note for hit, note in caveats if hit]
+    return dict(model="dipole-pattern", tensors=None, validity="approximate" if found else "ok",
+                pattern=dict(scattered_moment=moment, beam_direction=beams[0]["direction"]),
+                notes=["scattered photons: electric-dipole pattern; beam photons: plane-wave shot noise"] + found)
+
+
+def _recoil_caveats(recoil: dict, n_medium: float, P_sca: float, P_abs: float) -> None:
+    """Add to ``recoil``'s notes (and validity) what any recoil model leaves out: a medium, absorption."""
+    if n_medium != 1:
+        recoil["validity"] = "approximate"
+        recoil["notes"].append("photon momentum taken as n hbar omega / c in the medium")
+    if P_abs > 0 and P_abs > 0.01 * P_sca:
+        share = f" (P_abs = {P_abs / P_sca:.2g} P_sca)" if P_sca > 0 else ""
+        recoil["notes"].append(f"absorbed photons{share} are not included: their recoil and the thermal "
+                               "emission would add to it")
+        if P_abs > 0.1 * P_sca:
+            recoil["validity"] = "approximate"
+
+
+def _damping_model(kn: float, T: float, n_medium: float) -> dict:
+    """The gas damping's model entry: the Knudsen interpolation, and where it is approximate."""
+    notes, validity = [f"Kn = {kn:.3g}"], "ok"
+    if not 200 <= T <= 1000:
+        validity = "approximate"
+        notes.append("gas viscosity extrapolated outside about 200-1000 K")
+    if n_medium != 1:
+        validity = "approximate"
+        notes.append("medium index is not 1 but the gas model assumes a dilute gas")
+    return dict(quantity="gas_damping", model="knudsen-interpolation", validity=validity, notes=notes)

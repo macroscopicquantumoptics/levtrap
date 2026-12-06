@@ -380,7 +380,7 @@ export interface LensResult {
   wavefront?: Wavefront;
 }
 
-/** One traced ray (api.lens_detail): from the incoming beam, to the front and back surfaces, to the best-focus plane [m]. */
+/** One traced ray (levtrap.focusing.lens_detail): from the incoming beam, to the front and back surfaces, to the best-focus plane [m]. */
 export interface TracedRay {
   fan: "x" | "y";
   /** the input intensity, 1 on the axis */
@@ -416,7 +416,7 @@ export interface FieldBlock {
   max: number;
 }
 
-/** What a parabolic mirror does to its beam (api.mirror_focus). */
+/** What a parabolic mirror does to its beam (levtrap.focusing.mirror_focus). */
 export interface MirrorResult {
   /** index into trap.fields */
   field: number;

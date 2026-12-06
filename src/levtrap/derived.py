@@ -70,7 +70,7 @@ def multipole_decomposition(a_n, b_n, x: float) -> dict:
     """
     out = {}
     higher = 0.0
-    for i, (a, b) in enumerate(zip(a_n, b_n)):
+    for i, (a, b) in enumerate(zip(a_n, b_n, strict=True)):
         n = i + 1
         qa = 2 / x**2 * (2 * n + 1) * abs(a) ** 2
         qb = 2 / x**2 * (2 * n + 1) * abs(b) ** 2

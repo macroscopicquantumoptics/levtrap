@@ -7,6 +7,7 @@ pattern) or power balance; nothing here is a fitted number.
 
 import json
 import math
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -246,8 +247,8 @@ def test_mie_forward_lobe_narrows():
     """
     xs = [1.0, 3.0, 6.0, 12.0]
     widths = [_forward_halfwidth(x) for x in xs]
-    assert all(b < a for a, b in zip(widths, widths[1:])), widths
-    for x, w in zip(xs[2:], widths[2:]):
+    assert all(b < a for a, b in pairwise(widths)), widths
+    for x, w in zip(xs[2:], widths[2:], strict=True):
         assert x * math.sin(w) == pytest.approx(1.616, rel=0.25), (x, w)
 
 
@@ -420,16 +421,17 @@ def test_multi_beam_pattern_integrates_to_P_sca(beams):
 
 def test_single_beam_along_z_is_unchanged():
     """#76: for one beam along +z the pattern is the one of the beam built
-    directly (``api.build_beam``), translated to the equilibrium: the frame
+    directly (``beams.coherent_beam``), translated to the equilibrium: the frame
     change of the multi-beam path is the identity there."""
-    from levtrap.api import build_beam, build_tmatrix
+    from levtrap.beams import coherent_beam
+    from levtrap.particle import particle_tmatrix
     from levtrap.setup import parse
     from levtrap.solve import resolve_particle
     r = solve(DEFAULT_SETUP, want=["pattern"])
     s = parse(DEFAULT_SETUP)
     resolve_particle(s)
-    beam, _ = build_beam(s)
-    T, _ = build_tmatrix(s)
+    beam = coherent_beam(s)
+    T, _ = particle_tmatrix(s["particle"], 1.064e-6, 1.0)
     ref = pt.pattern_block(beam.translate_xyz(np.asarray(r["equilibrium"])), T, n_medium=1.0, trap_NA=0.8)
     p = r["pattern"]
     for key in ("scattered", "total", "collection", "information_efficiency", "at_trap_NA", "P_sca"):
@@ -451,7 +453,7 @@ def test_trapping_lens_is_as_wide_as_the_widest_beam_going_its_way():
     """#97: beams that go the same way as the first share its objective, which
     must then be as wide as the widest of them. In the WS2 dark trap (the first
     two beams of FOUR_BEAM) beam 1 has NA 0.30 and beam 2 NA 0.71: the trapping
-    lens's NA is beam 2's. From the waists (api._beam_angle, OTT's mapping):
+    lens's NA is beam 2's. From the waists (beams.beam_angle, OTT's mapping):
     tan(angle) = lambda w_p / (pi W), w_p = paraxial_beam_waist(order)."""
     from levtrap.special import paraxial_beam_waist
     two = dict(FOUR_BEAM, trap={"fields": FOUR_BEAM["trap"]["fields"][:2]})

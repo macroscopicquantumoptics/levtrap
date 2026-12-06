@@ -20,7 +20,7 @@ from typing import Any, Callable
 
 from .materials import MATERIALS
 
-__all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "loads", "dumps", "DEFAULT_SETUP"]
+__all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "size_warnings", "loads", "dumps", "DEFAULT_SETUP"]
 
 VERSION = 1
 
@@ -32,6 +32,17 @@ ABERRATION_MAX = 1.0
 
 #: Lab axes a Paul trap's own axis can point along (``axis``; z when not given).
 PAUL_AXES = ("x", "y", "z")
+
+#: The size parameter ka = 2π n_medium a / λ (a the radius, λ a beam's vacuum wavelength) up to which
+#: levtrap is checked (#122): the Mie coefficients against Bohren & Huffman's BHMIE up to ka = 12
+#: (tests/test_tmatrix_mie.py), and OTT's axial-equilibrium benchmark at ka = 3π ≈ 9.4
+#: (tests/test_examples.py). Above it a solve still runs and warns (:func:`size_warnings`).
+KA_TESTED = 12.0
+#: Above this ka a setup is refused: the T-matrix order (ka + 3 ka^⅓, OTT's ka2nmax) makes a solve take
+#: minutes in the browser (timings in docs/ARCHITECTURE.md, "Limits").
+KA_MAX = 40.0
+#: The most fields a trap may have (#122); the largest preset has four beams, and every beam adds a solve.
+MAX_FIELDS = 12
 
 #: Real lenses a beam can be focused by (``focus.kind = "asphere"``, :mod:`levtrap.lens`).
 LENSES = ("354330-C",)
@@ -324,9 +335,45 @@ def parse(setup: dict | str) -> dict:
     s["particle"] = _particle(_obj(_get(s, "particle", ""), "particle"), "particle")
     s["environment"] = _environment(_obj(s.get("environment") or {}, "environment"), "environment")
     trap = dict(_obj(_get(s, "trap", ""), "trap"))
-    fields = _get(trap, "fields", "trap")
+    trap["fields"] = _fields(_get(trap, "fields", "trap"))
+    for i, f in enumerate(trap["fields"]):
+        _check_in_setup(f, f"trap.fields[{i}]", trap["fields"], s)
+    s["trap"] = trap
+    _check_size(s)
+    return s
+
+
+def size_parameter(s: dict) -> float:
+    """The largest size parameter ka = 2π n_medium a / λ of the particle over the setup's beams
+    (0 without a beam). The T-matrix is truncated at order ka + 3 ka^⅓, so a solve's cost grows with it."""
+    n, a = s["environment"]["medium_index"], s["particle"]["radius"]
+    return max((2 * math.pi * n * a / f["wavelength"] for f in s["trap"]["fields"] if f["kind"] == "beam"),
+               default=0.0)
+
+
+def _check_size(s: dict) -> None:
+    ka = size_parameter(s)
+    if ka > KA_MAX:
+        raise SetupError("particle.radius", f"is too large for the light: its size parameter ka is about "
+                                            f"{math.floor(ka + 0.5)}, and levtrap takes at most {KA_MAX:g} "
+                                            "(beyond it a solve takes minutes)")
+
+
+def size_warnings(s: dict) -> list[str]:
+    """A warning when a parsed setup's particle is larger, next to the light, than levtrap is checked for."""
+    ka = size_parameter(s)
+    if ka <= KA_TESTED:
+        return []
+    return [f"particle.radius: the particle is large for the light (size parameter ka about {math.floor(ka + 0.5)}); "
+            f"levtrap is checked up to ka = {KA_TESTED:g}, so treat the results with care"]
+
+
+def _fields(fields: Any) -> list[dict]:
+    """Each field of ``trap.fields`` checked on its own, and their ids unique."""
     if not isinstance(fields, list) or not fields:
         raise SetupError("trap.fields", "must be a non-empty list")
+    if len(fields) > MAX_FIELDS:
+        raise SetupError("trap.fields", f"has {len(fields)} fields; levtrap takes at most {MAX_FIELDS}")
     out, ids = [], set()
     for i, f in enumerate(fields):
         path = f"trap.fields[{i}]"
@@ -341,32 +388,36 @@ def parse(setup: dict | str) -> dict:
                 raise SetupError(f"{path}.id", f"is used twice ({fid!r})")
             ids.add(fid)
         out.append(f)
-    for i, f in enumerate(out):
-        path = f"trap.fields[{i}]"
-        if f["kind"] == "beam" and f["coherent_with"] is not None:
-            other = next((g for g in out if g.get("id") == f["coherent_with"]), None)
-            if other is None or other is f or other["kind"] != "beam":
-                raise SetupError(f"{path}.coherent_with", "must be the id of another beam")
-            if other["wavelength"] != f["wavelength"]:
-                raise SetupError(f"{path}.coherent_with", "coherent beams must share one wavelength")
-        if f["kind"] == "beam" and f["focus"].get("NA") is not None \
-                and f["focus"]["NA"] >= s["environment"]["medium_index"]:
-            raise SetupError(f"{path}.focus.NA", "must be smaller than the medium index "
-                                                f"({s['environment']['medium_index']:g})")
-        if f["kind"] == "beam" and f["focus"].get("waist") is not None and f["focus"].get("mapping") == "sine":
-            from .special import paraxial_beam_waist
-            m = f["mode"]["indices"]
-            order = 2 * m[0] + abs(m[1]) if f["mode"]["type"] == "lg" else m[0] + m[1]
-            limit = f["wavelength"] / s["environment"]["medium_index"] * paraxial_beam_waist(order) / math.pi
-            if f["focus"]["waist"] <= limit:
-                raise SetupError(f"{path}.focus.waist", f"must be larger than the diffraction limit ({limit:g} m) "
-                                                        "with the sine mapping")
-        if f["kind"] == "paul" and s["particle"]["charge"] == 0:
-            raise SetupError("particle.charge", "a Paul trap needs a charged particle; set the charge "
-                                                "(in elementary charges)")
-    trap["fields"] = out
-    s["trap"] = trap
-    return s
+    return out
+
+
+def _check_in_setup(f: dict, path: str, fields: list[dict], s: dict) -> None:
+    """The checks of a field that need the rest of the setup: the beam it is
+    coherent with, the medium its focus is in, the particle's charge."""
+    if f["kind"] == "paul" and s["particle"]["charge"] == 0:
+        raise SetupError("particle.charge", "a Paul trap needs a charged particle; set the charge "
+                                            "(in elementary charges)")
+    if f["kind"] == "beam":
+        _check_beam_in_setup(f, path, fields, s["environment"]["medium_index"])
+
+
+def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float) -> None:
+    if f["coherent_with"] is not None:
+        other = next((g for g in fields if g.get("id") == f["coherent_with"]), None)
+        if other is None or other is f or other["kind"] != "beam":
+            raise SetupError(f"{path}.coherent_with", "must be the id of another beam")
+        if other["wavelength"] != f["wavelength"]:
+            raise SetupError(f"{path}.coherent_with", "coherent beams must share one wavelength")
+    if f["focus"].get("NA") is not None and f["focus"]["NA"] >= n_medium:
+        raise SetupError(f"{path}.focus.NA", f"must be smaller than the medium index ({n_medium:g})")
+    if f["focus"].get("waist") is not None and f["focus"].get("mapping") == "sine":
+        from .special import paraxial_beam_waist
+        m = f["mode"]["indices"]
+        order = 2 * m[0] + abs(m[1]) if f["mode"]["type"] == "lg" else m[0] + m[1]
+        limit = f["wavelength"] / n_medium * paraxial_beam_waist(order) / math.pi
+        if f["focus"]["waist"] <= limit:
+            raise SetupError(f"{path}.focus.waist", f"must be larger than the diffraction limit ({limit:g} m) "
+                                                    "with the sine mapping")
 
 
 _KNOWN = {

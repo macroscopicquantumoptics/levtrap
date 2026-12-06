@@ -13,7 +13,8 @@ python examples/paper_2607_09896.py      # ~6 min, writes docs/paper/*.png + pap
 The script computes every trap with `levtrap.solve.solve` (equilibrium,
 frequencies, depths, scattered and absorbed power). The force map over the
 intensity (Fig. 1a/S1) is not part of a Result; the script computes it from
-the same beam and T-matrix (`levtrap.api.build_beam`, `build_tmatrix`), and
+the same beam and T-matrix (`levtrap.beams.coherent_beam`,
+`levtrap.particle.particle_tmatrix`), and
 the MQ-only case with the engine's multipole mask, which the app does not
 offer. The scattered power per multipole (Figs. 1b, 2c) is in a Result at the
 equilibrium (`optical.P_sca_multipoles`, #80) and under More in the app;

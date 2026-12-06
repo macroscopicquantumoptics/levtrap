@@ -25,7 +25,8 @@ import numpy as np
 import pytest
 
 from levtrap import rates
-from levtrap.api import _single_beam, _tmatrix
+from levtrap.beams import single_beam
+from levtrap.particle import particle_tmatrix
 from levtrap.bsc import BscPlane
 from levtrap.fields import OpticalField
 from levtrap.pattern import far_field, recoil_information, sphere_grid
@@ -83,7 +84,7 @@ def test_plane_wave_split_is_the_photon_picture(radius):
 
 
 def _focus(NA=0.8):
-    return _single_beam(dict(wavelength=WL, mode=dict(type="lg", indices=[0, 0]),
+    return single_beam(dict(wavelength=WL, mode=dict(type="lg", indices=[0, 0]),
                              focus=dict(kind="lens", NA=NA), polarisation="x"), 1.0)
 
 
@@ -93,7 +94,7 @@ def test_dipole_at_a_focus_feels_the_axial_phase_gradient():
     slows the axial phase): <cos theta>^2 over the beam's angular spectrum. A_z = 2/5 + <cos theta>^2
     (the cross term of a dipole vanishes)."""
     beam = _focus()
-    T, _ = _tmatrix(dict(radius=20e-9, n=1.45, k=0.0), WL, 1.0)
+    T, _ = particle_tmatrix(dict(radius=20e-9, n=1.45, k=0.0), WL, 1.0)
     info = recoil_information(beam, T)
     h = WL * 1e-3
     E0 = beam.em_field_xyz(np.zeros((1, 3)))[0]

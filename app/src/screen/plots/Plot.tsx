@@ -58,6 +58,13 @@ export interface PlotProps {
   markers?: { x: number; label: string }[];
   /** marked points, e.g. where two effects are equal */
   dots?: { x: number; y: number; tone: Tone; label: string }[];
+  /** the marked points are data too: the Table and the CSV list them after the series (#120) */
+  exportDots?: boolean;
+  /**
+   * A region filled between two series drawn at the same x values (their
+   * ids), named at `at` [x, y]: the Paul trap's stable region (#120).
+   */
+  region?: { lower: string; upper: string; label: string; at: [number, number] };
   /** what the dashed lines are, said once in the legend ("harmonic fit") */
   dashed?: string;
   /** fit y to these series only (the others may run off the plot) */
@@ -160,7 +167,7 @@ export function Plot(props: PlotProps) {
     try {
       if (kind === "csv") {
         const header = ["series", csvColumn(x), csvColumn(y)];
-        const rows = series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py]));
+        const rows = [...series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py])), ...(props.exportDots ? (props.dots ?? []).map((d) => [d.label, d.x, d.y]) : [])];
         download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows, props.source ?? null)], { type: "text/csv" }));
         return;
       }
@@ -232,7 +239,7 @@ export function Plot(props: PlotProps) {
   );
 }
 
-function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, at: atName, title, svgRef }: PlotProps & { svgRef: React.RefObject<SVGSVGElement | null> }) {
+function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, fitTo, at: atName, title, svgRef }: PlotProps & { svgRef: React.RefObject<SVGSVGElement | null> }) {
   const [ref, size] = useSize();
   const [cursor, setCursor] = useState<number | null>(null);
   /** the x range shown, in plot coordinates; null: all of it */
@@ -312,6 +319,14 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
         )
       : [];
   const markerAt = top.markers;
+
+  // the filled region: along its upper series, then back along its lower one
+  const regionPath = (() => {
+    const [lower, upper] = [region?.lower, region?.upper].map((sid) => series.find((s) => s.id === sid)?.points.filter(([qx, qy]) => ok(x, qx) && ok(y, qy)) ?? []);
+    if (!lower.length || !upper.length) return "";
+    const at = ([qx, qy]: [number, number]) => `${px(sx.t(qx)).toFixed(1)} ${Math.max(-1e4, Math.min(1e4, py(sy.t(qy)))).toFixed(1)}`;
+    return `M${[...upper, ...[...lower].reverse()].map(at).join("L")}Z`;
+  })();
 
   const readout = cursor === null ? null : series.map((s) => ({ s, v: at(s.points, cursor, sx, sy) }));
   const tipLeft = cursor === null ? 0 : Math.min(Math.max(px(cursor) + 12, MARGIN.left), width - 196);
@@ -406,6 +421,14 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
               </text>
             </g>
           ))}
+          {region && regionPath && (
+            <g data-testid={`plot-${id}-region`}>
+              <path className={styles.region} d={regionPath} />
+              <text className={styles.regionLabel} x={px(sx.t(region.at[0]))} y={py(sy.t(region.at[1]))} textAnchor="middle">
+                {region.label}
+              </text>
+            </g>
+          )}
           {series.map((s) => (
             <path key={s.id} className={styles.line} data-tone={s.tone} data-dashed={s.dashed || undefined} data-series={s.id} d={path(s)} />
           ))}
@@ -467,9 +490,11 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], fitTo, a
   );
 }
 
-function Table({ id, x, y, series }: PlotProps) {
-  const xs = series.flatMap((s) => s.points.map(([px]) => Math.abs(px)));
-  const ys = series.flatMap((s) => s.points.map(([, py]) => Math.abs(py)));
+function Table({ id, x, y, series, dots = [], exportDots }: PlotProps) {
+  // the dots listed under the series count in the scale too
+  const listed = exportDots ? dots : [];
+  const xs = [...series.flatMap((s) => s.points.map(([px]) => Math.abs(px))), ...listed.map((d) => Math.abs(d.x))];
+  const ys = [...series.flatMap((s) => s.points.map(([, py]) => Math.abs(py))), ...listed.map((d) => Math.abs(d.y))];
   const sx = scaleOf(x, Math.max(...xs, 0), Math.min(...xs));
   const sy = scaleOf(y, Math.max(...ys, 0), Math.min(...ys));
   return (
@@ -502,6 +527,20 @@ function Table({ id, x, y, series }: PlotProps) {
               </tr>
             )),
           )}
+          {exportDots &&
+            dots.map((d) => (
+              <tr key={`dot-${d.label}`}>
+                <th scope="row">
+                  <span className={styles.key} data-tone={d.tone} aria-hidden="true" /> {d.label}
+                </th>
+                <td>
+                  <Notation text={sx.value(d.x)} />
+                </td>
+                <td>
+                  <Notation text={sy.value(d.y)} />
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>

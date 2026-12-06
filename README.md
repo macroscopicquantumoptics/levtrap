@@ -62,20 +62,26 @@ may later get its own DOI; there is none yet.
 
 ## What it does
 
-* **Optical, Paul and hybrid traps on one screen:** any number of beams
+* **Optical, Paul and hybrid traps on one screen:** up to twelve fields: beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself, in a plain sentence first
   and then its formula; each preset carries a badge for what its numbers
   are checked against (the details in Help → Validation) and lists a few
-  one-click things to try, and Play shows the particle's motion, on a phone too; plots of the forces,
-  potential, sweeps, radiation pattern and heating; setups saved as files or
-  shared as links. Pin a setup to compare with: while you edit, each number
-  says how it changed from the pinned one ("×0.470" for a frequency, "+12 nm"
-  for a position, whether the verdict changed).
+  one-click things to try, and Play shows the particle's motion, on a phone
+  too; plots of the forces, potential, sweeps, radiation pattern and heating,
+  and a Paul trap's Mathieu stability map; setups saved as files or shared as
+  links. Pin a setup to compare with: while you edit, each number says how it
+  changed from the pinned one ("×0.470" for a frequency, "+12 nm" for a
+  position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
-  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
-  density. Each material's values come with their source
+  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
+  (GaP), or any n, k and density. Each material's values come with their source
   (`src/levtrap/materials.py`).
+  In a beam, a particle with a radius up to about twice the wavelength is checked
+  (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
+  computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
+  is refused, as its solve would take minutes. A Paul trap alone holds any
+  size.
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.
@@ -190,7 +196,11 @@ print(r["stable"], r["equilibrium"], [m["frequency"] for m in r["modes"]], r["de
 The setup file is described in `docs/ARCHITECTURE.md` §4 and checked by
 `levtrap.setup`. The screen sends the same setup to `levtrap.solve.solve_json`
 (in a Pyodide worker, or to `scripts/devserver.py`); File → Copy as Python
-gives the code for the setup on screen.
+gives the code for the setup on screen. The Sweep tab's *Copy as Python*
+gives a script for the sweep set up there: the loop over its values, whether
+each is stable, the plotted quantity, and a CSV of them. Edit its `values`,
+or loop over a second input around it, for questions such as the largest
+sphere a trap holds at two wavelengths.
 
 ### Versions
 
@@ -218,7 +228,8 @@ f, torque, spin = forcetorque(beam, T, position=np.array([[0, 0, z_eq]]).T)
 
 ### Units
 
-Public functions in `levtrap.api` and `levtrap.derived` take and return
+Public functions in `levtrap.solve` (the one entry point: Setup in, Result out),
+`levtrap.api` and `levtrap.derived` take and return
 SI units. Internally the code uses OTT conventions:
 
 * Lengths are in metres; `k_medium = 2π n_medium / λ₀`.
@@ -233,7 +244,9 @@ SI units. Internally the code uses OTT conventions:
 
 ```
 src/levtrap/   special.py vswf.py translate.py bsc.py tmatrix.py force.py
-               traps.py derived.py dipole.py materials.py lens.py api.py
+               traps.py derived.py dipole.py materials.py lens.py mirror.py
+               setup.py solve.py beams.py particle.py focusing.py optics.py
+               fields/ solver.py rates.py pattern.py spectrum.py api.py
 tests/         ported OTT tests + analytic checks (pytest)
 app/           the screen: Next static export, React, TypeScript, three.js.
                src/engine (typed engine client, Pyodide worker, setup

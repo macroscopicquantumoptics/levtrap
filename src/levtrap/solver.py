@@ -344,7 +344,7 @@ def without_noise(K, error=None) -> np.ndarray:
     as it is, the antisymmetric part only where it is above its noise."""
     K = np.asarray(K, dtype=float)
     out = 0.5 * (K + K.T)
-    for (i, j), a in zip(((0, 1), (0, 2), (1, 2)), curl(K, error).values()):
+    for (i, j), a in zip(((0, 1), (0, 2), (1, 2)), curl(K, error).values(), strict=True):
         out[i, j] += a
         out[j, i] -= a
     return out

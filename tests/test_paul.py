@@ -154,6 +154,21 @@ def test_outside_stability_region():
     assert any("Mathieu stability region" in w for w in r["warnings"])
 
 
+def test_an_axis_without_rf_is_stable_for_any_positive_a():
+    """With q = 0 the Mathieu equation is x'' + a x = 0: a static well, stable for
+    every a > 0, also above the first region's a = 1 (no RF, no parametric
+    resonance). Strong end caps put a linear trap's own axis at a_z = 1.2."""
+    f = {"kind": "paul", "geometry": "linear", "rf_voltage": 4430.0, "rf_frequency": F_RF, "endcap_voltage": 14200.0,
+         "r0": R0, "z0": 2e-3, "geometry_factors": {"radial": 1.0, "axial": 0.3}}
+    p = field(f)
+    assert p.q[2] == 0 and p.a[2] > 1 and in_first_region(p.a[0], p.q[0])
+    r = solve(setup(f))
+    assert r["stable"] and r["paul"]["stable"]
+    z = next(m for m in r["modes"] if m["name"] == "z")
+    assert z["frequency"] == pytest.approx(math.sqrt(p.a[2]) * F_RF / 2, rel=1e-6)  # omega_z = (Omega / 2) sqrt(a)
+    assert not any("Mathieu stability region" in w for w in r["warnings"])
+
+
 def test_gravity_sag_and_micromotion():
     r0 = solve(setup(ring(V_for_q(0.15))))
     r1 = solve(setup(ring(V_for_q(0.15)), dict(kind="gravity")))

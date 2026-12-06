@@ -5,8 +5,18 @@ import { Icon } from "../ui/Icon.tsx";
 import ui from "../ui/ui.module.css";
 import styles from "./PythonDialog.module.css";
 
-/** The Python that computes this setup, to read and to copy. */
-export function PythonDialog({ open, code, onClose }: { open: boolean; code: string; onClose(): void }) {
+/** What the dialog says above the code: "Copy as Python" and its line, or a sweep's (#120). */
+export interface PythonText {
+  title: string;
+  lead: string;
+  /** the dialog's test id */
+  testId: string;
+}
+
+const SETUP_TEXT: PythonText = { title: "Copy as Python", lead: "The same numbers, computed with the levtrap package.", testId: "python" };
+
+/** The Python that computes this setup, or a sweep of it, to read and to copy. */
+export function PythonDialog({ open, code, onClose, text = SETUP_TEXT }: { open: boolean; code: string; onClose(): void; text?: PythonText }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -19,28 +29,28 @@ export function PythonDialog({ open, code, onClose }: { open: boolean; code: str
       ref={ref}
       className={`${ui.island} ${styles.dialog}`}
       aria-labelledby="python-title"
-      data-testid="python"
+      data-testid={text.testId}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {open && <Body code={code} onClose={onClose} />}
+      {open && <Body code={code} onClose={onClose} text={text} />}
     </dialog>
   );
 }
 
 /** The dialog's content: mounted while open, so "Copied" starts afresh each time. */
-function Body({ code, onClose }: { code: string; onClose(): void }) {
+function Body({ code, onClose, text }: { code: string; onClose(): void; text: PythonText }) {
   const [copied, setCopied] = useState(false);
   return (
         <div className={styles.body}>
           <header className={styles.head}>
             <div>
               <h2 id="python-title" className={styles.title}>
-                Copy as Python
+                {text.title}
               </h2>
-              <p className={styles.lead}>The same numbers, computed with the levtrap package.</p>
+              <p className={styles.lead}>{text.lead}</p>
             </div>
             <button
               type="button"

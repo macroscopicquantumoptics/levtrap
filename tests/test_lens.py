@@ -103,21 +103,31 @@ def test_equilibrium_3d_matches_axial_equilibrium():
     assert K[0, 0] == pytest.approx(2.450214062064871e05, rel=0.01)  # OTT testExamples kx
 
 
-def test_lens_api_round_trip_and_continuation():
-    import json
-    from levtrap import api
-    req = dict(wavelength=1.55e-6, power=0.5, particle=dict(radius=100e-9, n=1.444, k=0, density=2200),
-               lens=dict(diameter_mm=2.5, tilt_y_deg=0.3))
-    out = json.loads(api.lens_trap(json.dumps(req)))
-    assert out["ok"], out
-    r = out["result"]
-    assert r["stable"] and len(r["freqs"]) == 3 and r["transmitted"] == pytest.approx(1.0, abs=1e-3)
+def test_a_tilted_lens_through_solve_and_continuation():
+    """The lens-tilt page's checks, now through ``solve`` (#122): a tilt about y
+    moves the focus along x only, and a sweep of small tilts follows one trap."""
+    import copy
+    from levtrap.setup import DEFAULT_SETUP
+    from levtrap.solve import solve
+
+    def setup(tilt_y):
+        s = copy.deepcopy(DEFAULT_SETUP)
+        s["particle"] = dict(radius=100e-9, n=1.444, k=0, density=2200)
+        s["trap"]["fields"][0].update(wavelength=1.55e-6, power=0.5, focus=dict(kind="asphere", beam_diameter=2.5e-3,
+                                                                                 tilt_deg=[0.0, tilt_y]))
+        return s
+
+    r = solve(setup(0.3), want=["lens"])
+    lens = r["lenses"][0]
+    assert r["stable"] and len(r["modes"]) == 3 and lens["transmitted"] == pytest.approx(1.0, abs=1e-3)
     # tilt about y moves the focus along x only (mirror symmetry in y)
-    assert abs(r["focus_shift_um"][1]) < 1e-6 and r["focus_shift_um"][0] > 0
-    assert "maps" in r and "wavefront" in r
-    sw = json.loads(api.lens_sweep(json.dumps(req), "tilt_y_deg", json.dumps([0.0, 0.1, 0.2])))
-    pts = sw["points"]
-    assert all(p["stable"] for p in pts) and not any(p["jumped"] for p in pts)
-    assert pts[0]["particle_shift_um"] == pytest.approx([0, 0, 0], abs=1e-6)
+    assert abs(lens["focus_shift"][1]) < 1e-12 and lens["focus_shift"][0] > 0
+    assert lens["rays"] and lens["wavefront"]["W"]
+    start, eq = None, []
+    for tilt in (0.0, 0.1, 0.2):
+        p = solve(setup(tilt), start=start)
+        assert p["stable"] and not p.get("followed", {}).get("jumped", False)
+        start = p["equilibrium"]
+        eq.append(np.asarray(p["equilibrium"]))
     # small tilts move the particle smoothly (continuation follows the same trap)
-    assert abs(pts[2]["particle_shift_um"][0]) > abs(pts[1]["particle_shift_um"][0]) > 0
+    assert abs(eq[2][0] - eq[0][0]) > abs(eq[1][0] - eq[0][0]) > 0

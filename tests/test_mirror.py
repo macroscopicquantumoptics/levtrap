@@ -13,7 +13,7 @@ import math
 import numpy as np
 import pytest
 
-from levtrap import api
+from levtrap import focusing
 from levtrap.bsc import BscPmGauss
 from levtrap.force import forcetorque
 from levtrap.mirror import default_nmax, focused_beam, mirror_angles, mirror_farfield
@@ -127,4 +127,4 @@ def test_what_the_mirror_is_not_computed_for():
         solve(donut)
     with pytest.raises(UnsupportedSetup, match="radiation pattern"):
         solve(mirror_setup(), want=["pattern"])
-    assert api.mirror_focus  # the app's engine runs it
+    assert focusing.mirror_focus  # the app's engine runs it

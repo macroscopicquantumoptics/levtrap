@@ -257,7 +257,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
  * (#64), the trapping lens (#97), what the depth and the reheating rate
  * include, and what "stable" checks (#101). Folded, so the help stays three
  * lines until asked. The physics is in src/levtrap/optics.py (frames, phase,
- * power), api._beam_angle (mapping), solve.trap_lens (trapping lens),
+ * power), beams.beam_angle (mapping), solve.trap_lens (trapping lens),
  * solver.py (depth, dynamics) and rates.py (reheating).
  */
 function Conventions() {

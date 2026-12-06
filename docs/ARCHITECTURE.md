@@ -43,7 +43,10 @@ app/ (Next static export, React, three.js)     the screen
 engine client (TS)  ── Web Worker ──  Pyodide + levtrap wheel
                                          │
 src/levtrap/setup.py     parse, validate, migrate a Setup
-src/levtrap/solve.py     Setup -> Result; picks models, runs them
+src/levtrap/solve.py     Setup -> Result; picks models, runs them (the one entry point)
+src/levtrap/beams.py     a beam field as an OTT beam in its own frame; optics.py places it in the lab
+src/levtrap/particle.py  the particle's n, k, density at a wavelength, and its T-matrix
+src/levtrap/focusing.py  beams focused by a real optic (asphere, parabolic mirror)
 src/levtrap/fields/      one module per field kind (optical, paul, gravity)
 src/levtrap/rates.py     gas damping, recoil, heating
 src/levtrap/spectrum.py  displacement spectrum, occupation, effective temperature (E4)
@@ -58,10 +61,30 @@ Rules:
 * `src/levtrap` imports numpy and the standard library only. SciPy is a test
   dependency: `levtrap._numeric` has NumPy versions of the few SciPy routines
   the engine used (#112), and `tests/test_numeric.py` checks them against SciPy.
-* `api.py` keeps the engine's JSON entry points (`solve`, `field3d`, the asphere's
-  `lens_trap`), dispatched by `api.handle`; the old site's `compute`, `sweep` and
-  `presets` went with `web/` (E2).
+* One entry point: `solve.solve_json` (Setup JSON in, Result JSON out) is what
+  the worker and `scripts/devserver.py` call (#122). `solve()` runs one
+  function per step, each testable alone (`tests/test_solve_steps.py`):
+  `read_setup` (parse, check, resolve the particle), `build_fields`,
+  `locate_trap`, `optics_at`, `rates_at`, the dynamics, then
+  `optional_blocks`; a Paul trap alone has its own path (`_solve_paul`).
+  It builds beams with `beams.py` (`single_beam`, `beam_angle`), the particle's
+  T-matrix with `particle.py`, and beams focused by a real optic with
+  `focusing.py` (asphere, parabolic mirror). `api.py` keeps what the Pyodide
+  check runs besides `solve` (`benchmark`, the field volume `field3d`) and the
+  material table; the original engine's entry points (`prepare`, `lens_trap`,
+  `lens_sweep`, `handle`, …) are retired.
 * Static site, no server, ever.
+
+A running solve cannot be interrupted: Python in a worker stops only with
+`pyodide.setInterruptBuffer`, which needs cross-origin isolation, and GitHub
+Pages does not give it. So the worker announces each solve as it starts it
+(`"started"`), and when the solve it is running is no longer wanted
+(superseded or cancelled) while a newer one has waited 5 s behind it, the
+client terminates the worker and starts a fresh one
+(`app/src/engine/transports.ts`, `RESTART_AFTER_MS`, #122). The screen shows
+the engine loading again ("Restarting after a long solve") and the waiting
+solves go to the new worker. A fresh engine starts in a few seconds from the
+browser's cache; a solve of the presets takes one or two.
 
 How the browser gets the engine. `npm run wheel` (`app/scripts/stage-wheel.mjs`)
 copies the wheel to `public/wheels/<build>/levtrap-….whl`, where `<build>` is
@@ -159,6 +182,24 @@ reached, so it never goes back when a later file joins a stage's total.
   their `power`s; the others keep their own.
 * Paul trap a and q follow Leibfried et al., RMP 75, 281 (2003) (see
   `src/levtrap/fields/paul.py` for the per-geometry formulas).
+* Limits (#122). The particle's size parameter ka = 2π n_medium a / λ (a its
+  radius, λ a beam's vacuum wavelength, the largest over the beams) sets the
+  T-matrix order, ka + 3 ka^⅓ (OTT's `ka2nmax`), and with it how long a solve
+  takes. levtrap is checked up to ka = 12 (`KA_TESTED`: the Mie coefficients
+  against Bohren & Huffman's BHMIE up to ka = 12 in `tests/test_tmatrix_mie.py`;
+  OTT's axial-equilibrium benchmark is at ka = 3π ≈ 9.4 in
+  `tests/test_examples.py`); above it a solve warns. Above ka = 40 (`KA_MAX`)
+  a setup is refused: `setup.parse` and the app's `validateSetup` both say so,
+  so a typo or a shared link with a 10 µm sphere (ka ≈ 59 at 1064 nm) or a
+  1 mm one (ka ≈ 5900) never reaches the engine. A trap has at most 12 fields
+  (`MAX_FIELDS`). The limit comes from the time one solve of a single 0.8 NA
+  beam at 1064 nm takes natively (one thread, on a busy 4-core machine);
+  Pyodide in a browser is several times slower:
+
+  | ka | 1 | 3 | 6 | 9.4 | 12 | 16 | 20 | 25 | 30 | 40 | 50 | 60 | 80 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+  | T-matrix order | 4 | 8 | 12 | 16 | 19 | 24 | 29 | 34 | 40 | 51 | 62 | 72 | 93 |
+  | solve [s] | 2.5 | 2.6 | 2.3 | 3.4 | 4.6 | 4.5 | 8.9 | 9.9 | 14 | 16 | 22 | 35 | 75 |
 
 ## 5. Field interface
 
@@ -217,7 +258,7 @@ Models per field:
 | beam | `mie` (T-matrix) | sphere, any size | OTT port |
 | beam | `dipole` (overlay only) | radius ≪ λ | `dipole.py` |
 | paul | `pseudopotential` | Mathieu \|q\| ≲ 0.4 | Mathieu equation |
-| paul | `mathieu` (exact secular frequency) | inside first stability region | Floquet exponent |
+| paul | `mathieu` (exact secular frequency) | inside first stability region (an axis with no RF: any a > 0) | Floquet exponent |
 | gravity | exact | — | — |
 
 ## 6. Result (version 1)

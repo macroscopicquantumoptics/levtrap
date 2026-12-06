@@ -346,6 +346,7 @@ function ScreenBody({ engine }: ScreenProps) {
           recorded={params.recorded}
           onEdit={(next) => edit(next)}
           onPattern={keepPattern}
+          name={name}
           pinned={pinned}
           onPin={pinThis}
           onUnpin={() => setPin(null)}

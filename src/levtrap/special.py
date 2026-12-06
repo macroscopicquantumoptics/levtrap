@@ -13,8 +13,6 @@ as ``[npts x nmodes]`` matrices return NumPy arrays of the same shape.
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 
 from ._numeric import bessel_half, factorial2_odd

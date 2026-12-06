@@ -1,5 +1,5 @@
-"""The material presets added for #112 (diamond, polystyrene, Si3N4) against
-their sources.
+"""The material presets added for #112 (diamond, polystyrene, Si3N4) and #120
+(GaP) against their sources.
 
 Each expected value is worked out here from the source as published (the
 Sellmeier coefficients, or the table rows), not read back from
@@ -24,8 +24,8 @@ def lerp(x, x0, y0, x1, y1):
 
 
 def test_presets_listed():
-    assert list(MATERIALS)[-3:] == ["Diamond", "Polystyrene", "Si3N4"]
-    for name in ("Diamond", "Polystyrene", "Si3N4"):
+    assert list(MATERIALS)[-4:] == ["Diamond", "Polystyrene", "Si3N4", "GaP"]
+    for name in ("Diamond", "Polystyrene", "Si3N4", "GaP"):
         assert MATERIALS[name].source
 
 
@@ -82,3 +82,26 @@ def test_polystyrene_zhang():
     assert (m["n"], m["k"]) == (pytest.approx(1.56484), pytest.approx(1.89e-6))
     assert m["density"] == 1050.0  # Polymer Handbook: 1.04-1.065 g/cm^3
     assert not get_material("Polystyrene", 800e-9)["valid"]
+
+
+def test_gap():
+    """n: Bond, J. Appl. Phys. 36, 1674 (1965), doi:10.1063/1.1703106, rows
+    (um, n): (1.0, 3.1192), (1.1, 3.0981), (1.4, 3.0646), (1.6, 3.0509).
+    k: Khmelevskaia et al., Appl. Phys. Lett. 118, 201101 (2021), rows
+    (1.064, 3.10348, 0) and (1.550, 3.05388, 0): zero to five decimals.
+    Density: 4.138 g/cm^3 (Ioffe NSM archive)."""
+    m = get_material("GaP", 1064e-9)
+    assert m["n"] == pytest.approx(lerp(1.064, 1.0, 3.1192, 1.1, 3.0981), abs=1e-9)
+    # the values #120 quotes from Bond
+    assert round(m["n"], 3) == 3.106
+    m = get_material("GaP", 1550e-9)
+    assert m["n"] == pytest.approx(lerp(1.55, 1.4, 3.0646, 1.6, 3.0509), abs=1e-9)
+    assert round(m["n"], 3) == 3.054
+    for wl, n_film in ((1064e-9, 3.10348), (1550e-9, 3.05388)):
+        m = get_material("GaP", wl)
+        assert m["valid"] and m["k"] == 0
+        # the film of Khmelevskaia et al. agrees with Bond's crystal to 0.1 %
+        assert m["n"] == pytest.approx(n_film, rel=1e-3)
+        assert m["density"] == 4138.0
+    # GaP absorbs at 532 nm: no row there
+    assert not get_material("GaP", 532e-9)["valid"]

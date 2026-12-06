@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describeWarning, RULES, type WarningCode } from "./warnings.ts";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
-const ENGINE = ["src/levtrap/solve.py", "src/levtrap/solver.py", "src/levtrap/fields/paul.py"].map((f) => readFileSync(`${repo}${f}`, "utf8")).join("\n");
+const ENGINE = ["src/levtrap/setup.py", "src/levtrap/solve.py", "src/levtrap/solver.py", "src/levtrap/fields/paul.py"].map((f) => readFileSync(`${repo}${f}`, "utf8")).join("\n");
 
 /**
  * Each warning as the engine writes it (the f-strings filled in), the words
@@ -105,6 +105,14 @@ const CASES: { code: WarningCode; engine: string; fixed: string; text: string; h
     engine: "endcap_voltage is not used by a ring trap; use dc_voltage",
     fixed: "endcap_voltage is not used by a ring trap; use dc_voltage",
     text: "A ring trap does not use the end-cap voltage: set the DC voltage instead.",
+    fatal: false,
+  },
+  {
+    code: "large-particle",
+    engine: "particle.radius: the particle is large for the light (size parameter ka about 18); levtrap is checked up to ka = 12, so treat the results with care",
+    fixed: "the particle is large for the light (size parameter ka about ",
+    text: "The particle is large for the light: its size parameter ka is about 18, and levtrap is checked up to ka = 12.",
+    hint: /smaller particle or a longer wavelength/,
     fatal: false,
   },
 ];
