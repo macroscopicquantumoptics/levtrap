@@ -94,7 +94,7 @@ export interface Headline {
   /** per mode, in the strip's order */
   frequencies: Change[];
   depth: Change;
-  /** the pinned values as the strip would show them */
+  /** the pinned values as the strip would show them; subscripts written k_{B}T (lib/notation.ts) */
   pinned: { frequencies: string[]; depth: string };
 }
 
@@ -115,7 +115,7 @@ export function headlineChanges(now: Result | null, then: Result | null): Headli
     depth: changeOf(depthOf(now), depthOf(then), "ratio", kT),
     pinned: {
       frequencies: now.modes.map((_, i) => (sameModes ? formatSI(frequencyAt(then, i), "Hz") : "—")),
-      depth: depthOf(then) == null ? "—" : `${kT(depthOf(then)!)} k_BT`,
+      depth: depthOf(then) == null ? "—" : `${kT(depthOf(then)!)} k_{B}T`,
     },
   };
 }

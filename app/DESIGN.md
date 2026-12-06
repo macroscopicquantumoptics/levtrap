@@ -56,7 +56,7 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
 | **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
-| **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z. Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). The last result the engine computed for it is kept with it, tagged with the build that computed it, and shown at once after a reload, marked as saved, until the engine has computed it again (#120, §6). |
+| **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z, ⌘ Z and ⌘ Shift Z on a Mac (Help and the buttons' tooltips say the key of the computer they are on, #119). Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). The last result the engine computed for it is kept with it, tagged with the build that computed it, and shown at once after a reload, marked as saved, until the engine has computed it again (#120, §6). |
 | **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model, the static verdict and, apart, the motion with the curl: spirals out or not, growth rates, damping needed, the pressure below which it spirals out, #101; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Every export names the build that computed its numbers (#111, `src/lib/version.ts`, `docs/RELEASING.md`): the results CSV starts with a line `# levtrap 0.1.0+c48e3c4, computed <ISO 8601 time>`, the JSON has `result.engine` and `result.computed`, and a preset's recorded numbers say they are recorded, with their version and no time; a plot's CSV starts with the same line for the numbers it draws (the tab's own answer, or the strip's for Heating and Spectrum, or the sweep's solves), then when it was exported. Copy as Python installs the commit the page was built from, from GitHub (levtrap is not on PyPI; a build without a commit installs main and says so). The Sweep tab has its own *Copy as Python* (#120), in the same dialog: a script, pinned the same way, that runs the sweep as set there (input, From, To, Points, Log spacing, Follow one trap, Plot) with `levtrap.solve` and writes `levtrap-sweep.csv`, a row per value: the value in SI, whether the trap is stable, whether the followed trap jumped, and the plotted quantity per series, after a first line naming the build and the time (the page's build, `# levtrap 0.1.0+c48e3c4, computed …`, where the installed levtrap has its version; otherwise the installed version and the page's build). A value the engine refuses (a setup error, or one it cannot compute yet) is a row with only its value, a gap, as on the screen. Each input and output keeps its Python beside its TypeScript (`src/screen/plots/sweep.ts`); `src/screen/files/sweepPython.test.ts` checks every one against the page and runs scripts against the engine. Report a problem, last in the menu and in Help, opens a new GitHub issue in a new tab with the setup's share link and the build in its text; a link too long for GitHub's form is left out, and the text says so. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
 
 Three more rules came out of building it:
@@ -96,7 +96,11 @@ The scene is the trap in 3D (`src/screen/scene3d/`, react-three-fiber),
 drawn from the setup, one drawable per kind of field. The flat SVG drawing
 of the prototype stays for three jobs: the preset cards' thumbnails, the
 moment while three.js loads, and browsers without WebGL (`?scene=svg` asks
-for it).
+for it). A thumbnail (`SceneThumbnail`) is drawn at a fixed size and scaled
+to its card by the SVG's viewBox, once per layout of the picker, so it shows
+with the card's first render instead of after the page has measured it
+(#119: on a first visit the pictures stayed grey for seconds while three.js
+loaded).
 
 * **Camera.** Orthographic, so a length across the view is drawn at the same
   scale wherever it is, and the scale bar is true everywhere in the picture.
@@ -108,7 +112,10 @@ for it).
   turns the view, the wheel or a pinch zooms about the pointer, right-drag
   pans. The axes in the corner turn with the view.
 * **Two scales.** A trap with light only fits the focus (micrometres); a
-  trap with electrodes fits the electrodes (millimetres). The zoom crosses
+  trap with electrodes fits the electrodes (millimetres). Either way the
+  particle shows whole: its diameter is at most a third of the drawing's
+  smaller side, so a 2 µm sphere in a tweezer zooms the view out (#119,
+  `particleScale`). The zoom crosses
   from one to the other without a step, and the scale bar follows: it is a
   round length (1, 2 or 5 × 10ⁿ) that is exactly as long as it says. When
   the view is far smaller than the electrodes, they are drawn faint, so the
@@ -180,7 +187,8 @@ for it).
   faint, and clicks pass through it.
 * **Labels.** Every part has a label with its name and the values worth
   seeing without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
-  "Particle SiO₂ · 100 nm". So the setup can be read off the drawing.
+  "Particle SiO₂ · r 100 nm" (r: the radius, as spheres are usually sold by
+  their diameter, #119). So the setup can be read off the drawing.
   A label and the drawn thing both select the part. A part turned or zoomed
   out of the view has no label. With labels hidden, hovering a thing names it.
   Labels that would cover each other (beams on one axis, their lenses) are
@@ -231,6 +239,8 @@ next. The reason each one is visible is in the last column.
 |---|---|---|
 | Material | visible | It fixes n, k and density; most users know the material, not the index. The values it gives are shown under it, with their source. SiO₂, Si, five TMDs, diamond, polystyrene and Si₃N₄ (#112), GaP (#120), then Custom; a material without data at the beam's wavelength says so and asks for Custom. |
 | Radius | visible | The quantity every frequency and rate depends on most strongly. |
+| Diameter | visible, under Radius; linked to it | Spheres are sold by their diameter: someone with "200 nm spheres" types 200 here, not in Radius, and gets the right sphere (#119). |
+| Mass | Advanced; linked to the radius | Rarely the number one starts from. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
 | n, k, density | Advanced; editable when Material is Custom | They follow the material. |
 
@@ -445,7 +455,8 @@ and the parts row.
 
 Every plot is the same component (`src/screen/plots/Plot.tsx`, inline SVG
 in the theme's colours): SI-prefixed ticks, log axes where a quantity spans
-decades, a crosshair readout by pointer or arrow keys, drag to zoom and Fit
+decades (one prefix for the whole axis, so its title's unit is its ticks':
+a radius swept from 10 nm to 1 µm reads "(nm)" under 10, 100, 1000, #119), a crosshair readout by pointer or arrow keys, drag to zoom and Fit
 to go back, a direct label on each line and a legend, a Table of the same
 data, and Export as PNG, SVG (the colours written in) or CSV (SI units).
 A direct label goes where it is clearest of every line, above or below its
@@ -510,7 +521,20 @@ touch screen. Islands have a 12 px radius and one shadow.
 * **The engine's sentences are shown as they are.** The screen adds the name
   of the part in front, and nothing else.
 * **Numbers:** three significant figures, SI prefix, a real minus sign, a
-  thin "·" between values of a triple.
+  thin "·" between values of a triple. A field keeps what was typed (up to
+  six figures), but a value the screen worked out shows four (#119,
+  `DERIVED_DIGITS`): the mass from the radius, the waist from the NA (or the
+  NA from the waist, whichever was not typed), a material's n and k, and
+  Design's targets until one
+  is typed (321.7 kHz, not 321.733 kHz). Files and exports keep full
+  precision.
+* **Symbols** are set with real subscripts wherever they appear, as in the
+  results strip: k<sub>B</sub>T, f<sub>x</sub>, T<sub>eff</sub>,
+  γ<sub>fb</sub>/2π (#119). Strings write them `k_{B}T` (`src/lib/notation.ts`);
+  `Notation` sets them as `<sub>` in HTML and as a lowered `<tspan>` in a
+  plot's SVG, so an exported SVG or PNG keeps them. A menu's `<option>`
+  cannot hold a subscript, so the Sweep's output menu says "Depth" and the
+  plot's axis says "Depth (k<sub>B</sub>T)".
 * **Names:** parts are named by kind and numbered only when there are two
   ("Beam", then "Beam 1" and "Beam 2").
 * **A shared link** shows the page's title, "levtrap: optical and Paul traps
@@ -563,7 +587,7 @@ be ticketed, is `docs/PARITY.md` (E2).
 | Draw the optical axis horizontal or vertical | removed | z is horizontal; gravity's direction says how the trap stands. |
 | 3D view: build, intensity or gradient, three cut planes, glow, contrast, log brightness, show particle, force arrows, reset | Show menu (D3): intensity slice, force arrows, trap axes | The scene is always there; nothing to build. The sliders go. |
 | Sweep: vary, from, to, steps, show, run, cancel | Plots drawer: Sweep (D5) | |
-| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself, starting with a plain sentence; the help is five lines, plus a folded Conventions section (#71): beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), which lens is the trapping lens (#97), and what Depth and Reheating include. Its About section links Source, Docs, Validation (docs/validation/README.md: the checks of the physics, each with its test, and every paper's status) and Report a problem, and names the page's build and the engine's (#111). |
+| "Start here" panel, "What am I looking at?" notes, glossary | removed | Every number explains itself, starting with a plain sentence; the help is five lines, plus a folded Conventions section (#71) and a folded Validation section, each preset's check, source and papers (#119); on a phone Help scrolls within the window. Conventions: beam frames, the phase reference, the power of beams that interfere, the NA ↔ waist mapping (#64), which lens is the trapping lens (#97), and what Depth and Reheating include. Its About section links Source, Docs, Validation (docs/validation/README.md: the checks of the physics, each with its test, and every paper's status) and Report a problem, and names the page's build and the engine's (#111). |
 
 `web/lens.html` (lens tilt), all in E1:
 
@@ -596,23 +620,37 @@ gravity, a beam's direction and focus position.
 * The unit-aware fields are written here, not ported from QUOP (its code was
   not reachable from this work). Radius, diameter and mass are linked, as
   are NA, waist and half-angle (`src/lib/linked.ts`).
-* Presets are example values. Each card names the paper its trap type is
-  waiting for (`docs/validation/references.json`, C3). A verified entry the
-  schema can hold replaces the example and is cited (`buildPresets`,
-  tested), with no change to the screen. A verified entry levtrap disagrees
-  with beyond its tolerance (C4: an issue and `known_disagreement`) is named
-  on the card with its issue, but does not replace the example: today the
-  tweezer's paper, Jain et al. 2016 (#61). When the entry has a `check` (what
-  levtrap does match, and on which unstated parameter; a test in
-  `tests/test_literature.py` holds it), the card gives the check instead of
-  the bare disagreement, so it reads as a check (#111): "Jain et al. …:
+* Presets are example values. Each card carries one small badge for what its
+  numbers are checked against (#119, `presetBadge`): "from a checked paper"
+  (green) once a verified paper replaces the example; "differs from a paper"
+  (amber) where a verified paper on the trap type gives other numbers (C4:
+  the tweezer, Jain et al. #61 and Zheng et al. #70), even though OTT v1's
+  own sphere benchmark holds, since that benchmark is another sphere
+  (1.2 µm polystyrene in water, a beam given by its angle); "checked against
+  OTT" (green) where the tests run OTT on the preset's own beams (the WS₂
+  bottle beam: OTT run in MATLAB, its forces on a sphere 2 nm smaller); and
+  "paper comparison pending" otherwise. Hovering the badge says why in a
+  sentence, and each OTT sentence says how its test differs from the
+  preset. The rest, which used to crowd every card and close
+  the dialog (the source, issue numbers, the papers waiting), is in
+  Help → Validation (`presetDetails`): per preset its badge, the check, where
+  the values come from, and each paper still to compare or that levtrap
+  disagrees with, linked to its DOI, then the link to `docs/validation`. The
+  picker ends with one line pointing there. The papers come from
+  `docs/validation/references.json` (C3). A verified entry the schema can
+  hold replaces the example and is cited (`buildPresets`, tested). A
+  verified entry levtrap disagrees with beyond its tolerance (C4: an issue
+  and `known_disagreement`) is named in Help → Validation with its issue, but
+  does not replace the example: today the tweezer's paper, Jain et al. 2016
+  (#61). When the entry has a `check` (what levtrap does match, and on which
+  unstated parameter; a test in `tests/test_literature.py` holds it), the
+  check is given instead of the bare disagreement (#111): "Jain et al. …:
   levtrap gives the paper's frequencies within about 6 % with the objective
-  filled to 0.7; the paper does not give its filling (issue #61)". The card
-  names levtrap: the preset's own numbers are not Jain's setup.
+  filled to 0.7; the paper does not give its filling (issue #61)".
 * One preset is illustrative only (#52): the WS₂ bottle beam, a dark trap
   after Illetschek et al., arXiv:2607.09896, as the old site had it. Its card
-  is tagged "illustrative" and says it is not validated, and that the paper
-  does not give the power split (the split that darkens the focus is used,
+  is tagged "illustrative"; Help → Validation says it is not validated, and
+  that the paper does not give the power split (the split that darkens the focus is used,
   0.37 : 0.63 of 0.8 W, as `examples/paper_2607_09896.py` computes). It
   becomes a cited setup once C3 verifies a dark-trap reference. A second
   illustrative preset, "WS₂ counter-propagating bottle beams" (#97), is the
@@ -640,8 +678,10 @@ gravity, a beam's direction and focus position.
 6. **Teaching switches and the dark-focus helper are gone from the screen.**
    E2 asks for a human decision on the multipole switches. The dark-focus
    power split could come back as an action on a pair of interfering beams.
-7. **Example presets.** Is it right to ship presets marked "Example values,
-   not from a paper yet" until C3 has verified entries? The Paul presets
+7. **Example presets.** Is it right to ship presets with example values
+   (badged "paper comparison pending" or "differs from a paper"; Help →
+   Validation says "Example values, not from a paper yet") until C3 has
+   verified entries? The Paul presets
    use 30 elementary charges so that the linear trap of ARCHITECTURE §4
    (300 V, 5 kHz, r₀ 1 mm) is stable with q = 0.32.
 8. **The look.** Colours, type and density as in the screenshots.
@@ -681,6 +721,7 @@ shows them in order. Names end in the view and the theme.
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
 | `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |
 | `engine-restart-*`, `large-particle-*`, `too-large-particle-*` | #122: the engine restarting after a long solve no one waits for any more; a 2.5 µm sphere at 1064 nm computed with its warning; a 10 µm one refused, naming the particle. |
+| `fixes-*` | #119: the particle labelled `r 100 nm` with Diameter under Radius; a 2 µm sphere whole in the fitted scene; the picker's badges with its pictures drawn at once (desktop light and dark, phone); Help → Validation with each preset's check, source and papers; the Spectrum with T<sub>eff</sub> and k<sub>B</sub>T set as subscripts; four figures in worked-out fields and Design's targets; a radius sweep of the depth, its axis titled in nm and its title in k<sub>B</sub>T; Help with ⌘ on a Mac. `presets-sources-*`, `presets-ws2-*` and `newcomers-picker-*` are retaken with the badges, `release-help-*` with Help's Validation fold. |
 
 ## 14. What this was built without
 

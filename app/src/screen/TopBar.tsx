@@ -5,8 +5,10 @@ import type { EngineStatus } from "../engine/client.ts";
 import { CITE_URL as CITE, REPO_URL as REPO } from "../lib/site.ts";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
 import { engineWords, PAGE_BUILD, VALIDATION_URL, versionLabel } from "../lib/version.ts";
+import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
-import { useDismiss } from "./hooks.ts";
+import { useDismiss, useModifierKey } from "./hooks.ts";
+import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
@@ -48,6 +50,7 @@ export interface TopBarProps {
 export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, status, files }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
+  const mod = useModifierKey();
   const next = theme === "dark" ? "light" : "dark";
   return (
     <header className={styles.bar}>
@@ -175,7 +178,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History and view">
-        <button type="button" className={ui.iconButton} aria-label="Undo" title="Undo (Ctrl Z)" disabled={!canUndo} onClick={onUndo} data-testid="undo">
+        <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
           <Icon name="undo" />
         </button>
         <Menu
@@ -233,7 +236,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             </>
           )}
         </Menu>
-        <button type="button" className={ui.iconButton} aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled={!canRedo} onClick={onRedo} data-testid="redo">
+        <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
           <Icon name="redo" />
         </button>
       </div>
@@ -321,6 +324,64 @@ function Conventions() {
   );
 }
 
+/**
+ * What each preset's badge stands for (#119): the check behind it, where the
+ * values come from, and the papers still to compare or that levtrap
+ * disagrees with, linked. The picker's cards show only the badge. Folded, as
+ * Conventions; the full comparison is in docs/validation.
+ */
+function Validation() {
+  return (
+    <details className={styles.conventions} data-testid="help-checks">
+      <summary className={styles.helpTitle}>Validation</summary>
+      <dl className={styles.conventionList}>
+        {PRESETS.map((p) => {
+          const d = presetDetails(p);
+          return (
+            <div key={p.id} data-testid={`help-checks-${p.id}`}>
+              <dt>
+                {p.name} <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={presetBadge(p).tone}>{presetBadge(p).text}</span>
+              </dt>
+              {d.check && <dd>{d.check}</dd>}
+              <dd>{d.source}</dd>
+              {d.papers.map(({ reference: r, note }) => (
+                <dd key={r.id}>
+                  {note}
+                  {r.doi && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noreferrer">
+                        paper
+                      </a>
+                    </>
+                  )}
+                </dd>
+              ))}
+              {p.pending && (
+                <dd>
+                  Not computed yet: drawn and editable, its numbers arrive with the engine (
+                  <a href={issueUrl(p.pending)} target="_blank" rel="noreferrer">
+                    issue #{p.pending}
+                  </a>
+                  ).
+                </dd>
+              )}
+            </div>
+          );
+        })}
+        <dd className={styles.checksMore}>
+          Every comparison, with its tolerance and the test behind it:{" "}
+          <a href={VALIDATION_URL} target="_blank" rel="noreferrer">
+            docs/validation
+          </a>
+          .
+        </dd>
+      </dl>
+    </details>
+  );
+}
+
 /** How the screen works in a few lines, and what levtrap is. No separate help page. */
 function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
   const [open, setOpen] = useState(false);
@@ -328,6 +389,8 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
   const close = useCallback(() => setOpen(false), []);
   useDismiss(node, open, close);
   const v = status?.state === "ready" ? status.versions : null;
+  // ⌘ on a Mac, as Screen.tsx takes it (#119)
+  const mod = useModifierKey();
   return (
     <span className={ui.anchor} ref={setNode}>
       <button type="button" className={ui.iconButton} aria-label="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
@@ -343,10 +406,11 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
             <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
             <li>New here? Open the menu (≡) at the top left, then Start from a preset. Each trap lists things to try.</li>
           </ol>
-          <p className={styles.keys}>
-            <kbd>Ctrl</kbd> <kbd>Z</kbd> undoes · <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
+          <p className={styles.keys} data-testid="help-keys">
+            <kbd>{mod}</kbd> <kbd>Z</kbd> undoes · <kbd>{mod}</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
           </p>
           <Conventions />
+          <Validation />
           <p className={styles.helpTitle}>About</p>
           <p className={styles.about}>
             levtrap computes the forces on a levitated sphere in optical and Paul traps. The optical part is a port of the{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useModifierKey } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import ui from "../ui/ui.module.css";
 import styles from "./ShareLink.module.css";
@@ -17,6 +18,7 @@ import styles from "./ShareLink.module.css";
 export function ShareLink({ link, onClose }: { link: string; onClose(): void }) {
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState<"no" | "yes" | "by-hand">("no");
+  const mod = useModifierKey();
   const copy = async () => {
     const input = field.current;
     if (!input) return;
@@ -66,7 +68,7 @@ export function ShareLink({ link, onClose }: { link: string; onClose(): void }) 
       </div>
       {copied === "by-hand" && (
         <p className={styles.hint} data-testid="link-by-hand">
-          The link is selected: copy it with Ctrl C (⌘ C on a Mac).
+          The link is selected: copy it with {mod} C.
         </p>
       )}
     </div>

@@ -9,7 +9,7 @@
  */
 import type { BeamField, PaulField, Setup, Vec3 } from "../../engine/types.ts";
 import { directionOf, environmentOf, paulExtentToLab, paulToLab, positionOf } from "../model.ts";
-import { beamRadius, coneHalfAngle, cross, dot, norm, unit, waistRadius } from "./geometry.ts";
+import { beamRadius, coneHalfAngle, cross, dot, norm, particleScale, unit, waistRadius } from "./geometry.ts";
 
 /** Scene units per metre: the scene is drawn in micrometres. */
 export const WORLD = 1e6;
@@ -113,13 +113,15 @@ export function beamGeometry(beam: BeamField, nMedium: number): BeamGeometry {
 
 /**
  * How far upstream of the focus the lens is drawn [m]: where the cone is 40 %
- * of the view's half-size wide, kept within the view. The lens is a symbol of
- * the focusing optic; its distance is not the focal length.
+ * of the view's half-size wide, kept within the view, and at least `clear`
+ * away (1.5 particle radii: a big sphere is not drawn through the lens, #119).
+ * The lens is a symbol of the focusing optic; its distance is not the focal
+ * length.
  */
-export function lensDistance(w0: number, theta: number, halfView: number): number {
+export function lensDistance(w0: number, theta: number, halfView: number, clear = 0): number {
   const wide = 0.4 * halfView;
   const reach = wide > w0 ? Math.sqrt(wide * wide - w0 * w0) / Math.tan(theta) : 0;
-  return Math.min(Math.max(reach, 0.2 * halfView), 0.9 * halfView);
+  return Math.min(Math.max(reach, 0.2 * halfView, clear), 0.9 * halfView);
 }
 
 /**
@@ -171,7 +173,7 @@ export function fitScene(setup: Setup, room: Room): Fit {
     // the oblique view shows z across and x, y up: fit the larger of each
     const across = ext[2] + 0.4 * ext[0];
     const up = Math.max(ext[1], ext[0]) * 1.1;
-    const pxPerMetre = Math.min((0.46 * w) / across, (0.42 * h) / up);
+    const pxPerMetre = Math.min((0.46 * w) / across, (0.42 * h) / up, particleScale(setup.particle.radius, w, h));
     return { pxPerMetre, target: [0, 0, 0], halfView: Math.max(...ext), mode: "electrodes" };
   }
   const beams = setup.trap.fields.filter((f): f is BeamField => f.kind === "beam");
@@ -181,7 +183,8 @@ export function fitScene(setup: Setup, room: Room): Fit {
     return { pxPerMetre: waistPx / (4 * r), target: [0, 0, 0], halfView: 40 * r, mode: "focus" };
   }
   const geometries = beams.map((b) => beamGeometry(b, n));
-  const pxPerMetre = Math.min(...geometries.map((g) => Math.min(waistPx / g.w0, (0.22 * w) / (g.w0 / Math.tan(g.theta)))));
+  // the focus, and the particle whole: a sphere bigger than the waist sets the scale (#119)
+  const pxPerMetre = Math.min(...geometries.map((g) => Math.min(waistPx / g.w0, (0.22 * w) / (g.w0 / Math.tan(g.theta)))), particleScale(setup.particle.radius, w, h));
   return { pxPerMetre, target: geometries[0].focus, halfView: (0.5 * Math.min(w, 1.6 * h)) / pxPerMetre, mode: "focus" };
 }
 

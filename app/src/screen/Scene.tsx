@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, lazy, Suspense, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useId, useState, type ReactNode } from "react";
 import type { BeamField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
 import { useSize } from "./hooks.ts";
 import { directionOf, environmentOf, gravityOf, partsOf, paulAxisOf, paulToLab, positionOf, type Part, type PartId } from "./model.ts";
@@ -34,7 +34,7 @@ export interface SceneProps {
   /** name every part beside it */
   labels: boolean;
   grid: boolean;
-  /** a small still picture (preset cards): no scale bar, no axes, nothing to click */
+  /** a small still picture (SceneThumbnail, the preset cards): no scale bar, no axes, nothing to click */
   thumbnail?: boolean;
   /** the 3D scene's overlays (Show menu) */
   overlays?: Overlays;
@@ -90,15 +90,16 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 /**
  * The scene: the trap, drawn from the Setup. Click a thing to select it.
  * In 3D (scene3d/Scene3D.tsx) where WebGL works; as a flat SVG drawing while
- * that loads, where it does not, and for the preset cards' thumbnails.
+ * that loads and where it does not. The preset cards' thumbnails are
+ * SceneThumbnail.
  */
 export function Scene(props: SceneProps) {
-  const { setup, result, selected, onSelect, inset, labels, grid, thumbnail, overlays, field, rays, pattern, onScale } = props;
+  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale } = props;
   const [ref, size] = useSize();
   const [hover, setHover] = useState<PartId | null>(null);
   const [drawn, setDrawn] = useState(false);
   const ready = size.width > 0 && size.height > 0;
-  const three = !thumbnail && ready && canDraw3D();
+  const three = ready && canDraw3D();
 
   const flat = ready && (
     <Drawing
@@ -108,7 +109,6 @@ export function Scene(props: SceneProps) {
       onSelect={onSelect}
       labels={labels}
       grid={grid}
-      thumbnail={thumbnail}
       box={{ width: size.width, height: size.height, inset }}
       hover={hover}
       setHover={setHover}
@@ -119,9 +119,8 @@ export function Scene(props: SceneProps) {
     <div
       ref={ref}
       className={styles.scene}
-      data-testid={thumbnail ? undefined : "scene"}
-      data-thumbnail={thumbnail || undefined}
-      data-renderer={thumbnail ? undefined : three ? (drawn ? "webgl" : "loading") : "svg"}
+      data-testid="scene"
+      data-renderer={three ? (drawn ? "webgl" : "loading") : "svg"}
     >
       {three ? (
         <Fallback fallback={flat}>
@@ -137,9 +136,9 @@ export function Scene(props: SceneProps) {
               width={size.width}
               height={size.height}
               overlays={overlays ?? NO_OVERLAYS}
-              field={thumbnail ? null : (field ?? null)}
-              rays={thumbnail ? null : (rays ?? null)}
-              pattern={thumbnail ? null : (pattern ?? null)}
+              field={field ?? null}
+              rays={rays ?? null}
+              pattern={pattern ?? null}
               onScale={onScale}
               onReady={() => setDrawn(true)}
             />
@@ -152,13 +151,52 @@ export function Scene(props: SceneProps) {
   );
 }
 
+/** The two boxes a thumbnail is drawn for: a card in two columns, and a phone's card with its picture at the side. */
+const THUMBNAIL = { wide: { width: 336, height: 118 }, narrow: { width: 112, height: 100 } };
+const THUMBNAIL_INSET = { top: 6, right: 6, bottom: 6, left: 6 };
+const nothing = () => {};
+
+/**
+ * A preset card's picture (#119): the flat drawing at a fixed size, scaled
+ * to its box by the SVG's viewBox, so it is drawn with the card's first
+ * render, measuring nothing and waiting for no script. Drawn twice, for the
+ * picker's two layouts; CSS shows the one that fits (Scene.module.css).
+ */
+export function SceneThumbnail({ setup, result }: { setup: Setup; result: Result | null }) {
+  return (
+    <div className={styles.scene} data-thumbnail>
+      {(["wide", "narrow"] as const).map((layout) => (
+        <Drawing
+          key={layout}
+          setup={setup}
+          result={result}
+          selected={null}
+          onSelect={nothing}
+          labels={false}
+          grid={false}
+          thumbnail
+          box={{ ...THUMBNAIL[layout], inset: THUMBNAIL_INSET }}
+          fill={layout === "wide" ? styles.thumbWide : styles.thumbNarrow}
+          hover={null}
+          setHover={nothing}
+        />
+      ))}
+    </div>
+  );
+}
+
 interface DrawingProps extends Omit<SceneProps, "inset"> {
   box: Box;
+  /** fill the parent at any size, scaled by a viewBox (thumbnails): the SVG's class */
+  fill?: string;
   hover: PartId | null;
   setHover(id: PartId | null): void;
 }
 
-function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, hover, setHover }: DrawingProps) {
+function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, fill, hover, setHover }: DrawingProps) {
+  // ids of this drawing's gradients and clips: a page holds several drawings (the scene, the cards' thumbnails), and
+  // url(#id) takes the first in the page, which may be another drawing's or one hidden by CSS
+  const uid = `d${useId().replace(/[^A-Za-z0-9]/g, "")}`;
   const view = fitView(setup, box);
   const parts = partsOf(setup);
   const part = (id: PartId) => parts.find((p) => p.id === id)!;
@@ -231,7 +269,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     const cone = [...edgeA, ...edgeB.slice().reverse()];
 
     const color = lightColor(beam.wavelength);
-    const gradientId = `light-${index}`;
+    const gradientId = `${uid}-light-${index}`;
     const w0px = shape.w0 * view.scale;
     // brightness follows the intensity on the axis, 1 / radius²; past the focus it fades to nothing
     const BASE = 0.06;
@@ -257,7 +295,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     );
 
     // the outline shown on hover and selection: the two edges of the light, fading out with it
-    const edgeId = `edge-${index}`;
+    const edgeId = `${uid}-edge-${index}`;
     defs.push(
       <linearGradient key={edgeId} id={edgeId} gradientUnits="userSpaceOnUse" x1={F[0] + a[0] * 0.45 * L} y1={F[1] + a[1] * 0.45 * L} x2={F[0] + a[0] * 1.12 * L} y2={F[1] + a[1] * 1.12 * L}>
         <stop offset={0} className={styles.edgeStop} stopOpacity={1} />
@@ -356,7 +394,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
       const ring = cylinder(view, L([0, 0, -t / 2]), L([0, 0, t / 2]), outer);
       const holeNear = discPoints(view, L([0, 0, t / 2]), L([0, 0, 1]), r0);
       const holeFar = discPoints(view, L([0, 0, -t / 2]), L([0, 0, 1]), r0);
-      const clipId = `hole-${index}`;
+      const clipId = `${uid}-hole-${index}`;
       defs.push(
         <clipPath key={clipId} id={clipId}>
           <path d={pathOf(holeNear)} />
@@ -446,18 +484,23 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
 
   return (
     <>
-      <svg className={styles.svg} width={box.width} height={box.height} aria-hidden="true" onClick={() => onSelect(null)}>
+      <svg
+        className={fill ? `${styles.svg} ${fill}` : styles.svg}
+        {...(fill ? { viewBox: `0 0 ${box.width} ${box.height}`, preserveAspectRatio: "xMidYMid meet" } : { width: box.width, height: box.height })}
+        aria-hidden="true"
+        onClick={() => onSelect(null)}
+      >
         <defs>
-          <pattern id="scene-dots" width={dot} height={dot} patternUnits="userSpaceOnUse" x={view.cx - dot / 2} y={view.cy - dot / 2}>
+          <pattern id={`${uid}-dots`} width={dot} height={dot} patternUnits="userSpaceOnUse" x={view.cx - dot / 2} y={view.cy - dot / 2}>
             <circle cx={dot / 2} cy={dot / 2} r={1.25} className={styles.dot} />
           </pattern>
-          <radialGradient id="particle-fill" cx="35%" cy="32%" r="75%">
+          <radialGradient id={`${uid}-particle`} cx="35%" cy="32%" r="75%">
             <stop offset="0" className={styles.particleLight} />
             <stop offset="1" className={styles.particleDark} />
           </radialGradient>
           {defs}
         </defs>
-        {grid && <rect width={box.width} height={box.height} fill="url(#scene-dots)" />}
+        {grid && <rect width={box.width} height={box.height} fill={`url(#${uid}-dots)`} />}
         {axisLines}
         {behind}
         {beamLayers}
@@ -466,7 +509,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
         <g {...pick("particle")}>
           <circle className={styles.hit} cx={P[0]} cy={P[1]} r={Math.max(14, particlePx + 4)} />
           {enlarged && <circle className={styles.enlarged} cx={P[0]} cy={P[1]} r={particlePx + 4} />}
-          <circle className={`${styles.shape} ${styles.particle}`} cx={P[0]} cy={P[1]} r={particlePx} fill="url(#particle-fill)" />
+          <circle className={`${styles.shape} ${styles.particle}`} cx={P[0]} cy={P[1]} r={particlePx} fill={`url(#${uid}-particle)`} />
         </g>
         {spots.map(
           (s) =>

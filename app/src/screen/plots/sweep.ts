@@ -354,6 +354,8 @@ export interface SweepOutput {
   label: string;
   /** SI unit of the values, "" for a pure number */
   unit: string;
+  /** a pure number's unit, written k_{B}T (lib/notation.ts): the axis, the title and the CSV's column say it (#119) */
+  display?: string;
   /** one value per series (by name); null where there is none */
   read(result: Result, setup: Setup): { name: string; value: number | null }[];
   /** the blocks each solve must compute for it (beyond the headline numbers) */
@@ -517,8 +519,10 @@ export const OUTPUTS: SweepOutput[] = [
   },
   {
     id: "depth",
-    label: "Depth (k_BT)",
+    // in k_BT, which the plot's axis and title say with its subscript, and the CSV in plain text: a menu's option cannot set one (#119)
+    label: "Depth",
     unit: "",
+    display: "k_{B}T",
     read: (r) => [{ name: "depth", value: r.stable ? r.depth.kT : null }],
     python: [`return [("depth", result["depth"]["kT"] if result["stable"] else None)]`],
   },

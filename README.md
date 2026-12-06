@@ -65,13 +65,14 @@ may later get its own DOI; there is none yet.
 * **Optical, Paul and hybrid traps on one screen:** up to twelve fields: beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself, in a plain sentence first
-  and then its formula; each preset lists a few one-click things to try,
-  and Play shows the particle's motion, on a phone too; plots of the forces,
-  potential, sweeps, radiation pattern and heating, and a Paul trap's
-  Mathieu stability map; setups saved as files or shared as links. Pin a
-  setup to compare with: while you edit, each number says how it changed
-  from the pinned one ("×0.470" for a frequency, "+12 nm" for a position,
-  whether the verdict changed).
+  and then its formula; each preset carries a badge for what its numbers
+  are checked against (the details in Help → Validation) and lists a few
+  one-click things to try, and Play shows the particle's motion, on a phone
+  too; plots of the forces, potential, sweeps, radiation pattern and heating,
+  and a Paul trap's Mathieu stability map; setups saved as files or shared as
+  links. Pin a setup to compare with: while you edit, each number says how it
+  changed from the pinned one ("×0.470" for a frequency, "+12 nm" for a
+  position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
   (GaP), or any n, k and density. Each material's values come with their source

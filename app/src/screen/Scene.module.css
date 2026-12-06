@@ -9,6 +9,33 @@
   pointer-events: none;
 }
 
+/*
+ * A thumbnail's drawing (SceneThumbnail) fills its card's picture at any size; what lies past its viewBox
+ * (the beams) still shows, up to the picture's edge. One drawing per layout of the picker (PresetPicker.module.css).
+ */
+.thumbWide,
+.thumbNarrow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.thumbNarrow {
+  display: none;
+}
+
+@media (max-width: 560px) {
+  .thumbWide {
+    display: none;
+  }
+
+  .thumbNarrow {
+    display: block;
+  }
+}
+
 .svg {
   display: block;
   font-family: var(--font-sans);

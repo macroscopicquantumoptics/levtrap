@@ -21,11 +21,13 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
     await expect(dialog).toContainText("Copy the sweep as Python");
     const code = page.getByTestId("python-code");
     // the setup's name, the install line of "Copy as Python", the settings of the tab
-    await expect(code).toContainText("# Optical tweezer: Depth (k_BT) against Particle · radius");
+    await expect(code).toContainText("# Optical tweezer: Depth against Particle · radius");
     await expect(code).toContainText("# levtrap is not on PyPI.");
     await expect(code).toContainText("values = np.geomspace(5e-8, 5e-7, 10)");
     await expect(code).toContainText('s["particle"]["radius"] = v');
     await expect(code).toContainText('return [("depth", result["depth"]["kT"] if result["stable"] else None)]');
+    // the CSV names the depth's column as the plot's CSV does, "Depth [k_BT]" (#119)
+    await expect(code).toContainText('QUANTITY, UNIT = "Depth", "k_BT"');
     await expect(code).toContainText("FOLLOW = True");
     await expect(code).toContainText('"levtrap-sweep.csv"');
     // the screenshot shows the sweep's own part, under the setup

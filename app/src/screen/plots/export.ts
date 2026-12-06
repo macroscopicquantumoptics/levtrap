@@ -3,6 +3,7 @@
  * stands alone), a PNG of it, and the data as CSV.
  */
 
+import { plainNotation } from "../../lib/notation.ts";
 import { plotCsvHeadLine, type Provenance } from "../../lib/version.ts";
 
 const STYLE_PROPS = [
@@ -88,6 +89,17 @@ export function csvText(header: string[], rows: (string | number | null)[][]): s
  */
 export function plotCsv(header: string[], rows: (string | number | null)[][], source: Provenance | null, now = new Date()): string {
   return `${plotCsvHeadLine(source, now)}\n${csvText(header, rows)}`;
+}
+
+/**
+ * A plot axis's CSV column: its label in plain text and its unit in brackets.
+ * The values are written in SI, so the unit is the SI one; a pure number
+ * shown in a unit of its own (k_{B}T, phonons/s, at factor 1) takes that
+ * unit, written as the results CSV writes it ("k_BT"), and "1" otherwise (#119).
+ */
+export function csvColumn(axis: { label: string; unit: string; display?: { unit: string; factor: number } }): string {
+  const own = !axis.unit && axis.display?.factor === 1 && axis.display.unit ? axis.display.unit.replace(/_\{([^}]*)\}/g, "_$1") : "";
+  return `${plainNotation(axis.label)} [${axis.unit || own || "1"}]`;
 }
 
 /** Hand a file to the browser to save. */

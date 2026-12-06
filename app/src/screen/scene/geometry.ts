@@ -128,6 +128,15 @@ export function beamShape(beam: BeamField, nMedium: number, view: View, box: Box
 /** "focus": the scale of the optical focus (µm). "electrodes": the scale of a Paul trap (mm). */
 export type ScaleMode = "focus" | "electrodes";
 
+/**
+ * The most px per metre that keeps the particle inside a view of w × h px:
+ * its diameter a third of the smaller side, at most. A big sphere (a 2 µm
+ * radius in a tweezer) then shows whole, with the trap round it (#119).
+ */
+export function particleScale(radius: number, w: number, h: number): number {
+  return radius > 0 ? Math.min(w, h) / (6 * radius) : Infinity;
+}
+
 export function fitView(setup: Setup, box: Box): View & { mode: ScaleMode } {
   const w = Math.max(40, box.width - box.inset.left - box.inset.right);
   const h = Math.max(40, box.height - box.inset.top - box.inset.bottom);
@@ -140,7 +149,7 @@ export function fitView(setup: Setup, box: Box): View & { mode: ScaleMode } {
     const ext = pauls.map((p) => paulExtentToLab(p, [2.3 * p.r0, 2.3 * p.r0, p.z0 + 1.6 * p.r0]));
     const halfZ = Math.max(...ext.map((e) => e[2]));
     const halfY = Math.max(...ext.map((e) => e[1]));
-    return { scale: Math.min((0.46 * w) / halfZ, (0.46 * h) / halfY), cx, cy, mode: "electrodes" };
+    return { scale: Math.min((0.46 * w) / halfZ, (0.46 * h) / halfY, particleScale(setup.particle.radius, w, h)), cx, cy, mode: "electrodes" };
   }
   const beams = setup.trap.fields.filter((f): f is BeamField => f.kind === "beam");
   const waistPx = Math.min(56, Math.max(26, 0.1 * Math.min(w, 1.6 * h)));
@@ -151,6 +160,7 @@ export function fitView(setup: Setup, box: Box): View & { mode: ScaleMode } {
       const rayleigh = w0 / Math.tan(coneHalfAngle(b.focus, b.wavelength, n));
       return Math.min(waistPx / w0, (0.22 * w) / rayleigh);
     }),
+    particleScale(setup.particle.radius, w, h),
   );
   return { scale, cx, cy, mode: "focus" };
 }

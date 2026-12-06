@@ -55,6 +55,10 @@ test("the lens sits upstream inside the view, where the cone is 40 % of it", () 
   near(slow, 0.9 * half);
   // a waist wider than that: the lens is drawn close, not past the focus
   near(lensDistance(5e-6, coneHalfAngle({ waist: 5e-6 }, 1.064e-6), half), 0.2 * half);
+  // a big particle keeps the lens 1.5 radii away, within the view (#119)
+  near(lensDistance(g.w0, g.theta, half, 2.5e-6), 2.5e-6);
+  near(lensDistance(g.w0, g.theta, half, 1e-5), 0.9 * half);
+  near(lensDistance(g.w0, g.theta, half, 1e-9), L);
 });
 
 test("linear Paul electrodes: rod surfaces r0 from the axis, RF on x, end caps at ±z0", () => {
@@ -151,6 +155,19 @@ test("the fit shows a tweezer at the focus scale and a Paul trap at the electrod
   // a beam inside a Paul trap: the electrodes set the scale
   const hybrid: Setup = { ...preset("tweezer"), trap: { fields: [beam, newPaulTrap("linear")] } };
   assert.equal(fitScene(hybrid, room).mode, "electrodes");
+});
+
+test("Fit takes in a big particle: a 2 µm sphere in the tweezer shows whole, the default is unchanged (#119)", () => {
+  const tweezer = preset("tweezer");
+  const small = fitScene(tweezer, room);
+  // the default sphere does not set the scale: the focus does
+  const w0 = beamGeometry(beam, 1).w0;
+  near(small.pxPerMetre, Math.min(56 / w0, (0.22 * room.width) / (w0 / Math.tan(beamGeometry(beam, 1).theta))));
+  const big = fitScene({ ...tweezer, particle: { ...tweezer.particle, radius: 2e-6 } }, room);
+  // its diameter is a third of the room's height, and the view's half-size holds it
+  near(2 * 2e-6 * big.pxPerMetre, room.height / 3);
+  assert.ok(big.halfView > 2e-6 * 3);
+  assert.ok(big.pxPerMetre < small.pxPerMetre / 4);
 });
 
 test("the three views: oblique, down the beam, and from the side", () => {

@@ -12,9 +12,11 @@ import type { Engine } from "../../engine/client.ts";
 import { isAbortError } from "../../engine/client.ts";
 import type { Result, Setup } from "../../engine/types.ts";
 import { formatNumber, formatSI } from "../../lib/format.ts";
+import { plainNotation } from "../../lib/notation.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { canonical } from "../model.ts";
-import { NumberField } from "../ui/fields.tsx";
+import { DERIVED_DIGITS, NumberField } from "../ui/fields.tsx";
+import { Notation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import { defaultKnobs, designKnobs, designMethod, findDesign, PENALTY, POWER_RANGE, readTarget, SCALE_STEPS, TARGETS, typicalMiss, type DesignMethod, type Found, type TargetId } from "./design.ts";
 import { Note } from "./tabs.tsx";
@@ -111,7 +113,7 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
             <span key={t.id} className={styles.designTarget}>
               <input
                 type="checkbox"
-                aria-label={`Aim for ${t.label}`}
+                aria-label={`Aim for ${plainNotation(t.label)}`}
                 checked={use[t.id]}
                 onChange={(e) => setUse((u) => ({ ...u, [t.id]: e.target.checked }))}
                 data-testid={`design-use-${t.id}`}
@@ -119,10 +121,13 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
               <NumberField
                 key={`${t.id}-${v === null ? "none" : "some"}`}
                 id={`design-${t.id}`}
-                label={t.label}
+                label={<Notation text={t.label} />}
+                name={plainNotation(t.label)}
                 value={v ?? 0}
                 quantity={t.quantity}
                 unit={t.unit}
+                // the trap's own number until a target is typed: a few figures, not the solver's six (#119)
+                digits={wanted[t.id] === undefined ? DERIVED_DIGITS : undefined}
                 disabled={!use[t.id]}
                 check={(x) => (x > 0 ? null : "Must be greater than 0.")}
                 onCommit={(x) => setWanted((w) => ({ ...w, [t.id]: x }))}
@@ -176,7 +181,7 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
               ? search.method === "scale"
                 ? "There is no trap now, and with light only a power scale cannot make one: every force scales alike. Change another input."
                 : "No trap was found in this search. Try other inputs to vary, or targets closer to the trap now."
-              : "Type the trap you want and tick the inputs levtrap may change; Find searches for their values, about a second per trial in the browser. With fewer inputs than targets the best compromise is found: a tweezer's power scales every frequency, its NA the ratio along the beam to across it, and the polarisation fixes f_x : f_y. With light only, the power is not searched: f ∝ √P and depth ∝ P give it in one step."}
+              : <Notation text="Type the trap you want and tick the inputs levtrap may change; Find searches for their values, about a second per trial in the browser. With fewer inputs than targets the best compromise is found: a tweezer's power scales every frequency, its NA the ratio along the beam to across it, and the polarisation fixes f_{x} : f_{y}. With light only, the power is not searched: f ∝ √P and depth ∝ P give it in one step." />}
         </Note>
       ) : (
         <div className={styles.tableWrap}>
@@ -194,7 +199,9 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
                 const show = (x: number | null) => (x === null ? "—" : t.quantity === "frequency" ? formatSI(x, "Hz", 3) : formatNumber(x, 3, true));
                 return (
                   <tr key={t.id} data-target={t.id}>
-                    <th scope="row">{t.label}</th>
+                    <th scope="row">
+                      <Notation text={t.label} />
+                    </th>
                     <td>{show(now(t.id))}</td>
                     <td>{show(targets[t.id] ?? null)}</td>
                     <td data-value={readTarget(found.result, t.id) ?? ""}>{show(readTarget(found.result, t.id))}</td>

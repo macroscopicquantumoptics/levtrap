@@ -13,6 +13,7 @@ import type { Explanation } from "./explain.ts";
 import { FORMULAS, type Formula } from "./formulas.ts";
 import { placePopover } from "./place.ts";
 import { Icon } from "./ui/Icon.tsx";
+import { Notation } from "./ui/Notation.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
 
@@ -82,10 +83,12 @@ export default function Explain({ explanation: e, anchor, onClose }: ExplainProp
       <header className={styles.explainHead}>
         <div>
           <p className={styles.explainTitle}>{e.title}</p>
-          <p className={styles.explainValue}>{e.value}</p>
+          <p className={styles.explainValue} data-testid="explain-value">
+            <Notation text={e.value} />
+          </p>
           {e.pinned && (
             <p className={styles.explainPinned} data-testid="explain-pinned">
-              Pinned setup: {e.pinned.value} <span className={styles.explainChange}>({e.pinned.change})</span>
+              Pinned setup: <Notation text={e.pinned.value} /> <span className={styles.explainChange}>({e.pinned.change})</span>
             </p>
           )}
         </div>
@@ -122,7 +125,9 @@ export default function Explain({ explanation: e, anchor, onClose }: ExplainProp
               <Tex tex={input.symbol} />
             </dt>
             <dd>
-              <span className={styles.inputValue}>{input.value}</span>
+              <span className={styles.inputValue}>
+                <Notation text={input.value} />
+              </span>
               <span className={styles.inputNote}>{input.note}</span>
             </dd>
           </div>

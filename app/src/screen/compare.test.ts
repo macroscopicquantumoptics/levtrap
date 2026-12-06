@@ -51,7 +51,7 @@ test("the strip's numbers against a pinned one: one beam against two", () => {
   }
   assert.match(head.depth.text, /^×/);
   assert.deepEqual(head.pinned.frequencies, ["227 kHz", "285 kHz", "96.8 kHz"]);
-  assert.equal(head.pinned.depth, "386 k_BT");
+  assert.equal(head.pinned.depth, "386 k_{B}T");
   // the same result: nothing changed
   const same = headlineChanges(tweezer, tweezer)!;
   assert.ok(same.frequencies.every((c) => c.same) && same.depth.same);

@@ -32,7 +32,7 @@ import {
 } from "./model.ts";
 import { getMaterial, MATERIAL_NAMES } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
-import { NumberField, SelectField } from "./ui/fields.tsx";
+import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
@@ -188,22 +188,24 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           note={note}
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
+        {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
+        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
         {charged && charge}
       </Fields>
       <Advanced changed={[...(custom ? [`n ${formatNumber(n, 3, true)}`] : []), ...(!charged && p.charge ? [`${p.charge} e`] : [])]}>
-        {/* linked to the radius: one sphere */}
-        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
         <NumberField
           id={`${prefix}-mass`}
           label="Mass"
           value={sphereMass(p.radius, density) * 1e3}
           quantity="mass"
           unit="fg"
+          digits={DERIVED_DIGITS}
           check={positive}
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
+        {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
+        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
+        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
         <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
         {!charged && charge}
         {!custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>}
@@ -554,6 +556,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
           label="NA"
           value={na}
           quantity="number"
+          digits={given === "NA" ? undefined : DERIVED_DIGITS}
           check={(v) => (v > 0 && v < n ? null : `Must be between 0 and the medium index (${formatNumber(n, 4, true)}).`)}
           onCommit={(v) => edit(filling != null ? { kind: "lens", NA: v, filling, ...aberrated } : { kind: "lens", NA: v, ...mapped })}
         />
@@ -574,6 +577,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
             value={waist}
             quantity="length"
             unit="µm"
+            digits={given === "waist" ? undefined : DERIVED_DIGITS}
             check={positive}
             onCommit={(v) => edit({ kind: "lens", waist: v, ...mapped })}
             note={`Linked to the NA${order ? ` for this mode (order ${order})` : ""}. The setup keeps the ${given}.`}
@@ -635,6 +639,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
           value={(angle * 180) / Math.PI}
           quantity="angle"
           unit="°"
+          digits={given === "half-angle" ? undefined : DERIVED_DIGITS}
           check={(v) => (v > 0 && v <= 90 ? null : "Must be between 0° and 90°.")}
           onCommit={(v) => edit({ kind: "lens", angle_deg: v, ...mapped })}
         />

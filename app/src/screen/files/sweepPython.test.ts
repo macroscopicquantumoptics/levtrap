@@ -203,7 +203,7 @@ test("the sweep script runs: the linear Paul trap's RF voltage in log, its depth
   const script = sweepPythonScript({ setup, name: "Linear Paul trap", param: rf, from: v0, to: 10 * v0, count: 3, log: true, follow: false, output: output("depth") });
   assert.match(script, /np\.geomspace\(300, 3000, 3\)/);
   const { header, rows } = runScript(script);
-  assert.deepEqual(header, ["Paul trap · RF voltage [V]", "stable", "Depth (k_BT) [1]"]);
+  assert.deepEqual(header, ["Paul trap · RF voltage [V]", "stable", "Depth [k_BT]"]);
   // evenly in log: ×√10 a step
   [v0, Math.sqrt(10) * v0, 10 * v0].forEach((v, i) => assert.ok(Math.abs(Number(rows[i][0]) - v) <= 1e-9 * v, `${rows[i][0]} vs ${v}`));
   const recorded = RECORDED["paul-linear"]!;
@@ -234,7 +234,7 @@ test("the sweep script follows one trap: each value starts from the last stable 
   const starts = JSON.parse(/^STARTS (.*)$/m.exec(followed.stdout)![1]) as (number[] | null)[];
   // the first from scratch, then each from the one before
   assert.deepEqual(starts, [null, [0.1, 0, 0], [0.2, 0, 0], [0.30000000000000004, 0, 0]]);
-  assert.deepEqual(followed.header, ["Beam · power [W]", "stable", "jumped", "Depth (k_BT) [1]"]);
+  assert.deepEqual(followed.header, ["Beam · power [W]", "stable", "jumped", "Depth [k_BT]"]);
   assert.deepEqual(
     followed.rows.map((r) => r[2]),
     ["False", "False", "False", "True"],
@@ -242,7 +242,7 @@ test("the sweep script follows one trap: each value starts from the last stable 
   // not following: every value from scratch, and no "jumped" column
   const fresh = runScript(FAKE_SOLVE + sweepPythonScript({ ...sweep, follow: false }, BUILD));
   assert.deepEqual(JSON.parse(/^STARTS (.*)$/m.exec(fresh.stdout)![1]), [null, null, null, null]);
-  assert.deepEqual(fresh.header, ["Beam · power [W]", "stable", "Depth (k_BT) [1]"]);
+  assert.deepEqual(fresh.header, ["Beam · power [W]", "stable", "Depth [k_BT]"]);
 });
 
 test("a value the engine cannot compute yet is a gap in the script's CSV, as on the screen", { timeout: 120_000 }, () => {

@@ -10,6 +10,7 @@
 import type { Setup } from "../../engine/types.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { installLines, PAGE_BUILD, type Build } from "../../lib/version.ts";
+import { plainNotation } from "../../lib/notation.ts";
 import type { SweepOutput, SweepParam } from "../plots/sweep.ts";
 import { pythonLiteral } from "./python.ts";
 import { roundNumber } from "./setupText.ts";
@@ -65,8 +66,9 @@ export function sweepPythonScript(script: SweepScript, build: Build = PAGE_BUILD
   const { setup, name, param, from, to, follow, output } = script;
   const unit = sweptUnit(param);
   const shown = (v: number) => (param.unit ? `${toFieldText(v, param.quantity, param.unit, 6)} ${param.unit}` : toFieldText(v, param.quantity, param.unit, 6));
-  const yUnit = output.unit || "1";
-  const label = script.outputLabel ?? output.label;
+  // as the plot's CSV names its column (csvColumn, #119): "Depth [k_BT]", the unit an output shows in its own
+  const yUnit = output.unit || (output.display ?? "").replace(/_\{([^}]*)\}/g, "_$1") || "1";
+  const label = plainNotation(script.outputLabel ?? output.label);
   const file = script.file ?? "levtrap-sweep.csv";
   return `# ${name}: ${label} against ${param.label}, as on the levtrap screen's Sweep tab.
 ${installLines(build).join("\n")}

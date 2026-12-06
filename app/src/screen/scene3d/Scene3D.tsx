@@ -149,7 +149,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
       }
       if (f.focus.kind !== "asphere") {
         // an ideal lens has no size or distance: a symbol near the focus, or (to scale) left out, the cone running on
-        const symbolic = lensDistance(g.w0, g.theta, fit.halfView);
+        const symbolic = lensDistance(g.w0, g.theta, fit.halfView, 1.5 * setup.particle.radius);
         return { beam: f, index, g, lens: overlays.toScale ? IDEAL_LENS_AWAY * fit.halfView : symbolic, labelAt: symbolic, asphere: null, mirror: null };
       }
       // a real lens: drawn where it is; the light goes to where it focuses (the result's shift)

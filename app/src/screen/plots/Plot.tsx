@@ -9,13 +9,15 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
-import { niceTicks, siPrefix } from "../../lib/ticks.ts";
+import { plainNotation } from "../../lib/notation.ts";
+import { decadeLabel, logPrefix, niceTicks, siPrefix } from "../../lib/ticks.ts";
 import { useSize } from "../hooks.ts";
 import { Icon } from "../ui/Icon.tsx";
 import { Menu, MenuItem } from "../ui/Menu.tsx";
+import { Notation, SvgNotation } from "../ui/Notation.tsx";
 import ui from "../ui/ui.module.css";
 import type { Provenance } from "../../lib/version.ts";
-import { download, plotCsv, pngBlob, svgText } from "./export.ts";
+import { csvColumn, download, plotCsv, pngBlob, svgText } from "./export.ts";
 import { placeLineLabels, rowBaseline, topBoxes, topLabels } from "./labels.ts";
 import styles from "./Plot.module.css";
 
@@ -42,6 +44,7 @@ export interface AxisSpec {
   display?: { unit: string; factor: number };
 }
 
+/** The plot's text (title, axis labels and units, marked values) may hold subscripts, written k_{B}T (lib/notation.ts). */
 export interface PlotProps {
   /** test ids and file names */
   id: string;
@@ -90,7 +93,8 @@ interface Scale {
   ticks(lo: number, hi: number, count: number): number[];
 }
 
-function scaleOf(axis: AxisSpec, maxAbs: number): Scale {
+/** The axis's scale for values up to `maxAbs` in size; a log axis takes its prefix from `minAbs` to `maxAbs`. */
+function scaleOf(axis: AxisSpec, maxAbs: number, minAbs = maxAbs): Scale {
   const t = axis.log ? (v: number) => Math.log10(v) : (v: number) => v;
   const inv = axis.log ? (u: number) => 10 ** u : (u: number) => u;
   if (axis.display) {
@@ -105,11 +109,13 @@ function scaleOf(axis: AxisSpec, maxAbs: number): Scale {
     };
   }
   if (axis.log) {
+    // one prefix for the whole axis, so the title's unit is the ticks' (#119): 10, 100, 1000 under "(nm)"
+    const { factor, prefix } = axis.unit ? logPrefix(minAbs, maxAbs) : { factor: 1, prefix: "" };
     return {
       t,
       inv,
-      unit: axis.unit,
-      tick: (v) => formatSI(v, axis.unit, 3, true).replace(axis.unit ? ` ${axis.unit}` : "", "").replace(/ /g, "") || "1",
+      unit: `${prefix}${axis.unit}`,
+      tick: (v) => decadeLabel(v / factor),
       value: (v) => formatSI(v, axis.unit, 3),
       ticks: (lo, hi) => decades(lo, hi, 1),
     };
@@ -160,7 +166,7 @@ export function Plot(props: PlotProps) {
     setError(null);
     try {
       if (kind === "csv") {
-        const header = ["series", `${x.label} [${x.unit || "1"}]`, `${y.label} [${y.unit || "1"}]`];
+        const header = ["series", csvColumn(x), csvColumn(y)];
         const rows = [...series.flatMap((s) => s.points.map(([px, py]) => [s.label, px, py])), ...(props.exportDots ? (props.dots ?? []).map((d) => [d.label, d.x, d.y]) : [])];
         download(`levtrap-${id}.csv`, new Blob([plotCsv(header, rows, props.source ?? null)], { type: "text/csv" }));
         return;
@@ -177,7 +183,9 @@ export function Plot(props: PlotProps) {
   return (
     <figure className={styles.figure} data-testid={`plot-${id}`} data-plot>
       <figcaption className={styles.caption}>
-        <span className={styles.title}>{title}</span>
+        <span className={styles.title}>
+          <Notation text={title} />
+        </span>
         {series.length > 1 && (
           <ul className={styles.legend} aria-label="Series">
             {series
@@ -244,17 +252,18 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
 
   const ok = (axis: AxisSpec, v: number) => Number.isFinite(v) && (!axis.log || v > 0);
   const all = series.flatMap((s) => s.points).filter(([px, py]) => ok(x, px) && ok(y, py));
-  const sx0 = scaleOf(x, Math.max(...all.map(([px]) => Math.abs(px)), 0));
+  const sx0 = scaleOf(x, Math.max(...all.map(([px]) => Math.abs(px)), 0), Math.min(...all.map(([px]) => Math.abs(px))));
   // the x range holds the data and the shaded bands (an unstable run with no data in it still shows)
   const xsT = [...all.map(([px]) => px), ...bands.flatMap((b) => [b.from, b.to])].filter((v) => ok(x, v)).map((v) => sx0.t(v));
   const [fullLo, fullHi] = xsT.length ? [Math.min(...xsT), Math.max(...xsT)] : [0, 1];
   const [u0, u1] = view ?? [fullLo, fullHi === fullLo ? fullLo + 1 : fullHi];
   const visible = all.filter(([px]) => sx0.t(px) >= u0 - 1e-12 && sx0.t(px) <= u1 + 1e-12);
-  const sx = scaleOf(x, Math.max(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))));
+  const sx = scaleOf(x, Math.max(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))), Math.min(Math.abs(sx0.inv(u0)), Math.abs(sx0.inv(u1))));
   const forY = (fitTo ? series.filter((s) => fitTo.includes(s.id)) : series)
     .flatMap((s) => s.points)
     .filter(([px, py]) => ok(x, px) && ok(y, py) && sx.t(px) >= u0 - 1e-12 && sx.t(px) <= u1 + 1e-12);
-  const sy0 = scaleOf(y, Math.max(...(forY.length ? forY : visible).map(([, py]) => Math.abs(py)), 0));
+  const yAbs = (forY.length ? forY : visible).map(([, py]) => Math.abs(py));
+  const sy0 = scaleOf(y, Math.max(...yAbs, 0), Math.min(...yAbs));
   const ysT = (forY.length ? forY : visible).map(([, py]) => sy0.t(py));
   let [v0, v1] = ysT.length ? [Math.min(...ysT), Math.max(...ysT)] : [0, 1];
   if (v1 === v0) [v0, v1] = [v0 - 1, v1 + 1];
@@ -288,7 +297,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
   // marker's (#109) do not write over each other
   const top = topLabels(
     bands.map((b) => ({ from: px(sx.t(b.from)), to: px(sx.t(b.to)), text: b.label })),
-    markers.map((m) => ({ x: px(sx.t(m.x)), text: m.label })),
+    markers.map((m) => ({ x: px(sx.t(m.x)), text: plainNotation(m.label) })),
     MARGIN.left,
     width - MARGIN.right,
   );
@@ -329,7 +338,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
       className={styles.chart}
       tabIndex={0}
       role="img"
-      aria-label={`${title}. Arrow keys read values; the Table button lists them.`}
+      aria-label={`${plainNotation(title)}. Arrow keys read values; the Table button lists them.`}
       data-testid={`plot-${id}-chart`}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -382,12 +391,10 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
         ))}
         <line className={styles.axis} x1={MARGIN.left} x2={width - MARGIN.right} y1={MARGIN.top + plotH} y2={MARGIN.top + plotH} />
         <text className={styles.axisTitle} x={MARGIN.left + plotW / 2} y={height - 4} textAnchor="middle">
-          {x.label}
-          {sx.unit ? ` (${sx.unit})` : ""}
+          <SvgNotation text={`${x.label}${sx.unit ? ` (${sx.unit})` : ""}`} />
         </text>
         <text className={styles.axisTitle} transform={`translate(13 ${MARGIN.top + plotH / 2}) rotate(-90)`} textAnchor="middle">
-          {y.label}
-          {sy.unit ? ` (${sy.unit})` : ""}
+          <SvgNotation text={`${y.label}${sy.unit ? ` (${sy.unit})` : ""}`} />
         </text>
 
         <g clipPath={`url(#clip-${id})`}>
@@ -410,7 +417,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
             <g key={`${m.label}-${m.x}`} data-testid={`plot-${id}-marker`}>
               <line className={styles.markerLine} x1={px(sx.t(m.x))} x2={px(sx.t(m.x))} y1={MARGIN.top} y2={MARGIN.top + plotH} />
               <text className={styles.markerLabel} x={markerAt[i].x} y={rowBaseline(MARGIN.top, markerAt[i].row)} textAnchor={markerAt[i].anchor} data-row={markerAt[i].row}>
-                {m.label}
+                <SvgNotation text={m.label} />
               </text>
             </g>
           ))}
@@ -473,7 +480,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
           {readout.map(({ s, v }) => (
             <p key={s.id} className={styles.tooltipRow}>
               <span className={styles.key} data-tone={s.tone} data-dashed={s.dashed || undefined} aria-hidden="true" />
-              <span className={styles.tooltipValue}>{v === null ? "—" : sy.value(v)}</span>
+              <span className={styles.tooltipValue}>{v === null ? "—" : <Notation text={sy.value(v)} />}</span>
               <span className={styles.tooltipName}>{s.label}</span>
             </p>
           ))}
@@ -484,16 +491,24 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
 }
 
 function Table({ id, x, y, series, dots = [], exportDots }: PlotProps) {
-  const sx = scaleOf(x, Math.max(...series.flatMap((s) => s.points.map(([px]) => Math.abs(px))), 0));
-  const sy = scaleOf(y, Math.max(...series.flatMap((s) => s.points.map(([, py]) => Math.abs(py))), 0));
+  // the dots listed under the series count in the scale too
+  const listed = exportDots ? dots : [];
+  const xs = [...series.flatMap((s) => s.points.map(([px]) => Math.abs(px))), ...listed.map((d) => Math.abs(d.x))];
+  const ys = [...series.flatMap((s) => s.points.map(([, py]) => Math.abs(py))), ...listed.map((d) => Math.abs(d.y))];
+  const sx = scaleOf(x, Math.max(...xs, 0), Math.min(...xs));
+  const sy = scaleOf(y, Math.max(...ys, 0), Math.min(...ys));
   return (
     <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="The plot's data as a table">
       <table className={styles.table} data-testid={`plot-${id}-table`}>
         <thead>
           <tr>
             <th scope="col">Series</th>
-            <th scope="col">{x.label}</th>
-            <th scope="col">{y.label}</th>
+            <th scope="col">
+              <Notation text={x.label} />
+            </th>
+            <th scope="col">
+              <Notation text={y.label} />
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -503,8 +518,12 @@ function Table({ id, x, y, series, dots = [], exportDots }: PlotProps) {
                 <th scope="row">
                   <span className={styles.key} data-tone={s.tone} data-dashed={s.dashed || undefined} aria-hidden="true" /> {s.label}
                 </th>
-                <td>{sx.value(px)}</td>
-                <td>{sy.value(py)}</td>
+                <td>
+                  <Notation text={sx.value(px)} />
+                </td>
+                <td>
+                  <Notation text={sy.value(py)} />
+                </td>
               </tr>
             )),
           )}
@@ -514,8 +533,12 @@ function Table({ id, x, y, series, dots = [], exportDots }: PlotProps) {
                 <th scope="row">
                   <span className={styles.key} data-tone={d.tone} aria-hidden="true" /> {d.label}
                 </th>
-                <td>{sx.value(d.x)}</td>
-                <td>{sy.value(d.y)}</td>
+                <td>
+                  <Notation text={sx.value(d.x)} />
+                </td>
+                <td>
+                  <Notation text={sy.value(d.y)} />
+                </td>
               </tr>
             ))}
         </tbody>

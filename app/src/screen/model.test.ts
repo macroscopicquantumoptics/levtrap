@@ -24,7 +24,7 @@ test("the default setup reads as particle, beam, lens, environment", () => {
   assert.deepEqual(
     partsOf(DEFAULT_SETUP).map((p) => [p.id, p.name, p.summary]),
     [
-      ["particle", "Particle", "SiO₂ · 100 nm"],
+      ["particle", "Particle", "SiO₂ · r 100 nm"],
       ["field:0", "Beam", "1064 nm · 200 mW"],
       ["lens:0", "Lens", "NA 0.8"],
       ["environment", "Environment", "1e-6 mbar · N₂ · 300 K"],
@@ -69,7 +69,7 @@ test("a counter-propagating beam of a circular first beam keeps the lab-frame ro
 test("Paul trap and gravity read with their key values", () => {
   const s = addField(addField(withParticle(DEFAULT_SETUP, { charge: 50 }), newPaulTrap("linear")), newGravity());
   const parts = Object.fromEntries(partsOf(s).map((p) => [p.name, p.summary]));
-  assert.equal(parts["Particle"], "SiO₂ · 100 nm · +50 e");
+  assert.equal(parts["Particle"], "SiO₂ · r 100 nm · +50 e");
   assert.equal(parts["Paul trap"], "linear · 5 kHz · 300 V");
   assert.equal(parts["Gravity"], "9.81 m/s² down (−y)");
 });

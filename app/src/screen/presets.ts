@@ -8,12 +8,13 @@
  * references.json, C3). When a paper's setup for that type has been checked
  * against the paper ("verified"), the preset is that setup and cites it;
  * until then it keeps example values, says so, and names the paper it is
- * waiting for. No entry is verified yet.
+ * waiting for. No entry is verified yet. The picker's card shows a badge
+ * (presetBadge); Help → Validation the rest (presetDetails, #119).
  */
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { Setup } from "../engine/types.ts";
 import { addField, canonical, newBeam, newGravity, newPaulTrap } from "./model.ts";
-import type { Reference, Slot } from "./referenceTypes.ts";
+import { disagreementNote, shortCitation, type Reference, type Slot } from "./referenceTypes.ts";
 import { REFERENCES } from "./references.ts";
 
 export type PresetId = "tweezer" | "counter" | "paul-linear" | "paul-ring" | "ws2-bottle" | "ws2-counter-bottle";
@@ -33,7 +34,59 @@ export interface Preset {
   references: Reference[];
   /** the issue that makes the engine compute this trap type, while it cannot */
   pending?: number;
+  /**
+   * What the computation of this trap type is checked against in the tests
+   * apart from a paper, in one sentence that says how the check differs from
+   * the preset (docs/validation/README.md): OTT v1's own benchmark (another
+   * sphere), or OTT run on the same beams. Gives the card its badge, unless a
+   * paper levtrap disagrees with says otherwise (presetBadge).
+   */
+  ott?: string;
   setup: Setup;
+}
+
+/** The card's badge (#119): one short phrase, the details in Help → Validation (presetDetails). */
+export interface PresetBadge {
+  text: string;
+  /**
+   * "checked": against OTT or a paper; "differs": a paper on this trap type
+   * gives other numbers (C4: an issue tracks it); "pending": the paper
+   * comparison is still to come
+   */
+  tone: "checked" | "differs" | "pending";
+  /** the badge's hover text, a sentence */
+  title: string;
+}
+
+const SEE_HELP = "Help → Validation has the details.";
+
+export function presetBadge(p: Preset): PresetBadge {
+  // buildPresets uses a verified paper levtrap agrees with: the preset is that paper's setup
+  const agreed = p.references.find((r) => r.status === "verified" && !r.disagrees);
+  if (agreed) return { text: "from a checked paper", tone: "checked", title: `The setup of ${shortCitation(agreed)}, whose numbers levtrap reproduces.` };
+  // a paper levtrap disagrees with outweighs an OTT check made on another sphere: the card must not look checked
+  if (p.references.some((r) => r.disagrees)) {
+    return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
+  }
+  if (p.ott) return { text: "checked against OTT", tone: "checked", title: p.ott };
+  return { text: "paper comparison pending", tone: "pending", title: `levtrap's numbers for this trap type are still to be compared with a paper's. ${SEE_HELP}` };
+}
+
+/**
+ * What Help → Validation says of a preset (#119), in order: the badge's
+ * check, where the values come from, and each paper still to compare or that
+ * levtrap disagrees with (with its issue). The card shows only the badge.
+ */
+export function presetDetails(p: Preset): { check: string | null; source: string; papers: { reference: Reference; note: string }[] } {
+  return {
+    check: p.ott ?? null,
+    source: `${p.source}.`,
+    // one line per paper: a paper can give several entries (Jain et al.: two particles), the first says it
+    papers: p.references
+      .filter((r) => r.status === "wanted" || r.disagrees)
+      .filter((r, i, all) => all.findIndex((o) => (o.doi ?? o.title) === (r.doi ?? r.title)) === i)
+      .map((r) => ({ reference: r, note: r.disagrees ? disagreementNote(r) : `To be checked against ${shortCitation(r)}` })),
+  };
 }
 
 const EXAMPLE = "Example values, not from a paper yet";
@@ -54,6 +107,8 @@ const BASE: Base[] = [
     name: "Optical tweezer",
     blurb: "A silica nanosphere held at the focus of one 1064 nm beam.",
     source: EXAMPLE,
+    // tests/test_examples.py: OTT v1's testExamples.m sphere benchmark
+    ott: "levtrap reproduces OTT v1's own test of a sphere in a single focused beam: its equilibrium and its stiffness along and across the beam. That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water, in a beam given by its angle rather than through a lens.",
     setup: DEFAULT_SETUP,
   },
   {
@@ -89,6 +144,8 @@ const BASE: Base[] = [
     source:
       "Illustrative, not validated: after Illetschek et al., arXiv:2607.09896. The paper does not give the power split; the one that darkens the focus is used",
     illustrative: true,
+    // tests/test_ott_dark_trap.py
+    ott: "levtrap computes these two beams as OTT v1 run in MATLAB does, to 1e-12, and their forces to 1e-10 on a WS₂ sphere of 298 nm radius, 2 nm smaller than this preset's.",
     setup: {
       version: 1,
       particle: { radius: 3e-7, material: "WS2" },

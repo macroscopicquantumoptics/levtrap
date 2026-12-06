@@ -46,7 +46,7 @@ test.describe("1: the picker says what levitation is and where to start", () => 
           const t = await box(tag);
           expect(t.x + t.width, "the tag is inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width);
         }
-        const text = card.locator("span", { has: page.getByTestId("preset-tweezer-source") }).last();
+        const text = card.locator("span", { has: page.getByTestId("preset-tweezer-badge") }).last();
         const { scrollWidth, clientWidth } = await text.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
         expect(scrollWidth, "the card's text fits its width").toBeLessThanOrEqual(clientWidth);
         await expectNoSidewaysScroll(page);
