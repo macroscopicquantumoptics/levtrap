@@ -102,7 +102,7 @@ const CASES: Case[] = [
   ["large sphere in water", edit((s) => { s.particle.radius = 2.5e-6; s.environment.medium_index = 1.33; })],
   ["10 um sphere refused", edit((s) => (s.particle.radius = 10e-6))],
   ["1 mm sphere refused", edit((s) => (s.particle.radius = 1e-3))],
-  ["large sphere, longest of two wavelengths", edit((s) => { s.particle.radius = 4e-6; s.trap.fields.push({ ...beam, id: "b2", wavelength: 3e-6 }); })],
+  ["large sphere, ka at the shorter of two wavelengths", edit((s) => { s.particle.radius = 4e-6; s.trap.fields.push({ ...beam, id: "b2", wavelength: 3e-6 }); })],
   ["large sphere in a Paul trap alone", edit((s) => { s.particle.radius = 50e-6; s.particle.charge = 1e4; s.trap.fields = [paul]; })],
   ["twelve fields", edit((s) => { s.trap.fields = Array.from({ length: 12 }, () => ({ kind: "gravity" })); })],
   ["thirteen fields", edit((s) => { s.trap.fields = Array.from({ length: 13 }, () => ({ kind: "gravity" })); })],
