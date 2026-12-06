@@ -81,6 +81,38 @@ def scan_box(beams: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     return centre, ranges
 
 
+#: How far the fallback search and the depth lines reach (#121): this many Rayleigh ranges along a
+#: beam focused by a lens, and this many waists across it, beyond the particle's radius.
+REACH_RAYLEIGH = 4.0
+REACH_WAISTS = 3.0
+
+
+def optics_reach(beams: list[dict], n_medium: float, radius: float) -> np.ndarray:
+    """Half-widths [m] the search may reach to, from the optics (#121): for
+    each beam focused by a lens, :data:`REACH_RAYLEIGH` Rayleigh ranges along
+    it and :data:`REACH_WAISTS` waists across it, plus the particle's radius,
+    combined per lab axis as :func:`scan_box` combines its box, plus the
+    spread of the foci. The paraxial waist and Rayleigh range of a focus of
+    convergence angle θ are w₀ = λ / (π n tan θ) and z_R = π n w₀² / λ. A
+    mirror or a real lens focuses tightly; it adds nothing to the box."""
+    from .beams import beam_angle, mode_order
+
+    pos = np.array([b["position"] for b in beams], dtype=float)
+    reach = np.zeros(3)
+    for b in beams:
+        if b["focus"]["kind"] != "lens":
+            continue
+        wl = float(b["wavelength"])
+        tan = math.tan(beam_angle(b["focus"], wl, n_medium, mode_order(b["mode"])))
+        w0 = wl / (math.pi * n_medium * tan)
+        z_r = math.pi * n_medium * w0**2 / wl
+        across, along = REACH_WAISTS * w0 + radius, REACH_RAYLEIGH * z_r + radius
+        d = np.abs(np.asarray(b["direction"], dtype=float))
+        d = d / np.linalg.norm(d)
+        reach = np.maximum(reach, across + (along - across) * d)
+    return reach + np.abs(pos - pos.mean(axis=0)).max(axis=0)
+
+
 def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     """Compute the result of a setup.
 
@@ -116,10 +148,16 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     * ``equilibrium`` — [x, y, z] in m, or ``None``.
     * ``modes`` — the three eigen-modes of the stiffness matrix: ``name``
       (the lab axis each is closest to), ``axis`` (unit vector),
-      ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis.
+      ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis
+      and ``depth_lower_bound`` (the barrier lies past the end of the line,
+      where the potential still rises: the true depth along it is higher).
       ``frequency`` is ``None`` where the stiffness is not positive.
-    * ``depth`` — the smallest of the three, as ``J``, ``K`` and ``kT`` (at
-      the environment temperature); zero when not stable.
+    * ``depth`` — the lowest barrier over the three axes and the two
+      diagonals between the axes of the two lowest, as ``J``, ``K`` and
+      ``kT`` (at the environment temperature); ``lower_bound`` (as a mode's),
+      ``along`` (a mode's name, or "between z and x") and ``axis`` (unit
+      vector) say where (#121). Zero, with ``along`` and ``axis`` None,
+      when not stable. A way out in another direction can be lower still.
     * ``particle`` — resolved ``n``, ``k``, ``density`` and ``mass`` [kg].
     * ``optical`` — scattered and absorbed power [W] at the equilibrium, and
       the plane-wave Mie efficiencies.
@@ -157,7 +195,7 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
                                                       float(s["environment"]["temperature"]), warnings)
     at = trap.equilibrium if trap.equilibrium is not None else centre
     optics = optics_at(s, light, at)
-    result = _result_core(s, stable, trap, modes, mass, optics, paul_model, warnings)
+    result = _result_core(s, stable, trap, modes, mass, optics, paul_model, warnings, light.beams)
     if paul_block is not None:
         result["paul"] = paul_block
     pairs = _coherent_pairs(s, light.unit_beam)
@@ -249,6 +287,10 @@ class Light:
     lensed: dict
     mirrored: dict
     unit_beam: Callable
+    #: the medium's index and the particle's radius [m], for how far the search reaches (#121)
+    n_medium: float = 1.0
+    radius: float = 0.0
+    given: dict | None = None
 
 
 def build_fields(s: dict, given: dict, mass: float) -> Light:
@@ -279,19 +321,22 @@ def build_fields(s: dict, given: dict, mass: float) -> Light:
         paul = PaulField(paul_setup, float(s["particle"]["charge"]) * E_CHARGE, mass)
     fields = optical + ([paul] if paul else []) + _gravity(s, mass)
     beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
-    return Light(beams, optical, paul, fields, lensed, mirrored, unit_beam)
+    return Light(beams, optical, paul, fields, lensed, mirrored, unit_beam, nm, float(s["particle"]["radius"]),
+                 given)
 
 
 def locate_trap(light: Light, mass: float, start=None):
     """Search the equilibrium around the beams' foci (:func:`scan_box`), from
-    ``start`` when given. With a Paul trap whose search found no stable trap
+    ``start`` when given; the fallback search reaches as far as the optics
+    (:func:`optics_reach`, #121). With a Paul trap whose search found no stable trap
     there, the electrodes' scale (mm) is scanned for a seed too. Returns
     ``(trap, centre, ranges)``: the :class:`levtrap.solver.Trap`, and the
     centre and half-widths [m] of the box it was found in."""
     from .solver import _seed, find_trap
 
     centre, ranges = scan_box(light.beams)
-    trap = find_trap(light.fields, mass, centre=centre, ranges=ranges, points=SCAN_POINTS, start=start)
+    reach = optics_reach(light.beams, light.n_medium, light.radius)
+    trap = find_trap(light.fields, mass, centre=centre, ranges=ranges, points=SCAN_POINTS, start=start, reach=reach)
     if light.paul is not None and not trap.stable:
         # Two scales: the optical focus (um) was searched first. Now scan the
         # electrodes (mm) for a seed, and search a box of the optical size
@@ -323,7 +368,8 @@ def no_trap_warnings(trap, beams: list[dict]) -> list[str]:
 def mode_list(trap) -> list[dict]:
     """The trap's modes as the Result has them."""
     return [dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=m["frequency"],
-                 stiffness=m["stiffness"], depth=m["depth"]) for m in trap.modes]
+                 stiffness=m["stiffness"], depth=m["depth"], depth_lower_bound=not m["bounded"])
+            for m in trap.modes]
 
 
 def optics_at(s: dict, light: Light, at) -> dict:
@@ -337,6 +383,11 @@ def optics_at(s: dict, light: Light, at) -> dict:
     n_p = complex(float(p["n"]), float(p["k"] or 0.0))
     eff = mie_efficiencies(float(p["radius"]), light.beams[0]["wavelength"], n_p,
                            float(s["environment"]["medium_index"]))
+    wavelengths = list(dict.fromkeys(float(b["wavelength"]) for b in light.beams))
+    if len(wavelengths) > 1 and light.given is not None:
+        # beams of several wavelengths (#121): the particle and its Mie efficiencies at each
+        eff["by_wavelength"] = [_mie_at(light.given, wl, float(p["radius"]), float(s["environment"]["medium_index"]))
+                                for wl in wavelengths]
     parts = [f.scattering(at) for f in light.optical]
     # the scattered power per multipole for these beams at the equilibrium (#80): the fields
     # are incoherent with each other, so their splits add
@@ -346,33 +397,80 @@ def optics_at(s: dict, light: Light, at) -> dict:
                 Nmax=dict(beam=max(f.beam.Nmax for f in light.optical), particle=light.optical[0].T.Nmax[0]))
 
 
-def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, optics: dict, paul_model,
-                 warnings: list[str]) -> dict[str, Any]:
-    """The Result's blocks every setup with light has: verdict, equilibrium,
-    modes, depth, particle, optical, models and warnings."""
+def depth_block(trap, modes: list[dict], stable: bool, temperature: float) -> dict:
+    """The Result's ``depth`` (#121): the trap's lowest barrier
+    (:attr:`levtrap.solver.Trap.depth`: over the mode axes and the diagonals
+    between the two lowest) in J, K and k_BT, whether it is a lower bound,
+    and the line it is along; zero, with ``along`` None, when not stable."""
     from .derived import KB
 
+    d = trap.depth if stable else None
+    if stable and d is None:  # stable by another verdict than the light's (a hybrid trap): the axes' lowest
+        m = min(modes, key=lambda m: m["depth"])
+        d = dict(J=m["depth"], lower_bound=m.get("depth_lower_bound", False), axis=m["axis"], along=m["name"])
+    U = d["J"] if d else 0.0
+    return dict(J=U, K=U / KB, kT=U / (KB * temperature), lower_bound=bool(d and d["lower_bound"]),
+                along=d["along"] if d else None, axis=[float(v) for v in d["axis"]] if d else None)
+
+
+def _mie_at(given: dict, wavelength: float, radius: float, n_medium: float) -> dict:
+    """The particle's n and k and its plane-wave Mie efficiencies at one wavelength."""
+    from .derived import mie_efficiencies
+
+    q = particle_at(given, wavelength)
+    eff = mie_efficiencies(radius, wavelength, complex(float(q["n"]), float(q["k"] or 0.0)), n_medium)
+    return dict(wavelength=wavelength, n=float(q["n"]), k=float(q["k"] or 0.0), Qext=eff["Qext"], Qsca=eff["Qsca"],
+                Qabs=eff["Qabs"], size_parameter=eff["x"], Qsca_multipoles=eff["Qsca_multipoles"])
+
+
+#: The note next to the frequencies when a beam is focused by the ideal lens (#121).
+IDEAL_LENS_NOTE = ("an ideal lens (a Gaussian of the NA) gives the stiffest focus: measured frequencies are often "
+                   "lower; a filled objective (focus.filling) and its aberration (focus.aberration) come closer")
+
+
+def optical_notes(eff: dict, wavelength: float) -> list[str]:
+    """With beams of several wavelengths, which one the particle's n and k and
+    the efficiencies are given at (the rest are in ``by_wavelength``)."""
+    if "by_wavelength" not in eff:
+        return []
+    return [f"particle n, k and the Mie efficiencies are at {wavelength * 1e9:.0f} nm, the first beam's; "
+            f"by_wavelength has them at each beam's wavelength"]
+
+
+def ideal_lens_notes(beams: list[dict]) -> list[str]:
+    """:data:`IDEAL_LENS_NOTE` when a beam with power is focused by the ideal lens
+    (a lens whose back aperture filling is not given)."""
+    ideal = any(b["focus"]["kind"] == "lens" and b["focus"].get("filling") is None and float(b["power"]) > 0
+                for b in beams)
+    return [IDEAL_LENS_NOTE] if ideal else []
+
+
+def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, optics: dict, paul_model,
+                 warnings: list[str], beams: list[dict]) -> dict[str, Any]:
+    """The Result's blocks every setup with light has: verdict, equilibrium,
+    modes, depth, particle, optical, models and warnings."""
     p = s["particle"]
     temp = float(s["environment"]["temperature"])
-    U = min(m["depth"] for m in modes) if stable else 0.0
     r_eq, eff = trap.equilibrium, optics["eff"]
+    wl = float(beams[0]["wavelength"])
     return dict(
         version=RESULT_VERSION,
         engine=__version__,
         stable=stable,
         equilibrium=None if r_eq is None else [float(v) for v in r_eq],
         modes=modes,
-        depth=dict(J=U, K=U / KB, kT=U / (KB * temp)),
-        particle=dict(n=p["n"], k=p["k"], density=p["density"], mass=mass, charge=p["charge"]),
+        depth=depth_block(trap, modes, stable, temp),
+        particle=dict(n=p["n"], k=p["k"], density=p["density"], mass=mass, charge=p["charge"], wavelength=wl),
         optical=dict(P_sca=optics["P_sca"], P_abs=optics["P_abs"], power=optics["power"],
                      Qext=eff["Qext"], Qsca=eff["Qsca"], Qabs=eff["Qabs"],
                      size_parameter=eff["x"],
                      # plane-wave Q_sca per multipole (Mie), and the beams' own split of P_sca (#80)
                      Qsca_multipoles=eff["Qsca_multipoles"], P_sca_multipoles=optics["split"],
-                     Nmax=optics["Nmax"]),
+                     Nmax=optics["Nmax"], wavelength=wl,
+                     **({"by_wavelength": eff["by_wavelength"]} if "by_wavelength" in eff else {})),
         models=[dict(quantity="modes", **paul_model.as_dict()) if paul_model else
-                dict(quantity="modes", model="mie", validity="ok", notes=[]),
-                dict(quantity="optical", model="mie", validity="ok", notes=[])],
+                dict(quantity="modes", model="mie", validity="ok", notes=ideal_lens_notes(beams)),
+                dict(quantity="optical", model="mie", validity="ok", notes=optical_notes(eff, wl))],
         warnings=warnings,
     )
 
@@ -380,10 +478,17 @@ def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, op
 def rates_at(s: dict, modes: list[dict], mass: float, optics: dict, beams: list[dict]):
     """The ``rates`` block and its models (:func:`levtrap.rates.rates_block`)."""
     eff = optics["eff"]
-    q = eff["Qsca_multipoles"]
     return rates_block(s, modes=modes, mass=mass, P_sca=optics["P_sca"], P_abs=optics["P_abs"],
-                       ed_fraction=q["ED"] / eff["Qsca"] if eff["Qsca"] > 0 else None,
+                       ed_fraction=_ed_fraction(eff),
                        scattering=_recoil_parts(beams, optics["parts"]))
+
+
+def _ed_fraction(eff: dict) -> float | None:
+    """The electric dipole's share of the plane-wave scattering; with beams of
+    several wavelengths the smallest share, so the dipole recoil's validity
+    holds at every wavelength (#121)."""
+    shares = [e["Qsca_multipoles"]["ED"] / e["Qsca"] for e in eff.get("by_wavelength", [eff]) if e["Qsca"] > 0]
+    return min(shares) if shares else None
 
 
 def spiral_warnings(modes: list[dict], dyn: dict | None) -> list[str]:
@@ -600,7 +705,6 @@ def _curves(fields, centre, ranges, points, modes=(), dipole=None) -> dict:
 
 def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     """Paul trap (plus gravity): see :mod:`levtrap.fields.paul`."""
-    from .derived import KB
     from .fields.paul import E_CHARGE, PaulField
     from .solver import find_trap
 
@@ -614,20 +718,25 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     fields = [paul] + gravity
     ranges = tuple(float(v) for v in paul.extent)
     trap = find_trap(fields, mass, ranges=ranges, points=SCAN_POINTS)
+    # the depth lines end at the electrodes (paul.extent), where the particle is lost: the pseudopotential
+    # there is the depth, not a lower bound of it, though it still rises (#121)
+    for m in trap.modes:
+        m["bounded"] = True
+    if trap.depth is not None:
+        trap.depth["lower_bound"] = False
     warnings += trap.warnings + model.notes
     r_eq = trap.equilibrium
     unstable = [ax for ax, ok in sec["stable"].items() if not ok]
     warnings += _paul_warnings(trap, unstable)
     stable = bool(trap.stable and not unstable)
     modes = _paul_modes(trap, sec, model, mass)
-    U = min(m["depth"] for m in modes) if stable else 0.0
     result: dict[str, Any] = dict(
         version=RESULT_VERSION,
         engine=__version__,
         stable=stable,
         equilibrium=None if r_eq is None else [float(v) for v in r_eq],
         modes=modes,
-        depth=dict(J=U, K=U / KB, kT=U / (KB * temp)),
+        depth=depth_block(trap, modes, stable, temp),
         particle=dict(n=p["n"], k=p["k"], density=p["density"], mass=mass, charge=p["charge"]),
         optical=None,
         paul=dict(a=sec["a"], q=sec["q"], stable=sec["all_stable"],
@@ -670,7 +779,7 @@ def _paul_modes(trap, sec: dict, model, mass: float) -> list[dict]:
             freq = sec["exact"][m["name"]]
             k = mass * (2 * math.pi * freq) ** 2
         modes.append(dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=freq,
-                          stiffness=k, depth=m["depth"]))
+                          stiffness=k, depth=m["depth"], depth_lower_bound=not m["bounded"]))
     return modes
 
 

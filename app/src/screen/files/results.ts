@@ -35,9 +35,12 @@ export function resultRows(result: Result): Row[] {
   for (const m of result.modes) add("trap frequency", m.name, shownFrequency(result, m), "Hz");
   for (const m of result.modes) add("stiffness", m.name, m.stiffness, "N/m");
   for (const m of result.modes) add("depth along axis", m.name, m.depth, "J");
-  add("depth", "", result.depth.J, "J");
-  add("depth", "", result.depth.K, "K");
-  add("depth", "", result.depth.kT, "k_BT");
+  // the line the depth was found along: an axis, or "between z and x" (#121)
+  const along = result.depth.along ?? "";
+  add("depth", along, result.depth.J, "J");
+  add("depth", along, result.depth.K, "K");
+  add("depth", along, result.depth.kT, "k_BT");
+  if (result.depth.lower_bound !== undefined) add("depth is a lower bound", along, result.depth.lower_bound ? "true" : "false", "");
   (result.equilibrium ?? [null, null, null]).forEach((c, i) => add("equilibrium position", "xyz"[i], c, "m"));
   add("mass", "", result.particle.mass, "kg", "");
   if (result.optical) {
