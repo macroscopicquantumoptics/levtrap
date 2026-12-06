@@ -116,7 +116,7 @@ const CHECKS: Record<string, Check> = {
   "counter/radius": (b, a, v) => {
     assert.ok(Math.hypot(...a.equilibrium!) < 1e-9, "at the focus");
     assert.match(v.text, /rests at the focus/);
-    near(a.depth.kT / b.depth.kT, 26, 0.05, "depth ratio");
+    near(a.depth.kT / b.depth.kT, 27, 0.05, "depth ratio");
   },
   "counter/second": (_b, a, v) => {
     near(a.equilibrium![2], 72e-9, 0.03, "rests past the focus");

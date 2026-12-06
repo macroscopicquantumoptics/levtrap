@@ -65,7 +65,7 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "radius",
       label: "Triple the radius",
-      look: "The two beams' pushes still cancel: the bigger sphere stays at the focus (one beam alone pushes it 1.1 µm past), and the depth grows about 26 times.",
+      look: "The two beams' pushes still cancel: the bigger sphere stays at the focus (one beam alone pushes it 1.1 µm past), and the depth grows about 27 times.",
       apply: (s) => radiusTimes(s, 3),
     },
     {
