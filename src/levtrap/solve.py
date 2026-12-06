@@ -125,7 +125,8 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
       the plane-wave Mie efficiencies.
     * ``paul`` — for a Paul trap: Mathieu ``a`` and ``q`` per axis, the
       ``secular`` frequencies [Hz] (``pseudopotential`` and ``exact``),
-      ``stable`` (every axis in the first stability region) and the
+      ``stable`` (every axis in the first stability region, or, with no RF
+      along it, a > 0) and the
       ``micromotion`` amplitude [m] per axis at the equilibrium.  ``optical``
       and ``rates`` are ``None`` for a trap without light.
     * ``rates`` — gas damping [1/s], and per mode the gas, recoil and total

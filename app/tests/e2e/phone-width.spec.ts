@@ -108,7 +108,7 @@ test.describe("at 375 px", () => {
       await tabs.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
       await expect(row).not.toHaveAttribute("data-more-end");
       await expect(end).toHaveCount(0);
-      await expect(page.getByTestId("tab-wavefront")).toBeInViewport();
+      await expect(page.getByTestId("tab-stability")).toBeInViewport();
       await shot(page, `phone-width-tabs-end-phone-${scheme}`);
 
       // and back

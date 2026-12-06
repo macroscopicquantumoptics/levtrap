@@ -9,8 +9,9 @@ import { radiationUnavailable, unavailableTabs } from "./availability.ts";
 
 const preset = (id: string): Setup => presetById(id)!.setup;
 
-test("the tweezer can compute every tab but the wavefront, which needs a real lens (#81)", () => {
-  assert.deepEqual(Object.keys(unavailableTabs(preset("tweezer"))), ["wavefront"]);
+test("the tweezer can compute every tab but the wavefront, which needs a real lens (#81), and the Paul trap's stability map (#120)", () => {
+  assert.deepEqual(Object.keys(unavailableTabs(preset("tweezer"))), ["wavefront", "stability"]);
+  assert.match(unavailableTabs(preset("tweezer")).stability!, /for Paul traps/);
   assert.match(unavailableTabs(preset("tweezer")).wavefront!, /Asphere 354330-C/);
 });
 
@@ -33,6 +34,8 @@ test("opposing beams that interfere, or a beam moved off the origin or tilted, h
 test("a Paul trap without light: no radiation, heating, spectrum or wavefront, each saying why", () => {
   const out = unavailableTabs(preset("paul-linear"));
   assert.deepEqual(Object.keys(out).sort(), ["heating", "radiation", "spectrum", "wavefront"]);
+  // and the stability map is there for it (#120)
+  assert.equal(out.stability, undefined);
   assert.match(out.radiation!, /no light/);
   assert.match(out.heating!, /no light/);
 });

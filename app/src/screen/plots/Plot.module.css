@@ -185,6 +185,16 @@
   font-size: 11px;
 }
 
+/* a filled region between two lines, e.g. where a Paul trap is stable (#120) */
+.region {
+  fill: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.regionLabel {
+  fill: var(--ok);
+  font-size: 11px;
+}
+
 .markerLine {
   stroke: var(--text-muted);
   stroke-width: 1;

@@ -207,6 +207,27 @@ export const MATERIALS: Record<string, MaterialData> = {
       5.504e-06
     ],
     "source": "n: Luke et al., Opt. Lett. 40, 4823 (2015) Sellmeier, 0.31-5.5 um (LPCVD film); k = 0; density: CRC Handbook 105th ed. (bulk)"
+  },
+  "GaP": {
+    "density": 4138.0,
+    "table": [
+      [
+        1.064e-06,
+        3.105696,
+        0.0
+      ],
+      [
+        1.55e-06,
+        3.054325,
+        0.0
+      ]
+    ],
+    "sellmeier": null,
+    "sellmeier_range": [
+      0,
+      0
+    ],
+    "source": "n: Bond, J. Appl. Phys. 36, 1674 (1965), 1064 and 1550 nm; k = 0 (below 5e-6): Khmelevskaia et al., Appl. Phys. Lett. 118, 201101 (2021); density: Ioffe NSM archive"
   }
 };
 

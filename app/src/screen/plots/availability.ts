@@ -11,6 +11,7 @@
  */
 import type { BeamField, Setup } from "../../engine/types.ts";
 import type { TabId } from "../Dock.tsx";
+import { NO_PAUL } from "./stability.ts";
 
 /** Why the radiation pattern cannot be computed for this setup, or null when it can. */
 export function radiationUnavailable(setup: Setup): string | null {
@@ -35,5 +36,6 @@ export function unavailableTabs(setup: Setup): Partial<Record<TabId, string>> {
   if (!setup.trap.fields.some((f) => f.kind === "beam" && f.focus.kind === "asphere")) {
     out.wavefront = "The wavefront error is traced for a real lens: choose Lens → Type → Asphere 354330-C.";
   }
+  if (!setup.trap.fields.some((f) => f.kind === "paul")) out.stability = NO_PAUL;
   return out;
 }

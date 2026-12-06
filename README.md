@@ -67,13 +67,14 @@ may later get its own DOI; there is none yet.
   traps, gravity. Every number explains itself, in a plain sentence first
   and then its formula; each preset lists a few one-click things to try,
   and Play shows the particle's motion, on a phone too; plots of the forces,
-  potential, sweeps, radiation pattern and heating; setups saved as files or
-  shared as links. Pin a setup to compare with: while you edit, each number
-  says how it changed from the pinned one ("×0.470" for a frequency, "+12 nm"
-  for a position, whether the verdict changed).
+  potential, sweeps, radiation pattern and heating, and a Paul trap's
+  Mathieu stability map; setups saved as files or shared as links. Pin a
+  setup to compare with: while you edit, each number says how it changed
+  from the pinned one ("×0.470" for a frequency, "+12 nm" for a position,
+  whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
-  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene and Si₃N₄, or any n, k and
-  density. Each material's values come with their source
+  WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
+  (GaP), or any n, k and density. Each material's values come with their source
   (`src/levtrap/materials.py`).
   In a beam, a particle with a radius up to about twice the wavelength is checked
   (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
@@ -194,7 +195,11 @@ print(r["stable"], r["equilibrium"], [m["frequency"] for m in r["modes"]], r["de
 The setup file is described in `docs/ARCHITECTURE.md` §4 and checked by
 `levtrap.setup`. The screen sends the same setup to `levtrap.solve.solve_json`
 (in a Pyodide worker, or to `scripts/devserver.py`); File → Copy as Python
-gives the code for the setup on screen.
+gives the code for the setup on screen. The Sweep tab's *Copy as Python*
+gives a script for the sweep set up there: the loop over its values, whether
+each is stable, the plotted quantity, and a CSV of them. Edit its `values`,
+or loop over a second input around it, for questions such as the largest
+sphere a trap holds at two wavelengths.
 
 ### Versions
 

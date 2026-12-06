@@ -67,6 +67,14 @@ export function allPowerKnob(): SweepParam {
     unit: "mW",
     get: (s) => groupPower(s, beamIndices(s)),
     set: (s, v) => withGroupPower(s, beamIndices(s), v),
+    python: [
+      `beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]`,
+      "now = 0.0",
+      "for f in beams:",
+      `    now += f["power"]`,
+      "for f in beams:",
+      `    f["power"] = v * f["power"] / now if now > 0 else v / len(beams)`,
+    ],
     log: true,
     check: (v) => (v > 0 ? null : "Must be greater than 0."),
   };
@@ -74,11 +82,13 @@ export function allPowerKnob(): SweepParam {
 
 /**
  * The inputs a design may change: those of the sweep that are positive by
- * nature (not tilts, DC or positions), and, with two beams or more, the
+ * nature (not tilts, DC or positions) and belong to the trap (not the
+ * particle's material), and, with two beams or more, the
  * power of all of them together (what "more power" usually means).
  */
 export function designKnobs(setup: Setup): SweepParam[] {
-  const knobs = sweepParams(setup).filter((p) => !/tilt|dc_voltage|endcap_voltage|hole_radius|charge|pressure|temperature/.test(p.id));
+  // the particle's index and density (#120) describe what is trapped, not how: not knobs of a design
+  const knobs = sweepParams(setup).filter((p) => !/tilt|dc_voltage|endcap_voltage|hole_radius|charge|pressure|temperature|particle-n|particle-density/.test(p.id));
   return beamIndices(setup).length > 1 ? [allPowerKnob(), ...knobs] : knobs;
 }
 
