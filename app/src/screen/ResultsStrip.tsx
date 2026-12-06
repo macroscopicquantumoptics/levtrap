@@ -100,13 +100,14 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
         <Figure
           id="depth"
           label="Depth"
-          value={result && result.stable ? formatNumber(result.depth.kT, 3) : "—"}
+          // "≥" when the barrier lies past the scan and the potential still rises there (#121)
+          value={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatNumber(result.depth.kT, 3)}` : "—"}
           unit={
             <>
               k<sub>B</sub>T
             </>
           }
-          also={result && result.stable ? formatSI(result.depth.K, "K") : undefined}
+          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatSI(result.depth.K, "K")}` : undefined}
           meaning={DEPTH_MEANING}
           change={head?.depth}
           open={open === "depth"}

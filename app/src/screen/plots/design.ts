@@ -234,7 +234,7 @@ export function scaleResult(result: Result, s: number): Result {
       stiffness: m.stiffness === null ? null : m.stiffness * s,
       depth: m.depth === null ? null : m.depth * s,
     })),
-    depth: { J: result.depth.J * s, K: result.depth.K * s, kT: result.depth.kT * s },
+    depth: { ...result.depth, J: result.depth.J * s, K: result.depth.K * s, kT: result.depth.kT * s },
     optical: result.optical && { ...result.optical, P_sca: result.optical.P_sca * s, P_abs: result.optical.P_abs * s, power: result.optical.power * s },
   };
 }

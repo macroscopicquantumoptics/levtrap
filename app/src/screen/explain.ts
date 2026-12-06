@@ -94,6 +94,24 @@ export function multipoleShares(result: Result): MultipoleShare[] {
   return MULTIPOLES.map((m) => ({ ...m, power: P[m.key], share: P[m.key] / total, planeWave: Q[m.key] / qTotal })).sort((a, b) => b.share - a.share);
 }
 
+/** The plane-wave efficiency and size parameter, for scale: at the one
+ * wavelength, or at each beam's when there are several (#121). */
+function wavelengthInputs(o: NonNullable<Result["optical"]>) {
+  const at = o.by_wavelength && o.by_wavelength.length > 1 ? o.by_wavelength : null;
+  if (!at)
+    return [
+      { symbol: String.raw`Q_\mathrm{sca}`, value: formatSci(o.Qsca, 3), note: "plane-wave scattering efficiency, for scale" },
+      { symbol: "x", value: formatNumber(o.size_parameter, 3), note: "size parameter 2πnR/λ" },
+    ];
+  return at.flatMap((w) => {
+    const nm = `${formatNumber(w.wavelength * 1e9, 4)} nm`;
+    return [
+      { symbol: String.raw`Q_\mathrm{sca}`, value: formatSci(w.Qsca, 3), note: `plane-wave scattering efficiency at ${nm} (n = ${formatNumber(w.n, 4)}), for scale` },
+      { symbol: "x", value: formatNumber(w.size_parameter, 3), note: `size parameter 2πnR/λ at ${nm}` },
+    ];
+  });
+}
+
 /** A share as a percentage with three figures; below 0.1 % it reads "< 0.1". */
 const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * share, 3, true));
 
@@ -144,26 +162,46 @@ export function explainFrequency(result: Result, setup: Setup, index: number): E
   };
 }
 
+/**
+ * Where the depth was found, and whether it is a lower bound (#121): the
+ * depth explanation's notes. Empty for a result from before #121.
+ */
+export function depthNotes(result: Result): string[] {
+  const { along, lower_bound } = result.depth;
+  if (along == null) return [];
+  const where = along.startsWith("between") ? `${along}, the way out between the two shallowest axes` : `along ${along}`;
+  const notes = [
+    `The lowest barrier is ${where}. It is searched for along the three axes and the two directions between the two shallowest; a way out in another direction can be lower still.`,
+  ];
+  if (lower_bound) {
+    notes.push(`A lower bound: ${along.startsWith("between") ? along : `along ${along}`} the barrier lies beyond the region searched, where the potential still rises, so the trap is deeper than this.`);
+  }
+  return notes;
+}
+
 /** The trap depth. */
 export function explainDepth(result: Result, setup: Setup): Explanation {
   const temperature = environmentOf(setup).temperature;
+  const bound = result.depth.lower_bound ? "≥ " : "";
+  const info = model(result, "modes");
+  const notes = depthNotes(result);
   return {
     title: "Trap depth",
     meaning: DEPTH_MEANING,
-    value: `${formatNumber(result.depth.kT, 3)} k_{B}T`,
+    value: `${bound}${formatNumber(result.depth.kT, 3)} k_{B}T`,
     copy: `${result.depth.J} J`,
     formula: "depth",
     inputs: [
-      { symbol: "U", value: formatSI(result.depth.J, "J"), note: "the smallest depth over the three axes" },
-      { symbol: String.raw`U / k_\mathrm{B}`, value: formatSI(result.depth.K, "K"), note: "the same as a temperature" },
+      { symbol: "U", value: `${bound}${formatSI(result.depth.J, "J")}`, note: "the lowest barrier, over the three axes and between the two shallowest" },
+      { symbol: String.raw`U / k_\mathrm{B}`, value: `${bound}${formatSI(result.depth.K, "K")}`, note: "the same as a temperature" },
       { symbol: "T", value: `${formatNumber(temperature, 3, true)} K`, note: "temperature of the environment" },
       ...result.modes.map((m) => ({
         symbol: `U_${m.name}`,
-        value: m.depth == null ? "—" : `${formatNumber(m.depth / (KB * temperature), 3)} k_{B}T`,
+        value: m.depth == null ? "—" : `${m.depth_lower_bound ? "≥ " : ""}${formatNumber(m.depth / (KB * temperature), 3)} k_{B}T`,
         note: `depth along ${m.name}`,
       })),
     ],
-    model: model(result, "modes"),
+    model: info && notes.length ? { ...info, notes: [...notes, ...info.notes] } : info,
   };
 }
 
@@ -429,8 +467,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         formula: "scattered-power",
         inputs: [
           { symbol: "P", value: formatSI(o.power, "W"), note: "the beams' power" },
-          { symbol: String.raw`Q_\mathrm{sca}`, value: formatSci(o.Qsca, 3), note: "plane-wave scattering efficiency, for scale" },
-          { symbol: "x", value: formatNumber(o.size_parameter, 3), note: "size parameter 2πnR/λ" },
+          ...wavelengthInputs(o),
         ],
         model: model(result, "optical"),
       }),

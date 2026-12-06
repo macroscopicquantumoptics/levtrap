@@ -20,7 +20,7 @@ from .force import forcetorque, forcetorque_beams
 from .special import rotation_matrix
 
 __all__ = ["axial_equilibrium", "find_equilibrium", "find_traps", "trap_stiffness",
-           "trap_depth", "NoStableTrap"]
+           "trap_depth", "well_depth", "NoStableTrap"]
 
 
 class NoStableTrap(RuntimeError):
@@ -322,6 +322,34 @@ def trap_depth(position, force, x_eq: float):
     if bl <= br:
         return float(max(bl, 0.0)), bool(bounded_l)
     return float(max(br, 0.0)), bool(bounded_r)
+
+
+#: A barrier past the end of a depth line makes the depth a lower bound when the potential still
+#: rises by more than this share of the depth over the line's last tenth (#121): a gradient trap's
+#: potential flattens far from the focus, and there the value at the end is the depth to within it.
+DEPTH_RISE = 0.01
+
+
+def well_depth(position, force, x_eq: float = 0.0) -> tuple[float, bool]:
+    """The depth of the well along a line, and whether it is a lower bound (#121).
+
+    As :func:`trap_depth`; the depth is a lower bound when the lower of the
+    two barriers lies past the end of the line (the potential is highest at
+    the end) and the potential still rises there: by more than
+    :data:`DEPTH_RISE` of the depth over the line's last tenth. Returns
+    ``(depth, lower_bound)``.
+    """
+    x = np.asarray(position, dtype=float).ravel()
+    f = np.asarray(force, dtype=float).ravel()
+    depth, bounded = trap_depth(x, f, x_eq)
+    if bounded or depth <= 0:
+        return depth, False
+    U = -np.concatenate([[0.0], np.cumsum(0.5 * (f[1:] + f[:-1]) * np.diff(x))])
+    tenth = max(1, len(x) // 10)
+    # the side whose barrier is the depth, as trap_depth picks it: the lower one, left on a tie
+    left_lower = U[x < x_eq].max() <= U[x > x_eq].max()
+    end, inner = (0, tenth) if left_lower else (-1, -1 - tenth)
+    return depth, bool(U[end] - U[inner] > DEPTH_RISE * depth)
 
 
 def stiffness_matrix(beam: Bsc, T, r, h: float | None = None):
