@@ -136,14 +136,21 @@ test("an axis with no RF is held by its static well for any a > 0, also above th
 });
 
 test("with light the sentence follows the engine's verdict, not the RF's own point on the map", () => {
-  // the linear trap of test_hybrid.py at 1000 V with the tweezer's beam and gravity: the RF's own
+  // the linear trap of test_hybrid.py (its LINEAR) at 1000 V with the tweezer's beam and gravity: the RF's own
   // (a, q) is outside the first region, but the light's static force makes the trap stable
   const code = `
 import copy, json, sys
-sys.path.insert(0, "src"); sys.path.insert(0, "tests")
-from test_hybrid import setup
+sys.path.insert(0, "src")
+from levtrap.setup import DEFAULT_SETUP
 from levtrap.solve import solve
-r = solve(setup([{}], paul={"rf_voltage": 1000}, gravity=True))
+# test_hybrid.py's setup(), written out here: the app job installs levtrap but not pytest
+s = copy.deepcopy(DEFAULT_SETUP)
+s["particle"]["charge"] = 30
+s["trap"]["fields"] = [copy.deepcopy(DEFAULT_SETUP["trap"]["fields"][0]),
+    {"kind": "paul", "geometry": "linear", "rf_voltage": 1000, "rf_frequency": 5e3, "endcap_voltage": 5,
+     "r0": 1e-3, "z0": 2e-3, "geometry_factors": {"radial": 1.0, "axial": 0.3}},
+    {"kind": "gravity"}]
+r = solve(s)
 print(json.dumps({"stable": r["stable"], "paul": r["paul"]}))
 `;
   const result = JSON.parse(execFileSync(process.env.PYTHON ?? "python3", ["-c", code], { cwd: repo, encoding: "utf8" })) as Result;
