@@ -128,6 +128,88 @@
   opacity: 0.42;
 }
 
+/* ---- the saved result, shown at once after a reload (#120) ----------------------------- */
+
+/* the saved result is this setup's, from this build: shown at full strength, tagged, while the
+   engine computes it again */
+.strip[data-saved] .value,
+.strip[data-saved] .verdict {
+  opacity: 1;
+}
+
+.savedTag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* ---- compared with a pinned setup (#120) ------------------------------------------------ */
+
+.compare {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 10px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.compareIcon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* one line: a long name is cut short, never Unpin */
+.compareText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compareName {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.compareStatus[data-changed] {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+/* how a number changed from the pinned one: small, under it */
+.change {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.change[data-same] {
+  color: var(--text-faint);
+}
+
+.pair .change {
+  display: block;
+}
+
+.pin svg {
+  flex: none;
+}
+
 /* ---- the verdict, as sentences --------------------------------------------------- */
 
 .verdict {
@@ -363,6 +445,18 @@
   line-height: 1.25;
 }
 
+/* the pinned setup's value, and the change from it (#120) */
+.explainPinned {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.explainChange {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 /* what the number means, in plain words, before the formula (#113) */
 .meaning {
   margin: 2px 0 8px;
@@ -500,6 +594,16 @@
 
   .number {
     padding: 6px 6px 5px;
+  }
+
+  /* on a phone Pin is its icon, and the compare line drops "Compared with" (#120) */
+  .pinLabel,
+  .compareLead {
+    display: none;
+  }
+
+  .change {
+    font-size: 10.5px;
   }
 
   /* a phone shows the verdict's first sentence; "Details" unfolds the rest (#109) */

@@ -3,17 +3,19 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
 import type { Engine } from "../engine/client.ts";
 import type { Pattern, Setup } from "../engine/types.ts";
-import { engineWords } from "../lib/version.ts";
+import { engineMismatch } from "../engine/build.ts";
+import { engineWords, PAGE_ENGINE_BUILD, resultBuild } from "../lib/version.ts";
+import type { Answer } from "./answer.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
-import { useAnswer, useIsClient, useMedia } from "./hooks.ts";
+import { sourceOf, useAnswer, useIsClient, useMedia } from "./hooks.ts";
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
 import { PresetPicker } from "./PresetPicker.tsx";
 import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
-import { restoreSetup, saveSetup, type Restored } from "./autosave.ts";
+import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
 import { fileActions, type Notice } from "./files/actions.ts";
 import { ShareLink } from "./files/ShareLink.tsx";
 import { PythonDialog } from "./files/PythonDialog.tsx";
@@ -33,6 +35,8 @@ export interface ScreenProps {
 }
 
 const WELCOMED_KEY = "levtrap.welcomed";
+/** The build a kept result must come from to be shown (#120, lib/version.ts); null: none is kept. */
+const RESULT_BUILD = resultBuild();
 const NARROW = "(max-width: 720px)";
 
 /**
@@ -72,10 +76,12 @@ function readParams() {
   let restored: Restored | { kind: "link-refused"; reason: string };
   if (link?.ok) restored = { kind: "restored", setup: link.setup, preset: presetForSetup(link.setup) ?? DEFAULT_PRESET };
   else if (link) restored = { kind: "link-refused", reason: link.reason };
-  else restored = preset || !store ? { kind: "none" } : restoreSetup(store, DEFAULT_PRESET);
+  else restored = preset || !store ? { kind: "none" } : restoreSetup(store, DEFAULT_PRESET, RESULT_BUILD);
   return {
     preset,
     restored,
+    // the pinned setup to compare with (#120): it stays pinned whatever opens
+    pin: store ? restorePin(store, RESULT_BUILD) : null,
     fromLink: link !== null,
     recorded: q.get("recorded") !== "0",
     firstVisit: !preset && !welcomed && restored.kind === "none" && !link,
@@ -98,7 +104,17 @@ function ScreenBody({ engine }: ScreenProps) {
   const [params] = useState(readParams);
   const [state, dispatch] = useReducer(reduce, params, startState);
   const { setup, selected } = state;
-  const { answer, pending, status, source } = useAnswer(setup, engine, params.recorded);
+  const solving = useAnswer(setup, engine, params.recorded);
+  const { pending, status } = solving;
+  const setupKey = useMemo(() => canonical(setup), [setup]);
+  // the result saved with this setup on the last visit, by this build (#120): shown, marked, until the engine has answered
+  const kept = params.restored.kind === "restored" ? (params.restored.result ?? null) : null;
+  const remembered = kept && kept.key === setupKey && pending && !solving.answer.result && !solving.answer.notice ? kept : null;
+  const answer: Answer = useMemo(
+    () => (remembered ? { result: remembered.result, origin: "saved", notice: null, computed: remembered.computed ?? undefined, engine: remembered.engine } : solving.answer),
+    [remembered, solving.answer],
+  );
+  const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
@@ -122,7 +138,6 @@ function ScreenBody({ engine }: ScreenProps) {
     const key = canonical(of);
     setRadiation((prev) => (prev && prev.key === key && prev.pattern === pattern ? prev : { key, pattern }));
   }, []);
-  const setupKey = useMemo(() => canonical(setup), [setup]);
   // the pattern of this very setup, from the scene's surface or the Radiation tab, if either has computed it
   const computedPattern = (show.pattern && !radiated.pending ? radiated.answer.result?.pattern : null) ?? (radiation?.key === setupKey ? radiation.pattern : null);
 
@@ -138,11 +153,28 @@ function ScreenBody({ engine }: ScreenProps) {
     return () => clearTimeout(t);
   }, [notice]);
 
-  // every change is kept, so a reload opens where one left off
+  // a result computed by an engine from another build than the page's is not kept (#96, #120)
+  const versions = status?.state === "ready" ? status.versions : null;
+  const staleEngine = engineMismatch(PAGE_ENGINE_BUILD, versions?.build);
+  /** A result to keep for later visits: this setup's, from the engine of this very build. */
+  const keepable = useCallback(
+    (key: string, a: Answer, busy: boolean): SavedResult | null => {
+      if (!RESULT_BUILD || busy || !a.result || !a.origin || staleEngine) return null;
+      return { key, build: RESULT_BUILD, result: a.result, engine: sourceOf(a, status)?.engine ?? a.result.engine, computed: a.computed ?? null };
+    },
+    [staleEngine, status],
+  );
+  // the last result the engine computed for the setup on screen, or the saved one while it is still shown
+  const keep = useMemo(
+    () => remembered ?? (solving.answer.origin === "engine" ? keepable(setupKey, solving.answer, pending) : null),
+    [remembered, solving.answer, pending, setupKey, keepable],
+  );
+
+  // every change is kept, with its result once computed, so a reload opens where one left off (#120)
   useEffect(() => {
     const store = storage();
-    if (store) saveSetup(store, setup, state.preset);
-  }, [setup, state.preset]);
+    if (store) saveSetup(store, setup, state.preset, keep);
+  }, [setup, state.preset, keep]);
 
   const parts = partsOf(setup);
   const part = parts.find((p) => p.id === selected);
@@ -151,8 +183,28 @@ function ScreenBody({ engine }: ScreenProps) {
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
 
+  // compare with a pinned setup (#120): its result is kept with it, or computed on its own channel
+  const [pin, setPin] = useState<Pin | null>(params.pin);
+  const pinKey = useMemo(() => (pin ? canonical(pin.setup) : null), [pin]);
+  const pinSolve = useAnswer(pin?.setup ?? setup, engine, params.recorded, [], Boolean(pin && !pin.result), "pin");
+  const pinnedResult = pin ? (pin.result?.result ?? (pinSolve.pending ? null : pinSolve.answer.result)) : null;
+  const pinned = pin ? { name: pin.name, setup: pin.setup, result: pinnedResult, pending: !pin.result && pinSolve.pending, same: pinKey === setupKey } : null;
+  // the pin with its result, once the engine has computed it, is kept beside the autosave
+  const pinToKeep = useMemo(() => {
+    if (!pin || pin.result || !pinKey) return pin;
+    const result = keepable(pinKey, pinSolve.answer, pinSolve.pending);
+    return result ? { ...pin, result } : pin;
+  }, [pin, pinKey, pinSolve.answer, pinSolve.pending, keepable]);
+  useEffect(() => {
+    const store = storage();
+    if (store) savePin(store, pinToKeep);
+  }, [pinToKeep]);
+  // the answer on screen is this setup's when it is not pending, or the saved one
+  const pinThis = () => setPin({ setup, name, result: keepable(setupKey, answer, pending && !remembered) });
+  // the saved result's tooltip: where it came from
+  const savedTitle = remembered ? savedNote(remembered) : null;
+
   // which levtrap computed the answer and when, or that it was recorded with its preset (#111)
-  const versions = status?.state === "ready" ? status.versions : null;
   const files = fileActions({
     setup,
     name,
@@ -294,6 +346,10 @@ function ScreenBody({ engine }: ScreenProps) {
           recorded={params.recorded}
           onEdit={(next) => edit(next)}
           onPattern={keepPattern}
+          pinned={pinned}
+          onPin={pinThis}
+          onUnpin={() => setPin(null)}
+          saved={savedTitle}
         />
       </div>
 
