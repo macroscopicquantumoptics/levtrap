@@ -139,8 +139,8 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   );
   await expect(tweezer).not.toContainText("levtrap disagrees with Jain");
   await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
-  // the WS2 paper is read (C4), but its power split is not stated: still to check
-  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("To be checked against Illetschek et al., arXiv:2607.09896");
+  // the WS2 paper is verified with the authors' beam (#108): its preset is the paper's setup, nothing left to check
+  await expect(page.getByTestId("help-checks-ws2-bottle")).not.toContainText("To be checked against");
   // each paper with a DOI is linked, under its preset: Jain et al., Yoneda and Aikawa, Dania et al., Millen et al.
   await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]')).toHaveCount(4);
   for (const p of PRESETS) {

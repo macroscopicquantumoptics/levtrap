@@ -153,6 +153,73 @@ export const REFERENCES: Reference[] = [
     "check": null
   },
   {
+    "id": "illetschek2026_ws2_dark_trap",
+    "slot": "dark_trap",
+    "status": "verified",
+    "authors": "P. Illetschek, G. Fedorovich, A. Seredin, G. Tselikov, V. S. Volkov, N. Kiesel, M. Aspelmeyer, M. Petrov, A. V. Zasedatelev",
+    "title": "Dark Optical Trapping of Resonant Transition-Metal Dichalcogenide Particles",
+    "journal": "arXiv:2607.09896 (2026)",
+    "doi": null,
+    "setup": {
+      "version": 1,
+      "particle": {
+        "radius": 3e-7,
+        "material": "WS2"
+      },
+      "environment": {
+        "pressure": 0.0001,
+        "temperature": 300,
+        "gas": "N2",
+        "medium_index": 1
+      },
+      "trap": {
+        "fields": [
+          {
+            "kind": "beam",
+            "id": "b1",
+            "wavelength": 0.00000155,
+            "power": 0.2596,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.311
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "circular+"
+          },
+          {
+            "kind": "beam",
+            "id": "b2",
+            "coherent_with": "b1",
+            "wavelength": 0.00000155,
+            "power": 0.5404,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.5703
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                1,
+                0
+              ]
+            },
+            "polarisation": "circular+",
+            "phase": 3.141592653589793
+          }
+        ]
+      }
+    },
+    "schema_gaps": [],
+    "disagrees": null,
+    "check": null
+  },
+  {
     "id": "yoneda2017_standing_wave",
     "slot": "counter_propagating_or_standing_wave",
     "status": "wanted",
@@ -231,15 +298,6 @@ export const REFERENCES: Reference[] = [
     "authors": "T. J. Dinter, R. Roberts, T. Volz, M. K. Schmidt, C. Laplane",
     "title": "Three-Dimensional and Selective Displacement Sensing of a Levitated Nanoparticle via Spatial Mode Decomposition",
     "journal": "arXiv:2409.08827 (2024)",
-    "doi": null
-  },
-  {
-    "id": "illetschek2026_ws2_dark_trap",
-    "slot": "dark_trap",
-    "status": "wanted",
-    "authors": "P. Illetschek, G. Fedorovich, A. Seredin, G. Tselikov, V. S. Volkov, N. Kiesel, M. Aspelmeyer, M. Petrov, A. V. Zasedatelev",
-    "title": "Dark Optical Trapping of Resonant Transition-Metal Dichalcogenide Particles",
-    "journal": "arXiv:2607.09896 (2026)",
     "doi": null
   }
 ];

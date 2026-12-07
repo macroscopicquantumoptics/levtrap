@@ -37,8 +37,10 @@ physical ones.
 
 The trap itself can be built in the app (two coherent LG beams, circular
 polarisation, phase π), and it is the preset "WS₂ bottle beam (dark trap)"
-(#52), with the authors' beam. The preset is still marked illustrative: the
-beam comes from the authors' code, not from the paper.
+(#52), with the authors' beam. It is a verified reference
+(`docs/validation/references.json`, `illetschek2026_ws2_dark_trap`): the
+beam comes from the authors' code, the numbers it is checked against from
+the paper's Fig. 2.
 
 | Paper figure | levtrap output | In scope? |
 |---|---|---|

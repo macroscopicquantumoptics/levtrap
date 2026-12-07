@@ -62,6 +62,7 @@ def quantity(result: dict, name: str) -> float | None:
     * ``frequency.x`` / ``.y`` / ``.z``: a mode's frequency [Hz], by name;
     * ``frequency.max`` / ``frequency.min``: the highest / lowest mode;
     * ``depth.kT``, ``depth.K``: the trap depth;
+    * ``equilibrium.x`` / ``.y`` / ``.z``: where the particle rests [m];
     * ``gas_damping``: [1/s];
     * ``secular.exact.<axis>`` / ``secular.pseudopotential.<axis>``: Paul secular frequencies [Hz];
     * ``recoil_heating.<axis>``: [phonons/s], photon recoil alone;
@@ -85,6 +86,9 @@ def quantity(result: dict, name: str) -> float | None:
         return freqs.get(tail)
     if head == "depth":
         return result["depth"].get(tail)
+    if head == "equilibrium":
+        eq = result.get("equilibrium")
+        return None if eq is None else eq["xyz".index(tail)]
     if head == "gas_damping":
         return (result.get("rates") or {}).get("gas_damping")
     if head == "secular":
@@ -98,7 +102,7 @@ def quantity(result: dict, name: str) -> float | None:
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"frequency": ("modes",), "depth": ("modes",), "gas_damping": ("gas_damping",),
+_MODELS_OF = {"frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
 
@@ -289,7 +293,8 @@ def readme() -> str:
         "",
         "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read:",
         "[`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with",
-        "their page, figure or table, are compared. A disagreement is not fixed by loosening a tolerance: it gets",
+        "their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the",
+        "entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets",
         "an issue, and its test is marked `xfail` with the issue number.",
         "",
         "| Paper | Entry | Status |",

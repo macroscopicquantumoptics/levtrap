@@ -117,10 +117,12 @@ for (const [view, scheme] of [
     await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "differs");
     await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("title", /differ from a paper's; an issue tracks it/);
     await expect(page.getByTestId("preset-paul-linear-badge")).toHaveText("paper comparison pending");
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("checked against OTT");
+    // the WS2 bottle beam is a verified paper's setup (#108); its variation from both sides says it is one
+    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("from a checked paper");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("data-tone", "checked");
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs \(#108\)/);
-    await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveText("illustrative");
+    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /The setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces/);
+    await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveCount(0);
+    await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveText("after a checked paper");
     await expect(picker).not.toContainText("not from a paper yet");
     await expect(picker).not.toContainText("Papers waiting");
     await shot(page, `fixes-picker-${view}-${scheme}`);
@@ -139,7 +141,8 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await expect(tweezer).toContainText("That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water");
   await expect(tweezer).toContainText("(issue #61)");
   await expect(tweezer).toContainText("(issue #70)");
-  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("Illustrative, not a verified reference yet");
+  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("P. Illetschek et al., arXiv:2607.09896 (2026).");
+  await expect(page.getByTestId("help-checks-ws2-counter-bottle")).toContainText("A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026)");
   await expect(page.getByTestId("help-checks-paul-ring")).toContainText("paper comparison pending");
   await expect(checks.getByRole("link", { name: "docs/validation" })).toBeVisible();
   await shot(page, "fixes-help-validation-desktop-light");

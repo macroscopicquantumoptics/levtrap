@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField } from "../engine/types.ts";
-import { withParticle } from "./model.ts";
+import { canonical, withParticle } from "./model.ts";
 import { buildPresets, presetBadge, presetDetails, PRESETS } from "./presets.ts";
 import type { Reference } from "./referenceTypes.ts";
 import { disagreementNote, shortCitation } from "./referenceTypes.ts";
@@ -28,8 +28,8 @@ test("references.ts is generated from docs/validation/references.json", () => {
   );
 });
 
-test("today every preset is example values, waiting for its paper or naming one levtrap disagrees with", () => {
-  for (const p of PRESETS.filter((x) => !x.illustrative)) {
+test("today every preset but the WS2 bottle beam is example values, waiting for its paper or naming one levtrap disagrees with", () => {
+  for (const p of PRESETS.filter((x) => !x.illustrative && x.id !== "ws2-bottle")) {
     assert.equal(p.source, "Example values, not from a paper yet");
     assert.ok(p.references.length > 0, `${p.id} names a paper to check`);
     assert.ok(p.references.every((r) => (r.status === "wanted" || r.disagrees) && r.slot === p.slot));
@@ -84,12 +84,13 @@ test("a verified paper's setup replaces the example of its trap type, and is cit
   assert.equal(gapped.setup, DEFAULT_SETUP);
 });
 
-test("the WS2 bottle beam is illustrative, not validated, and its focus is dark", () => {
+test("the WS2 bottle beam is the setup of a verified paper (#108)", () => {
   const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
-  assert.ok(ws2.illustrative);
-  assert.match(ws2.source, /^Illustrative, not a verified reference yet: after Illetschek et al\., arXiv:2607\.09896, with the beam from the authors' own code/);
-  // its paper is read (C4) but does not state the beam: named, still to check (the authors' code gives it, #108)
-  assert.deepEqual(ws2.references.map((r) => [r.id, r.status]), [["illetschek2026_ws2_dark_trap", "wanted"]]);
+  assert.ok(!ws2.illustrative);
+  assert.equal(ws2.source, "P. Illetschek et al., arXiv:2607.09896 (2026)");
+  // the verified entry (tests/test_literature.py): the beam is the authors' code's, the numbers the paper's figures
+  assert.deepEqual(ws2.references.map((r) => [r.id, r.status, r.disagrees]), [["illetschek2026_ws2_dark_trap", "verified", null]]);
+  assert.equal(canonical(ws2.setup), canonical(ws2.references[0].setup!));
   const [b1, b2] = ws2.setup.trap.fields as BeamField[];
   // two coherent beams, opposite in phase, 0.8 W together, in the authors' NAs and ratio (#108)
   assert.deepEqual([b1.focus, b2.focus], [{ kind: "lens", NA: 0.311 }, { kind: "lens", NA: 0.5703 }]);
@@ -109,7 +110,9 @@ test("the counter-propagating bottle beams are the WS2 pair from both sides, hol
   assert.ok(both.illustrative);
   assert.equal(both.slot, "dark_trap");
   assert.match(both.source, /^Illustrative, not validated: the mirror-symmetric trap of #71/);
-  assert.deepEqual(both.references.map((r) => r.id), ["illetschek2026_ws2_dark_trap"]);
+  // a variation of the verified paper's setup: named as such, its own numbers not compared
+  assert.equal(both.after?.id, "illetschek2026_ws2_dark_trap");
+  assert.deepEqual(both.references, []);
   const beams = both.setup.trap.fields as BeamField[];
   const pair = ws2.setup.trap.fields as BeamField[];
   assert.equal(beams.length, 4);
@@ -140,12 +143,13 @@ test("each card carries one badge for what its numbers are checked against (#119
     counter: "paper comparison pending",
     "paul-linear": "paper comparison pending",
     "paul-ring": "paper comparison pending",
-    "ws2-bottle": "checked against OTT",
-    "ws2-counter-bottle": "paper comparison pending",
+    "ws2-bottle": "from a checked paper",
+    "ws2-counter-bottle": "after a checked paper",
   });
   const tones = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).tone]));
   assert.equal(tones.tweezer, "differs");
   assert.equal(tones["ws2-bottle"], "checked");
+  assert.equal(tones["ws2-counter-bottle"], "pending");
   // the OTT checks name their tests (docs/validation/README.md) and how they differ from the preset:
   // OTT's own benchmark is a polystyrene sphere in water; OTT on the WS2 dark trap used a 298 nm sphere
   const tweezerOtt = PRESETS.find((p) => p.id === "tweezer")!.ott!;
@@ -156,8 +160,9 @@ test("each card carries one badge for what its numbers are checked against (#119
   // the OTT run is on the beams levtrap assumed before #108, and the sentence says so
   assert.match(ws2.ott!, /298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs \(#108\), not this preset's/);
   assert.equal(ws2.setup.particle.radius, 3e-7);
-  // the badge's hover text: the OTT sentence where it is the check, else where to read more
-  assert.equal(presetBadge(ws2).title, ws2.ott);
+  // the badge's hover text: the paper, which outweighs the OTT sentence (still in Help → Validation)
+  assert.equal(presetBadge(ws2).title, "The setup of Illetschek et al., arXiv:2607.09896 (2026), whose numbers levtrap reproduces.");
+  assert.match(presetBadge(PRESETS.find((p) => p.id === "ws2-counter-bottle")!).title, /^A variation of the setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces; this trap's own numbers are not compared with a paper\./);
   assert.match(presetBadge(PRESETS.find((p) => p.id === "tweezer")!).title, /differ from a paper's; an issue tracks it/);
   // a verified paper levtrap agrees with, once used, makes the badge the paper's
   const paper: Reference = {
@@ -191,6 +196,9 @@ test("Help → Validation keeps what the cards no longer say: the source and eac
   assert.equal(counter.check, null);
   assert.ok(counter.papers.some((x) => x.note === "To be checked against Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017)"));
   const ws2 = presetDetails(PRESETS.find((p) => p.id === "ws2-bottle")!);
-  assert.match(ws2.source, /^Illustrative, not a verified reference yet: after Illetschek et al\., arXiv:2607\.09896/);
-  assert.deepEqual(ws2.papers.map((x) => x.note), ["To be checked against Illetschek et al., arXiv:2607.09896 (2026)"]);
+  assert.equal(ws2.source, "P. Illetschek et al., arXiv:2607.09896 (2026).");
+  assert.match(ws2.check!, /OTT v1 run in MATLAB/);
+  assert.deepEqual(ws2.papers, []);
+  const both = presetDetails(PRESETS.find((p) => p.id === "ws2-counter-bottle")!);
+  assert.deepEqual(both.papers.map((x) => x.note), ["A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026); its own numbers are not compared with the paper"]);
 });

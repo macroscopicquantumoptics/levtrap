@@ -19,7 +19,8 @@ the tests; CI runs them on every push.
 
 The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read:
 [`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with
-their page, figure or table, are compared. A disagreement is not fixed by loosening a tolerance: it gets
+their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the
+entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets
 an issue, and its test is marked `xfail` with the issue number.
 
 | Paper | Entry | Status |
@@ -27,6 +28,7 @@ an issue, and its test is marked `xfail` with the issue number.
 | Jain et al., Phys. Rev. Lett. 116, 243601 (2016) | jain2016_recoil | disagrees (issue #61); levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling |
 | Jain et al., Phys. Rev. Lett. 116, 243601 (2016) | jain2016_recoil_r527 | disagrees (issue #61) |
 | Zheng et al., arXiv:2002.02320 (2020) | zheng2020_ratios | agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70) |
+| Illetschek et al., arXiv:2607.09896 (2026) | illetschek2026_ws2_dark_trap | agrees: frequency.z, frequency.x, frequency.y, frequency.z/frequency.x, equilibrium.z, depth.kT |
 | Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017) | yoneda2017_standing_wave | not tested: the elliptical focus cannot be expressed, and the returning pass is not described |
 | Dania et al., Phys. Rev. Lett. 132, 133602 (2024) | dania2024_linear_paul | not tested: the paper does not report its trap drive or electrode geometry |
 | Millen et al., Phys. Rev. Lett. 114, 123602 (2015) | millen2015_ring_paul_cavity | not tested: the electrode geometry is neither ring nor linear and r0 is not given; it does not fill the ring slot, and a better ring/wheel paper is wanted |
@@ -36,7 +38,6 @@ an issue, and its test is marked `xfail` with the issue number.
 | Kamba and Aikawa, arXiv:2306.16598 (2023) | kamba2023_standing_wave | not tested: the power at the focus, the exact returned fraction and the relative focus positions are not stated, and the axial frequency depends on all three |
 | Bykov et al., arXiv:1905.04204 (2019) | bykov2019_linear_paul | not tested: the charge was found from the radial frequencies (so they cannot test levtrap), the axial frequency is only read off a spectrum, and the paper's axial formula and its quoted charge disagree by a factor of two in the end-cap term |
 | Dinter et al., arXiv:2409.08827 (2024) | dinter2024_parabolic_mirror | not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam |
-| Illetschek et al., arXiv:2607.09896 (2026) | illetschek2026_ws2_dark_trap | not tested: the power split between the two beams is not stated; with the split that best matches the paper's stable range of radii, levtrap's frequencies are 1.8 times the paper's under either reading of its frequency axis (references.md) |
 
 Every comparison:
 
@@ -51,6 +52,12 @@ Every comparison:
 | jain2016_recoil_r527 (#61) | reheating.y | 2.09e+04 1/s | 1.18e+04 1/s | 0.566 | ±35 % | no | information + knudsen-interpolation |
 | zheng2020_ratios (#70) | frequency.y/frequency.x | 1.27 | 1.3 | 1.03 | ±5 % | yes | mie |
 | zheng2020_ratios (#70) | frequency.y/frequency.z | 3.07 | 2.86 | 0.931 | ±5 % | no | mie |
+| illetschek2026_ws2_dark_trap | frequency.z | 1.46e+04 Hz | 1.45e+04 Hz | 0.992 | ±10 % | yes | mie |
+| illetschek2026_ws2_dark_trap | frequency.x | 1.03e+04 Hz | 1.04e+04 Hz | 1.01 | ±10 % | yes | mie |
+| illetschek2026_ws2_dark_trap | frequency.y | 1.03e+04 Hz | 1.04e+04 Hz | 1.01 | ±10 % | yes | mie |
+| illetschek2026_ws2_dark_trap | frequency.z/frequency.x | 1.42 | 1.4 | 0.984 | ±10 % | yes | mie |
+| illetschek2026_ws2_dark_trap | equilibrium.z | 7.6e-08 m | 9.2e-08 m | 1.21 | ±25 % | yes | mie |
+| illetschek2026_ws2_dark_trap | depth.kT | 500 k_BT | 476 k_BT | 0.952 | ±15 % | yes | mie |
 
 ## 2. Mie theory against the dipole approximation
 

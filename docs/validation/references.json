@@ -1,6 +1,6 @@
 {
   "format": "levtrap-references/1",
-  "about": "Published experiments for levtrap to reproduce (C3, issue #15). Every number in a verified entry was read from the paper (arXiv full text), with its location; wanted entries were read too but lack parameters a Setup needs (see 'missing'). references.md is the readable version, with the values the wanted papers do state.",
+  "about": "Published experiments for levtrap to reproduce (C3, issue #15). Every number in a verified entry was read from the paper (arXiv full text), with its location, or, where the paper leaves an input out, from the authors' code, which its provenance names; wanted entries were read too but lack parameters a Setup needs (see 'missing'). references.md is the readable version, with the values the wanted papers do state.",
   "entry_format": {
     "verified": {
       "id": "short slug, also the preset name",
@@ -494,6 +494,201 @@
         "issue": 70
       },
       "agreement_note": "Frequency ratios only: the power at the focus is not stated, but the ratios depend on the shape of the focus alone, which the paper pins down (NA, measured beam diameter, pupil diameter). Expect levtrap to land where the paper's own ideal-objective model does (1.31 and 2.93), within the ±5 % by which that model misses the measurement. levtrap gets f_y/f_x = 1.302 (+2.5 %) and f_y/f_z = 2.859 (−6.9 %): the axial frequency is too stiff (issue #70)."
+    },
+    {
+      "id": "illetschek2026_ws2_dark_trap",
+      "slot": "dark_trap",
+      "citation": {
+        "authors": "P. Illetschek, G. Fedorovich, A. Seredin, G. Tselikov, V. S. Volkov, N. Kiesel, M. Aspelmeyer, M. Petrov, A. V. Zasedatelev",
+        "title": "Dark Optical Trapping of Resonant Transition-Metal Dichalcogenide Particles",
+        "journal": "arXiv:2607.09896 (2026)",
+        "doi": null,
+        "arxiv": "2607.09896"
+      },
+      "setup": {
+        "version": 1,
+        "particle": {
+          "radius": 3e-07,
+          "material": "WS2"
+        },
+        "environment": {
+          "pressure": 0.0001,
+          "temperature": 300.0,
+          "gas": "N2",
+          "medium_index": 1.0
+        },
+        "trap": {
+          "fields": [
+            {
+              "kind": "beam",
+              "id": "b1",
+              "wavelength": 1.55e-06,
+              "power": 0.2596,
+              "focus": {
+                "kind": "lens",
+                "NA": 0.311
+              },
+              "mode": {
+                "type": "lg",
+                "indices": [
+                  0,
+                  0
+                ]
+              },
+              "polarisation": "circular+"
+            },
+            {
+              "kind": "beam",
+              "id": "b2",
+              "coherent_with": "b1",
+              "wavelength": 1.55e-06,
+              "power": 0.5404,
+              "focus": {
+                "kind": "lens",
+                "NA": 0.5703
+              },
+              "mode": {
+                "type": "lg",
+                "indices": [
+                  1,
+                  0
+                ]
+              },
+              "polarisation": "circular+",
+              "phase": 3.141592653589793
+            }
+          ]
+        }
+      },
+      "schema_gaps": [],
+      "provenance": {
+        "trap.fields[0].wavelength": {
+          "value": 1.55e-06,
+          "source": "arXiv:2607.09896v1 p. 2: 'wavelength of 1550 nm'",
+          "flag": "stated"
+        },
+        "trap.fields[1].wavelength": {
+          "value": 1.55e-06,
+          "source": "as trap.fields[0].wavelength",
+          "flag": "stated"
+        },
+        "trap.fields[0].focus.NA": {
+          "value": 0.311,
+          "source": "the authors' OTT code (github.com/macroscopicquantumoptics/OTT_data, buildTrapBeam.m, 'bottle_single'), not the paper (#108): ott.BscPmGauss('NA', 0.311, ...). The paper gives a waist of 1.59 um instead, which levtrap cannot map to the authors' beam",
+          "flag": "stated"
+        },
+        "trap.fields[1].focus.NA": {
+          "value": 0.5703,
+          "source": "the authors' OTT code (github.com/macroscopicquantumoptics/OTT_data, buildTrapBeam.m, 'bottle_single'), not the paper (#108): ott.BscPmGauss('lg', [1 0], 'NA', 0.5703, ...); the paper gives a waist of 0.866 um",
+          "flag": "stated"
+        },
+        "trap.fields[0].power": {
+          "value": 0.2596,
+          "source": "inferred: the authors' OTT code (github.com/macroscopicquantumoptics/OTT_data, buildTrapBeam.m, 'bottle_single'), not the paper (#108) sets OTT powers 1 and 2.082 before the coherent sum (beam1 - beam2) and scales the sum to 0.8 W (arXiv:2607.09896v1 p. 2: 'total power P0 = 0.8 W'); levtrap's beam powers keep that ratio and their coherent sum carries their total (levtrap.beams.coherent_beam): 0.8 x 1/3.082 = 0.2596 W",
+          "flag": "inferred"
+        },
+        "trap.fields[1].power": {
+          "value": 0.5404,
+          "source": "inferred as trap.fields[0].power: 0.8 x 2.082/3.082 = 0.5404 W",
+          "flag": "inferred"
+        },
+        "trap.fields[1].phase": {
+          "value": 3.141592653589793,
+          "source": "arXiv:2607.09896v1 p. 2: 'relative phase relation of pi'; the authors' code subtracts the beams",
+          "flag": "stated"
+        },
+        "trap.fields[0].mode": {
+          "value": "LG00",
+          "source": "arXiv:2607.09896v1 p. 2 and Fig. 1a",
+          "flag": "stated"
+        },
+        "trap.fields[1].mode": {
+          "value": "LG10",
+          "source": "arXiv:2607.09896v1 p. 2 and Fig. 1a",
+          "flag": "stated"
+        },
+        "particle.radius": {
+          "value": 3e-07,
+          "source": "arXiv:2607.09896v1 Fig. 1 (R = 300 nm) and Fig. 2, read at 300 nm",
+          "flag": "stated"
+        },
+        "particle.material": {
+          "value": "WS2",
+          "source": "arXiv:2607.09896v1 Table I: n = 3.79, k = 2.83e-10, 7.50 g/cm3 at 1550 nm, the values of levtrap's WS2",
+          "flag": "stated"
+        },
+        "environment.pressure": {
+          "value": 0.0001,
+          "source": "not stated (a computed trap in vacuum). Enters only the gas damping, which is not compared",
+          "flag": "assumed"
+        },
+        "environment.temperature": {
+          "value": 300.0,
+          "source": "not stated; room temperature. Enters the depth in k_BT (Fig. 2d is in k_BT; the temperature it used is not stated)",
+          "flag": "assumed"
+        },
+        "environment.gas": {
+          "value": "N2",
+          "source": "not stated; enters only the gas damping",
+          "flag": "assumed"
+        },
+        "environment.medium_index": {
+          "value": 1.0,
+          "source": "vacuum: a levitated particle",
+          "flag": "inferred"
+        }
+      },
+      "expected": [
+        {
+          "quantity": "frequency.z",
+          "value": 14600.0,
+          "unit": "Hz",
+          "source": "arXiv:2607.09896v1 Fig. 2, read at R = 300 nm (references.md: the figure's readings at 290, 295, 300, 305 nm), Fig. 2b axial: 14.6 kHz, read as Omega/2pi (the authors' code divides by 2 pi)",
+          "tolerance_rel": 0.1,
+          "why": "read from a figure: about +-0.5 kHz, with margin"
+        },
+        {
+          "quantity": "frequency.x",
+          "value": 10300.0,
+          "unit": "Hz",
+          "source": "arXiv:2607.09896v1 Fig. 2, read at R = 300 nm (references.md: the figure's readings at 290, 295, 300, 305 nm), Fig. 2b radial: 10.3 kHz",
+          "tolerance_rel": 0.1,
+          "why": "as frequency.z"
+        },
+        {
+          "quantity": "frequency.y",
+          "value": 10300.0,
+          "unit": "Hz",
+          "source": "arXiv:2607.09896v1 Fig. 2, read at R = 300 nm (references.md: the figure's readings at 290, 295, 300, 305 nm), Fig. 2b radial (circular polarisation: x and y alike)",
+          "tolerance_rel": 0.1,
+          "why": "as frequency.z"
+        },
+        {
+          "quantity": "frequency.z/frequency.x",
+          "value": 1.42,
+          "unit": "1",
+          "source": "inferred from the two readings above: 14.6/10.3",
+          "tolerance_rel": 0.1,
+          "why": "the ratio does not depend on the power"
+        },
+        {
+          "quantity": "equilibrium.z",
+          "value": 7.6e-08,
+          "unit": "m",
+          "source": "arXiv:2607.09896v1 Fig. 2, read at R = 300 nm (references.md: the figure's readings at 290, 295, 300, 305 nm), Fig. 2a: z_eq = 0.049 lambda = 76 nm",
+          "tolerance_rel": 0.25,
+          "why": "the minimum of Fig. 2a is flat and small: its reading is good to about +-0.01 lambda (+-20 %)"
+        },
+        {
+          "quantity": "depth.kT",
+          "value": 500.0,
+          "unit": "k_BT",
+          "source": "arXiv:2607.09896v1 Fig. 2, read at R = 300 nm (references.md: the figure's readings at 290, 295, 300, 305 nm), Fig. 2d axial depth: about 500 k_BT (levtrap's depth is the lowest barrier, here along z)",
+          "tolerance_rel": 0.15,
+          "why": "read from a figure; the paper's axial depth is 'a local harmonic approximation' over an unstated range, levtrap integrates the force to the barrier"
+        }
+      ],
+      "agreement_note": "The paper computes with OTT v1, which levtrap ports, so agreement is to the reading of its figures once the beams are the authors'. The beam is not in the paper: the NAs and the power ratio are from the authors' code, shared with us (#108); with the waists the paper gives, levtrap's z_eq was three times the paper's. docs/paper/CHECKLIST.md compares every figure; tests/test_ott_dark_trap_author.py pins the paper's numbers at 298 nm, Gamma/Omega_z included."
     }
   ],
   "wanted": [
@@ -971,74 +1166,6 @@
         "the hole radius"
       ],
       "why_not_verified": "the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam"
-    },
-    {
-      "id": "illetschek2026_ws2_dark_trap",
-      "slot": "dark_trap",
-      "citation": {
-        "authors": "P. Illetschek, G. Fedorovich, A. Seredin, G. Tselikov, V. S. Volkov, N. Kiesel, M. Aspelmeyer, M. Petrov, A. V. Zasedatelev",
-        "title": "Dark Optical Trapping of Resonant Transition-Metal Dichalcogenide Particles",
-        "journal": "arXiv:2607.09896 (2026)",
-        "doi": null,
-        "arxiv": "2607.09896",
-        "metadata_source": "arXiv PDF (v1, with its supplementary material)"
-      },
-      "trap_type": "two coherent circularly polarised Laguerre-Gauss beams, opposite in phase, that hold a high-index WS2 sphere above a dark focus (a computed trap, not an experiment)",
-      "skeleton": {
-        "particle": {
-          "material": "WS2"
-        },
-        "trap": {
-          "fields": [
-            {
-              "kind": "beam",
-              "focus": {
-                "kind": "lens"
-              },
-              "id": "lg00",
-              "mode": {
-                "type": "lg"
-              }
-            },
-            {
-              "kind": "beam",
-              "focus": {
-                "kind": "lens"
-              },
-              "id": "lg10",
-              "mode": {
-                "type": "lg"
-              },
-              "coherent_with": "lg00"
-            }
-          ]
-        }
-      },
-      "schema_support": "current",
-      "schema_gaps": [],
-      "needed": [
-        "wavelength",
-        "waist of each beam",
-        "power of each beam",
-        "relative phase",
-        "polarisation",
-        "particle radius, index and density"
-      ],
-      "expected_quantities": [
-        "range of radii with a stable trap",
-        "equilibrium position along the beam",
-        "axial and radial frequencies",
-        "trap depths"
-      ],
-      "agreement_note": "The paper computes with the optical tweezers toolbox, as levtrap does; agreement should be close once the beams are the same.",
-      "read": "Gives the wavelength, both waists and modes, the relative phase, circular polarisation, the total power, the WS2 index and density, and (in figures) the stable range of radii, the equilibrium position and the frequencies against the radius.",
-      "missing": [
-        "the split of the power between the two beams",
-        "the waist convention",
-        "whether the frequencies are angular or not ('Ω (kHz)')",
-        "printed numbers (all results are figures)"
-      ],
-      "why_not_verified": "the power split between the two beams is not stated; with the split that best matches the paper's stable range of radii, levtrap's frequencies are 1.8 times the paper's under either reading of its frequency axis (references.md)"
     }
   ]
 }
