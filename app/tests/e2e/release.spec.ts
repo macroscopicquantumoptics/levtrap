@@ -44,6 +44,10 @@ for (const [view, scheme] of [
       await expect(validation).toHaveText("Validation");
       await expect(validation).toHaveAttribute("href", `${REPO}/blob/main/docs/validation/README.md`);
       await expect(validation).toHaveAttribute("target", "_blank");
+      const tutorials = page.getByTestId("help-tutorials");
+      await expect(tutorials).toHaveText("Tutorials");
+      await expect(tutorials).toHaveAttribute("href", `${REPO}/blob/main/docs/tutorials/README.md`);
+      await expect(tutorials).toHaveAttribute("target", "_blank");
       // the old Roadmap link (#6, closed) is gone
       await expect(page.getByRole("dialog", { name: "Help" })).not.toContainText("Roadmap");
       const link = page.getByTestId("help-report");
