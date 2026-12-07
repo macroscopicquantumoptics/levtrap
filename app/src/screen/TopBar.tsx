@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import type { EngineStatus } from "../engine/client.ts";
 import { CITE_URL as CITE, REPO_URL as REPO } from "../lib/site.ts";
 import { currentTheme, setTheme, subscribeTheme } from "../lib/theme.ts";
-import { engineWords, PAGE_BUILD, VALIDATION_URL, versionLabel } from "../lib/version.ts";
+import { engineWords, PAGE_BUILD, TUTORIALS_URL, VALIDATION_URL, versionLabel } from "../lib/version.ts";
 import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
@@ -438,6 +438,10 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
             ·{" "}
             <a href={`${REPO}/tree/main/docs`} target="_blank" rel="noreferrer" data-testid="help-docs">
               Docs
+            </a>{" "}
+            ·{" "}
+            <a href={TUTORIALS_URL} target="_blank" rel="noreferrer" data-testid="help-tutorials">
+              Tutorials
             </a>{" "}
             ·{" "}
             <a href={VALIDATION_URL} target="_blank" rel="noreferrer" data-testid="help-validation">

@@ -24,6 +24,8 @@ export const REPO = REPO_URL;
  * written by `python3 -m levtrap.validation`, as GitHub renders it.
  */
 export const VALIDATION_URL = `${REPO}/blob/main/docs/validation/README.md`;
+/** Worked examples, each with the clicks, the numbers to expect and the same in Python. */
+export const TUTORIALS_URL = `${REPO}/blob/main/docs/tutorials/README.md`;
 
 export interface Build {
   /** "0.1.0+c48e3c4"; "" when the page was built without it */
