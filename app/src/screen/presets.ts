@@ -136,30 +136,31 @@ const BASE: Base[] = [
     setup: addField(addField(charged, newPaulTrap("ring")), newGravity()),
   },
   {
-    // #52: as the old site had it, after arXiv:2607.09896 (examples/paper_2607_09896.py, docs/paper)
+    // #52, #108: the authors' beam of arXiv:2607.09896 (their OTT code; examples/paper_2607_09896.py, docs/paper)
     id: "ws2-bottle",
     slot: "dark_trap",
     name: "WS₂ bottle beam (dark trap)",
     blurb: "A 300 nm WS₂ sphere held above a dark focus: two coherent circularly polarised LG beams, opposite in phase.",
     source:
-      "Illustrative, not validated: after Illetschek et al., arXiv:2607.09896. The paper does not give the power split; the one that darkens the focus is used",
+      "Illustrative, not a verified reference yet: after Illetschek et al., arXiv:2607.09896, with the beam from the authors' own code, which the paper does not give: an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, powers 1 : 2.082, 0.8 W in all. With it levtrap gives the paper's stable radii, frequencies and Γ/Ω at 298 nm (#108)",
     illustrative: true,
     // tests/test_ott_dark_trap.py
-    ott: "levtrap computes these two beams as OTT v1 run in MATLAB does, to 1e-12, and their forces to 1e-10 on a WS₂ sphere of 298 nm radius, 2 nm smaller than this preset's.",
+    ott: "levtrap computes a pair of these beams as OTT v1 run in MATLAB does, to 1e-12, and their forces to 1e-10 on a WS₂ sphere of 298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs (#108), not this preset's.",
     setup: {
       version: 1,
       particle: { radius: 3e-7, material: "WS2" },
       environment: DEFAULT_SETUP.environment,
       trap: {
         fields: [
-          { kind: "beam", id: "b1", wavelength: 1.55e-6, power: 0.2966, focus: { kind: "lens", waist: 1.59e-6 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular+" },
+          // the authors' powers 1 : 2.082 (OTT units, before the coherent sum), 0.8 W in all
+          { kind: "beam", id: "b1", wavelength: 1.55e-6, power: 0.2596, focus: { kind: "lens", NA: 0.311 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular+" },
           {
             kind: "beam",
             id: "b2",
             coherent_with: "b1",
             wavelength: 1.55e-6,
-            power: 0.5034,
-            focus: { kind: "lens", waist: 8.66e-7 },
+            power: 0.5404,
+            focus: { kind: "lens", NA: 0.5703 },
             mode: { type: "lg", indices: [1, 0] },
             polarisation: "circular+",
             phase: Math.PI,
@@ -169,13 +170,13 @@ const BASE: Base[] = [
     },
   },
   {
-    // #71, #76, #97: the mirror-symmetric four-beam dark trap of #71 (tests/test_pattern.py FOUR_BEAM)
+    // #71, #76, #97, #108: the mirror-symmetric four-beam dark trap of #71 (tests/test_pattern.py FOUR_BEAM, with the old waists)
     id: "ws2-counter-bottle",
     slot: "dark_trap",
     name: "WS₂ counter-propagating bottle beams",
     blurb: "The WS₂ bottle beam from both sides: two LG₀₀ + LG₁₀ pairs, one along +z and one along −z, share one dark focus and hold the sphere at it.",
     source:
-      "Illustrative, not validated: the mirror-symmetric trap of #71, after Illetschek et al., arXiv:2607.09896. Each pair has half the WS₂ bottle beam's power, in the split that darkens its focus",
+      "Illustrative, not validated: the mirror-symmetric trap of #71, after Illetschek et al., arXiv:2607.09896. Each pair is the WS₂ bottle beam (the authors' NAs and power ratio, #108) at half its power",
     illustrative: true,
     setup: {
       version: 1,
@@ -184,11 +185,11 @@ const BASE: Base[] = [
       trap: {
         fields: [
           // the WS₂ bottle beam along +z, at half its power; all four beams interfere, as #71 set them up
-          { kind: "beam", id: "b1", wavelength: 1.55e-6, power: 0.1483, focus: { kind: "lens", waist: 1.59e-6 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular+" },
-          { kind: "beam", id: "b2", coherent_with: "b1", wavelength: 1.55e-6, power: 0.2517, focus: { kind: "lens", waist: 8.66e-7 }, mode: { type: "lg", indices: [1, 0] }, polarisation: "circular+", phase: Math.PI },
+          { kind: "beam", id: "b1", wavelength: 1.55e-6, power: 0.1298, focus: { kind: "lens", NA: 0.311 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular+" },
+          { kind: "beam", id: "b2", coherent_with: "b1", wavelength: 1.55e-6, power: 0.2702, focus: { kind: "lens", NA: 0.5703 }, mode: { type: "lg", indices: [1, 0] }, polarisation: "circular+", phase: Math.PI },
           // the same pair along −z: turned by 180° about x, so Circular − turns the same way in the lab (#71)
-          { kind: "beam", id: "b3", coherent_with: "b1", wavelength: 1.55e-6, power: 0.1483, focus: { kind: "lens", waist: 1.59e-6 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular-", direction: [0, 0, -1], position: [0, 0, 0], phase: Math.PI },
-          { kind: "beam", id: "b4", coherent_with: "b1", wavelength: 1.55e-6, power: 0.2517, focus: { kind: "lens", waist: 8.66e-7 }, mode: { type: "lg", indices: [1, 0] }, polarisation: "circular-", direction: [0, 0, -1], position: [0, 0, 0], phase: 0 },
+          { kind: "beam", id: "b3", coherent_with: "b1", wavelength: 1.55e-6, power: 0.1298, focus: { kind: "lens", NA: 0.311 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "circular-", direction: [0, 0, -1], position: [0, 0, 0], phase: Math.PI },
+          { kind: "beam", id: "b4", coherent_with: "b1", wavelength: 1.55e-6, power: 0.2702, focus: { kind: "lens", NA: 0.5703 }, mode: { type: "lg", indices: [1, 0] }, polarisation: "circular-", direction: [0, 0, -1], position: [0, 0, 0], phase: 0 },
         ],
       },
     },

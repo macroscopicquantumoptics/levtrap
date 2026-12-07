@@ -1,0 +1,65 @@
+name: release
+
+# A GitHub release of a tag vX.Y.Z publishes that commit to PyPI (#120), so
+# `pip install levtrap==X.Y.Z` installs it. The upload uses PyPI's trusted
+# publishing: no token is stored here. Before the first release a PyPI owner
+# adds this repository, this workflow (release.yml) and the environment
+# `pypi` as a trusted publisher (docs/RELEASING.md).
+
+on:
+  release:
+    types: [published]
+  # a dry run: builds and checks the distributions without uploading them
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag names the package's version
+        if: github.event_name == 'release'
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::the tag ${GITHUB_REF_NAME} is not v${version}, the version in pyproject.toml"
+            exit 1
+          fi
+      - run: pip install build twine
+      - run: python -m build --outdir dist
+      - run: twine check --strict dist/*
+      - name: The wheel installs on its own and solves the default setup
+        run: |
+          python -m venv /tmp/venv
+          /tmp/venv/bin/pip install dist/*.whl
+          cd /tmp && /tmp/venv/bin/python -c "
+          import levtrap
+          from levtrap.setup import DEFAULT_SETUP
+          from levtrap.solve import solve
+          r = solve(DEFAULT_SETUP)
+          assert r['stable'], r['warnings']
+          print('levtrap', levtrap.__version__, [round(m['frequency']) for m in r['modes']])
+          "
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/levtrap/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -7,13 +7,22 @@ trapping of resonant transition-metal dichalcogenide particles") with levtrap.
 Writes PNGs (fig1a_S1.png, fig1b.png, fig2.png, fig3.png, fig4b.png,
 figS2.png) and data (paper_figures.json) to ``outdir`` (default docs/paper).
 
-Beam: two coherent, circularly polarised LG beams at 1550 nm in vacuum,
-(p=0, l=0, w=1.59 um) and (p=1, l=0, w=0.866 um), relative phase pi, total
-0.8 W.  The paper does not state how the power is split between the two
-beams or how a waist maps onto OTT's BscPmGauss; here the split nulls the
-field at the focus (:func:`dark_split`) and waists use OTT's paraxial
-far-field mapping (see levtrap.beams.beam_angle).  These are assumptions —
-see docs/paper/README.md.
+Beam: the authors' own (#108; their OTT code, macroscopicquantumoptics/OTT_data,
+buildTrapBeam.m): two coherent beams at 1550 nm in vacuum, both circularly
+polarised [1, i], an LG00 of NA 0.311 minus an LG10 of NA 0.5703, set to
+OTT powers 1 and 2.082 before the sum, the sum then scaled to 0.8 W. In
+levtrap the beams' powers are 0.8 W x (1, 2.082) / 3.082 with phase pi on
+the LG10: their amplitudes keep the ratio and the coherent sum carries the
+0.8 W (levtrap.beams.coherent_beam), as the authors' renormalisation does.
+Before #108 this script assumed waists (1.59 and 0.866 um, OTT's paraxial
+mapping) and the split that nulls the focal field; :func:`setup` still
+builds that beam with ``beam="waists"`` (docs/paper/CHECKLIST.md, A1, A3).
+
+The paper's scattered power (Figs. 2c, 3) is the authors' convention:
+P_sca = P sum (|p|^2 + |q|^2) over the scattered field's ED, MD, EQ and MQ
+coefficients at z_eq, with no factor 4 (:func:`paper_qsca`). levtrap's
+physical P_sca is four times that (OTT's outgoing amplitude is 2p); both
+are written to the JSON.
 
 Everything a trap is (equilibrium, frequencies, depths, scattered and
 absorbed power) comes from :func:`levtrap.solve.solve`. The force map over
@@ -60,11 +69,21 @@ KT = 1.380649e-23 * 300
 
 # --- the setup -------------------------------------------------------------------------------
 
-def _beams(split=(0.5, 0.5), wavelength=WL):
+#: the authors' beam (#108): NAs, and OTT powers before the coherent sum
+AUTHOR_NA = (0.311, 0.5703)
+AUTHOR_POWERS = (1.0, 2.082)
+
+
+def _beams(split=(0.5, 0.5), wavelength=WL, beam="author"):
     common = dict(kind="beam", wavelength=wavelength, polarisation="circular+", direction=[0, 0, 1], position=[0, 0, 0])
-    return [dict(common, id="b1", power=P_TOTAL * split[0], focus=dict(kind="lens", waist=1.59e-6),
+    if beam == "author":
+        split = tuple(p / sum(AUTHOR_POWERS) for p in AUTHOR_POWERS)
+        foci = [dict(kind="lens", NA=na) for na in AUTHOR_NA]
+    else:  # before #108: waists and the dark split
+        foci = [dict(kind="lens", waist=1.59e-6), dict(kind="lens", waist=0.866e-6)]
+    return [dict(common, id="b1", power=P_TOTAL * split[0], focus=foci[0],
                  mode=dict(type="lg", indices=[0, 0]), phase=0.0),
-            dict(common, id="b2", coherent_with="b1", power=P_TOTAL * split[1], focus=dict(kind="lens", waist=0.866e-6),
+            dict(common, id="b2", coherent_with="b1", power=P_TOTAL * split[1], focus=foci[1],
                  mode=dict(type="lg", indices=[1, 0]), phase=math.pi)]
 
 
@@ -74,26 +93,26 @@ def dark_split(wavelength=WL):
     beams it is about 0.37 : 0.63). The engine's levtrap.optics.dark_split
     (#79), which a Result reports per coherent pair and the app's "Darken the
     focus" button uses."""
-    beams = parse(setup("WS2", 300e-9, (0.5, 0.5), wavelength))["trap"]["fields"]
+    beams = parse(setup("WS2", 300e-9, (0.5, 0.5), wavelength, beam="waists"))["trap"]["fields"]
     s = engine_dark_split(beams, [single_beam(b, 1.0) for b in beams])["split"]
     return 1 - s, s
 
 
-def setup(material="WS2", radius=300e-9, split=None, wavelength=WL):
-    """The paper's bottle beam on a TMD sphere. WS2 at 1550 nm takes the
-    paper's index 3.79 + 2.83e-10 i, kept at every wavelength (no dispersion
-    data); other materials come from levtrap.materials."""
-    split = split or SPLIT
+def setup(material="WS2", radius=300e-9, split=None, wavelength=WL, beam="author"):
+    """The paper's bottle beam on a TMD sphere: the authors' beam, or with
+    ``beam="waists"`` the one this script assumed before #108 (``split``, by
+    default the dark split). WS2 at 1550 nm takes the paper's index
+    3.79 + 2.83e-10 i, kept at every wavelength (no dispersion data); other
+    materials come from levtrap.materials."""
+    if beam != "author":
+        split = split or dark_split(wavelength)
     if material == "WS2":
         particle = dict(material="WS2", radius=radius, n=3.79, k=2.83e-10, density=7500.0)
     else:
         m = get_material(material, WL)
         particle = dict(material=material, radius=radius, n=m["n"], k=m["k"], density=m["density"])
     return dict(version=1, particle=particle, environment=dict(medium_index=1.0, temperature=300.0),
-                trap=dict(fields=_beams(split, wavelength)))
-
-
-SPLIT = (0.5, 0.5)  # replaced by dark_split() in main()
+                trap=dict(fields=_beams(split, wavelength, beam)))
 
 
 # --- what a Result does not carry ---------------------------------------------------------------
@@ -123,6 +142,17 @@ def multipole_powers(s, z):
         out[lm] = float(pm[n == order].sum() / b.power)
     out["higher"] = float((pe[n > 3].sum() + pm[n > 3].sum()) / b.power)
     return out
+
+
+#: the scattered multipoles the authors sum (main_v9.m: CS_tot = ED + MD + EQ + MQ)
+PAPER_ORDERS = ("ED", "MD", "EQ", "MQ")
+
+
+def paper_qsca(multipoles):
+    """The authors' scattered fraction per multipole, sum (|p|^2 + |q|^2) of
+    the scattered field over a unit-power beam (Force_in_BottleBeam_9.m),
+    from levtrap's physical one (:func:`multipole_powers`, 4 sum |p|^2 / P)."""
+    return {k: multipoles[k] / 4 for k in PAPER_ORDERS}
 
 
 def force_map(s, x_range=1.0e-6, z_range=1.2e-6, nx=21, nz=25, ni=80, multipoles=None):
@@ -161,10 +191,15 @@ def point(material="WS2", radius=300e-9):
     depth = {a: (modes[a].get("depth") if a in modes else None) for a in "xyz"}
     mass = r["particle"]["mass"]
     P_sca = r["optical"]["P_sca"]
-    recoil = {a: (recoil_ratio(P_sca, WL, mass, 2 * math.pi * f) if f else None) for a, f in freq.items()}
+    mp = multipole_powers(s, z_eq or 0.0)
+    q = paper_qsca(mp)
+    # the paper's convention: P_sca = P sum(|p|^2 + |q|^2) over ED..MQ, no factor 4
+    P_sca_paper = P_TOTAL * sum(q.values())
+    recoil = {a: (recoil_ratio(P_sca_paper, WL, mass, 2 * math.pi * f) if f else None) for a, f in freq.items()}
+    recoil_physical = {a: (recoil_ratio(P_sca, WL, mass, 2 * math.pi * f) if f else None) for a, f in freq.items()}
     return dict(radius=radius, stable=r["stable"], z_eq=z_eq, freq=freq, depth=depth, recoil=recoil,
-                P_sca=P_sca, P_abs=r["optical"]["P_abs"],
-                multipoles=multipole_powers(s, z_eq or 0.0) if material == "WS2" else None)
+                recoil_physical=recoil_physical, P_sca=P_sca, P_sca_paper=P_sca_paper, P_abs=r["optical"]["P_abs"],
+                multipoles=mp, qsca_paper=q)
 
 
 def radius_sweep(material="WS2", radii=None):
@@ -193,11 +228,11 @@ def _finite(x):
 
 
 def main():
-    global SPLIT
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
-    SPLIT = dark_split()
-    data = dict(split=SPLIT)
+    data = dict(beam=dict(source="the authors' OTT code (#108)", NA=AUTHOR_NA, ott_powers=AUTHOR_POWERS,
+                          split=[p / sum(AUTHOR_POWERS) for p in AUTHOR_POWERS], power=P_TOTAL),
+                dark_split_waists=dark_split())
 
     # ---- Fig 1a / S1: force map over intensity, full and MQ-only ---------
     fig, axs = plt.subplots(1, 2, figsize=(10, 5.2), constrained_layout=True)
@@ -259,8 +294,8 @@ def main():
     axs[1].set_ylabel("frequency (kHz)")
     axs[1].legend(fontsize=8)
     for k, c in (("MQ", C_MQ), ("MD", C_MD), ("EQ", C_EQ), ("ED", C_ED)):
-        axs[2].semilogy(R, [r["multipoles"][k] for r in rows], color=c, lw=2, label=k)
-    axs[2].set_ylabel("$P_{sca}/P$ at $z_{eq}$")
+        axs[2].semilogy(R, [r["qsca_paper"][k] for r in rows], color=c, lw=2, label=k)
+    axs[2].set_ylabel("$Q_{sca}$ at $z_{eq}$ (paper's)")
     axs[2].set_ylim(1e-7, 1e-2)
     axs[2].legend(fontsize=8, ncol=4)
     axs[3].plot(R, sel(lambda r: r["depth"]["x"] / KT), color=C_RAD, lw=2, label="radial")
@@ -274,7 +309,8 @@ def main():
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(5.5, 3.4), constrained_layout=True)
-    ax.plot(R, sel(lambda r: r["recoil"]["z"]), color=C_AX, lw=2, label="WS$_2$ dark trap")
+    ax.plot(R, sel(lambda r: r["recoil"]["z"]), color=C_AX, lw=2, label="WS$_2$ dark trap (paper's $P_{sca}$)")
+    ax.plot(R, sel(lambda r: r["recoil_physical"]["z"]), color=C_AX, lw=1.5, ls="--", label="levtrap's physical $P_{sca}$ (4×)")
     shade_unstable(ax, R, st)
     ax.set_yscale("log")
     ax.set_xlabel("particle radius (nm)")

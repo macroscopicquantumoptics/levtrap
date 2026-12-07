@@ -1,6 +1,6 @@
 /** #103: at phone width the results strip fits, and the tab and parts rows show that they scroll. */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, open, rendered, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
 
 const PRESETS = ["tweezer", "counter", "paul-linear", "paul-ring", "ws2-bottle", "ws2-counter-bottle"];
 
@@ -73,6 +73,7 @@ test("every preset's results strip fits from 540 to 900 px", async ({ page }) =>
     await settled(page);
     for (const width of [540, 600, 660, 720, 800, 900]) {
       await page.setViewportSize({ width, height: 760 });
+      await rendered(page);
       await expectStripFits(page);
       await expectNoSidewaysScroll(page);
     }

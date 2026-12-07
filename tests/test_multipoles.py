@@ -11,7 +11,6 @@ up to P_sca, and compare the WS2 dark trap with the paper example
 import copy
 import json
 import math
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -23,7 +22,6 @@ from levtrap.solve import solve
 from levtrap.tmatrix import TmatrixMie
 
 LABELS = ["ED", "MD", "EQ", "MQ", "EO", "MO", "higher"]
-PAPER = json.loads((Path(__file__).parents[1] / "docs" / "paper" / "paper_figures.json").read_text())
 
 
 @pytest.mark.parametrize("m", [1.5 + 0.02j, 3.79])
@@ -78,10 +76,19 @@ def test_multipole_power_on_a_bare_scattered_beam():
     assert sum(split.values()) == pytest.approx(4 * np.sum(np.abs(s.a) ** 2 + np.abs(s.b) ** 2), rel=1e-12)
 
 
+# the dark split of the waist-mapped pair (tests/test_dark_split.py), and that
+# beam's split on a 300 nm sphere as the paper example gave it before #108
+WAIST_SPLIT = (0.3707561238788961, 0.6292438761211039)
+WAIST_MULTIPOLES_300 = dict(ED=5.308303688978816e-05, MD=0.00043690607527214803, EQ=0.000323059394791188,
+                            MQ=0.0013043335017655984, EO=1.3577233895852362e-06, MO=5.286139534812277e-07,
+                            higher=1.4779280606080134e-09)
+
+
 def _ws2_dark_trap():
-    """The paper's bottle beam on a 300 nm WS2 sphere at 1550 nm, with the dark
-    split of the paper example (examples/paper_2607_09896.py: setup, _beams)."""
-    split = PAPER["split"]
+    """A bottle beam on a 300 nm WS2 sphere at 1550 nm as levtrap assumed it
+    before the authors gave their beam (#108): the waists of the paper's text
+    and the split that darkens the focus."""
+    split = WAIST_SPLIT
     common = dict(kind="beam", wavelength=1550e-9, polarisation="circular+", direction=[0, 0, 1], position=[0, 0, 0])
     beams = [dict(common, id="b1", power=0.8 * split[0], focus=dict(kind="lens", waist=1.59e-6),
                   mode=dict(type="lg", indices=[0, 0]), phase=0.0),
@@ -92,18 +99,17 @@ def _ws2_dark_trap():
                 trap=dict(fields=beams))
 
 
-def test_ws2_dark_trap_is_magnetic_quadrupole_dominated_as_in_the_paper_example():
-    """WS2, R = 300 nm, 1550 nm (arXiv:2607.09896): the magnetic quadrupole
-    dominates the scattered power at the equilibrium, and each share is the
-    paper example's (Fig. 1b at 1550 nm, docs/paper/paper_figures.json, in
-    units of the beam power)."""
+def test_a_dark_focus_is_magnetic_quadrupole_dominated():
+    """WS2, R = 300 nm, 1550 nm, in the waist-mapped dark trap: the magnetic
+    quadrupole dominates the scattered power at the equilibrium, each share
+    pinned (in units of the beam power)."""
     r = solve(_ws2_dark_trap())
     assert r["stable"]
     o = r["optical"]
     P = o["P_sca_multipoles"]
     assert max(P, key=P.get) == "MQ"
     assert P["MQ"] / o["P_sca"] > 0.5
-    ref = next(row["multipoles"] for row in PAPER["ws2_radius_sweep"] if abs(row["radius"] - 300e-9) < 1e-12)
+    ref = WAIST_MULTIPOLES_300
     for key in LABELS:
         assert P[key] / o["power"] == pytest.approx(ref[key], rel=1e-3, abs=1e-12), key
     # the plane wave is not the beam: a plane wave on the same sphere scatters
@@ -113,3 +119,16 @@ def test_ws2_dark_trap_is_magnetic_quadrupole_dominated_as_in_the_paper_example(
     q = o["Qsca_multipoles"]
     assert max(q, key=q.get) == "MD"
     assert P["MQ"] / o["P_sca"] > q["MQ"] / o["Qsca"] + 0.2
+
+
+@pytest.mark.parametrize(("radius", "top"), [(290e-9, "MQ"), (300e-9, "MD")])
+def test_the_authors_bottle_beam_turns_from_mq_to_md_near_294_nm(radius, top):
+    """With the authors' beam (#108, tests/test_ott_dark_trap_author.py) the
+    magnetic quadrupole leads the scattered power only on the smaller spheres
+    of the window: "MQ > MD only for R <~ 294 nm" (arXiv:2607.09896)."""
+    from test_ott_dark_trap_author import author_setup
+
+    r = solve(author_setup(radius))
+    assert r["stable"]
+    P = r["optical"]["P_sca_multipoles"]
+    assert max(P, key=P.get) == top

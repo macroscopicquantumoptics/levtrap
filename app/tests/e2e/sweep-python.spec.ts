@@ -22,7 +22,7 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
     const code = page.getByTestId("python-code");
     // the setup's name, the install line of "Copy as Python", the settings of the tab
     await expect(code).toContainText("# Optical tweezer: Depth against Particle · radius");
-    await expect(code).toContainText("# levtrap is not on PyPI.");
+    await expect(code).toContainText("# This installs the exact code this page runs");
     await expect(code).toContainText("values = np.geomspace(5e-8, 5e-7, 10)");
     await expect(code).toContainText('s["particle"]["radius"] = v');
     await expect(code).toContainText('return [("depth", result["depth"]["kT"] if result["stable"] else None)]');

@@ -107,14 +107,14 @@ test("the stiffness shows the curl per block, and a trap with a curl explains it
   const stiffness = rows.find((r) => r.id === "stiffness")!.explain();
   const curl = Object.fromEntries(stiffness.inputs.filter((i) => i.symbol.startsWith("a_")).map((i) => [i.symbol, i]));
   assert.deepEqual(Object.keys(curl), ["a_{xy}", "a_{xz}", "a_{yz}"]);
-  assert.equal(curl["a_{xy}"].value, "−3.11 µN/m");
+  assert.equal(curl["a_{xy}"].value, "−91.1 nN/m");
   assert.match(curl["a_{xy}"].note, /the curl about z/);
   assert.equal(curl["a_{xz}"].value, "0");
   const motion = rows.find((r) => r.id === "dynamics")!;
-  assert.equal(motion.value, "spirals out below 65.4 mbar");
+  assert.equal(motion.value, "spirals out below 5.01 mbar");
   const e = motion.explain();
   assert.equal(e.formula, "dynamics");
-  assert.match(e.inputs.find((i) => i.symbol === String.raw`\sigma_x`)!.note, /grows along x: a factor e every 103 µs/);
+  assert.match(e.inputs.find((i) => i.symbol === String.raw`\sigma_x`)!.note, /grows along x: a factor e every 1.21 ms/);
   assert.match(e.inputs.find((i) => i.symbol === String.raw`\sigma_z`)!.note, /damped along z/);
   // a tweezer has no curl: no row, and zeros in the stiffness
   const plain = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
@@ -161,17 +161,19 @@ test("the photon picture (a Result without the information) keeps the forward-sc
   assert.equal(z.note, "forward scattering gives back part of the beam photon's kick, along z");
 });
 
-test("the scattered light by multipole: a small sphere is a dipole, the WS2 dark trap a magnetic quadrupole (#80)", () => {
+test("the scattered light by multipole: a small sphere is a dipole, the WS2 bottle beam mostly a magnetic dipole (#80, #108)", () => {
   const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
   const small = secondaryNumbers(RECORDED.tweezer!, tweezer.setup).find((r) => r.id === "multipoles")!;
   assert.equal(small.label, "Scattered by multipole");
   assert.match(small.value, /^ED 99.8 %/);
   const row = secondaryNumbers(RECORDED["ws2-bottle"]!, ws2.setup).find((r) => r.id === "multipoles")!;
-  assert.equal(row.value, "MQ 61.5 % · MD 20.6 % · EQ 15.2 %");
+  // with the authors' beam (#108) the split at R = 298 nm is near a plane wave's; the paper has
+  // MQ above MD only below about 294 nm
+  assert.equal(row.value, "MD 53.8 % · MQ 31.7 % · EQ 7.86 %");
   const e = row.explain();
   assert.equal(e.formula, "multipole-power");
-  assert.equal(e.inputs[0].symbol, String.raw`P_\mathrm{MQ}`);
-  assert.match(e.inputs[0].note, /^magnetic quadrupole; 32.7 % for a plane wave/);
+  assert.equal(e.inputs[0].symbol, String.raw`P_\mathrm{MD}`);
+  assert.match(e.inputs[0].note, /^magnetic dipole; 52.8 % for a plane wave/);
   // the shares are of the scattered power: they add up to P_sca
   const shares = multipoleShares(RECORDED["ws2-bottle"]!);
   const o = RECORDED["ws2-bottle"]!.optical!;

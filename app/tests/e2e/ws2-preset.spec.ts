@@ -22,17 +22,17 @@ test("the WS2 bottle beam is offered as illustrative, and opens a dark trap", as
   await shot(page, "scene-ws2-desktop-light");
 });
 
-test("the WS2 dark trap scatters mostly into the magnetic quadrupole, shown under More (#80)", async ({ page }) => {
+test("the WS2 dark trap's scattered light by multipole, shown under More (#80, #108)", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
   await settled(page);
   await page.getByTestId("more").click();
   const row = page.getByTestId("more-multipoles");
   await expect(page.getByTestId("more-numbers")).toContainText("Scattered by multipole");
-  await expect(row).toHaveText(/^MQ 6\d\.\d % · MD 2\d\.\d % · EQ 1\d\.\d %$/);
+  await expect(row).toHaveText(/^MD 5\d\.\d % · MQ 3\d\.\d % · EQ \d\.\d\d %$/);
   await row.click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "multipole-power");
   await expect(page.getByTestId("explain")).toContainText("Scattered power by multipole");
-  await expect(page.getByTestId("explain")).toContainText("magnetic quadrupole; 32.7 % for a plane wave on the same sphere");
+  await expect(page.getByTestId("explain")).toContainText("magnetic dipole; 52.8 % for a plane wave on the same sphere");
   await shot(page, "multipoles-ws2-desktop-light");
 });
 

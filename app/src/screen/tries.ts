@@ -33,9 +33,6 @@ function paul(setup: Setup, patch: (p: PaulField) => Partial<PaulField>): Setup 
   return withField<PaulField>(setup, i, patch(setup.trap.fields[i] as PaulField));
 }
 
-/** Every beam linearly polarised along its own x. */
-const linear = (setup: Setup) => setup.trap.fields.reduce((s, f, i) => (f.kind === "beam" ? withField<BeamField>(s, i, { polarisation: "x" }) : s), setup);
-
 const radiusTimes = (setup: Setup, factor: number) => withParticle(setup, { radius: setup.particle.radius * factor });
 const doubleRf = (setup: Setup) => paul(setup, (p) => ({ rf_voltage: 2 * p.rf_voltage }));
 const halveRfFrequency = (setup: Setup) => paul(setup, (p) => ({ rf_frequency: p.rf_frequency / 2 }));
@@ -124,10 +121,10 @@ export const TRIES: Record<PresetId, Try[]> = {
       apply: (s) => withEnvironment(s, { pressure: 1e4 }),
     },
     {
-      id: "linear",
-      label: "Make the light linearly polarised",
-      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and the frequencies along x and y split apart (19 and 38 kHz).",
-      apply: linear,
+      id: "radius",
+      label: "Shrink the sphere to 292 nm",
+      look: "Near the small end of the stable sizes the trap is stiffer across the beam (21 kHz, 19 along z) and the particle rests further out, 118 nm; it still spirals out.",
+      apply: (s) => withParticle(s, { radius: 292e-9 }),
     },
     {
       id: "phase",
@@ -144,10 +141,10 @@ export const TRIES: Record<PresetId, Try[]> = {
       apply: (s) => withEnvironment(s, { pressure: 1e4 }),
     },
     {
-      id: "linear",
-      label: "Make the light linearly polarised",
-      look: "Without the light's spin nothing pushes the particle round: the trap is stable, and the frequencies along x and y split apart (28 and 42 kHz).",
-      apply: linear,
+      id: "radius",
+      label: "Shrink the sphere to 292 nm",
+      look: "The smaller sphere is held more stiffly: 30 kHz across the beam and 48 kHz along it, still at the focus; it still spirals out in vacuum.",
+      apply: (s) => withParticle(s, { radius: 292e-9 }),
     },
     {
       id: "phase",

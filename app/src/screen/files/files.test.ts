@@ -192,7 +192,7 @@ test("a setup as a Python literal", () => {
   assert.equal(pythonLiteral([1.064e-6, 1e-4, 0.2, 2.5e6]), "[1.064e-6, 1e-4, 0.2, 2.5e+6]");
   const code = pythonSnippet(PRESETS[0].setup, "Optical tweezer", { version: "0.1.0+c48e3c4", commit: "c48e3c4".padEnd(40, "0") });
   assert.match(code, /^# Optical tweezer: /);
-  // levtrap is not on PyPI: the commit the page runs, which gives the same numbers (#111)
+  // the commit the page runs (a build between releases is not on PyPI), which gives the same numbers (#111)
   assert.ok(code.includes(`# pip install "git+https://github.com/macroscopicquantumoptics/levtrap@${"c48e3c4".padEnd(40, "0")}"\n`));
   assert.ok(code.includes("(levtrap 0.1.0+c48e3c4)"));
   assert.doesNotMatch(code, /pip install levtrap/);

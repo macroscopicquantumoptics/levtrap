@@ -82,11 +82,18 @@ const SHOTS = process.env.SCREENSHOT_DIR ?? "test-results/screenshots";
  */
 export async function shot(page: Page, name: string) {
   await sceneDrawn(page);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-  });
+  await page.evaluate(() => document.fonts.ready);
+  await rendered(page);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
+}
+
+/**
+ * Wait until the page has drawn a frame. Right after setViewportSize Chromium
+ * still answers layout queries with the old width's media queries (a strip of
+ * 32 px tiles at 540 px), until the next frame applies them.
+ */
+export async function rendered(page: Page) {
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 }
 
 /** Type into a field and apply it with Enter. */

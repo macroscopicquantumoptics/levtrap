@@ -107,8 +107,15 @@ test("Fit, Along and Side look at the trap from the three useful places", async 
   await shot(page, "scene-tweezer-along-desktop-light");
   // from the side: the beam runs left to right, so the lens is level with the particle and to its left
   await page.getByTestId("view-side").click();
-  await expect.poll(async () => Math.abs((await partAt(page, "lens:0")).y - (await partAt(page, "particle")).y)).toBeLessThan(2);
-  expect((await partAt(page, "lens:0")).x).toBeLessThan((await partAt(page, "particle")).x - 50);
+  // both at once: in the Along view the lens is already level with the particle (on top of it), so a
+  // level lens alone would pass before the camera has turned
+  await expect(page.getByTestId("view-side")).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(async () => {
+      const [lens, particle] = [await partAt(page, "lens:0"), await partAt(page, "particle")];
+      return Math.abs(lens.y - particle.y) < 2 && lens.x < particle.x - 50;
+    })
+    .toBe(true);
   await shot(page, "scene-tweezer-side-desktop-light");
   // the side view of a linear Paul trap: the rod in front of the centre is drawn faint, so the particle can be clicked
   await open(page, "preset=paul-linear");

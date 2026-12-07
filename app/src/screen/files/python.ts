@@ -1,8 +1,8 @@
 /**
  * "Copy as Python": the code that computes the same Result with levtrap.solve,
  * the setup written as a Python literal. python.test.ts runs it and compares
- * its numbers with the app's. levtrap is not on PyPI: the snippet installs the
- * commit the page was built from (#111, lib/version.ts installLines).
+ * its numbers with the app's. The snippet installs the commit the page was
+ * built from, the exact code (a build between releases is not on PyPI) (#111, lib/version.ts installLines).
  */
 import type { Setup } from "../../engine/types.ts";
 import { installLines, PAGE_BUILD, type Build } from "../../lib/version.ts";

@@ -87,17 +87,20 @@ test("a verified paper's setup replaces the example of its trap type, and is cit
 test("the WS2 bottle beam is illustrative, not validated, and its focus is dark", () => {
   const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
   assert.ok(ws2.illustrative);
-  assert.match(ws2.source, /^Illustrative, not validated: after Illetschek et al\., arXiv:2607\.09896/);
-  // its paper is read (C4) but does not state the power split: named, still to check
+  assert.match(ws2.source, /^Illustrative, not a verified reference yet: after Illetschek et al\., arXiv:2607\.09896, with the beam from the authors' own code/);
+  // its paper is read (C4) but does not state the beam: named, still to check (the authors' code gives it, #108)
   assert.deepEqual(ws2.references.map((r) => [r.id, r.status]), [["illetschek2026_ws2_dark_trap", "wanted"]]);
   const [b1, b2] = ws2.setup.trap.fields as BeamField[];
-  // two coherent beams, opposite in phase, 0.8 W together
+  // two coherent beams, opposite in phase, 0.8 W together, in the authors' NAs and ratio (#108)
+  assert.deepEqual([b1.focus, b2.focus], [{ kind: "lens", NA: 0.311 }, { kind: "lens", NA: 0.5703 }]);
+  assert.ok(Math.abs(b2.power / b1.power - 2.082) < 1e-3);
   assert.equal(b2.coherent_with, b1.id);
   assert.equal(b2.phase, Math.PI);
   assert.ok(Math.abs(b1.power + b2.power - 0.8) < 1e-12);
   // the engine holds the sphere above the dark focus (recorded)
   const r = RECORDED["ws2-bottle"]!;
-  assert.ok(r.stable && r.equilibrium![2] > 0.2e-6 && r.equilibrium![2] < 0.3e-6);
+  // 0.059 λ, the paper's 0.05 λ (tests/test_ott_dark_trap_author.py)
+  assert.ok(r.stable && r.equilibrium![2] > 0.08e-6 && r.equilibrium![2] < 0.1e-6);
 });
 
 test("the counter-propagating bottle beams are the WS2 pair from both sides, holding the sphere at the dark focus (#71, #97)", () => {
@@ -150,7 +153,8 @@ test("each card carries one badge for what its numbers are checked against (#119
   assert.match(tweezerOtt, /not this preset: its sphere is polystyrene, 1\.2 µm in radius, in water/);
   const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
   assert.match(ws2.ott!, /OTT v1 run in MATLAB/);
-  assert.match(ws2.ott!, /298 nm radius, 2 nm smaller than this preset's/);
+  // the OTT run is on the beams levtrap assumed before #108, and the sentence says so
+  assert.match(ws2.ott!, /298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs \(#108\), not this preset's/);
   assert.equal(ws2.setup.particle.radius, 3e-7);
   // the badge's hover text: the OTT sentence where it is the check, else where to read more
   assert.equal(presetBadge(ws2).title, ws2.ott);
@@ -187,6 +191,6 @@ test("Help → Validation keeps what the cards no longer say: the source and eac
   assert.equal(counter.check, null);
   assert.ok(counter.papers.some((x) => x.note === "To be checked against Yoneda and Aikawa, J. Phys. B: At. Mol. Opt. Phys. 50, 245501 (2017)"));
   const ws2 = presetDetails(PRESETS.find((p) => p.id === "ws2-bottle")!);
-  assert.match(ws2.source, /^Illustrative, not validated: after Illetschek et al\., arXiv:2607\.09896/);
+  assert.match(ws2.source, /^Illustrative, not a verified reference yet: after Illetschek et al\., arXiv:2607\.09896/);
   assert.deepEqual(ws2.papers.map((x) => x.note), ["To be checked against Illetschek et al., arXiv:2607.09896 (2026)"]);
 });

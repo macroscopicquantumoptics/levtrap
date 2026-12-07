@@ -73,17 +73,18 @@ export function resultBuild(page: Build = PAGE_BUILD, wheel: string = PAGE_ENGIN
 }
 
 /**
- * The lines of "Copy as Python" that install levtrap. It is not on PyPI, so
- * pip installs the commit the page was built from, which gives the same
- * numbers. A page built without a commit (a development build outside git)
+ * The lines of "Copy as Python" that install levtrap: the commit the page
+ * was built from, which gives the same numbers. A release is also on PyPI
+ * (#120), but a build between releases is not, and the commit is exact for
+ * both. A page built without a commit (a development build outside git)
  * installs main instead, and says so.
  */
 export function installLines(build: Build): string[] {
   if (!build.commit) {
-    return ["# levtrap is not on PyPI. This page was built without a commit, so this installs the latest main:", `# pip install "git+${REPO}@main"`];
+    return ["# This page was built without a commit, so this installs the latest main:", `# pip install "git+${REPO}@main"`];
   }
   return [
-    `# levtrap is not on PyPI. This installs the commit this page runs (${versionLabel(build)}):`,
+    `# This installs the exact code this page runs (${versionLabel(build)}):`,
     `# pip install "git+${REPO}@${build.commit}"`,
     ...(isDirty(build) ? ["# The page was built with uncommitted changes to that commit, so its numbers may differ."] : []),
   ];

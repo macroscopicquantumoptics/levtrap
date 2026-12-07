@@ -29,7 +29,7 @@ from figures rendered at 5×. Read values are marked ≈. levtrap values come fr
 marked † are new: computed for this checklist with the script's own `setup()`,
 `dark_split()` and `solve()` and not stored in the repo (see "Extra checks" at the end).
 
-**Tests.** Today no test asserts any number from this paper. The only overlap is
+**Tests** (before #108; for the rerun see below). No test asserted any number from this paper. The only overlap is
 `tests/test_api.py::test_materials`, which asserts WS₂ n = 3.79 and SiO₂ n = 1.44 at 1550 nm (`pytest.approx`,
 rel 1e-6). `tests/test_literature.py` has no dark-trap entry:
 `docs/validation/references.json` contains neither this paper nor Magrini 2021 (Ref. [2]).
@@ -38,7 +38,59 @@ the focus". I ran `pytest tests/test_literature.py tests/test_examples.py
 tests/test_lens_mapping.py tests/test_references.py`: 32 passed, 2 xfailed (Jain 2016
 and Zheng 2020, not this paper).
 
-**Setup levtrap assumes** (unchanged since M9): WS₂ n = 3.79 + 2.83×10⁻¹⁰ i,
+## Rerun with the authors' beam (#108, December 2026)
+
+The authors shared their OTT code (`macroscopicquantumoptics/OTT_data`:
+`buildTrapBeam.m`, `Force_in_BottleBeam_9.m`). It answers the ambiguities that
+mattered:
+
+| | The authors' code | levtrap before | Effect |
+|---|---|---|---|
+| A1, A3 | `ott.BscPmGauss('NA', 0.311)` for the LG₀₀ and `('lg', [1 0], 'NA', 0.5703)` for the LG₁₀ (18.1°, 34.8°), at OTT powers 1 and 2.082, subtracted (`beam1 - beam2`) | waists 1.59 / 0.866 µm mapped to 17.2°, 45.3°, and the split that darkens the focus (0.371 : 0.629) | **This was the gap.** The authors' focus is not quite dark: the split that nulls it for their NAs is 0.394 : 0.606, theirs is 0.324 : 0.676 |
+| A2 | the sum normalised to 1 W, then scaled to 0.8 W | 0.8 W in the combined beam | same reading |
+| A4 | P_sca = P · Σ(\|p\|² + \|q\|²) over ED, MD, EQ, MQ: no factor 4 | physical power, 4Σ\|p\|² | as row 3.9 inferred; the paper's Q and Γ/Ω are a quarter of the physical ones |
+| A7 | both [1 1i] (circular+), phase π from the subtraction | the same | none |
+| A13 | Nmax = 20 | OTT's own choice (22) | below 0.1 % |
+
+With that beam levtrap reproduces the paper's Figs. 2 and 3 (WS₂, 0.8 W, 1 nm grid,
+`examples/paper_2607_09896.py`, which now uses the authors' beam by default; the
+waist-mapped beam stays as `beam="waists"`):
+
+| # | Paper | levtrap with the authors' beam | Agreement |
+|---|---|---|---|
+| 2a.1 window | 289–307.5 nm | 289–307 nm | **ok** (was 3 nm narrower at each end) |
+| 2a.2 z_eq | U shape, flat 0.047λ over ≈ 294–300 nm, 0.18λ at the edges | 0.200λ at 289, minimum 0.053λ at 297, 0.054λ at 298, 0.147λ at 307 | **ok** to ≈ 15 % (was 3.2×) |
+| 2b.1 Ω_z/2π | ≈ 14 at 289, peak ≈ 19 at 291–293, ≈ 16 at 298, ≈ 15 at 300, ≈ 7 at 307 kHz | 12.1, peak 18.6 at 292, 15.8, 14.5, 7.3 | **ok** (was 1.5–1.8×) |
+| 2b.2 Ω_x/2π | ≈ 28 at 289, ≈ 13 at 298, ≈ 11 at 300, ≈ 5 at 307 kHz | 28.7, 12.3, 10.4, 5.5 | **ok** (was 1.5–4×) |
+| 2b.3 axial > radial | for R ≳ 293.5 nm in Fig. 2b | for R ≥ 294 nm | **ok** (was never) |
+| 2c.1 Q_sca per multipole at 298 nm | MQ ≈ 3.5e-5, MD ≈ 4.5e-5, ED ≈ 1.2e-5, EQ ≈ 6.5e-6; MQ > MD for R ≲ 294 nm; ED vanishes ≈ 303–307 | MQ 3.3e-5, MD 4.6e-5, ED 1.2e-5, EQ 6.2e-6 (sum 9.8e-5); MQ > MD for R ≤ 295; ED vanishes at ≈ 305 | **ok** (was 24×) |
+| 3.1 Γ/Ω_z vs R | ≈ 0.45 at 288, minimum ≈ 0.02–0.025, ≈ 0.7 at 308 | 0.29 at 289, minimum 0.0262 at 298, 0.125 at 307 (the paper's convention; 4× that physically) | minimum **ok**; the edges rise less steeply on a 1 nm grid |
+| **3.2 Γ/Ω_z at 298 nm** | **0.025** | **0.0262** (paper convention), 0.104 physical | **ok** (was 9.5×) |
+| 2d.1 radial depth U_x/k_BT | ≈ 7300 at 289, ≈ 3800 at 300, ≈ 2200 at 307 | 7430, 3590, 2260 | **ok** (was 1.35× at 300) |
+| 2d.2 axial depth U_z/k_BT | peak ≈ 800 at ≈ 295; ≈ 500 at 300 | peak 800 at 295; 476 at 300 (force integrated to the barrier) | **ok** (was 1.7×): the definitions (A6) do not matter here |
+| 1a.2, S1a stable point at R = 300 nm | ≈ 0.05–0.1λ | 0.059λ | **ok** (was 3×) |
+| S1b MQ-only stable point | ≈ 0.1λ | 0.108λ | **ok** (levtrap found no MQ-only trap before) |
+| S2a windows (nm), MoTe₂, MoSe₂, WSe₂, WS₂, MoS₂ | 226–239, 259–276, 274–292, 289–308, 291–311 | 227–239, 260–275, 275–292, 289–307, 292–310 | **ok** within 1 nm |
+| S2a minimum z_eq/λ, same order | ≈ 0.017, 0.025, 0.03, 0.047, 0.047 | 0.023, 0.036, 0.044, 0.053, 0.055 | 1.1–1.4× higher (was 2.5–4×) |
+| S2b peak axial / radial kHz | ≈ 24.5, 22.5, 18, 19, 22 / 47, 40, 31, 31, 37 | 24.1, 22.5, 18.0, 18.6, 22.4 / 36.8, 33.3, 26.3, 28.7, 31.8 | axial **ok**; radial lower, as levtrap draws it only where the trap is stable and the paper's peaks sit beyond that |
+| S3 minimum Γ/Ω_z, same order | ≈ 0.07, 0.1, 0.04, 0.02, 0.01–0.015 | 0.011, 0.017, 0.021, 0.026, 0.027 | WS₂ **ok**; WSe₂, MoS₂ about 2× apart, MoTe₂ and MoSe₂ about 6× lower. Open: the paper's S3 does not fall with z_eq as its S2a does |
+
+Pinned by `tests/test_ott_dark_trap_author.py::test_the_paper_at_298_nm` (z_eq
+0.047λ ± 0.01, Ω_z 16 kHz ± 5 %, each Q within 10 %, MD > MQ, Γ/Ω 0.025 ± 10 %;
+today's values ± 2 % beside them) and
+`tests/test_multipoles.py::test_the_authors_bottle_beam_turns_from_mq_to_md_near_294_nm`.
+`scripts/ott/dark_trap_author.m` writes the OTT fixture for that beam (coefficients,
+forces, the authors' scattered fractions); until it has been run in MATLAB those
+comparisons skip. `paper_figures.json` and the figures in this folder now come from the authors'
+beam. The rows below, and the counts, are still those of the waist-mapped beam;
+the rows not in the table above (1a.1, 1a.3, 1b, 3.3–3.8, Fig. 4, S4, S5) have
+not been compared again.
+
+The `ws2-bottle` and `ws2-counter-bottle` presets of the app use the authors' beam too.
+
+## Before #108: the beam levtrap assumed
+
+**Setup levtrap assumed** (M9 to #108): WS₂ n = 3.79 + 2.83×10⁻¹⁰ i,
 ρ = 7500 kg/m³, vacuum. Two coherent circular(+) LG beams at 1550 nm:
 - LG₀₀ with w = 1.59 µm, and LG₁₀ with w = 0.866 µm and phase π.
 - Each waist is mapped to an OTT angle by tan θ = λ w_p/(π w), with w_p(LG₁₀) = 1.774. This gives 17.2° and 45.3°.
