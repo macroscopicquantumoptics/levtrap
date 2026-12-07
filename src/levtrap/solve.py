@@ -461,16 +461,26 @@ def cavity_trap(trap, light: Light, rest: list, mass: float, ranges) -> None:
     order = sorted(range(3), key=lambda i: dom[i]) if len(set(dom)) == 3 else list(range(3))
     reach = optics_reach(light.beams, light.n_medium, light.radius)
     limit_box = _widest(ranges, reach)
+    old = {m["name"]: m for m in trap.modes}
+    rest_depth = trap.depth
     modes, extra, static, loose = [], {}, {}, []
     K_full = K_all - S(0.0) * M
     for i in order:
         a, ki = axes[i], k[i]
         name = AXIS_NAMES[dom[i]] if len(set(dom)) == 3 else f"mode{len(modes) + 1}"
-        depth, lower = (_line_depth(rest, r, a, float(np.linalg.norm(a * ranges)), SCAN_POINTS,
-                                    float(np.linalg.norm(a * limit_box))) if ki > 0 else (0.0, True))
+        # the depth is the other fields', which the search has taken already along about the same axis
+        found = old.get(name)
+        if ki <= 0:
+            depth, bounded = 0.0, False
+        elif found is not None and abs(float(np.dot(found["axis"], a))) > 0.99:
+            depth, bounded = found["depth"], found["bounded"]
+        else:
+            depth, lower = _line_depth(rest, r, a, float(np.linalg.norm(a * ranges)), SCAN_POINTS,
+                                       float(np.linalg.norm(a * limit_box)))
+            bounded = not lower
         modes.append(dict(name=name, axis=a, stiffness=ki,
                           frequency=float(math.sqrt(ki / mass) / (2 * math.pi)) if ki > 0 else None,
-                          depth=float(depth), bounded=not lower))
+                          depth=float(depth), bounded=bounded))
         m_e = float(a @ M @ a)
         extra[name] = (S(math.sqrt(ki / mass) if ki > 0 else 0.0) - S(0.0)) * m_e
         k_static = float(a @ sym @ a)
@@ -485,7 +495,12 @@ def cavity_trap(trap, light: Light, rest: list, mass: float, ranges) -> None:
     trap.K_error = np.abs(K_all - K2) / 3
     trap.modes = modes
     trap.stable = all(m["stiffness"] > 0 for m in modes)
-    trap.depth = _trap_depth(rest, r, modes, ranges, SCAN_POINTS, limit_box) if trap.stable else None
+    # the search's depth, with the other fields: the cavity's force is not static over a swing
+    if not trap.stable:
+        trap.depth = None
+    else:
+        trap.depth = rest_depth if rest_depth is not None else _trap_depth(rest, r, modes, ranges, SCAN_POINTS,
+                                                                            limit_box)
     trap.cavity = dict(loose=loose, static=static, extra=extra)
 
 
