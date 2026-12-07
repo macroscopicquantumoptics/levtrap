@@ -9,7 +9,7 @@ test("the WS2 bottle beam's trapping lens has Beam 2's NA, and the sentence says
   await page.getByTestId("tab-radiation").click();
   await page.getByTestId("field-radiation-view").selectOption("information");
   const atTrap = page.getByTestId("radiation-at-trap");
-  await expect(atTrap).toContainText("At the trapping lens's NA 0.71 (Beam 2's: Beam 1 and Beam 2 go the same way through one lens", { timeout: 90_000 });
+  await expect(atTrap).toContainText("At the trapping lens's NA 0.57 (Beam 2's: Beam 1 and Beam 2 go the same way through one lens", { timeout: 90_000 });
   await expect(atTrap).toContainText("the trapping lens collects this share of the position information: x ");
   await shot(page, "radiation-ws2-trap-lens-desktop-light");
 });
@@ -47,8 +47,8 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await setField(page, "beam0-group-power", "1000");
   await settled(page);
   // each beam scaled by 1000 / 800, the split kept
-  expect(Number.parseFloat(await page.getByTestId("field-beam0-power").inputValue())).toBeCloseTo(185.375, 2);
+  expect(Number.parseFloat(await page.getByTestId("field-beam0-power").inputValue())).toBeCloseTo(162.25, 2);
   await selectPart(page, "field:3");
-  expect(Number.parseFloat(await page.getByTestId("field-beam3-power").inputValue())).toBeCloseTo(314.625, 2);
+  expect(Number.parseFloat(await page.getByTestId("field-beam3-power").inputValue())).toBeCloseTo(337.75, 2);
   expect(Number.parseFloat(await page.getByTestId("field-beam3-group-power").inputValue())).toBeCloseTo(1000, 6);
 });

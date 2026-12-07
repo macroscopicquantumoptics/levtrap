@@ -7,7 +7,7 @@ Regenerate everything with
 
 ```bash
 pip install -e . matplotlib
-python examples/paper_2607_09896.py      # ~6 min, writes docs/paper/*.png + paper_figures.json
+python examples/paper_2607_09896.py      # ~25 min, writes docs/paper/*.png + paper_figures.json
 ```
 
 The script computes every trap with `levtrap.solve.solve` (equilibrium,
@@ -26,11 +26,19 @@ it): a Result reports it for every coherent pair (`coherent`), and the
 app's "Darken the focus" button in a coherent beam's inspector sets it.
 `tests/test_dark_split.py` checks it against OTT's split.
 
+**The beam is the authors'** (#108). The paper gives waists but not the
+power split; the authors' OTT code (`macroscopicquantumoptics/OTT_data`,
+`buildTrapBeam.m`) builds an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, at
+OTT powers 1 and 2.082, the sum scaled to 0.8 W. The script uses that beam;
+`setup(..., beam="waists")` gives the one levtrap assumed before (the waists
+mapped to angles and the split that darkens the focus). Q_sca and Γ/Ω are
+given in the paper's convention, P·Σ(|p|²+|q|²) with no factor 4, beside the
+physical ones.
+
 The trap itself can be built in the app (two coherent LG beams, circular
 polarisation, phase π), and it is the preset "WS₂ bottle beam (dark trap)"
-(#52). The preset is marked illustrative: the paper does not give the power
-split, so the preset uses the one that darkens the focus, and no dark-trap
-number is checked against the paper in docs/validation.
+(#52), with the authors' beam. The preset is still marked illustrative: the
+beam comes from the authors' code, not from the paper.
 
 | Paper figure | levtrap output | In scope? |
 |---|---|---|
@@ -60,22 +68,29 @@ numbers stated in the text.
 
 * **Same structure.** A finite window of radii gives a 3D-stable dark trap
   above the focus. The window sits on the blue side of the MQ resonance, and
-  z_eq traces a U-shape across it. The MQ term dominates the scattering, and
+  z_eq traces a U-shape across it. The MQ term leads the scattering on the smaller spheres, and
   radial depths are several thousand k_BT.
-* **Stable window:** levtrap ≈ 292–305 nm; paper ≈ 289–307 nm.
-* **z_eq:** levtrap minimum ≈ 0.15 λ₀; paper ≈ 0.05 λ₀.
-* **Frequencies (0.8 W):** levtrap gives radial > axial (≈ 24–43 kHz radial,
-  ≈ 13–28 kHz axial). The paper reports axial > radial (≈ 18 kHz axial).
-* **Depths:** levtrap radial ≈ 3800–7700 k_BT and axial up to ≈ 1370 k_BT;
-  paper radial ≈ 6000–7000 k_BT and axial ≈ 1000 k_BT.
-* **Γ/Ω_z at R = 298 nm:** levtrap ≈ 0.24; paper 0.025.
-* **MQ-only map (S1b):** the paper finds a stable point with MQ alone. In
-  levtrap the MQ-only force has no stable axial zero for this beam.
+* **With the authors' beam (#108)** levtrap gives the paper's Figs. 2 and 3
+  (details in [`CHECKLIST.md`](CHECKLIST.md)):
+  * **Stable window:** levtrap 289–307 nm; paper ≈ 289–307.5 nm.
+  * **z_eq:** levtrap minimum 0.053 λ₀; paper ≈ 0.047 λ₀.
+  * **Frequencies (0.8 W), at 298 nm:** levtrap 15.8 kHz axial, 12.3 radial;
+    paper ≈ 16 and ≈ 13. Axial exceeds radial from 294 nm, as in Fig. 2b.
+  * **Q_sca per multipole at 298 nm:** within 10 % of Fig. 2c; MQ > MD up to 295 nm.
+  * **Γ/Ω_z at R = 298 nm:** levtrap 0.026; paper 0.025.
+  * **Depths:** radial 7430 → 2260 k_BT across the window, axial peak 800 k_BT
+    at 295 nm; the paper ≈ 7300 → 2200 and ≈ 800.
+  * **MQ alone** traps too (S1b), at 0.108 λ₀; the paper ≈ 0.1 λ₀.
+  * **Other TMDs (S2):** windows within 1 nm and axial frequencies within
+    3 %; Γ/Ω_z minima (S3) are still apart for all but WS₂.
+* With the beam levtrap assumed before, the window was 292–305 nm, z_eq 3× the paper's and
+  Γ/Ω_z 0.24, ten times the paper's.
 
 ## Open questions for the authors
 
-The quantitative differences most likely come from beam details the paper
-doesn't specify:
+Answered by the authors' code (#108): 1 (the split, and 0.8 W is the
+combined beam), 2 (NA, not waists), 3 (no factor 4) and 5 (yes). Question 4
+is still open.
 
 1. **Power split** between the LG₀₀ (w = 1.59 µm) and LG₁₀ (w = 0.866 µm)
    beams, and what "0.8 W" refers to. levtrap chooses the split that nulls

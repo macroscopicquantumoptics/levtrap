@@ -286,7 +286,7 @@ test.describe("5: the verdict on a phone", () => {
           await expect(verdict).toContainText("Stable without the curl, but at this pressure the particle spirals out");
           const hint = page.getByTestId("verdict-hint");
           await expect(hint).toBeHidden();
-          await expect(verdict.getByText("The particle rests 237 nm downstream of the focus.")).toBeHidden();
+          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeHidden();
           const folded = (await verdict.boundingBox())!.height;
           // was 300 px (39 %) at 320 × 760, with a mouse or a touch screen
           expect(folded).toBeLessThanOrEqual(0.2 * size.height);
@@ -297,8 +297,8 @@ test.describe("5: the verdict on a phone", () => {
           await details.click();
           await expect(details).toHaveAttribute("aria-expanded", "true");
           await expect(hint).toBeVisible();
-          await expect(hint).toContainText("The gas damps it enough above 65.4 mbar.");
-          await expect(verdict.getByText("The particle rests 237 nm downstream of the focus.")).toBeVisible();
+          await expect(hint).toContainText("The gas damps it enough above 5.01 mbar.");
+          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
           await expectNoSidewaysScroll(page);
           await shot(page, `layout-verdict-unfolded-${view}-${scheme}`);
           await details.click();
@@ -331,7 +331,7 @@ test.describe("5: the verdict on a phone", () => {
   test("the desktop verdict is unchanged: every sentence, no Details", async ({ page }) => {
     await open(page, "preset=ws2-bottle");
     await expect(page.getByTestId("verdict-hint")).toBeVisible();
-    await expect(page.getByTestId("verdict").getByText("The particle rests 237 nm downstream of the focus.")).toBeVisible();
+    await expect(page.getByTestId("verdict").getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
     await expect(page.getByTestId("verdict-details")).toBeHidden();
   });
 });

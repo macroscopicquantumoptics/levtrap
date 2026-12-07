@@ -25,7 +25,7 @@ journal version may differ, the entry says so.
 | Counter-propagating / standing wave | Kamba and Aikawa 2023 | read (C4); not verifiable: focal power, returned fraction, focus positions |
 | Linear Paul trap, nanoparticle | Bykov 2019 | read (C4); not verifiable: charge from the radial frequencies; a factor of two in the end-cap term |
 | Parabolic mirror | Dinter 2024 | read (C4); not verifiable: beam diameter only as an undefined filling factor |
-| Dark trap (WS₂, two LG beams) | Illetschek 2026 | read (C4); not verifiable: the power split is not stated |
+| Dark trap (WS₂, two LG beams) | Illetschek 2026 | read (C4); the beam is in the authors' code, not the paper (#108) |
 
 **What "verified" means.** Every parameter of the Setup and every expected
 value was read from the paper, with its page, figure or table. Each one is
@@ -467,7 +467,18 @@ split of about 0.22 : 0.78 (LG00 : LG10) reproduces the stable range
 frequency is then 1.8 times the paper's under the Ω/2π reading (11.5 times
 under the angular one), and z_eq is 20–30 nm further downstream.
 
-**Why it is not verified.** The power split is not stated.
+**The authors' beam (#108).** The authors' OTT code
+(`macroscopicquantumoptics/OTT_data`) builds the beams from NAs, not waists:
+an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703 at OTT powers 1 : 2.082, the
+sum at 0.8 W. With it levtrap is stable from 289 to 307 nm, with z_eq/λ of
+0.122, 0.056, 0.059, 0.099, axial 17.5, 17.5, 14.5, 10.5 and radial 25.5,
+15.9, 10.4, 6.4 kHz (Ω/2π) at 290, 295, 300, 305 nm: the figure's readings
+within about 10 % (z_eq at 290 nm within 7 %), and Γ/Ω_z = 0.026 at 298 nm
+against the paper's 0.025 (docs/paper/CHECKLIST.md;
+`tests/test_ott_dark_trap_author.py`). The preset uses this beam.
+
+**Why it is not verified.** The beam is not in the paper: it comes from the
+authors' code. The paper's text alone does not fix the trap.
 
 ## Candidates for the open slots
 

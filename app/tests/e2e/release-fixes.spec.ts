@@ -119,7 +119,7 @@ for (const [view, scheme] of [
     await expect(page.getByTestId("preset-paul-linear-badge")).toHaveText("paper comparison pending");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("checked against OTT");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("data-tone", "checked");
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /298 nm radius, 2 nm smaller than this preset's/);
+    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs \(#108\)/);
     await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveText("illustrative");
     await expect(picker).not.toContainText("not from a paper yet");
     await expect(picker).not.toContainText("Papers waiting");
@@ -139,7 +139,7 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await expect(tweezer).toContainText("That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water");
   await expect(tweezer).toContainText("(issue #61)");
   await expect(tweezer).toContainText("(issue #70)");
-  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("Illustrative, not validated");
+  await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("Illustrative, not a verified reference yet");
   await expect(page.getByTestId("help-checks-paul-ring")).toContainText("paper comparison pending");
   await expect(checks.getByRole("link", { name: "docs/validation" })).toBeVisible();
   await shot(page, "fixes-help-validation-desktop-light");

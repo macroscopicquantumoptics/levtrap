@@ -132,7 +132,10 @@ test("an NA sweep keeps the lens model: a sine mapping and a filling stay (#72)"
 });
 
 test("a lens given by waist or half-angle starts from its own NA, and the sweep drops only the waist (#72)", () => {
-  const s = preset("ws2-bottle");
+  // the WS2 bottle beam as levtrap had it before #108: lenses given by their waists
+  const ws2 = preset("ws2-bottle");
+  const waists = [1.59e-6, 8.66e-7];
+  const s = { ...ws2, trap: { fields: (ws2.trap.fields as BeamField[]).map((f, i) => ({ ...f, focus: { kind: "lens" as const, waist: waists[i] } })) } };
   const beam = s.trap.fields[0] as BeamField;
   const n = environmentOf(s).medium_index;
   const na = sweepParams(s).find((p) => p.id === "lens0-NA")!;
@@ -278,9 +281,9 @@ test("a coherent group's total power scales its beams, keeping their split (#97)
   const t = withGroupPower(s, [0, 1], 1.2);
   const [a, b] = (t.trap.fields as BeamField[]).map((f) => f.power);
   assert.ok(Math.abs(a + b - 1.2) < 1e-12);
-  assert.ok(Math.abs(b / (a + b) - 0.5034 / 0.8) < 1e-12);
+  assert.ok(Math.abs(b / (a + b) - 0.5404 / 0.8) < 1e-12);
   // nothing else changes
-  assert.deepEqual({ ...(t.trap.fields[1] as BeamField), power: 0.5034 }, s.trap.fields[1]);
+  assert.deepEqual({ ...(t.trap.fields[1] as BeamField), power: 0.5404 }, s.trap.fields[1]);
   // a group with no power yet: split evenly
   const dark = withGroupPower(s, [0, 1], 0);
   assert.deepEqual((withGroupPower(dark, [0, 1], 0.6).trap.fields as BeamField[]).map((f) => f.power), [0.3, 0.3]);
@@ -290,11 +293,11 @@ test("the split moves power between the pair at a fixed total, and the phase rea
   const s = preset("ws2-bottle");
   const params = sweepParams(s);
   const split = params.find((p) => p.id === "pair0-1-split")!;
-  assert.ok(Math.abs(split.get(s) - 0.5034 / 0.8) < 1e-12);
+  assert.ok(Math.abs(split.get(s) - 0.5404 / 0.8) < 1e-12);
   const t = split.set(s, 0.25);
   const [a, b] = (t.trap.fields as BeamField[]).map((f) => f.power);
   assert.ok(Math.abs(a + b - 0.8) < 1e-12 && Math.abs(b - 0.2) < 1e-12);
-  assert.equal((s.trap.fields[1] as BeamField).power, 0.5034);
+  assert.equal((s.trap.fields[1] as BeamField).power, 0.5404);
   assert.equal(split.check(1.2), "A fraction from 0 to 1.");
   assert.equal(split.check(0), null);
   assert.deepEqual(defaultRange(split, s), [0, 1]);

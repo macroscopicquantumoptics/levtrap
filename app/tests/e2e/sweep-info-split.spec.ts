@@ -2,25 +2,20 @@
 import { expect, test } from "@playwright/test";
 import { open, selectPart, setField, settled, shot } from "./helpers";
 
-test("the WS2 bottle beam is already dark; unbalanced, Darken the focus restores its split", async ({ page }) => {
+test("the WS2 bottle beam is not quite dark: Darken the focus sets the split that is (#108)", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
   await settled(page);
   await selectPart(page, "field:1");
-  // the preset uses the split that darkens the focus: the button has nothing to do
-  await expect(page.getByTestId("beam1-darken")).toBeDisabled();
-  await expect(page.getByTestId("beam1-darken-note")).toContainText("The focus is dark: 62.92 % of the pair's power in beam 2.");
-  await shot(page, "darken-ws2-desktop-light");
-  // 300 mW in beam 2: 0.2966 + 0.3 W, unbalanced
-  await setField(page, "beam1-power", "300");
-  await settled(page);
+  // the authors' powers (1 : 2.082) leave a little light at the focus of their NAs
   await expect(page.getByTestId("beam1-darken")).toBeEnabled();
-  await expect(page.getByTestId("beam1-darken-note")).toContainText("the two beams then cancel at the focus");
+  await expect(page.getByTestId("beam1-darken-note")).toContainText("Sets 60.59 % of the pair's power in beam 2, at the same total: the two beams then cancel at the focus.");
+  await shot(page, "darken-ws2-desktop-light");
   await page.getByTestId("beam1-darken").click();
   await settled(page);
-  // the same total (596.6 mW), split as the engine says: 62.92 % in beam 2, 375.4 mW
-  expect(Number.parseFloat(await page.getByTestId("field-beam1-power").inputValue())).toBeCloseTo(375.4, 0);
+  // the same total (800 mW), split as the engine says: 60.59 % in beam 2, 484.7 mW
+  expect(Number.parseFloat(await page.getByTestId("field-beam1-power").inputValue())).toBeCloseTo(484.7, 0);
   await expect(page.getByTestId("beam1-darken")).toBeDisabled();
-  await expect(page.getByTestId("beam1-darken-note")).toContainText("The focus is dark");
+  await expect(page.getByTestId("beam1-darken-note")).toContainText("The focus is dark: 60.59 % of the pair's power in beam 2.");
 });
 
 test("Darken the focus, in the dark scheme", async ({ page }) => {

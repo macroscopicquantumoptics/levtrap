@@ -79,10 +79,10 @@ export interface MultipoleShare {
 
 /** Each multipole's share of the scattered power, largest first (#80): the
  * beams' own split at the equilibrium, beside a plane wave's. A focused or
- * structured beam excites each order with its own weight: the dark trap of
- * arXiv:2607.09896 puts most of the light into the magnetic quadrupole,
- * where a plane wave on the same sphere scatters mostly into the magnetic
- * dipole. Empty without the split (a Result from before #80, or no light). */
+ * structured beam excites each order with its own weight: in the dark trap
+ * of arXiv:2607.09896 the magnetic quadrupole overtakes the magnetic dipole
+ * on spheres below about 294 nm, where a plane wave on the same sphere
+ * scatters mostly into the magnetic dipole. Empty without the split (a Result from before #80, or no light). */
 export function multipoleShares(result: Result): MultipoleShare[] {
   const o = result.optical;
   const P = o?.P_sca_multipoles;

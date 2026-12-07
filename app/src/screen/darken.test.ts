@@ -8,19 +8,19 @@ import { RECORDED } from "./recorded.ts";
 const preset = (id: string) => PRESETS.find((p) => p.id === id)!.setup;
 const powers = (s: Setup) => s.trap.fields.map((f) => (f as BeamField).power);
 
-test("the WS2 bottle beam is already dark: the button reproduces its split within the preset's rounding (#79)", () => {
+test("the WS2 bottle beam is not quite dark: the button offers the split that empties the focus (#79, #108)", () => {
   const s = preset("ws2-bottle");
   const r = RECORDED["ws2-bottle"]!;
   const dark = darkFocus(s, r, 1)!;
   assert.deepEqual(dark.pair, [0, 1]);
-  // the engine's split, OTT's for this pair (tests/test_dark_split.py), and a null at the focus
-  assert.ok(Math.abs(dark.split - 0.6292439) < 1e-6);
+  // the authors' powers (1 : 2.082, #108) are not the split that nulls the focus of their NAs
+  assert.ok(Math.abs(dark.now - 0.6755) < 1e-4);
+  assert.ok(Math.abs(dark.split - 0.6058842) < 1e-6);
   assert.ok(dark.residual < 1e-9);
-  // the preset's powers are this split of 0.8 W, rounded to 0.1 mW
+  // the button keeps the total power
   const [p1, p2] = powers(darkened(s, dark));
-  assert.ok(Math.abs(p1 - 0.2966) < 5e-5 && Math.abs(p2 - 0.5034) < 5e-5);
+  assert.ok(Math.abs(p2 / (p1 + p2) - dark.split) < 1e-12);
   assert.ok(Math.abs(p1 + p2 - 0.8) < 1e-12);
-  assert.ok(Math.abs(dark.now - dark.split) < 5e-4);
   // either beam of the pair offers it
   assert.deepEqual(darkFocus(s, r, 0), dark);
 });
