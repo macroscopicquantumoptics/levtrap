@@ -15,9 +15,12 @@ export function pythonLiteral(value: unknown, indent = 0): string {
   if (value === false) return "False";
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return value > 0 ? 'float("inf")' : value < 0 ? '-float("inf")' : 'float("nan")';
+    // without the float noise of a converted unit (150 nm is 1.5000000000000002e-7 m): 12 digits, far more than
+    // any field shows, the same numbers to 1e-12 (#130)
+    const v = Number(value.toPrecision(12));
     // very small or large numbers in exponent form, as a physicist writes them: 1.064e-6
-    const a = Math.abs(value);
-    return a !== 0 && (a < 1e-3 || a >= 1e6) ? value.toExponential() : String(value);
+    const a = Math.abs(v);
+    return a !== 0 && (a < 1e-3 || a >= 1e6) ? v.toExponential() : String(v);
   }
   if (typeof value === "string") return JSON.stringify(value);
   if (Array.isArray(value)) {

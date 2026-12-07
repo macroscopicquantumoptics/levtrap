@@ -143,21 +143,24 @@ def test_blue_detuning_heats():
     assert any("heats the motion along x" in w for w in r["warnings"])
 
 
-def test_static_spring_and_its_correction(node, bare):
-    """The solver's force holds the static spring 2 |dG|^2 Delta / (hbar (Delta^2 + kappa^2/4)); the
-    cavity block replaces it with the spring at the motion's frequency."""
+def test_spring_at_the_motions_frequency(node, bare):
+    """The modes hold the cavity's spring at their own frequency (#130): m W^2 = k_bare + S(W) |dG|^2 / hbar,
+    S(W) = chi(Delta - W) + chi(Delta + W); the cavity block, the modes and the breakdown agree."""
     light, mass = light_of(SETUP)
     c = light.cavity
     W0 = 2 * math.pi * next(m["frequency"] for m in bare["modes"] if m["name"] == "x")
-    W1 = 2 * math.pi * next(m["frequency"] for m in node["modes"] if m["name"] == "x")
-    dG = c.coupling(np.array([node["equilibrium"]]))[1][0, 0]
-    static = 2 * abs(dG) ** 2 * c.delta / (HBAR * (c.delta**2 + c.kappa**2 / 4))
-    assert mass * (W1**2 - W0**2) == pytest.approx(static, rel=2e-3)
-    x = next(m for m in node["cavity"]["modes"] if m["name"] == "x")
+    x = next(m for m in node["modes"] if m["name"] == "x")
     W = 2 * math.pi * x["frequency"]
+    dG = c.coupling(np.array([node["equilibrium"]]))[1][0, 0]
     dyn = c._spring(W, abs(dG) ** 2 / HBAR, c.delta)
     assert mass * (W**2 - W0**2) == pytest.approx(dyn, rel=2e-3)
-    assert x["frequency_shift"] == pytest.approx(x["frequency"] - W1 / (2 * math.pi))
+    cx = next(m for m in node["cavity"]["modes"] if m["name"] == "x")
+    assert cx["frequency"] == x["frequency"]
+    static = 2 * abs(dG) ** 2 * c.delta / (HBAR * (c.delta**2 + c.kappa**2 / 4))
+    W1 = math.sqrt(W0**2 + static / mass)
+    assert cx["frequency_shift"] == pytest.approx((W - W1) / (2 * math.pi), rel=2e-3)
+    total = sum(b["stiffness"]["x"] for b in node["breakdown"])
+    assert total == pytest.approx(x["stiffness"], rel=2e-3)
     notes = next(m for m in node["models"] if m["quantity"] == "cavity")["notes"]
     assert any("not slow next to the cavity's linewidth" in n for n in notes)
 
@@ -171,11 +174,25 @@ def test_a_fast_cavity_follows_the_particle():
     assert not any("not slow next to" in n for n in notes)
 
 
+def test_the_cavity_is_named_when_it_repels():
+    """A larger particle in the app's default cavity (#130): the cavity's spring, not the tweezer, makes the
+    motion along its axis loose, and the warning says so."""
+    s = with_cavity(direction=[0, 1, 0])
+    s["particle"]["radius"] = 150e-9
+    s["trap"]["fields"][0].update(power=0.2, polarisation="x")
+    r = solve(s)
+    assert not r["stable"]
+    assert "No stable trap: the cavity's spring pushes the particle away along y." in r["warnings"]
+    assert not any(w.startswith("No stable trap: the particle is pushed away") for w in r["warnings"])
+
+
 def test_breakdown_names_the_cavity(node):
     kinds = [b["kind"] for b in node["breakdown"]]
     assert kinds == ["beam", "cavity"]
     cav = node["breakdown"][1]
-    assert cav["fields"] == [1] and cav["stiffness"]["x"] < 0  # red detuning softens
+    # the motion along x (433 kHz) is faster than the detuning (315 kHz): the cavity's spring at that
+    # frequency stiffens it, where its static spring would soften it
+    assert cav["fields"] == [1] and cav["stiffness"]["x"] > 0
 
 
 def test_antinode_couples_along_the_beam():

@@ -190,6 +190,8 @@ test("a setup as a Python literal", () => {
   assert.equal(pythonLiteral({ a: true, b: null, c: [1, 2, 3], d: "x" }), '{\n    "a": True,\n    "b": None,\n    "c": [1, 2, 3],\n    "d": "x",\n}');
   assert.equal(pythonLiteral([[0.6, 0], [0, 0.8]]), "[\n    [0.6, 0],\n    [0, 0.8],\n]");
   assert.equal(pythonLiteral([1.064e-6, 1e-4, 0.2, 2.5e6]), "[1.064e-6, 1e-4, 0.2, 2.5e+6]");
+  // no float noise from a unit conversion (#130): 150 nm, 0.1 + 0.2
+  assert.equal(pythonLiteral([150 * 1e-9, 0.1 + 0.2, 1 / 3]), "[1.5e-7, 0.3, 0.333333333333]");
   const code = pythonSnippet(PRESETS[0].setup, "Optical tweezer", { version: "0.1.0+c48e3c4", commit: "c48e3c4".padEnd(40, "0") });
   assert.match(code, /^# Optical tweezer: /);
   // the commit the page runs (a build between releases is not on PyPI), which gives the same numbers (#111)

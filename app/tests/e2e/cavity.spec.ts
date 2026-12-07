@@ -52,3 +52,21 @@ test("removing the beam takes its cavity with it", async ({ page }) => {
   await page.getByTestId("add-field").click();
   await expect(page.getByTestId("add-cavity")).toBeDisabled(); // no beam to drive it
 });
+
+test("the add-field menu stays in an 800 x 600 window with the plots drawer open (#130)", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await page.setViewportSize({ width: 800, height: 600 });
+  await page.getByTestId("tab-forces").click();
+  await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "forces");
+  await page.getByTestId("add-field").click();
+  const menu = page.getByRole("menu", { name: "Add a field" });
+  await expect(menu).toBeVisible();
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(600);
+  // the first and the last entries can be reached
+  await expect(page.getByTestId("add-counter-beam")).toBeInViewport();
+  await page.getByTestId("add-cavity").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("add-cavity")).toBeInViewport();
+  await shot(page, "add-field-800x600-drawer");
+});

@@ -192,8 +192,10 @@ reached, so it never goes back when a later file joins a stage's total.
   group of that beam) into the cavity's standing-wave mode, of field
   E_c = √(2ħω/ε₀V) per photon, V = π w² L / 4, polarised as the beam's field
   at `position` across the cavity axis. In the dipole model the coupling is
-  G(r) = −(Re α/4) E_c f(r) E*(r)·ε; the cavity follows the particle, so its
-  force joins the solver's as a static force. A trap has at most one cavity.
+  G(r) = −(Re α/4) E_c f(r) E*(r)·ε. The trap is searched without the
+  cavity; its static force then moves the equilibrium, and its spring joins
+  the modes at each motion's own frequency (#130, below). A trap has at most
+  one cavity.
 * Paul trap a and q follow Leibfried et al., RMP 75, 281 (2003) (see
   `src/levtrap/fields/paul.py` for the per-geometry formulas).
 * Limits (#122). The particle's size parameter ka = 2π n_medium a / λ (a its
@@ -283,13 +285,23 @@ Models per field:
 | paul | `pseudopotential` | Mathieu \|q\| ≲ 0.4 | Mathieu equation |
 | paul | `mathieu` (exact secular frequency) | inside first stability region (an axis with no RF: any a > 0) | Floquet exponent |
 | gravity | exact | — | — |
-| cavity | `coherent scattering (dipole)` | ka ≲ 0.5; the static force adiabatic (Ω ≪ κ), the rates at the motion's frequency | `fields/cavity.py`; Delić et al., PRL 122, 123602 (2019) |
+| cavity | `coherent scattering (dipole)` | ka ≲ 0.5; linear response: the spring and the rates at the motion's own frequency; the depth without the cavity | `fields/cavity.py`; Delić et al., PRL 122, 123602 (2019) |
 
-The cavity's static force holds its spring at zero frequency (adiabatic), so
-the mode frequencies hold that spring. Its `cavity` block takes the spring
-at the motion's own frequency instead: m Ω² = m Ω_s² − k(0) + k(Ω), with
-k(Ω) = (|∂G|²/ħ) [(Δ−Ω)/((Δ−Ω)² + κ²/4) + (Δ+Ω)/((Δ+Ω)² + κ²/4)] and Ω_s the
-solver's frequency, and gives per mode the coupling
+The cavity's static force holds its spring at zero frequency, which holds
+only for a cavity much faster than the motion (κ ≫ Ω); levtrap's default
+cavity (κ/2π = 192 kHz) is slower than a tweezer's motion. So
+(`levtrap.solve.cavity_trap`, #130) the trap is searched with the other
+fields, the cavity's static force moves the equilibrium (Newton steps), and
+each mode's frequency solves m Ω² = k(Ω), its stiffness along its own axis
+of K(Ω) = K − k(0) M + k(Ω) M: K the stiffness of every field's static force,
+M = Re(c c^H)/ħ with c = ∂G − (Re α/4) E_c² ∂(f²) a*, and
+k(Ω) = (Δ−Ω)/((Δ−Ω)² + κ²/4) + (Δ+Ω)/((Δ+Ω)² + κ²/4). The modes, the
+verdict, the dynamics and the breakdown all hold that spring; a mode the
+cavity's spring alone makes loose gets its own warning ("No stable trap: the
+cavity's spring pushes the particle away along …"). The depth is taken with
+the other fields. The `cavity` block's `frequency` is the mode's, and
+`frequency_shift` it less the frequency with the static spring. It gives per
+mode the coupling
 ħg = x_zpf |∂G − (Re α/4) E_c² ∂(f²) a*|, the sideband rates
 A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
 (Γ_heat + A+)/(A− − A+ + γ), Γ_heat the `rates` block's reheating.
@@ -332,7 +344,7 @@ A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
                         "anti_stokes": 3.3e5, "stokes": 1.3e4,      // 1/s, A− and A+
                         "cooling_rate": 3.2e5,                      // 1/s, A− − A+ (negative heats)
                         "occupation_min": 0.042, "occupation": 0.17,  // A+/(A− − A+); with the gas and the recoil
-                        "frequency": 4.33e5, "frequency_shift": 6.6e4}, …]},  // Hz: with the spring at Ω
+                        "frequency": 4.33e5, "frequency_shift": 6.6e4}, …]},  // Hz: the mode's; it less with the static spring
   "coherent": [{"fields": [0, 1],         // per coherent pair of beams (indices into trap.fields), if any (#79):
                 "dark_split": 0.629,      //  the fraction of the pair's power in the second beam that darkens
                 "residual": 0.0}],        //  the first beam's focus, and |E|² left there over the two intensities

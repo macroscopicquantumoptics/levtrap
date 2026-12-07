@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { useDismiss } from "../hooks.ts";
+import { fitMenu } from "./menuFit.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import styles from "./ui.module.css";
 
@@ -19,13 +20,32 @@ export interface MenuProps {
 export function Menu({ button, side = "below", align = "start", label, children }: MenuProps) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  const [fit, setFit] = useState<{ side: "below" | "above"; maxHeight: number } | null>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(node, open, close);
+  // keep the whole menu in the window: a menu opening above a button low on a small window lost its first items
+  useLayoutEffect(() => {
+    // closed, the last fit is kept: it is measured again, before the menu is painted, when it opens
+    if (!open || !node || !menu) return;
+    const place = () => setFit(fitMenu(side, node.getBoundingClientRect(), menu.scrollHeight, window.innerHeight));
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, node, menu, side]);
   return (
     <span className={styles.anchor} ref={setNode}>
       {button({ "aria-expanded": open, "aria-haspopup": "menu", onClick: () => setOpen((o) => !o) })}
       {open && (
-        <div className={`${styles.island} ${styles.menu}`} role="menu" aria-label={label} data-side={side} data-align={align}>
+        <div
+          ref={setMenu}
+          className={`${styles.island} ${styles.menu}`}
+          role="menu"
+          aria-label={label}
+          data-side={fit?.side ?? side}
+          data-align={align}
+          style={fit ? { maxHeight: fit.maxHeight } : undefined}
+        >
           {children(close)}
         </div>
       )}
