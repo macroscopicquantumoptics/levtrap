@@ -542,7 +542,9 @@ def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: f
         notes.append(f"the motion along {', '.join(fast)} is not slow next to the cavity's linewidth: the modes' "
                      "frequencies hold the cavity's static spring, the cavity block's the spring at the motion's "
                      "own frequency")
-    heated = [b["name"] for b in block["modes"] if b["cooling_rate"] is not None and b["cooling_rate"] < 0]
+    # a motion the cavity heats faster than the gas damps it: it has no steady occupation
+    gas = (result.get("rates") or {}).get("gas_damping") or 0.0
+    heated = [b["name"] for b in block["modes"] if b["cooling_rate"] is not None and b["cooling_rate"] + gas < 0]
     if heated:
         result["warnings"].append(f"trap.fields[{index}]: the cavity heats the motion along {', '.join(heated)} "
                                   "(a laser above the cavity's resonance, detuning > 0, heats)")
