@@ -1,14 +1,14 @@
-/** #52: the WS2 bottle-beam dark trap, as an illustrative preset. */
+/** #52, #108: the WS2 bottle-beam dark trap, the setup of a verified paper. */
 import { expect, test } from "@playwright/test";
 import { open, partButton, settled, shot } from "./helpers";
 
-test("the WS2 bottle beam is offered as illustrative, and opens a dark trap", async ({ page }) => {
+test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dark trap", async ({ page }) => {
   await open(page, "preset=tweezer");
   await page.getByTestId("file-menu").click();
   await page.getByTestId("open-presets").click();
-  await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toContainText("illustrative");
-  // its beams are checked against OTT on this very trap; the rest is in Help → Validation (#119)
-  await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("checked against OTT");
+  await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveCount(0);
+  // the setup of Illetschek et al. with the authors' beam (#108); the rest is in Help → Validation (#119)
+  await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("from a checked paper");
   // the picture shows its card, below the fold of the picker's list
   await page.getByTestId("preset-ws2-bottle").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("preset-ws2-bottle-badge")).toBeInViewport();

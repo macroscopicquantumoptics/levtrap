@@ -89,6 +89,20 @@ export function resultRows(result: Result): Row[] {
     add("spirals out below", "", dyn.pressure_threshold, "Pa", model);
     for (const b of ["xy", "xz", "yz"] as const) add("curl of the stiffness", b, dyn.curl[b], "N/m", model);
   }
+  if (result.cavity) {
+    // the cavity driven by coherent scattering (#120)
+    const c = result.cavity;
+    const model = modelOf(result, "cavity");
+    add("cavity linewidth κ/2π", "", c.linewidth, "Hz", model);
+    add("cavity finesse", "", c.finesse, "", model);
+    add("cavity detuning Δ/2π", "", c.detuning, "Hz", model);
+    add("cavity photons", "", c.photons, "", model);
+    for (const m of c.modes) add("cavity coupling g/2π", m.name, m.coupling, "Hz", model);
+    for (const m of c.modes) add("cavity cooling rate", m.name, m.cooling_rate, "1/s", model);
+    for (const m of c.modes) add("occupation with the cavity", m.name, m.occupation, "", model);
+    for (const m of c.modes) add("occupation the cavity alone reaches", m.name, m.occupation_min, "", model);
+    for (const m of c.modes) add("frequency with the cavity's spring", m.name, m.frequency, "Hz", model);
+  }
   if (result.pattern) patternRows(result.pattern, add, modelOf(result, "pattern") || "mie (ok)");
   return rows;
 }

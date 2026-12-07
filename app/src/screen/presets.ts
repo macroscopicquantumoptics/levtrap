@@ -8,7 +8,9 @@
  * references.json, C3). When a paper's setup for that type has been checked
  * against the paper ("verified"), the preset is that setup and cites it;
  * until then it keeps example values, says so, and names the paper it is
- * waiting for. No entry is verified yet. The picker's card shows a badge
+ * waiting for. The first preset of a trap type is the paper's setup; a later
+ * one (a variation, such as the WS₂ bottle beam from both sides) keeps its
+ * own values and names the paper. The picker's card shows a badge
  * (presetBadge); Help → Validation the rest (presetDetails, #119).
  */
 import { DEFAULT_SETUP } from "../engine/setup.ts";
@@ -32,6 +34,8 @@ export interface Preset {
   illustrative?: boolean;
   /** the paper the values are from (verified), or the papers they will come from (wanted) */
   references: Reference[];
+  /** a variation of a verified paper's setup (a later preset of its trap type): the paper, whose numbers this preset's are not */
+  after?: Reference;
   /** the issue that makes the engine compute this trap type, while it cannot */
   pending?: number;
   /**
@@ -69,6 +73,13 @@ export function presetBadge(p: Preset): PresetBadge {
     return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
   }
   if (p.ott) return { text: "checked against OTT", tone: "checked", title: p.ott };
+  if (p.after) {
+    return {
+      text: "after a checked paper",
+      tone: "pending",
+      title: `A variation of the setup of ${shortCitation(p.after)}, whose numbers levtrap reproduces; this trap's own numbers are not compared with a paper. ${SEE_HELP}`,
+    };
+  }
   return { text: "paper comparison pending", tone: "pending", title: `levtrap's numbers for this trap type are still to be compared with a paper's. ${SEE_HELP}` };
 }
 
@@ -85,7 +96,8 @@ export function presetDetails(p: Preset): { check: string | null; source: string
     papers: p.references
       .filter((r) => r.status === "wanted" || r.disagrees)
       .filter((r, i, all) => all.findIndex((o) => (o.doi ?? o.title) === (r.doi ?? r.title)) === i)
-      .map((r) => ({ reference: r, note: r.disagrees ? disagreementNote(r) : `To be checked against ${shortCitation(r)}` })),
+      .map((r) => ({ reference: r, note: r.disagrees ? disagreementNote(r) : `To be checked against ${shortCitation(r)}` }))
+      .concat(p.after ? [{ reference: p.after, note: `A variation of the setup of ${shortCitation(p.after)}; its own numbers are not compared with the paper` }] : []),
   };
 }
 
@@ -141,9 +153,9 @@ const BASE: Base[] = [
     slot: "dark_trap",
     name: "WS₂ bottle beam (dark trap)",
     blurb: "A 300 nm WS₂ sphere held above a dark focus: two coherent circularly polarised LG beams, opposite in phase.",
+    // replaced by the verified entry's source (buildPresets); kept for buildPresets without it
     source:
-      "Illustrative, not a verified reference yet: after Illetschek et al., arXiv:2607.09896, with the beam from the authors' own code, which the paper does not give: an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, powers 1 : 2.082, 0.8 W in all. With it levtrap gives the paper's stable radii, frequencies and Γ/Ω at 298 nm (#108)",
-    illustrative: true,
+      "After Illetschek et al., arXiv:2607.09896, with the beam from the authors' own code (#108): an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, powers 1 : 2.082, 0.8 W in all",
     // tests/test_ott_dark_trap.py
     ott: "levtrap computes a pair of these beams as OTT v1 run in MATLAB does, to 1e-12, and their forces to 1e-10 on a WS₂ sphere of 298 nm radius: the waist-mapped pair levtrap assumed before the authors gave their NAs (#108), not this preset's.",
     setup: {
@@ -206,9 +218,12 @@ export function buildPresets(references: readonly Reference[]): Preset[] {
     const forSlot = references.filter((r) => r.slot === base.slot);
     // a paper levtrap disagrees with (C4) is named, not used: the example stays until the disagreement is resolved
     const paper = forSlot.find((r) => r.status === "verified" && r.setup && !r.schema_gaps?.length && !r.disagrees);
-    if (paper) {
-      return { ...base, setup: paper.setup!, source: `${paper.authors.split(",")[0]} et al., ${paper.journal}`, references: [paper] };
+    // only the trap type's first preset is the paper's setup; a later one is a variation of it
+    const first = BASE.find((b) => b.slot === base.slot) === base;
+    if (paper && first) {
+      return { ...base, setup: paper.setup!, source: `${paper.authors.split(",")[0]} et al., ${paper.journal}`, illustrative: false, references: [paper] };
     }
+    if (paper) return { ...base, after: paper, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees) };
     return { ...base, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees) };
   });
 }

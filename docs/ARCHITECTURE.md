@@ -27,7 +27,7 @@ method.
 | **Setup** | Everything needed to compute: particle, trap, environment. Saved as a setup file. | scene, config, request |
 | **Particle** | A homogeneous sphere: radius, material (n, k, density), charge. | bead, object |
 | **Trap** | A list of **fields** acting on the particle. | potential |
-| **Field** | One source of force: a beam, a Paul trap, gravity. | component |
+| **Field** | One source of force: a beam, a Paul trap, gravity, a cavity. | component |
 | **Beam** | A focused laser beam with a direction, a focus position and a focusing optic. | laser |
 | **Environment** | Gas species, pressure, temperature. | bath |
 | **Result** | What the engine returns for a setup: equilibrium, frequencies, depth, rates, each with its model and validity. | output |
@@ -47,7 +47,7 @@ src/levtrap/solve.py     Setup -> Result; picks models, runs them (the one entry
 src/levtrap/beams.py     a beam field as an OTT beam in its own frame; optics.py places it in the lab
 src/levtrap/particle.py  the particle's n, k, density at a wavelength, and its T-matrix
 src/levtrap/focusing.py  beams focused by a real optic (asphere, parabolic mirror)
-src/levtrap/fields/      one module per field kind (optical, paul, gravity)
+src/levtrap/fields/      one module per field kind (optical, paul, gravity, cavity)
 src/levtrap/rates.py     gas damping, recoil, heating
 src/levtrap/spectrum.py  displacement spectrum, occupation, effective temperature (E4)
 src/levtrap/pattern.py   scattered far field, collection efficiency
@@ -162,7 +162,14 @@ reached, so it never goes back when a later file joins a stage's total.
      "dc_voltage": 0, "endcap_voltage": 5,
      "r0": 1e-3, "z0": 2e-3,                          // m
      "geometry_factors": {"radial": 1.0, "axial": 0.3}},
-    {"kind": "gravity", "g": [0, -9.81, 0]}
+    {"kind": "gravity", "g": [0, -9.81, 0]},
+    {"kind": "cavity", "driven_by": "beam1",          // id of the beam whose scattered light drives it (#120)
+     "direction": [1, 0, 0], "position": [0, 0, 0],   // the cavity's axis, a point on it [m]
+     "length": 1.07e-2, "waist": 41.1e-6,             // m
+     "finesse": 73000,                                // or "linewidth": κ/2π [Hz], one of the two
+     "detuning": -315e3,                              // Hz, (ω_laser − ω_cavity)/2π: negative cools
+     "phase": 1.5708}                                 // the mode is cos(k s + phase) along the axis:
+                                                      //  π/2 (default) a node at "position", 0 an antinode
   ]}
 }
 ```
@@ -180,6 +187,13 @@ reached, so it never goes back when a later file joins a stage's total.
   lab. `phase` multiplies the beam's coefficients by e^{iφ} about its own
   focus. Beams linked by `coherent_with` are rescaled together to the sum of
   their `power`s; the others keep their own.
+* A cavity (#120, `src/levtrap/fields/cavity.py`) is driven by coherent
+  scattering: the particle scatters its beam's light (the whole coherent
+  group of that beam) into the cavity's standing-wave mode, of field
+  E_c = √(2ħω/ε₀V) per photon, V = π w² L / 4, polarised as the beam's field
+  at `position` across the cavity axis. In the dipole model the coupling is
+  G(r) = −(Re α/4) E_c f(r) E*(r)·ε; the cavity follows the particle, so its
+  force joins the solver's as a static force. A trap has at most one cavity.
 * Paul trap a and q follow Leibfried et al., RMP 75, 281 (2003) (see
   `src/levtrap/fields/paul.py` for the per-geometry formulas).
 * Limits (#122). The particle's size parameter ka = 2π n_medium a / λ (a its
@@ -269,6 +283,16 @@ Models per field:
 | paul | `pseudopotential` | Mathieu \|q\| ≲ 0.4 | Mathieu equation |
 | paul | `mathieu` (exact secular frequency) | inside first stability region (an axis with no RF: any a > 0) | Floquet exponent |
 | gravity | exact | — | — |
+| cavity | `coherent scattering (dipole)` | ka ≲ 0.5; the static force adiabatic (Ω ≪ κ), the rates at the motion's frequency | `fields/cavity.py`; Delić et al., PRL 122, 123602 (2019) |
+
+The cavity's static force holds its spring at zero frequency (adiabatic), so
+the mode frequencies hold that spring. Its `cavity` block takes the spring
+at the motion's own frequency instead: m Ω² = m Ω_s² − k(0) + k(Ω), with
+k(Ω) = (|∂G|²/ħ) [(Δ−Ω)/((Δ−Ω)² + κ²/4) + (Δ+Ω)/((Δ+Ω)² + κ²/4)] and Ω_s the
+solver's frequency, and gives per mode the coupling
+ħg = x_zpf |∂G − (Re α/4) E_c² ∂(f²) a*|, the sideband rates
+A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
+(Γ_heat + A+)/(A− − A+ + γ), Γ_heat the `rates` block's reheating.
 
 ## 6. Result (version 1)
 
@@ -298,6 +322,17 @@ Models per field:
               "rays": [...], "wavefront": {...}}],                         // with want "lens": traced rays, W map (#49)
   "mirrors": [{"field": 0, "reflected": 0.98, "rim_angle_deg": 112.6,     // per beam from a parabolic mirror (E3)
                "hole_angle_deg": 9.5, "deep": true, "clipping_loss": …, "Nmax": 25}],
+  "cavity": {"field": 3, "driven_by": "beam1",       // with a cavity field (#120); null without an equilibrium
+             "linewidth": 1.92e5, "finesse": 73000, "fsr": 1.4e10,  // Hz, κ/2π; Hz
+             "mode_volume": 1.4e-11, "field_per_photon": 54.5,       // m³, V/m
+             "detuning": -3.15e5, "dispersive_shift": 0,             // Hz
+             "drive_field": 2.5e7, "drive": 3e-7, "photons": 1e-24,  // V/m; Hz, |G|/2πħ; at the equilibrium
+             "modes": [{"name": "x", "axis": [1, 0, 0],
+                        "coupling": 8.0e4,                          // Hz, g/2π
+                        "anti_stokes": 3.3e5, "stokes": 1.3e4,      // 1/s, A− and A+
+                        "cooling_rate": 3.2e5,                      // 1/s, A− − A+ (negative heats)
+                        "occupation_min": 0.042, "occupation": 0.17,  // A+/(A− − A+); with the gas and the recoil
+                        "frequency": 4.33e5, "frequency_shift": 6.6e4}, …]},  // Hz: with the spring at Ω
   "coherent": [{"fields": [0, 1],         // per coherent pair of beams (indices into trap.fields), if any (#79):
                 "dark_split": 0.629,      //  the fraction of the pair's power in the second beam that darkens
                 "residual": 0.0}],        //  the first beam's focus, and |E|² left there over the two intensities

@@ -22,6 +22,7 @@ const edit = (f: (s: Record<string, any>) => void) => {
   return s;
 };
 const beam = fixture.trap.fields[0];
+const cavity = { kind: "cavity", driven_by: "tw", length: 1e-2, waist: 4e-5, finesse: 7e4, detuning: -3e5 };
 const paul = { kind: "paul", geometry: "linear", rf_voltage: 300, rf_frequency: 5e3, r0: 1e-3, z0: 2e-3 };
 
 const CASES: Case[] = [
@@ -104,6 +105,16 @@ const CASES: Case[] = [
   ["1 mm sphere refused", edit((s) => (s.particle.radius = 1e-3))],
   ["large sphere, ka at the shorter of two wavelengths", edit((s) => { s.particle.radius = 4e-6; s.trap.fields.push({ ...beam, id: "b2", wavelength: 3e-6 }); })],
   ["large sphere in a Paul trap alone", edit((s) => { s.particle.radius = 50e-6; s.particle.charge = 1e4; s.trap.fields = [paul]; })],
+  // a cavity driven by coherent scattering (#120)
+  ["cavity", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push(cavity); })],
+  ["cavity by linewidth", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, finesse: undefined, linewidth: 2e5, phase: 0, direction: [0, 1, 0] }); })],
+  ["cavity both widths", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, linewidth: 2e5 }); })],
+  ["cavity no width", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, finesse: null }); })],
+  ["cavity no beam", edit((s) => s.trap.fields.push(cavity))],
+  ["cavity driven by gravity", edit((s) => s.trap.fields.push({ kind: "gravity", id: "tw" }, cavity))],
+  ["cavity wide waist", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, waist: 0.02 }); })],
+  ["cavity no detuning", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, detuning: undefined }); })],
+  ["cavity finesse below 1", edit((s) => { s.trap.fields[0].id = "tw"; s.trap.fields.push({ ...cavity, finesse: 0.5 }); })],
   ["twelve fields", edit((s) => { s.trap.fields = Array.from({ length: 12 }, () => ({ kind: "gravity" })); })],
   ["thirteen fields", edit((s) => { s.trap.fields = Array.from({ length: 13 }, () => ({ kind: "gravity" })); })],
 ];

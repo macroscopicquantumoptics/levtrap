@@ -1,7 +1,7 @@
 "use client";
 
 import { Component, lazy, Suspense, useId, useState, type ReactNode } from "react";
-import type { BeamField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
+import type { BeamField, CavityField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
 import { useSize } from "./hooks.ts";
 import { directionOf, environmentOf, gravityOf, partsOf, paulAxisOf, paulToLab, positionOf, type Part, type PartId } from "./model.ts";
 import {
@@ -420,6 +420,64 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
       const ringTop = project(view, [0, vertical ? z0 + 0.6 * r0 : outer, 0]);
       spots.push({ part: part(id), x: ringTop[0], y: Math.max(top + 14, ringTop[1] - 26) });
     }
+  });
+
+  // ---- cavity (#120): its mode across the scene, the standing wave's antinodes true to the scale bar,
+  // and its two mirrors at the edges (not to scale: a cavity is millimetres to centimetres long)
+  fields.forEach((f, index) => {
+    if (f.kind !== "cavity") return;
+    const cavity: CavityField = f;
+    const id: PartId = `field:${index}`;
+    const driver = fields.find((g): g is BeamField => g.kind === "beam" && g.id === cavity.driven_by);
+    const A = projectVector(view.scale, unit(cavity.direction ?? [1, 0, 0]));
+    const len = Math.hypot(A[0], A[1]);
+    if (len < 0.2 * view.scale) return; // the axis points out of the picture
+    const a: Point = [A[0] / len, A[1] / len];
+    const n: Point = [-a[1], a[0]];
+    const C = project(view, cavity.position ?? [0, 0, 0]);
+    // how far the mode reaches before the picture's edge, from C along ±a
+    const reach = (sign: number) => {
+      const out: number[] = [];
+      for (const [c, d, lo, hi] of [[C[0], sign * a[0], left, right], [C[1], sign * a[1], top, bottom]] as const) {
+        if (Math.abs(d) > 1e-9) out.push(Math.max(0, ((d > 0 ? hi : lo) - c) / d));
+      }
+      return Math.min(...out) - 18;
+    };
+    const ends = [-Math.max(reach(-1), 20), Math.max(reach(1), 20)];
+    const half = Math.min(cavity.waist * view.scale, 0.3 * (bottom - top));
+    const at = (s: number, side: number): Point => [C[0] + a[0] * s + n[0] * side, C[1] + a[1] * s + n[1] * side];
+    const band = [at(ends[0], half), at(ends[1], half), at(ends[1], -half), at(ends[0], -half)];
+    // antinodes where k s + phase = m π, s along the axis in metres, k in the medium
+    const k = driver ? (2 * Math.PI * nMedium) / driver.wavelength : 0;
+    const phase = cavity.phase ?? Math.PI / 2;
+    const spacing = k ? (Math.PI / k) * len : 0;
+    const stripes: ReactNode[] = [];
+    if (spacing >= 4) {
+      const m0 = Math.ceil((k * (ends[0] / len) + phase) / Math.PI);
+      const m1 = Math.floor((k * (ends[1] / len) + phase) / Math.PI);
+      for (let m = m0; m <= m1 && stripes.length < 400; m += 1) {
+        const s = ((m * Math.PI - phase) / k) * len;
+        const [p, q] = [at(s, half), at(s, -half)];
+        stripes.push(<line key={m} className={styles.cavityStripe} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />);
+      }
+    }
+    const mirror = (s: number, sign: number, key: string) => {
+      const h = Math.max(half, 22) + 8;
+      const p0 = at(s, h);
+      const p1 = at(s, -h);
+      const bulge = at(s + sign * 10, 0);
+      return <path key={key} className={styles.cavityMirror} d={`M${p0[0]},${p0[1]} Q${bulge[0]},${bulge[1]} ${p1[0]},${p1[1]}`} />;
+    };
+    behind.push(
+      <g key={id} {...pick(id)}>
+        <path className={styles.cavityMode} d={pathOf(band)} />
+        {stripes}
+        {mirror(ends[0], -1, "m0")}
+        {mirror(ends[1], 1, "m1")}
+      </g>,
+    );
+    const tip = at(ends[1], -(Math.max(half, 22) + 8));
+    spots.push({ part: part(id), x: tip[0] - 30, y: Math.max(top + 14, tip[1] - 14) });
   });
 
   // ---- particle ------------------------------------------------------------------

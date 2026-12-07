@@ -58,7 +58,8 @@ are a port of it:
 The same information is in [`CITATION.cff`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/CITATION.cff), which GitHub's
 "Cite this repository" button (on the repository page) reads. The names are
 in UTF-8: use biblatex, or a BibTeX set up for UTF-8. Each GitHub release
-may later get its own DOI; there is none yet.
+will get its own DOI from Zenodo (`.zenodo.json`, docs/RELEASING.md); there
+is none yet.
 
 ## What it does
 
@@ -82,6 +83,11 @@ may later get its own DOI; there is none yet.
   computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
   is refused, as its solve would take minutes. A Paul trap alone holds any
   size.
+* **Cavity cooling by coherent scattering:** a cavity across the tweezer,
+  driven by the light the particle scatters into it: the coupling of each
+  motion to the cavity, the cooling rate, the occupation it reaches against
+  the gas and the recoil, the photons in the cavity, and the trap frequency
+  with the cavity's spring (dipole model; `src/levtrap/fields/cavity.py`).
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.

@@ -1,0 +1,15 @@
+{
+  "upload_type": "software",
+  "title": "levtrap",
+  "description": "Trap frequencies, depth and heating rates for a levitated sphere in optical, Paul and hybrid traps, in the browser or as a Python package. The optical forces are a Python port of the Optical Tweezers Toolbox v1. Web app: https://macroscopicquantumoptics.github.io/levtrap/",
+  "creators": [
+    {"name": "Nguyễn, Hoàng", "affiliation": "Macroscopic Quantum Optics, Aalto University"},
+    {"name": "Ho, Kelvin", "affiliation": "Macroscopic Quantum Optics, Aalto University"}
+  ],
+  "license": "cc-by-nc-4.0",
+  "keywords": ["levitated optomechanics", "optical tweezers", "Paul trap", "Mie scattering", "T-matrix"],
+  "related_identifiers": [
+    {"identifier": "10.1088/1464-4258/9/8/S12", "relation": "isDerivedFrom", "scheme": "doi", "resource_type": "publication-article"},
+    {"identifier": "https://macroscopicquantumoptics.github.io/levtrap/", "relation": "isDocumentedBy", "scheme": "url"}
+  ]
+}

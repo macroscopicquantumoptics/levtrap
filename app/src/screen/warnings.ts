@@ -22,6 +22,9 @@ export type WarningCode =
   | "pseudopotential-inaccurate"
   | "ring-endcap"
   | "large-particle"
+  | "cavity-heats"
+  | "cavity-along-beam"
+  | "cavity-undriven"
   | "other";
 
 export interface Warning {
@@ -146,6 +149,28 @@ export const RULES: Rule[] = [
     fatal: false,
     text: (m) => `The particle is large for the light: its size parameter ka is about ${m[1]}, and levtrap is checked up to ka = ${m[2]}.`,
     hint: () => "Treat the numbers with care, or check them another way. A smaller particle or a longer wavelength brings ka down.",
+  },
+  // the cavity (#120)
+  {
+    code: "cavity-heats",
+    pattern: /^trap\.fields\[\d+\]: the cavity heats the motion along ([\w, ]+) \(/,
+    fatal: false,
+    text: (m) => `The cavity heats the motion along ${axes(m[1])}: the laser is above the cavity's resonance.`,
+    hint: () => "A negative detuning, the laser below the resonance, cools.",
+  },
+  {
+    code: "cavity-along-beam",
+    pattern: /^trap\.fields\[\d+\]: the cavity's axis is close to its beam's/,
+    fatal: false,
+    text: () => "The cavity's axis is close to its beam's: the beam itself would drive the cavity, which levtrap does not model.",
+    hint: () => "Turn the cavity across the beam.",
+  },
+  {
+    code: "cavity-undriven",
+    pattern: /^trap\.fields\[\d+\]: the beam has no field across the cavity's axis/,
+    fatal: false,
+    text: () => "The beam has no field across the cavity's axis, so the particle scatters none of its light into the cavity.",
+    hint: () => "Turn the cavity across the beam's polarisation.",
   },
 ];
 

@@ -36,6 +36,7 @@ const MODELS: Record<string, string> = {
   mathieu: "Mathieu equation: exact secular frequency",
   pseudopotential: "Pseudopotential approximation of the RF field",
   "knudsen-interpolation": "Knudsen-number interpolation from the free-molecular to the continuum limit",
+  "coherent scattering (dipole)": "Coherent scattering into the cavity, the particle as a dipole, the cavity following it",
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
   "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
   information: "Photon recoil from the position information in the scattered light (backaction = information)",
@@ -152,6 +153,20 @@ export function explainFrequency(result: Result, setup: Setup, index: number): E
     }
     return { ...base, formula: "paul-pseudopotential", inputs: [a, q, rf] };
   }
+  const cavity = result.cavity?.modes.find((m) => m.name === mode.name);
+  if (cavity && mode.frequency != null) {
+    return {
+      ...base,
+      formula: "cavity-frequency",
+      inputs: [
+        { symbol: String.raw`\Omega_\mathrm{s}/2\pi`, value: formatSI(mode.frequency, "Hz"), note: "from the stiffness, which holds the cavity's static spring" },
+        { symbol: String.raw`\delta f`, value: formatSI(cavity.frequency_shift, "Hz"), note: "the cavity's spring at the motion's own frequency, less its static spring" },
+        { symbol: String.raw`\kappa/2\pi`, value: formatSI(result.cavity!.linewidth, "Hz"), note: "the cavity's linewidth" },
+        { symbol: String.raw`\Delta/2\pi`, value: formatSI(result.cavity!.detuning, "Hz"), note: "the laser less the cavity's resonance" },
+      ],
+      model: model(result, "cavity"),
+    };
+  }
   return {
     ...base,
     formula: "optical-frequency",
@@ -264,7 +279,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
           ...(result.breakdown ?? []).map((share, i) => ({
             symbol: String.raw`\mathbf{F}_{${i + 1}}`,
             value: triple(share.force, (v) => formatSI(v, "N")),
-            note: `${share.kind === "beam" ? "light" : share.kind === "paul" ? "Paul trap" : "gravity"} (field ${share.fields.map((f) => f + 1).join(", ")})`,
+            note: `${share.kind === "beam" ? "light" : share.kind === "paul" ? "Paul trap" : share.kind === "cavity" ? "cavity" : "gravity"} (field ${share.fields.map((f) => f + 1).join(", ")})`,
           })),
         ],
         model: model(result, "modes"),
@@ -758,5 +773,102 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       });
     }
   }
+  if (result.cavity) out.push(...cavityNumbers(result, result.cavity, modeNames));
+  return out;
+}
+
+/** The cavity's numbers (#120): the motion's coupling to it, the cooling, the occupation, its photons. */
+function cavityNumbers(result: Result, c: NonNullable<Result["cavity"]>, modeNames: string): Secondary[] {
+  const out: Secondary[] = [];
+  const cavityModel = model(result, "cavity");
+  const hz = (v: number | null | undefined) => (v == null ? "—" : formatSI(v, "Hz"));
+  const parameters = [
+    { symbol: String.raw`\kappa/2\pi`, value: formatSI(c.linewidth, "Hz"), note: `the cavity's linewidth (finesse ${formatNumber(c.finesse, 4, true)})` },
+    { symbol: String.raw`\Delta/2\pi`, value: formatSI(c.detuning, "Hz"), note: "the laser less the cavity's resonance; negative cools" },
+    { symbol: "E_c", value: `${formatNumber(c.field_per_photon, 3)} V/m`, note: `the field of one photon in the mode volume V = ${formatSci(c.mode_volume, 3)} m³` },
+  ];
+  const coupling = c.modes.map((m) => m.coupling);
+  const gValue = triple(coupling, hz);
+  out.push({
+    id: "cavity-coupling",
+    label: `Cavity coupling g/2π (${modeNames})`,
+    value: gValue,
+    quantity: ratio(coupling, (v) => formatSI(v, "Hz")),
+    explain: () => ({
+      title: "Coupling of the motion to the cavity",
+      meaning: "How strongly the particle's motion along each axis changes the light it scatters into the cavity.",
+      value: gValue,
+      copy: copyTriple(coupling.map((v) => (v == null ? null : 2 * Math.PI * v)), "rad/s"),
+      formula: "cavity-coupling",
+      inputs: [
+        { symbol: String.raw`|\mathbf{E}\cdot\hat{\boldsymbol{\epsilon}}|`, value: `${formatSci(c.drive_field, 3)} V/m`, note: "the beam's field across the cavity's axis" },
+        ...parameters,
+      ],
+      model: cavityModel,
+    }),
+  });
+  const cooling = c.modes.map((m) => m.cooling_rate);
+  const coolValue = triple(cooling, (v) => (v == null ? "—" : `${formatSci(v, 3)} /s`));
+  out.push({
+    id: "cavity-cooling",
+    label: `Cavity cooling rate (${modeNames})`,
+    value: coolValue,
+    quantity: ratio(cooling, (v) => `${formatSci(v, 3)} /s`),
+    explain: () => ({
+      title: "Cavity cooling rate",
+      meaning: "How fast the cavity takes energy out of the particle's motion; negative means it heats.",
+      value: coolValue,
+      copy: copyTriple(cooling, "1/s"),
+      formula: "cavity-cooling",
+      inputs: [
+        ...c.modes.flatMap((m) => [
+          { symbol: String.raw`A_{-,${m.name}}`, value: m.anti_stokes == null ? "—" : `${formatSci(m.anti_stokes, 3)} /s`, note: `phonons scattered out, along ${m.name}` },
+          { symbol: String.raw`A_{+,${m.name}}`, value: m.stokes == null ? "—" : `${formatSci(m.stokes, 3)} /s`, note: `phonons scattered in, along ${m.name}` },
+          { symbol: String.raw`\Omega_{${m.name}}/2\pi`, value: hz(m.frequency), note: `the frequency with the cavity's spring at it, along ${m.name}` },
+        ]),
+        ...parameters,
+      ],
+      model: cavityModel,
+    }),
+  });
+  const occupation = c.modes.map((m) => m.occupation);
+  const occValue = triple(occupation, (v) => (v == null ? "—" : formatSci(v, 3)));
+  out.push({
+    id: "cavity-occupation",
+    label: `Occupation with the cavity (${modeNames})`,
+    value: occValue,
+    quantity: ratio(occupation, (v) => formatSci(v, 3)),
+    explain: () => ({
+      title: "Occupation with the cavity",
+      meaning: "How many quanta of motion the particle keeps on average once the cavity's cooling balances the heating by the gas and the light; below one is near the ground state.",
+      value: occValue,
+      copy: occupation.map((v) => (v == null ? "" : String(v))).join(", "),
+      formula: "cavity-occupation",
+      inputs: c.modes.flatMap((m) => {
+        const heat = result.rates?.modes.find((r) => r.name === m.name)?.reheating;
+        return [
+          { symbol: String.raw`\Gamma_{\mathrm{heat},${m.name}}`, value: heat == null ? "—" : `${formatSci(heat, 3)} /s`, note: `heating by the gas and the light, along ${m.name}` },
+          { symbol: String.raw`\bar{n}_{\mathrm{min},${m.name}}`, value: m.occupation_min == null ? "—" : formatSci(m.occupation_min, 3), note: `what the cavity alone reaches, along ${m.name}` },
+        ];
+      }),
+      model: cavityModel,
+    }),
+  });
+  const photons = formatSci(c.photons, 3);
+  out.push({
+    id: "cavity-photons",
+    label: "Photons in the cavity",
+    value: photons,
+    quantity: ratio([c.photons], (v) => formatSci(v, 3)),
+    explain: () => ({
+      title: "Photons in the cavity",
+      meaning: "How many photons the particle scatters into the cavity where it rests; none at a node, many at an antinode.",
+      value: photons,
+      copy: String(c.photons),
+      formula: "cavity-photons",
+      inputs: [{ symbol: String.raw`|G|/2\pi\hbar`, value: formatSI(c.drive, "Hz"), note: "the beam's drive of the cavity through the particle" }, ...parameters],
+      model: cavityModel,
+    }),
+  });
   return out;
 }

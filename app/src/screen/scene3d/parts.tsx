@@ -34,7 +34,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import type { FieldShare, PaulField, TrapMode, Vec3 } from "../../engine/types.ts";
+import type { CavityField, FieldShare, PaulField, TrapMode, Vec3 } from "../../engine/types.ts";
 import type { PartId } from "../model.ts";
 import { beamRadius } from "../scene/geometry.ts";
 import { lightColor } from "../scene/light.ts";
@@ -494,6 +494,36 @@ export function PaulTrap({ id, paul, palette, picking }: { id: PartId; paul: Pau
           name={e.name}
         >
           <meshStandardMaterial color={tone(e.role)} metalness={0.35} roughness={0.42} emissive={palette.color("select")} emissiveIntensity={0.45 * state} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// --- cavity (#120) ----------------------------------------------------------------------
+
+/**
+ * A cavity: its mode, a faint cylinder of the mode's waist (at most half the view across), and two mirrors at
+ * the view's edges along its axis. Not to scale along the axis: a cavity is millimetres to centimetres long.
+ */
+export function Cavity({ id, cavity, halfView, palette, picking }: { id: PartId; cavity: CavityField; halfView: number; palette: Palette; picking: Picking }) {
+  const quaternion = useMemo(() => alongY(cavity.direction ?? [1, 0, 0]), [cavity.direction]);
+  const centre = toWorld(cavity.position ?? [0, 0, 0]);
+  const radius = Math.min(cavity.waist, 0.5 * halfView) * WORLD;
+  const half = 0.9 * halfView * WORLD;
+  const state = picking.selected === id ? 1 : picking.hover === id ? 0.5 : 0;
+  const mirrorR = Math.max(1.4 * radius, 0.25 * halfView * WORLD);
+  const thick = 0.04 * halfView * WORLD;
+  return (
+    <group position={centre} quaternion={quaternion}>
+      <mesh {...handlers(id, 0, picking)} raycast={noRaycast}>
+        <cylinderGeometry args={[radius, radius, 2 * half, 48, 1, true]} />
+        <meshBasicMaterial color={palette.color("scene-ink")} transparent opacity={0.05 + 0.05 * state} side={DoubleSide} depthWrite={false} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[0, s * (half + thick / 2), 0]} {...handlers(id, 1, picking)}>
+          <cylinderGeometry args={[mirrorR, mirrorR, thick, 48]} />
+          <meshStandardMaterial color={palette.color("metal")} metalness={0.5} roughness={0.3} emissive={palette.color("select")} emissiveIntensity={0.45 * state} />
         </mesh>
       ))}
     </group>

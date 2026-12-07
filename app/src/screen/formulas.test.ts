@@ -87,7 +87,8 @@ test("every formula is used by some explanation, and every explanation names one
     assert.ok(e.formula in FORMULAS, `${preset}: ${e.title}`);
     used.add(e.formula);
   }
-  // the exact-Mathieu frequency is used only when q is large; none of the presets is
+  // the exact-Mathieu frequency is used only when q is large; none of the presets is. No preset has a
+  // cavity (#120): cavity.test.ts explains an engine result with one
   const unused = Object.keys(FORMULAS).filter((id) => !used.has(id as FormulaId));
-  assert.deepEqual(unused, ["paul-exact"]);
+  assert.deepEqual(unused, ["paul-exact", "cavity-coupling", "cavity-cooling", "cavity-occupation", "cavity-frequency", "cavity-photons"]);
 });

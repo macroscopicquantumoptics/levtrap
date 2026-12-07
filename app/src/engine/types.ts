@@ -156,7 +156,34 @@ export interface GravityField extends FieldBase {
   g?: Vec3;
 }
 
-export type Field = BeamField | PaulField | GravityField;
+/**
+ * An optical cavity the particle scatters a beam's light into (coherent
+ * scattering, #120; levtrap/fields/cavity.py). Its standing-wave mode runs
+ * along `direction` through `position`; `phase` places the particle on it.
+ */
+export interface CavityField extends FieldBase {
+  kind: "cavity";
+  /** id of the beam whose scattered light drives the cavity */
+  driven_by: string;
+  /** the cavity's axis, default [1, 0, 0] */
+  direction?: Vec3;
+  /** a point on the axis [m] where the mode's phase is `phase`, default origin */
+  position?: Vec3;
+  /** m */
+  length: number;
+  /** m, the mode's waist */
+  waist: number;
+  /** one of finesse and linewidth */
+  finesse?: number | null;
+  /** Hz, κ/2π (full width) */
+  linewidth?: number | null;
+  /** Hz, (ω_laser − ω_cavity)/2π; negative (red) cools */
+  detuning: number;
+  /** rad, default π/2: a node at `position` */
+  phase?: number;
+}
+
+export type Field = BeamField | PaulField | GravityField | CavityField;
 
 export interface Setup {
   version: 1;
@@ -435,13 +462,61 @@ export interface MirrorResult {
 
 /** One field's share at the equilibrium (solve.breakdown). */
 export interface FieldShare {
-  kind: "beam" | "paul" | "gravity";
+  kind: "beam" | "paul" | "gravity" | "cavity";
   /** indices into trap.fields (a coherent group of beams is one share) */
   fields: number[];
   /** N */
   force: Vec3;
   /** N/m, along each mode's axis, by mode name */
   stiffness: Record<string, number>;
+}
+
+/** The motion along one mode, coupled to the cavity (#120). Rates in 1/s, null without a frequency. */
+export interface CavityMode {
+  name: string;
+  axis: Vec3;
+  /** Hz, g/2π: the motion's coupling to the cavity */
+  coupling: number | null;
+  /** 1/s: phonons scattered out (A−) and in (A+) per phonon */
+  anti_stokes: number | null;
+  stokes: number | null;
+  /** 1/s: A− − A+; negative heats */
+  cooling_rate: number | null;
+  /** the occupation the cavity alone would reach, A+ / (A− − A+); null when it heats */
+  occupation_min: number | null;
+  /** the occupation with the gas and the recoil as well; null when nothing damps the motion */
+  occupation: number | null;
+  /** Hz: the mode's frequency with the cavity's spring at the motion's own frequency */
+  frequency: number | null;
+  /** Hz: that frequency less the mode's (which holds the cavity's static spring) */
+  frequency_shift: number | null;
+}
+
+/** The cavity at the equilibrium (solve.cavity_block, #120). */
+export interface CavityResult {
+  /** index into trap.fields */
+  field: number;
+  driven_by: string;
+  /** Hz, κ/2π */
+  linewidth: number;
+  finesse: number;
+  /** Hz, free spectral range */
+  fsr: number;
+  /** m³ */
+  mode_volume: number;
+  /** V/m: the field of one photon */
+  field_per_photon: number;
+  /** Hz */
+  detuning: number;
+  /** Hz: the particle's shift of the cavity's resonance */
+  dispersive_shift: number;
+  /** V/m: the beam's field across the cavity axis at its position */
+  drive_field: number;
+  /** Hz, |G|/2πħ: the beam's drive of the cavity through the particle at the equilibrium */
+  drive: number;
+  /** photons in the cavity with the particle at the equilibrium */
+  photons: number;
+  modes: CavityMode[];
 }
 
 /** One number per multipole of the scattered light (#80): ED, MD the electric
@@ -523,6 +598,8 @@ export interface Result {
   coherent?: CoherentPair[];
   /** null when the trap has no beam */
   rates?: Rates | null;
+  /** with a cavity field (#120); null without an equilibrium */
+  cavity?: CavityResult | null;
   /**
    * The motion with the curl of the force and the gas damping (#101).
    * `stable` is static: the symmetric part of the stiffness matrix. This

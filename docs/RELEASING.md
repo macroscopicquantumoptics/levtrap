@@ -58,7 +58,8 @@ A release is a commit on `main` with a tag that names its version, so the
 version alone names the code:
 
 1. Set the version in `pyproject.toml` and in `src/levtrap/__init__.py`
-   (`__version__`); `app/scripts/version.test.ts` checks they agree.
+   (`__version__`), and `version` in `CITATION.cff`;
+   `app/scripts/version.test.ts` and `tests/test_citation.py` check they agree.
    Commit this on `main` (through a pull request, as usual).
 2. Wait for `pages.yml` to deploy that commit. Help → About then shows
    `levtrap <version>+<commit>`.
@@ -73,7 +74,8 @@ version alone names the code:
    Publishing it runs `.github/workflows/release.yml`: it checks that the
    tag is `v` + the version in `pyproject.toml`, builds the wheel and the
    sdist, checks them (`twine check`, and the wheel installed on its own
-   solves the default setup) and uploads them to PyPI.
+   solves the default setup) and uploads them to PyPI. Zenodo, once
+   switched on (below), archives the release and gives it a DOI.
 
 After that, `pip install levtrap==0.2.0` (or
 `pip install "git+https://github.com/macroscopicquantumoptics/levtrap@v0.2.0"`)
@@ -92,3 +94,25 @@ required reviewers, so each upload waits for a person. Running the
 workflow by hand (Actions → release → Run workflow) builds and checks the
 distributions without uploading them. Builds between releases keep the last version with
 their own commit: `0.2.0+<commit>`.
+
+### Zenodo, once (a DOI for each release, #112)
+
+Zenodo archives each GitHub release and gives it a DOI, plus one "concept"
+DOI that always resolves to the latest version. It reads the metadata from
+`.zenodo.json` (authors, licence, the OTT paper it is derived from);
+`tests/test_citation.py` keeps that file in step with `CITATION.cff`.
+
+1. An owner of the `macroscopicquantumoptics` organisation signs in at
+   zenodo.org with GitHub and lets Zenodo's GitHub app see the
+   organisation (GitHub → Settings → Applications, or the organisation's
+   third-party access settings).
+2. On zenodo.org → GitHub, switch `macroscopicquantumoptics/levtrap` on.
+3. Make the next release as above. Zenodo then makes its record; it shows
+   the version DOI and the concept DOI.
+4. In a pull request, add the concept DOI: `doi: 10.5281/zenodo.<id>` in
+   `CITATION.cff`, `doi = {10.5281/zenodo.<id>}` in the README's BibTeX,
+   and replace the README's "there is none yet" with the DOI badge
+   Zenodo offers.
+
+Zenodo only sees releases made after the switch: an earlier one needs a
+new release (or a manual upload on Zenodo).

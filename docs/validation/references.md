@@ -25,7 +25,7 @@ journal version may differ, the entry says so.
 | Counter-propagating / standing wave | Kamba and Aikawa 2023 | read (C4); not verifiable: focal power, returned fraction, focus positions |
 | Linear Paul trap, nanoparticle | Bykov 2019 | read (C4); not verifiable: charge from the radial frequencies; a factor of two in the end-cap term |
 | Parabolic mirror | Dinter 2024 | read (C4); not verifiable: beam diameter only as an undefined filling factor |
-| Dark trap (WS₂, two LG beams) | Illetschek 2026 | read (C4); the beam is in the authors' code, not the paper (#108) |
+| Dark trap (WS₂, two LG beams) | Illetschek 2026 | **verified** at R = 300 nm with the beam from the authors' code (#108): frequencies, z_eq and depth agree |
 
 **What "verified" means.** Every parameter of the Setup and every expected
 value was read from the paper, with its page, figure or table. Each one is
@@ -477,8 +477,13 @@ within about 10 % (z_eq at 290 nm within 7 %), and Γ/Ω_z = 0.026 at 298 nm
 against the paper's 0.025 (docs/paper/CHECKLIST.md;
 `tests/test_ott_dark_trap_author.py`). The preset uses this beam.
 
-**Why it is not verified.** The beam is not in the paper: it comes from the
-authors' code. The paper's text alone does not fix the trap.
+**Verified (#108).** The entry takes the beam from the authors' code (the NAs
+and the power ratio, flagged in its provenance) and the paper's other
+inputs, and compares levtrap with Fig. 2 at R = 300 nm: Ω_z/2π 14.6 kHz
+(levtrap 14.5), Ω_x/2π 10.3 kHz (10.4), z_eq 76 nm (92, within the ±0.01 λ
+of reading the flat minimum) and the axial depth 500 k_BT (476). The
+paper's text alone does not fix the trap: with its waists levtrap's z_eq
+was three times the paper's. The WS₂ bottle-beam preset is this setup.
 
 ## Candidates for the open slots
 

@@ -10,7 +10,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Matrix4, Vector3, type OrthographicCamera } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import type { BeamField, FieldBlock, FieldShare, GravityField, LensResult, PaulField, Pattern, SlicePlane, Vec3 } from "../../engine/types.ts";
+import type { BeamField, FieldBlock, FieldShare, GravityField, CavityField, LensResult, PaulField, Pattern, SlicePlane, Vec3 } from "../../engine/types.ts";
 import { formatSI } from "../../lib/format.ts";
 import { environmentOf, gravityOf, partsOf, type Part, type PartId } from "../model.ts";
 import { beamRadius, scaleBar, unit } from "../scene/geometry.ts";
@@ -21,7 +21,7 @@ import { beamGeometry, electrodeExtent, fitScene, lensDistance, toWorld, viewDir
 import type { SceneProps } from "../Scene.tsx";
 import { usePalette } from "./palette.ts";
 import { facingPlane, planeName } from "../scene/slice.ts";
-import { AsphereLens, Beam, IntensitySlice, Moving, ParabolicMirror, ForceArrows, RadiationLobe, TracedRays, PaulTrap, Particle, TrapAxes, type Picking } from "./parts.tsx";
+import { AsphereLens, Beam, IntensitySlice, Moving, ParabolicMirror, ForceArrows, RadiationLobe, TracedRays, PaulTrap, Cavity, Particle, TrapAxes, type Picking } from "./parts.tsx";
 import { magnification, motionPlan } from "../scene/motion.ts";
 import { lobe } from "../scene/lobe.ts";
 import { wrapNote } from "../scene/notes.ts";
@@ -174,6 +174,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
       };
     });
   const pauls = fields.map((f, index) => ({ f, index })).filter((p): p is { f: PaulField; index: number } => p.f.kind === "paul");
+  const cavities = fields.map((f, index) => ({ f, index })).filter((c): c is { f: CavityField; index: number } => c.f.kind === "cavity");
   // how far from the target anything is drawn [m]: the camera's depth must hold it all (a real lens stands mm away)
   const extent = Math.max(
     fit.halfView,
@@ -189,6 +190,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const offScale: string[] = [];
   if (beams.some((b) => !b.asphere && !b.mirror) && !overlays.toScale) offScale.push("the lens is a symbol, drawn near the focus");
   if (enlarged) offScale.push("the particle is enlarged");
+  if (cavities.length) offScale.push("the cavity's mirrors are drawn at the edge of the view");
 
   // ---- motion (the Play button): thermal at the gas temperature, slowed down ----------------
   const temperature = environmentOf(setup).temperature;
@@ -245,6 +247,12 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     spots.push({ part: part(`field:${index}`), x: beamAt[0], y: beamAt[1], anchor: beamAt });
     spots.push({ part: part(`lens:${index}`), x: tx, y: Math.min(ty, ly) - 18, anchor: [lx, ly] });
     void beam;
+  }
+  for (const { f, index } of cavities) {
+    const axis = new Vector3(...(f.direction ?? [1, 0, 0])).normalize();
+    const end = plus(f.position ?? [0, 0, 0], axis, 0.9 * fit.halfView);
+    const [x, y] = project(plus(end, upScreen, 0.3 * fit.halfView));
+    spots.push({ part: part(`field:${index}`), x, y: y - 12, anchor: project(end) });
   }
   for (const { f, index } of pauls) {
     const ext = electrodeExtent(f);
@@ -417,6 +425,9 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         <directionalLight position={[4, -1, 3]} intensity={0.6} />
         {pauls.map(({ f, index }) => (
           <PaulTrap key={index} id={`field:${index}`} paul={f} palette={palette} picking={picking} />
+        ))}
+        {cavities.map(({ f, index }) => (
+          <Cavity key={index} id={`field:${index}`} cavity={f} halfView={fit.halfView} palette={palette} picking={picking} />
         ))}
         {beams.map(({ index, asphere, mirror }) =>
           asphere ? (

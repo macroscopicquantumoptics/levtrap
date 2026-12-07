@@ -41,13 +41,15 @@ class UnsupportedSetup(NotImplementedError):
 def check_supported(s: dict) -> None:
     """Raise :class:`UnsupportedSetup` unless this engine computes the parsed setup."""
     fields = s["trap"]["fields"]
-    others = sorted({f["kind"] for f in fields if f["kind"] not in ("beam", "gravity", "paul")})
+    others = sorted({f["kind"] for f in fields if f["kind"] not in ("beam", "gravity", "paul", "cavity")})
     if others:
         raise UnsupportedSetup(f"{', '.join(others)} fields are not computed yet")
     beams = [f for f in fields if f["kind"] == "beam"]
     pauls = [f for f in fields if f["kind"] == "paul"]
     if len(pauls) > 1:
         raise UnsupportedSetup("more than one Paul trap is not computed yet")
+    if sum(f["kind"] == "cavity" for f in fields) > 1:
+        raise UnsupportedSetup("more than one cavity is not computed yet")
     if not beams and not pauls:
         raise UnsupportedSetup("a setup without a beam or a Paul trap does not trap")
     for i, b in enumerate(beams):
@@ -207,6 +209,8 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         result["breakdown"] = breakdown(s, light.fields, light.optical, light.paul, trap.equilibrium, modes, trap)
     result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
     result["models"] += rate_models
+    if light.cavity is not None:
+        cavity_block(result, s, light.cavity, trap.equilibrium, modes, mass)
     result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=light.paul is not None) if stable else None
     warnings += spiral_warnings(modes, result["dynamics"])
     optional_blocks(result, s, light, trap, modes, at, ranges, want)
@@ -291,6 +295,8 @@ class Light:
     n_medium: float = 1.0
     radius: float = 0.0
     given: dict | None = None
+    #: the cavity's field (:class:`levtrap.fields.cavity.CavityField`), or None (#120)
+    cavity: Any = None
 
 
 def build_fields(s: dict, given: dict, mass: float) -> Light:
@@ -319,10 +325,23 @@ def build_fields(s: dict, given: dict, mass: float) -> Light:
     if paul_setup is not None:
         from .fields.paul import E_CHARGE, PaulField
         paul = PaulField(paul_setup, float(s["particle"]["charge"]) * E_CHARGE, mass)
-    fields = optical + ([paul] if paul else []) + _gravity(s, mass)
     beams = [f for f in s["trap"]["fields"] if f["kind"] == "beam"]
+    cavity = _cavity(s, beams, optical)
+    fields = optical + ([paul] if paul else []) + ([cavity] if cavity else []) + _gravity(s, mass)
     return Light(beams, optical, paul, fields, lensed, mirrored, unit_beam, nm, float(s["particle"]["radius"]),
-                 given)
+                 given, cavity)
+
+
+def _cavity(s: dict, beams: list[dict], optical: list):
+    """The cavity's field (#120), driven by the optical field of the coherent group its beam is in."""
+    spec = next((f for f in s["trap"]["fields"] if f["kind"] == "cavity"), None)
+    if spec is None:
+        return None
+    from .fields.cavity import CavityField
+    from .optics import coherent_groups
+    i = next(j for j, b in enumerate(beams) if b.get("id") == spec["driven_by"])
+    group = next(g for g, members in enumerate(coherent_groups(beams)) if i in members)
+    return CavityField(spec, optical[group], float(s["particle"]["radius"]), float(beams[i]["wavelength"]))
 
 
 def locate_trap(light: Light, mass: float, start=None):
@@ -489,6 +508,46 @@ def _ed_fraction(eff: dict) -> float | None:
     holds at every wavelength (#121)."""
     shares = [e["Qsca_multipoles"]["ED"] / e["Qsca"] for e in eff.get("by_wavelength", [eff]) if e["Qsca"] > 0]
     return min(shares) if shares else None
+
+
+def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: float) -> None:
+    """Add the cavity's block (:meth:`levtrap.fields.cavity.CavityField.cooling`), its model and its
+    warnings to ``result`` in place (#120). None without an equilibrium."""
+    index = next(i for i, f in enumerate(s["trap"]["fields"]) if f["kind"] == "cavity")
+    notes = ["dipole model: the particle's polarisability couples the beam to the cavity's mode",
+             "the cavity follows the particle adiabatically; the sideband rates hold at the mode frequencies"]
+    validity = "ok"
+    ka = cavity.k * float(s["particle"]["radius"])
+    if ka > 0.5:
+        validity = "approximate"
+        notes.append(f"the particle is not small next to the wavelength (ka = {ka:.2g}); "
+                     "the dipole model is approximate")
+    result["models"].append(dict(quantity="cavity", model="coherent scattering (dipole)", validity=validity,
+                                 notes=notes))
+    beam = next(f for f in s["trap"]["fields"] if f.get("id") == cavity.spec["driven_by"])
+    along = abs(float(np.dot(cavity.axis, beam["direction"])) / float(np.linalg.norm(beam["direction"])))
+    if along > 0.5:
+        result["warnings"].append(f"trap.fields[{index}]: the cavity's axis is close to its beam's; the beam "
+                                  "itself would drive the cavity, which levtrap does not model")
+    if cavity.drive_field == 0:
+        result["warnings"].append(f"trap.fields[{index}]: the beam has no field across the cavity's axis "
+                                  "at its centre; it does not drive the cavity")
+    if r_eq is None:
+        result["cavity"] = None
+        return
+    block = cavity.cooling(r_eq, modes, mass, result.get("rates"))
+    result["cavity"] = dict(field=index, **block)
+    fast = [m["name"] for m in modes if m.get("frequency") and 2 * math.pi * m["frequency"] > cavity.kappa / 10]
+    if fast:
+        notes.append(f"the motion along {', '.join(fast)} is not slow next to the cavity's linewidth: the modes' "
+                     "frequencies hold the cavity's static spring, the cavity block's the spring at the motion's "
+                     "own frequency")
+    # a motion the cavity heats faster than the gas damps it: it has no steady occupation
+    gas = (result.get("rates") or {}).get("gas_damping") or 0.0
+    heated = [b["name"] for b in block["modes"] if b["cooling_rate"] is not None and b["cooling_rate"] + gas < 0]
+    if heated:
+        result["warnings"].append(f"trap.fields[{index}]: the cavity heats the motion along {', '.join(heated)} "
+                                  "(a laser above the cavity's resonance, detuning > 0, heats)")
 
 
 def spiral_warnings(modes: list[dict], dyn: dict | None) -> list[str]:
@@ -906,6 +965,8 @@ def breakdown(s: dict, fields, optical, paul, r_eq, modes, trap) -> list[dict]:
     for f in fields:
         if f in optical:
             names.append(("beam", [beams[j] for j in groups[optical.index(f)]]))
+        elif getattr(f, "kind", None) == "cavity":
+            names.append(("cavity", [i for i, g in enumerate(s["trap"]["fields"]) if g["kind"] == "cavity"]))
         elif f is paul:
             names.append(("paul", [i for i, g in enumerate(s["trap"]["fields"]) if g["kind"] == "paul"]))
         else:
