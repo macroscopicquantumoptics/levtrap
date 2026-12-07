@@ -170,17 +170,22 @@ for (const id of ["ws2-bottle", "ws2-counter-bottle"]) {
     assert.match(v.text, id === "ws2-bottle" ? /^No stable trap along z: the force along the beam never pulls/ : /^No stable trap along x and y: the force there pushes the particle away/);
   };
 }
-CHECKS["ws2-bottle/linear"] = (b, a, v) => {
-  assert.equal(v.tone, "ok");
-  near(freqs(b)[0], freqs(b)[1], 1e-3, "the preset has f_x = f_y");
-  near(freqs(a)[0], 19e3, 0.01, "f_x");
-  near(freqs(a)[1], 38e3, 0.01, "f_y");
+// with the authors' beam (#108) linear light no longer makes a clean trap: the sphere size does
+CHECKS["ws2-bottle/radius"] = (b, a, v) => {
+  assert.ok(b.dynamics?.unstable && a.dynamics?.unstable, "it still spirals out");
+  assert.match(v.text, /^Stable without the curl/);
+  near(freqs(a)[0], 20.8e3, 0.01, "f_x");
+  near(freqs(a)[1], 20.8e3, 0.01, "f_y");
+  near(freqs(a)[2], 18.6e3, 0.01, "f_z");
+  assert.ok(freqs(a)[0] > freqs(b)[0], "stiffer across the beam");
+  near(a.equilibrium![2], 118e-9, 0.01, "z_eq");
 };
-CHECKS["ws2-counter-bottle/linear"] = (b, a, v) => {
-  assert.equal(v.tone, "ok");
-  near(freqs(b)[0], freqs(b)[1], 1e-3, "the preset has f_x = f_y");
-  near(freqs(a)[0], 28e3, 0.01, "f_x");
-  near(freqs(a)[1], 42e3, 0.01, "f_y");
+CHECKS["ws2-counter-bottle/radius"] = (b, a, v) => {
+  assert.ok(b.dynamics?.unstable && a.dynamics?.unstable, "it still spirals out");
+  assert.match(v.text, /^Stable without the curl/);
+  near(freqs(a)[0], 30.1e3, 0.01, "f_x");
+  near(freqs(a)[2], 47.9e3, 0.01, "f_z");
+  assert.ok(Math.hypot(...a.equilibrium!) < 1e-9, "at the focus");
 };
 
 test("every line says what the engine shows after its change", { timeout: 1_200_000 }, async () => {
