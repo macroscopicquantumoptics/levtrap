@@ -125,7 +125,7 @@ export const FORMULAS = {
     source: "the paraboloid z = ρ² / 4f − f about its focus (levtrap.mirror)",
   },
   "cavity-coupling": {
-    tex: tex`\begin{gathered} \hbar g_i = x_{\mathrm{zpf},i} \left| \hat{u}_i \cdot \nabla G \right|, \qquad G = -\frac{\operatorname{Re}\alpha}{4} E_c\, f(\mathbf{r})\, \mathbf{E}^{*}(\mathbf{r}) \cdot \hat{\boldsymbol{\epsilon}} \\ E_c = \sqrt{\frac{2\hbar\omega}{\varepsilon_0 V}}, \quad V = \frac{\pi w_c^2 L}{4}, \quad x_\mathrm{zpf} = \sqrt{\frac{\hbar}{2 m \Omega}} \end{gathered}`,
+    tex: tex`\begin{gathered} \hbar g_i = x_{\mathrm{zpf},i} \left| \hat{u}_i \cdot \nabla G \right| \\ G = -\frac{\operatorname{Re}\alpha}{4} E_c\, f(\mathbf{r})\, \mathbf{E}^{*}(\mathbf{r}) \cdot \hat{\boldsymbol{\epsilon}} \\ E_c = \sqrt{\frac{2\hbar\omega}{\varepsilon_0 V}}, \quad V = \frac{\pi w_c^2 L}{4} \\ x_\mathrm{zpf} = \sqrt{\frac{\hbar}{2 m \Omega}} \end{gathered}`,
     text: "ħg = x_zpf |u · ∇G|, G = −(Re α / 4) E_c f(r) E*(r) · ε: the particle scatters the beam's field E into the cavity's mode f, of field E_c per photon; at a node, ħg = (Re α / 4) E_c k |E| x_zpf",
     source: "Delić et al., PRL 122, 123602 (2019); Gonzalez-Ballestero et al., PRA 100, 013805 (2019) (levtrap.fields.cavity)",
   },
@@ -139,7 +139,7 @@ export const FORMULAS = {
     text: "n = (Γ_heat + A+) / (Γ_opt + γ): the gas's and the light's heating against the cavity's cooling and the gas damping; the cavity alone reaches A+ / Γ_opt",
   },
   "cavity-frequency": {
-    tex: tex`\begin{gathered} m\Omega^2 = m\Omega_\mathrm{s}^2 - k(0) + k(\Omega) \\ k(\Omega) = \frac{|\partial G|^2}{\hbar} \left[ \frac{\Delta - \Omega}{(\Delta - \Omega)^2 + \kappa^2/4} + \frac{\Delta + \Omega}{(\Delta + \Omega)^2 + \kappa^2/4} \right] \end{gathered}`,
+    tex: tex`\begin{gathered} m\Omega^2 = m\Omega_\mathrm{s}^2 - k(0) + k(\Omega) \\ k(\Omega) = \frac{|\partial G|^2}{\hbar} \left[ \chi(\Delta - \Omega) + \chi(\Delta + \Omega) \right] \\ \chi(x) = \frac{x}{x^2 + \kappa^2/4} \end{gathered}`,
     text: "m Ω² = m Ω_s² − k(0) + k(Ω): the cavity's spring k at the motion's own frequency Ω replaces its static spring k(0), which the stiffness (Ω_s) holds",
     source: "the optical spring: Aspelmeyer, Kippenberg & Marquardt, Rev. Mod. Phys. 86, 1391 (2014) (levtrap.fields.cavity)",
   },
