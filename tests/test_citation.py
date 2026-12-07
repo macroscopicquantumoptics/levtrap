@@ -6,7 +6,6 @@ They must name the same software, authors, licence and version."""
 import json
 import pathlib
 import re
-import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ZENODO = json.loads((ROOT / ".zenodo.json").read_text(encoding="utf-8"))
@@ -30,8 +29,10 @@ def test_the_two_files_name_the_same_authors_and_licence():
 
 
 def test_the_citation_names_the_package_version():
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    assert _top("version") == project["version"]
+    # tomllib is 3.11+; CI also runs 3.10. The version is the first top-level `version =` of [project]
+    project = (ROOT / "pyproject.toml").read_text().split("[project]", 1)[1].split("\n[", 1)[0]
+    version = re.search(r'^version\s*=\s*"([^"]+)"', project, re.M).group(1)
+    assert _top("version") == version
 
 
 def test_ott_is_credited_in_both():
