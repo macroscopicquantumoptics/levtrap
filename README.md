@@ -58,7 +58,8 @@ are a port of it:
 The same information is in [`CITATION.cff`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/CITATION.cff), which GitHub's
 "Cite this repository" button (on the repository page) reads. The names are
 in UTF-8: use biblatex, or a BibTeX set up for UTF-8. Each GitHub release
-may later get its own DOI; there is none yet.
+will get its own DOI from Zenodo (`.zenodo.json`, docs/RELEASING.md); there
+is none yet.
 
 ## What it does
 
