@@ -28,10 +28,10 @@ test("the page names its build, or says it has none", () => {
   assert.equal(versionLabel({ version: "0.1.0", commit: "" }), "levtrap 0.1.0, development build (no commit)");
 });
 
-test("Copy as Python installs the commit the page runs, not a package PyPI does not have (#111)", () => {
+test("Copy as Python installs the commit the page runs, the exact code (#111)", () => {
   const lines = installLines(BUILD);
   assert.equal(lines.at(-1), `# pip install "git+https://github.com/macroscopicquantumoptics/levtrap@${COMMIT}"`);
-  assert.match(lines[0], /not on PyPI/);
+  assert.match(lines[0], /exact code this page runs/);
   assert.match(lines[0], /0\.1\.0\+c48e3c4/);
   // uncommitted changes: the commit alone is not the same code
   assert.match(installLines({ version: "0.1.0+c48e3c4.dirty", commit: COMMIT }).join("\n"), /uncommitted changes/);

@@ -39,7 +39,7 @@ Where it shows:
 - **Results as JSON**: `result.engine` is the build string and
   `result.computed` the time (ISO 8601). A recorded result has
   `result.recorded: true` and no time. `levtrap` is the page's build.
-- **Copy as Python**: levtrap is not on PyPI yet, so the snippet installs
+- **Copy as Python**: a build between releases is not on PyPI, so the snippet installs
   the commit: `pip install "git+https://github.com/macroscopicquantumoptics/levtrap@<commit>"`.
   The same code gives the same numbers.
 - **Report a problem**: the issue's text has the build string and the
@@ -70,7 +70,25 @@ version alone names the code:
    ```
 
 4. On GitHub, make a release from the tag, and say what changed.
+   Publishing it runs `.github/workflows/release.yml`: it checks that the
+   tag is `v` + the version in `pyproject.toml`, builds the wheel and the
+   sdist, checks them (`twine check`, and the wheel installed on its own
+   solves the default setup) and uploads them to PyPI.
 
-After that, `pip install "git+https://github.com/macroscopicquantumoptics/levtrap@v0.2.0"`
-installs the release. Builds between releases keep the last version with
+After that, `pip install levtrap==0.2.0` (or
+`pip install "git+https://github.com/macroscopicquantumoptics/levtrap@v0.2.0"`)
+installs the release. A PyPI version cannot be uploaded twice: a fix is a
+new version.
+
+### PyPI, once
+
+The upload uses PyPI's trusted publishing, so no token is kept in the
+repository. Before the first release, an owner of the PyPI account that
+will own the project adds a pending trusted publisher
+(pypi.org → Your account → Publishing): owner `macroscopicquantumoptics`,
+repository `levtrap`, workflow `release.yml`, environment `pypi`. On
+GitHub, Settings → Environments can add an environment `pypi` with
+required reviewers, so each upload waits for a person. Running the
+workflow by hand (Actions → release → Run workflow) builds and checks the
+distributions without uploading them. Builds between releases keep the last version with
 their own commit: `0.2.0+<commit>`.

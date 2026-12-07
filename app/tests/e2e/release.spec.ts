@@ -90,7 +90,7 @@ test("Copy as Python installs the commit the page runs, from GitHub", async ({ p
   await page.getByTestId("file-menu").click();
   await page.getByTestId("file-python").click();
   const code = page.getByTestId("python-code");
-  await expect(code).toContainText("not on PyPI");
+  await expect(code).toContainText("exact code this page runs");
   await expect(code).toContainText(new RegExp(`# pip install "git\\+https://github\\.com/macroscopicquantumoptics/levtrap${build.commit.source}`));
   await expect(code).not.toContainText("pip install levtrap");
 });

@@ -17,7 +17,7 @@ through [Pyodide](https://pyodide.org) and locally for research scripts.
 **Open it:** <https://macroscopicquantumoptics.github.io/levtrap/>. It runs
 in your browser; nothing to install.
 
-![levtrap: an optical tweezer holding a silica sphere of radius 100 nm, with its trap frequencies, depth and verdict](docs/screenshot.png)
+![levtrap: an optical tweezer holding a silica sphere of radius 100 nm, with its trap frequencies, depth and verdict](https://raw.githubusercontent.com/macroscopicquantumoptics/levtrap/main/docs/screenshot.png)
 
 ## How to cite
 
@@ -55,7 +55,7 @@ are a port of it:
 }
 ```
 
-The same information is in [`CITATION.cff`](CITATION.cff), which GitHub's
+The same information is in [`CITATION.cff`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/CITATION.cff), which GitHub's
 "Cite this repository" button (on the repository page) reads. The names are
 in UTF-8: use biblatex, or a BibTeX set up for UTF-8. Each GitHub release
 may later get its own DOI; there is none yet.
@@ -86,13 +86,13 @@ may later get its own DOI; there is none yet.
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.
 * **Paper reproduction:** figures of arXiv:2607.09896 (dark trapping of
-  WS₂): see [`docs/paper/`](docs/paper/README.md). Its two-beam dark trap was
+  WS₂): see [`docs/paper/`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/paper/README.md). Its two-beam dark trap was
   also run in OTT itself (MATLAB): levtrap's beam and forces agree with OTT's
   to about 1e-14 (`tests/test_ott_dark_trap.py`).
 
 ## Validation
 
-All of it is on one page, [`docs/validation/README.md`](docs/validation/README.md)
+All of it is on one page, [`docs/validation/README.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/validation/README.md)
 (Help → Validation in the app), each claim with its test.
 
 * **OTT:** the OTT test values are reproduced: the `testExamples.m`
@@ -104,7 +104,7 @@ All of it is on one page, [`docs/validation/README.md`](docs/validation/README.m
   dipole limit, power scaling, symmetry and convergence. See `tests/` and
   the progress log in `PLAN.md`.
 * **Published experiments:** trap frequencies and rates from papers, compared
-  with levtrap in [`docs/validation/`](docs/validation/README.md)
+  with levtrap in [`docs/validation/`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/validation/README.md)
   (references in `docs/validation/references.json`, checked by
   `tests/test_literature.py`).
 
@@ -112,19 +112,19 @@ All of it is on one page, [`docs/validation/README.md`](docs/validation/README.m
 
 levtrap is a derivative work of the Optical Tweezers Toolbox v1 and is
 distributed under the same licence: **CC BY-NC 4.0, non-commercial use
-only** ([LICENSE.md](LICENSE.md)). Details and the OTT citation are in
+only** ([LICENSE.md](https://github.com/macroscopicquantumoptics/levtrap/blob/main/LICENSE.md)). Details and the OTT citation are in
 [Credits and licence](#credits-and-licence).
 
 # For developers
 
 ## levtrap 2
 
-The screen is `app/` (design in [`app/DESIGN.md`](app/DESIGN.md)), served at
+The screen is `app/` (design in [`app/DESIGN.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/app/DESIGN.md)), served at
 the site's root; the engine's entry point is `levtrap.solve.solve(setup)`
-(architecture in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), work in
+(architecture in [`docs/ARCHITECTURE.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/ARCHITECTURE.md), work in
 [issue #6](https://github.com/macroscopicquantumoptics/levtrap/issues/6)).
 The old site (`web/`) is retired; what it did and where that went is in
-[`docs/PARITY.md`](docs/PARITY.md). Its addresses (`/next/`, `/classic/`,
+[`docs/PARITY.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/PARITY.md). Its addresses (`/next/`, `/classic/`,
 `lens.html`) lead to the app. The website is deployed by the Pages workflow
 (see [CI and the website](#ci-and-the-website)).
 
@@ -165,9 +165,16 @@ Python engine) and `npm run test:e2e` (builds, then drives a browser).
 
 ## Quick start — Python
 
-levtrap is not on PyPI. Install it from GitHub, at a commit (File → Copy
-as Python on the website gives the commit the page runs, so the code gives
-the same numbers), a release tag or `main`:
+Each release is published on PyPI (the first with the release workflow
+of #120 onwards):
+
+```bash
+pip install levtrap
+```
+
+Or install it from GitHub, at a commit (File → Copy as Python on the
+website gives the commit the page runs, so the code gives the same
+numbers), a release tag or `main`:
 
 ```bash
 pip install "git+https://github.com/macroscopicquantumoptics/levtrap@<commit>"
@@ -208,7 +215,7 @@ Every build names the code it came from: `0.1.0+c48e3c4` is version 0.1.0
 at commit `c48e3c4`. Help → About shows it, the results' CSV starts with
 it, the JSON has it in `result.engine` with the time in `result.computed`,
 and File → Report a problem puts it in the issue. How it is made, and how
-a release is tagged: [`docs/RELEASING.md`](docs/RELEASING.md).
+a release is tagged: [`docs/RELEASING.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/RELEASING.md).
 
 Lower-level, OTT-style:
 
@@ -312,7 +319,7 @@ same five places:
 levtrap is a derivative work of the **Optical Tweezers Toolbox v1**,
 © 2007–2018 The University of Queensland, and is distributed under the same
 licence: **CC BY-NC 4.0, non-commercial use only** (see
-[LICENSE.md](LICENSE.md)). Please cite:
+[LICENSE.md](https://github.com/macroscopicquantumoptics/levtrap/blob/main/LICENSE.md)). Please cite:
 
 > T. A. Nieminen, V. L. Y. Loke, A. B. Stilgoe, G. Knöner, A. M. Brańczyk,
 > N. R. Heckenberg and H. Rubinsztein-Dunlop, "Optical tweezers
