@@ -387,7 +387,7 @@ def no_trap_warnings(trap, beams: list[dict]) -> list[str]:
                 "No stable trap: nowhere in the searched region does the force vanish and pull the "
                 "particle back."]
     if not trap.stable:
-        by_cavity = (trap.cavity or {}).get("loose", [])
+        by_cavity = (getattr(trap, "cavity", None) or {}).get("loose", [])
         loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0 and m["name"] not in by_cavity]
         out = ["No stable trap: the particle is pushed away along " + ", ".join(loose) + "."] if loose else []
         if by_cavity:
