@@ -261,7 +261,34 @@ function gravity(f: Json, path: string): Json {
   return { ...f, g: vec3(get(f, "g", path, [0.0, -9.81, 0.0]), `${path}.g`) };
 }
 
-const FIELDS: Record<string, (f: Json, path: string) => Json> = { beam, paul, gravity };
+/** An optical cavity driven by coherent scattering (#120), as setup._cavity. */
+function cavity(f: Json, path: string): Json {
+  const drive = get(f, "driven_by", path);
+  if (typeof drive !== "string" || !drive) throw new SetupError(`${path}.driven_by`, "must be the id of a beam");
+  const direction = vec3(get(f, "direction", path, [1, 0, 0]), `${path}.direction`, true);
+  const position = vec3(get(f, "position", path, [0, 0, 0]), `${path}.position`);
+  const length = num(get(f, "length", path), `${path}.length`, { exclusiveMin: 0 });
+  const waist = num(get(f, "waist", path), `${path}.waist`, { exclusiveMin: 0 });
+  const finesse = f.finesse ?? null;
+  const linewidth = f.linewidth ?? null;
+  if ((finesse === null) === (linewidth === null)) {
+    throw new SetupError(`${path}.finesse`, "give the cavity's finesse or its linewidth (one of the two)");
+  }
+  return {
+    ...f,
+    driven_by: drive,
+    direction,
+    position,
+    length,
+    waist,
+    finesse: finesse === null ? null : num(finesse, `${path}.finesse`, { min: 1 }),
+    linewidth: linewidth === null ? null : num(linewidth, `${path}.linewidth`, { exclusiveMin: 0 }),
+    detuning: num(get(f, "detuning", path), `${path}.detuning`),
+    phase: num(get(f, "phase", path, Math.PI / 2), `${path}.phase`),
+  };
+}
+
+const FIELDS: Record<string, (f: Json, path: string) => Json> = { beam, paul, gravity, cavity };
 
 function migrate(setup: Json): Json {
   const version = setup.version ?? SETUP_VERSION;
@@ -322,6 +349,11 @@ export function validateSetup(input: unknown): Setup {
       const order = (f.mode as Json).type === "lg" ? 2 * m[0] + Math.abs(m[1]) : m[0] + m[1];
       const limit = (((f.wavelength as number) / (env.medium_index as number)) * paraxialBeamWaist(order)) / Math.PI;
       if ((fo.waist as number) <= limit) throw new SetupError(`${path}.focus.waist`, `must be larger than the diffraction limit (${g(limit)} m) with the sine mapping`);
+    }
+    if (f.kind === "cavity") {
+      const beam = out.find((g) => g.id === f.driven_by);
+      if (!beam || beam.kind !== "beam") throw new SetupError(`${path}.driven_by`, "must be the id of a beam");
+      if ((f.waist as number) >= (f.length as number)) throw new SetupError(`${path}.waist`, "must be smaller than the cavity's length");
     }
     if (f.kind === "paul" && part.charge === 0) {
       throw new SetupError("particle.charge", "a Paul trap needs a charged particle; set the charge (in elementary charges)");

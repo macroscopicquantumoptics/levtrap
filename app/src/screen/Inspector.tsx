@@ -6,7 +6,7 @@ import { alignedSetup, compare, misaligned } from "./aligned.ts";
 import { darkened, darkFocus, type DarkFocus } from "./darken.ts";
 import { coherentGroups, groupPower, withGroupPower } from "./plots/sweep.ts";
 import { useAnswer } from "./hooks.ts";
-import type { Aberration, AsphereFocus, BeamField, MirrorFocus, Field, Gas, GravityField, PaulField, Polarisation, Result, Setup, Vec3 } from "../engine/types.ts";
+import type { Aberration, AsphereFocus, BeamField, CavityField, MirrorFocus, Field, Gas, GravityField, PaulField, Polarisation, Result, Setup, Vec3 } from "../engine/types.ts";
 import { ABERRATION_MAX } from "../engine/validate.ts";
 import { asphereHalfAngle, LENSES } from "../engine/lenses.ts";
 import { mirrorAngles, mirrorHalfAngle, mirrorReflected } from "../engine/mirrors.ts";
@@ -16,6 +16,8 @@ import {
   directionOf,
   environmentOf,
   gravityOf,
+  cavityLinewidth,
+  cavityPlace,
   hasKind,
   modeLabel,
   partsOf,
@@ -45,6 +47,7 @@ const KIND_NOTE: Record<Part["kind"], string> = {
   lens: "The optic that focuses the beam",
   paul: "RF electrodes for a charged particle",
   gravity: "The particle's weight",
+  cavity: "An optical cavity the particle scatters light into",
   environment: "The gas around the particle",
 };
 
@@ -73,7 +76,7 @@ export interface InspectorProps {
 /** The selected thing's inputs: at most six, the rest under one Advanced fold. */
 export function Inspector({ setup, part, result, notice, onEdit, onClose, engine = null, recorded = true, show, onShow, movable = false, onTab }: InspectorProps) {
   const field = part.index === undefined ? undefined : setup.trap.fields[part.index];
-  const removable = part.kind === "beam" || part.kind === "paul" || part.kind === "gravity";
+  const removable = part.kind === "beam" || part.kind === "paul" || part.kind === "gravity" || part.kind === "cavity";
   const prefix = `${part.kind}${part.index ?? ""}`;
   return (
     <aside className={`${ui.island} ${styles.inspector}`} aria-label={`${part.name} settings`} data-testid="inspector" data-part={part.id}>
@@ -102,6 +105,7 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
       {part.kind === "beam" && field?.kind === "beam" && <BeamEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} />}
       {part.kind === "lens" && field?.kind === "beam" && <LensEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} engine={engine} recorded={recorded} />}
       {part.kind === "paul" && field?.kind === "paul" && <PaulEditor key={part.id} setup={setup} paul={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
+      {part.kind === "cavity" && field?.kind === "cavity" && <CavityEditor key={part.id} setup={setup} cavity={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
       {part.kind === "gravity" && field?.kind === "gravity" && <GravityEditor key={part.id} setup={setup} gravity={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
 
       {removable && (
@@ -902,6 +906,112 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
             onCommit={(v) => edit({ geometry_factors: { ...factors, axial: v } })}
           />
         )}
+      </Advanced>
+    </>
+  );
+}
+
+// ---- cavity (#120) --------------------------------------------------------------------
+
+const CAVITY_AXES: { value: string; label: string; unit: Vec3 }[] = [
+  { value: "x", label: "Along x", unit: [1, 0, 0] },
+  { value: "y", label: "Along y (vertical)", unit: [0, 1, 0] },
+  { value: "z", label: "Along z", unit: [0, 0, 1] },
+];
+
+function CavityEditor({ setup, cavity, index, prefix, onEdit }: EditorProps & { cavity: CavityField; index: number }) {
+  const edit = (patch: Partial<CavityField>) => onEdit(withField<CavityField>(setup, index, patch));
+  const beams = partsOf(setup).filter((p) => p.kind === "beam" && (setup.trap.fields[p.index!] as BeamField).id);
+  const direction = cavity.direction ?? [1, 0, 0];
+  const size = Math.hypot(...direction);
+  const axis = CAVITY_AXES.find((a) => a.unit.every((c, i) => Math.abs(c - direction[i] / size) < 1e-9));
+  const place = cavityPlace(cavity);
+  const phase = cavity.phase ?? Math.PI / 2;
+  const byLinewidth = cavity.linewidth != null;
+  const kappa = cavityLinewidth(cavity);
+  const changed = [
+    ...(axis?.value !== "x" ? [axis ? `along ${axis.value}` : "tilted axis"] : []),
+    ...(place === "between" ? [`phase ${formatNumber(phase, 3, true)} rad`] : []),
+    ...(byLinewidth ? ["by linewidth"] : []),
+  ];
+  return (
+    <>
+      <Fields>
+        <SelectField
+          id={`${prefix}-driven_by`}
+          label="Driven by"
+          value={cavity.driven_by}
+          options={beams.map((p) => ({ value: (setup.trap.fields[p.index!] as BeamField).id!, label: p.name }))}
+          onChange={(driven_by) => edit({ driven_by })}
+          note="The beam whose light the particle scatters into the cavity."
+        />
+        <NumberField
+          id={`${prefix}-detuning`}
+          label="Detuning Δ/2π"
+          value={cavity.detuning}
+          quantity="frequency"
+          unit="kHz"
+          onCommit={(v) => edit({ detuning: v })}
+          note="The laser less the cavity's resonance: below it (negative) cools the motion, above it heats."
+        />
+        <SelectField
+          id={`${prefix}-place`}
+          label="Particle at"
+          value={place}
+          options={[
+            { value: "node", label: "A node (couples motion along the cavity)" },
+            { value: "antinode", label: "An antinode (couples motion along the beam)" },
+            ...(place === "between" ? [{ value: "between", label: "Between (set the phase)" }] : []),
+          ]}
+          onChange={(v) => edit({ phase: v === "antinode" ? 0 : Math.PI / 2 })}
+        />
+        {byLinewidth ? (
+          <NumberField id={`${prefix}-linewidth`} label="Linewidth κ/2π" value={cavity.linewidth!} quantity="frequency" unit="kHz" check={positive} onCommit={(v) => edit({ linewidth: v })} />
+        ) : (
+          <NumberField
+            id={`${prefix}-finesse`}
+            label="Finesse"
+            value={cavity.finesse ?? 1}
+            quantity="number"
+            check={(v) => (v >= 1 ? null : "Must be at least 1.")}
+            onCommit={(v) => edit({ finesse: v })}
+            note={`Linewidth κ/2π = ${formatSI(kappa, "Hz", 3, true)}.`}
+          />
+        )}
+        <NumberField id={`${prefix}-length`} label="Length" value={cavity.length} quantity="length" unit="mm" check={positive} onCommit={(v) => edit({ length: v })} />
+        <NumberField id={`${prefix}-waist`} label="Mode waist" value={cavity.waist} quantity="length" unit="µm" check={positive} onCommit={(v) => edit({ waist: v })} />
+      </Fields>
+      <Advanced changed={changed}>
+        <SelectField
+          id={`${prefix}-axis`}
+          label="Cavity axis"
+          value={axis?.value ?? "custom"}
+          options={[...CAVITY_AXES.map(({ value, label }) => ({ value, label })), ...(axis ? [] : [{ value: "custom", label: "Tilted" }])]}
+          onChange={(v) => {
+            const a = CAVITY_AXES.find((o) => o.value === v);
+            if (a) edit({ direction: [...a.unit] });
+          }}
+          note="Across the beam: along the beam, the beam would drive the cavity itself."
+        />
+        <SelectField
+          id={`${prefix}-width-by`}
+          label="Width given by"
+          value={byLinewidth ? "linewidth" : "finesse"}
+          options={[
+            { value: "finesse", label: "Finesse" },
+            { value: "linewidth", label: "Linewidth" },
+          ]}
+          onChange={(v) => edit(v === "linewidth" ? { linewidth: kappa, finesse: null } : { finesse: 299792458 / (2 * cavity.length) / kappa, linewidth: null })}
+        />
+        <NumberField
+          id={`${prefix}-phase`}
+          label="Phase at the particle"
+          value={phase}
+          quantity="phase"
+          unit="π rad"
+          onCommit={(v) => edit({ phase: v })}
+          note="The standing wave is cos(k s + phase) along the axis: π/2 puts a node at the cavity's position, 0 an antinode."
+        />
       </Advanced>
     </>
   );

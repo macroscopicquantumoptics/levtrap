@@ -115,6 +115,30 @@ const CASES: { code: WarningCode; engine: string; fixed: string; text: string; h
     hint: /smaller particle or a longer wavelength/,
     fatal: false,
   },
+  {
+    code: "cavity-heats",
+    engine: "trap.fields[1]: the cavity heats the motion along x, z (a laser above the cavity's resonance, detuning > 0, heats)",
+    fixed: ": the cavity heats the motion along ",
+    text: "The cavity heats the motion along x and z: the laser is above the cavity's resonance.",
+    hint: /negative detuning/,
+    fatal: false,
+  },
+  {
+    code: "cavity-along-beam",
+    engine: "trap.fields[1]: the cavity's axis is close to its beam's; the beam itself would drive the cavity, which levtrap does not model",
+    fixed: ": the cavity's axis is close to its beam's; the beam itself would drive the cavity",
+    text: "The cavity's axis is close to its beam's: the beam itself would drive the cavity, which levtrap does not model.",
+    hint: /across the beam/,
+    fatal: false,
+  },
+  {
+    code: "cavity-undriven",
+    engine: "trap.fields[1]: the beam has no field across the cavity's axis at its centre; it does not drive the cavity",
+    fixed: ": the beam has no field across the cavity's axis at its centre",
+    text: "The beam has no field across the cavity's axis, so the particle scatters none of its light into the cavity.",
+    hint: /polarisation/,
+    fatal: false,
+  },
 ];
 
 test("every warning code has its copy, and the screen's sentence for it", () => {

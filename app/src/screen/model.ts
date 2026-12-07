@@ -4,7 +4,7 @@
  * the engine as it is.
  */
 import { DEFAULT_SETUP } from "../engine/setup.ts";
-import type { BeamField, Environment, Field, Focus, GravityField, Particle, PaulAxis, PaulField, Polarisation, Setup, Vec3 } from "../engine/types.ts";
+import type { BeamField, CavityField, Environment, Field, Focus, GravityField, Particle, PaulAxis, PaulField, Polarisation, Setup, Vec3 } from "../engine/types.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
 
@@ -14,7 +14,7 @@ import { toFieldText } from "../lib/units.ts";
 
 /** What can be selected. A beam's focusing optic is its own part. */
 export type PartId = "particle" | "environment" | `field:${number}` | `lens:${number}`;
-export type PartKind = "particle" | "environment" | "beam" | "lens" | "paul" | "gravity";
+export type PartKind = "particle" | "environment" | "beam" | "lens" | "paul" | "gravity" | "cavity";
 
 export interface Part {
   id: PartId;
@@ -107,6 +107,27 @@ function gravitySummary(g: Vec3): string {
   return `${formatNumber(size, 3, true)} m/s² ${along}`;
 }
 
+/** A cavity's place for the particle: a node, an antinode, or the phase (#120). */
+export function cavityPlace(c: CavityField): "node" | "antinode" | "between" {
+  const phase = c.phase ?? Math.PI / 2;
+  const s = Math.abs(Math.sin(phase));
+  return s > 1 - 1e-9 ? "node" : s < 1e-9 ? "antinode" : "between";
+}
+
+/** The cavity's linewidth κ/2π [Hz], from its own or from its finesse and length. */
+export function cavityLinewidth(c: CavityField): number {
+  return c.linewidth ?? 299792458 / (2 * c.length) / (c.finesse ?? 1);
+}
+
+function cavitySummary(c: CavityField): string {
+  const place = cavityPlace(c);
+  return [
+    `κ/2π ${formatSI(cavityLinewidth(c), "Hz", 3, true)}`,
+    `Δ/2π ${formatSI(c.detuning, "Hz", 3, true)}`,
+    place === "between" ? "between node and antinode" : `at a ${place}`,
+  ].join(" · ");
+}
+
 /** The selectable parts of a setup, in reading order. */
 export function partsOf(setup: Setup): Part[] {
   const fields = setup.trap.fields;
@@ -138,6 +159,8 @@ export function partsOf(setup: Setup): Part[] {
         summary: [f.geometry, ...(paulAxisOf(f) === "z" ? [] : [`axis ${paulAxisOf(f)}`]), formatSI(f.rf_frequency, "Hz", 3, true), formatSI(f.rf_voltage, "V", 3, true)].join(" · "),
         index,
       });
+    } else if (f.kind === "cavity") {
+      parts.push({ id: `field:${index}`, kind: "cavity", name: "Cavity", summary: cavitySummary(f), index });
     } else {
       parts.push({ id: `field:${index}`, kind: "gravity", name: "Gravity", summary: gravitySummary(gravityOf(f)), index });
     }
@@ -186,11 +209,11 @@ export function addField(setup: Setup, field: Field): Setup {
   return { ...setup, trap: { ...setup.trap, fields: [...setup.trap.fields, field] } };
 }
 
-/** Remove a field; beams that interfered with it stop doing so. */
+/** Remove a field; beams that interfered with it stop doing so, and a cavity it drove goes with it (#120). */
 export function removeField(setup: Setup, index: number): Setup {
   const gone = setup.trap.fields[index];
   const fields = setup.trap.fields
-    .filter((_, i) => i !== index)
+    .filter((f, i) => i !== index && !(f.kind === "cavity" && gone?.kind === "beam" && gone.id !== undefined && f.driven_by === gone.id))
     .map((f) => (f.kind === "beam" && gone?.id && f.coherent_with === gone.id ? { ...f, coherent_with: null } : f));
   return { ...setup, trap: { ...setup.trap, fields } };
 }
@@ -254,6 +277,36 @@ export function newPaulTrap(geometry: PaulField["geometry"]): PaulField {
   return geometry === "linear"
     ? { kind: "paul", geometry, rf_voltage: 300, rf_frequency: 5e3, dc_voltage: 0, endcap_voltage: 5, r0: 1e-3, z0: 2e-3, geometry_factors: { radial: 1, axial: 0.3 } }
     : { kind: "paul", geometry, rf_voltage: 300, rf_frequency: 8e3, dc_voltage: 0, endcap_voltage: 0, r0: 1e-3, z0: 0.7e-3, geometry_factors: { radial: 1, axial: 1 } };
+}
+
+/**
+ * Add a cavity across the first beam and its polarisation, the particle at a node: the cavity of
+ * Delić et al., Science 367, 892 (2020), red-detuned for cooling (#120). The
+ * beam gets an id if it has none, so the cavity can name it.
+ */
+export function addCavity(setup: Setup): Setup {
+  const i = setup.trap.fields.findIndex((f) => f.kind === "beam");
+  if (i < 0) return setup;
+  const beam = setup.trap.fields[i] as BeamField;
+  const id = beam.id ?? freeId(setup, "beam");
+  const withId = beam.id ? setup : withField<BeamField>(setup, i, { id });
+  const along = directionOf(beam);
+  // across the beam and across its polarisation, where the particle scatters the most light: for a beam along z
+  // polarised along x that is y; otherwise x, unless the beam runs along x
+  const alongZ = Math.abs(along[2]) > 0.9 * Math.hypot(...along);
+  const direction: Vec3 = (alongZ && beam.polarisation === "x") || Math.abs(along[0]) > 0.9 * Math.hypot(...along) ? [0, 1, 0] : [1, 0, 0];
+  return addField(withId, {
+    kind: "cavity",
+    driven_by: id,
+    direction,
+    position: positionOf(beam),
+    length: 1.07e-2,
+    waist: 41.1e-6,
+    finesse: 73000,
+    linewidth: null,
+    detuning: -315e3,
+    phase: Math.PI / 2,
+  });
 }
 
 export function newGravity(): GravityField {

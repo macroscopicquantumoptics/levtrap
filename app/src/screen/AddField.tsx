@@ -2,7 +2,7 @@
 
 import type { Field, Setup } from "../engine/types.ts";
 import { MAX_FIELDS } from "../engine/validate.ts";
-import { addField, hasKind, newBeam, newGravity, newPaulTrap, type PartId } from "./model.ts";
+import { addCavity, addField, hasKind, newBeam, newGravity, newPaulTrap, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuItem } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
@@ -20,6 +20,7 @@ export function AddField({ setup, onEdit, side = "above" }: AddFieldProps) {
   const beams = hasKind(setup, "beam");
   const paul = hasKind(setup, "paul");
   const gravity = hasKind(setup, "gravity");
+  const cavity = hasKind(setup, "cavity");
   // the engine takes at most MAX_FIELDS fields (#122); a Paul trap and gravity come once, so only beams can reach it
   const full = setup.trap.fields.length >= MAX_FIELDS;
   const fullTag = full ? `${MAX_FIELDS} fields at most` : undefined;
@@ -82,6 +83,18 @@ export function AddField({ setup, onEdit, side = "above" }: AddFieldProps) {
               disabled={paul}
               testId="add-paul-ring"
               onSelect={() => add(newPaulTrap("ring"))}
+            />
+            <MenuItem
+              icon="cavity"
+              title="Cavity"
+              note="The first beam's light, scattered by the particle, drives it and cools the motion"
+              tag={cavity ? "in the trap" : !beams ? "needs a beam" : fullTag}
+              disabled={cavity || !beams || full}
+              testId="add-cavity"
+              onSelect={() => {
+                close();
+                onEdit(addCavity(setup), `field:${setup.trap.fields.length}`);
+              }}
             />
             <MenuItem
               icon="gravity"

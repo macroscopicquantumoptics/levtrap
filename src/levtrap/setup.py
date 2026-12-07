@@ -293,7 +293,31 @@ def _gravity(f: dict, path: str) -> dict:
     return out
 
 
-_FIELDS: dict[str, Callable[[dict, str], dict]] = {"beam": _beam, "paul": _paul, "gravity": _gravity}
+def _cavity(f: dict, path: str) -> dict:
+    """An optical cavity driven by the light a beam scatters off the particle (coherent
+    scattering, #120). Its standing-wave mode runs along ``direction`` through ``position``;
+    ``phase`` places the particle on it (pi/2, the default: a node at ``position``)."""
+    out = dict(f)
+    drive = _get(f, "driven_by", path)
+    if not isinstance(drive, str) or not drive:
+        raise SetupError(f"{path}.driven_by", "must be the id of a beam")
+    out["driven_by"] = drive
+    out["direction"] = _vec3(_get(f, "direction", path, [1, 0, 0]), f"{path}.direction", nonzero=True)
+    out["position"] = _vec3(_get(f, "position", path, [0, 0, 0]), f"{path}.position")
+    out["length"] = _num(_get(f, "length", path), f"{path}.length", exclusive_min=0)
+    out["waist"] = _num(_get(f, "waist", path), f"{path}.waist", exclusive_min=0)
+    finesse, linewidth = f.get("finesse"), f.get("linewidth")
+    if (finesse is None) == (linewidth is None):
+        raise SetupError(f"{path}.finesse", "give the cavity's finesse or its linewidth (one of the two)")
+    out["finesse"] = None if finesse is None else _num(finesse, f"{path}.finesse", min=1)
+    out["linewidth"] = None if linewidth is None else _num(linewidth, f"{path}.linewidth", exclusive_min=0)
+    out["detuning"] = _num(_get(f, "detuning", path), f"{path}.detuning")
+    out["phase"] = _num(_get(f, "phase", path, math.pi / 2), f"{path}.phase")
+    return out
+
+
+_FIELDS: dict[str, Callable[[dict, str], dict]] = {"beam": _beam, "paul": _paul, "gravity": _gravity,
+                                                   "cavity": _cavity}
 
 
 # ---------------------------------------------------------------------------
@@ -399,6 +423,12 @@ def _check_in_setup(f: dict, path: str, fields: list[dict], s: dict) -> None:
                                             "(in elementary charges)")
     if f["kind"] == "beam":
         _check_beam_in_setup(f, path, fields, s["environment"]["medium_index"])
+    if f["kind"] == "cavity":
+        beam = next((g for g in fields if g.get("id") == f["driven_by"]), None)
+        if beam is None or beam["kind"] != "beam":
+            raise SetupError(f"{path}.driven_by", "must be the id of a beam")
+        if f["waist"] >= f["length"]:
+            raise SetupError(f"{path}.waist", "must be smaller than the cavity's length")
 
 
 def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float) -> None:
@@ -434,6 +464,8 @@ _KNOWN = {
              "r0", "z0", "geometry_factors"},
     "geometry_factors": {"radial", "axial"},
     "gravity": {"kind", "id", "g"},
+    "cavity": {"kind", "id", "driven_by", "direction", "position", "length", "waist", "finesse", "linewidth",
+               "detuning", "phase"},
 }
 
 
