@@ -2,40 +2,43 @@
 
 This tutorial reproduces the headline result of P. Illetschek *et al.*, "Dark
 optical trapping of resonant transition-metal dichalcogenide particles",
-arXiv:2607.09896. levtrap is a companion to that paper: it computes the same
-trap with the same beam, from the authors' own OTT code.
+arXiv:2607.09896. levtrap is a companion to that paper. It computes the same trap
+with the same beam, which we took from the authors' own code for the Optical
+Tweezers Toolbox (OTT).
 
-**The result.** A WS₂ sphere of radius 298 nm sits just past the focus of a
-bottle beam, where the light is dark. Its axial frequency is about 16 kHz, and
-photon recoil heats it at only Γ/Ω_z = 0.025 of that frequency. A silica sphere
-in an ordinary tweezer has about 0.18.
+In the paper, a WS₂ sphere of radius 298 nm sits just past the focus of a bottle
+beam. A bottle beam is a focused beam whose center is dark and is surrounded by a
+bright shell of light. The sphere's axial trap frequency is about 16 kHz.
+Photon recoil heats the sphere at a rate Γ that is only 0.025 of that frequency,
+compared with about 0.18 for a silica sphere in an ordinary tweezer.
 
 ## The setup
 
-| | Value | From |
+| | Value | Source |
 |---|---|---|
-| Particle | WS₂, n = 3.79 + 2.83×10⁻¹⁰ i, ρ = 7500 kg/m³ | the paper's Table I |
-| Beam | an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, opposite in phase | the authors' code (`buildTrapBeam.m`, #108) |
-| Power | 0.8 W in all, split 1 : 2.082 before the coherent sum | the authors' code |
-| Wavelength, polarisation | 1550 nm, both circular (+) | the paper |
+| Particle | WS₂, n = 3.79 + 2.83×10⁻¹⁰ i, ρ = 7500 kg/m³ | Table I of the paper |
+| Beam | an LG₀₀ beam of NA 0.311 minus an LG₁₀ beam of NA 0.5703 | the authors' code (`buildTrapBeam.m`, #108) |
+| Power | 0.8 W in total, split 1 : 2.082 before the two beams are added | the authors' code |
+| Wavelength, polarization | 1550 nm, both beams circularly polarized | the paper |
 | Medium | vacuum | the paper |
 
-The two beams interfere. Subtracting the LG₁₀ from the LG₀₀ empties the focus
-and leaves a bright shell around it: the bottle. A high-index sphere near its
-magnetic quadrupole resonance is pushed towards the dark, so it sits just
-downstream of the focus.
+The two Laguerre–Gauss (LG) beams are coherent and opposite in phase, so they
+cancel at the focus and add up in a shell around it. A high-index sphere near its
+magnetic quadrupole resonance is pushed towards low intensity. As a result, the
+sphere settles just downstream of the dark focus.
 
 ## In the app
 
-1. Open the preset: <https://macroscopicquantumoptics.github.io/levtrap/?preset=ws2-bottle>,
-   or pick **WS₂ bottle beam (dark trap)** from the presets. It opens at R = 300 nm.
+1. Open the preset at <https://macroscopicquantumoptics.github.io/levtrap/?preset=ws2-bottle>,
+   or pick **WS₂ bottle beam (dark trap)** from the presets. The preset opens at
+   R = 300 nm.
 2. Click the particle and set **Radius** to 298 nm.
-3. Read the strip: the verdict says the trap is stable, the frequencies are about
-   12 kHz across and 16 kHz along the beam.
-4. Click **More** for the heating. The recoil there is the physical one, 4× the
-   paper's convention (see below).
-5. To redo Fig. 2, open the **Sweep** tab, choose **Particle · radius**, sweep it from 289 to 307 nm,
-   and plot the frequencies or the equilibrium.
+3. Read the strip at the bottom. The verdict says the trap is stable, and the
+   frequencies are about 12 kHz across the beam and 16 kHz along it.
+4. Click **More** to see the heating. The recoil shown there is the physical
+   one, which is 4× the paper's convention (see below).
+5. To redo Fig. 2, open the **Sweep** tab, choose **Particle · radius**, sweep
+   it from 289 to 307 nm and plot the frequencies or the equilibrium.
 
 ## In Python
 
@@ -60,9 +63,9 @@ R = 298 nm: stable True
 ```
 
 The whole calculation is one call, `levtrap.solve.solve(setup)`, on the setup
-in the script.
+defined in the script.
 
-## Against the paper
+## Comparison with the paper
 
 | Quantity at R = 298 nm | Paper | levtrap |
 |---|---|---|
@@ -72,25 +75,38 @@ in the script.
 | Stable radii (Fig. 2a) | 289–307.5 nm | 289–307 nm |
 | Axial depth at 300 nm (Fig. 2d) | ≈ 500 k_BT | 476 k_BT |
 
-Paper values are read from the figures, to about 5–10 %. The full comparison,
-row by row, is in [`docs/paper/CHECKLIST.md`](../paper/CHECKLIST.md);
-`tests/test_ott_dark_trap_author.py` pins the 298 nm numbers.
+We read the paper's values from its figures, which limits their accuracy to
+about 5–10 %. The full comparison, row by row, is in
+[`docs/paper/CHECKLIST.md`](../paper/CHECKLIST.md), and
+`tests/test_ott_dark_trap_author.py` pins the numbers at 298 nm.
 
-## Two conventions to know
+## Conventions
 
-* **Scattered power.** The paper's P_sca is P Σ(|p|² + |q|²) over the ED, MD,
-  EQ and MQ terms, with no factor 4. The physical scattered power, which levtrap
-  reports, is four times that. So the paper's Γ/Ω_z = 0.025 is 0.104 physically.
-  The script prints both; the ratio *between* particles, which is the paper's
-  point, is the same in either convention.
-* **Γ/Ω.** Γ = ω P_sca / (5 m c² Ω) is the recoil heating rate in the paper's
-  form, so Γ/Ω = ω P_sca / (5 m c² Ω²) (`levtrap.derived.recoil_ratio`).
+The paper defines the scattered power as
+
+$$P_\mathrm{sca} = P \sum \left(|p|^2 + |q|^2\right),$$
+
+where $P$ is the beam power and $p$ and $q$ are the coefficients of the
+scattered field, summed over the electric and magnetic dipole and quadrupole
+terms (ED, MD, EQ and MQ). This definition has no factor 4, so the physical
+scattered power, which levtrap reports, is four times larger. Thus, the paper's
+Γ/Ω_z = 0.025 corresponds to 0.104 physically. The script prints both values.
+The ratio between two particles, which is the point of the paper, is the same in
+either convention.
+
+The recoil heating rate relative to the trap frequency is given by:
+
+$$\frac{\Gamma}{\Omega} = \frac{\omega P_\mathrm{sca}}{5 m c^2 \Omega^2},$$
+
+where $\omega$ is the angular frequency of the light, $m$ is the particle's mass,
+$c$ is the speed of light and $\Omega$ is the angular trap frequency. levtrap
+computes it with `levtrap.derived.recoil_ratio`.
 
 ## What is not checked yet
 
-* The supplement's Fig. S3 (the other TMDs): WS₂ agrees, the others differ by
-  2–6×. Open.
-* Some figure rows (1a.1, 1b, Fig. 4, S4, S5) were compared only with the beam
-  levtrap assumed before the authors shared theirs.
-* The MATLAB fixture for the authors' beam (`scripts/ott/dark_trap_author.m`)
-  has not been run, so those comparisons skip.
+Three parts of the paper are still open. First, in Fig. S3 of the supplement,
+WS₂ agrees but the other TMD materials differ by 2–6×. Then, some figure rows
+(1a.1, 1b, Fig. 4, S4 and S5) were compared only with the beam levtrap used before
+the authors shared theirs. Finally, the MATLAB fixture for the authors' beam
+(`scripts/ott/dark_trap_author.m`) has not been run, so the tests that compare
+against it are skipped.

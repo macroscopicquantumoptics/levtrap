@@ -1,26 +1,28 @@
 # Tutorials
 
-Worked examples. Each one gives the clicks in the app, the numbers you should
-see, and a Python script that computes the same numbers. If your numbers differ,
-check the build under Help → About first: the numbers here come from `main`.
+These tutorials are worked examples. Each one lists the clicks in the app, the
+numbers you should see and a Python script that prints the same numbers. If your
+numbers differ, first check the build under Help → About, since the numbers here
+come from `main`.
 
-| Tutorial | What you learn | Script |
+| Tutorial | What it shows | Script |
 |---|---|---|
-| [The dark trap of Illetschek et al.](dark-trap.md) | Reproduce the headline result of arXiv:2607.09896: a WS₂ sphere held just past a dark focus, where photon recoil heats it 7× less than a silica sphere in a tweezer | [`tutorial_dark_trap.py`](../../examples/tutorial_dark_trap.py) |
-| [Cooling with a cavity](cavity-cooling.md) | Add a cavity to a tweezer, read the cooling rate and the occupation, and pick the detuning (after Delić et al., Science 2020) | [`tutorial_cavity_cooling.py`](../../examples/tutorial_cavity_cooling.py) |
+| [The dark trap of Illetschek et al.](dark-trap.md) | The headline result of arXiv:2607.09896: a WS₂ sphere held just past a dark focus, where photon recoil heats it 7× less than a silica sphere in a tweezer | [`tutorial_dark_trap.py`](../../examples/tutorial_dark_trap.py) |
+| [Cooling with a cavity](cavity-cooling.md) | How to add a cavity to a tweezer, read the cooling rate and the occupation, and choose the detuning, compared with Delić *et al.*, Science 2020 | [`tutorial_cavity_cooling.py`](../../examples/tutorial_cavity_cooling.py) |
 
-Run a script from the repository's root:
+Run a script from the root of the repository:
 
 ```bash
 pip install -e .
 python examples/tutorial_dark_trap.py
 ```
 
-`tests/test_tutorials.py` runs both scripts' setups and checks the numbers on
-these pages, so a page that goes out of date fails CI.
+The test file `tests/test_tutorials.py` runs the setups of both scripts and
+checks every number quoted on these pages. Thus, a page that goes out of date
+fails CI.
 
-**Where to look in the app.** The strip at the bottom shows the verdict, the
-trap frequencies and the depth. Everything else is under **More** at its right
-end: damping, heating, recoil, and the cavity's coupling, cooling and
-occupation. Click any number to see its formula, its inputs and the model
-behind it.
+The app shows the verdict, the trap frequencies and the depth in the strip at
+the bottom of the screen. All other numbers are under **More**, at the right end
+of that strip. These include the damping, the heating, the photon recoil and the
+cavity's coupling, cooling rate and occupation. Clicking any number opens its
+formula, its inputs and the model behind it.
