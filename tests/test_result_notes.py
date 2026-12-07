@@ -17,7 +17,9 @@ def model(result, quantity):
 def test_the_ideal_lens_says_its_frequencies_are_an_upper_estimate():
     r = solve(DEFAULT_SETUP)
     assert IDEAL_LENS_NOTE in model(r, "modes")["notes"]
-    assert "focus.filling" in IDEAL_LENS_NOTE and "focus.aberration" in IDEAL_LENS_NOTE
+    # what the lens offers, not setup keys (#130)
+    assert "filled objective" in IDEAL_LENS_NOTE and "aberration" in IDEAL_LENS_NOTE
+    assert "focus." not in IDEAL_LENS_NOTE
 
 
 def test_a_filled_objective_or_another_optic_does_not():

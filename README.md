@@ -87,7 +87,8 @@ is none yet.
   driven by the light the particle scatters into it: the coupling of each
   motion to the cavity, the cooling rate, the occupation it reaches against
   the gas and the recoil, the photons in the cavity, and the trap frequency
-  with the cavity's spring (dipole model; `src/levtrap/fields/cavity.py`).
+  with the cavity's spring taken at the motion's own frequency, which also
+  decides whether the trap holds (dipole model; `src/levtrap/fields/cavity.py`).
 * **A real lens:** a beam can be focused by the ray-traced Thorlabs
   354330-C asphere (prescription from the Thorlabs Zemax file), tilted and
   decentred: the focus shift, clipping loss and trap-axis tilt follow.

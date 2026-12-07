@@ -22,6 +22,7 @@ export type WarningCode =
   | "pseudopotential-inaccurate"
   | "ring-endcap"
   | "large-particle"
+  | "no-trap-cavity"
   | "cavity-heats"
   | "cavity-along-beam"
   | "cavity-undriven"
@@ -82,6 +83,14 @@ export const RULES: Rule[] = [
     fatal: true,
     text: (m) => `No stable trap along ${axes(m[1])}: the force there pushes the particle away.`,
     hint: () => "Usually a field that repels along that axis wins: a dark centre in the beam's mode, an aberrated focus (a tilted or decentred lens), a DC voltage of the wrong sign, or end caps without a voltage.",
+  },
+  {
+    code: "no-trap-cavity",
+    pattern: /^No stable trap: the cavity's spring pushes the particle away along ([\w, ]+)\.?$/,
+    fatal: true,
+    text: (m) => `No stable trap along ${axes(m[1])}: the cavity's spring pushes the particle away.`,
+    hint: () =>
+      "The light the particle scatters into the cavity softens its motion along the cavity more than the tweezer holds it: a smaller particle, a lower finesse or another detuning weakens the cavity's spring.",
   },
   {
     code: "no-trap-mathieu",

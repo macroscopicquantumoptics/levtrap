@@ -37,6 +37,14 @@ const CASES: { code: WarningCode; engine: string; fixed: string; text: string; h
     fatal: true,
   },
   {
+    code: "no-trap-cavity",
+    engine: "No stable trap: the cavity's spring pushes the particle away along y.",
+    fixed: "No stable trap: the cavity's spring pushes the particle away along ",
+    text: "No stable trap along y: the cavity's spring pushes the particle away.",
+    hint: /smaller particle/,
+    fatal: true,
+  },
+  {
     code: "no-trap-mathieu",
     engine: "No stable trap: outside the first Mathieu stability region along x, y.",
     fixed: "No stable trap: outside the first Mathieu stability region along ",

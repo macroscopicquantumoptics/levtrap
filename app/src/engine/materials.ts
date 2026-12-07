@@ -39,7 +39,7 @@ export const MATERIALS: Record<string, MaterialData> = {
       2.1e-07,
       3.71e-06
     ],
-    "source": "n: Malitson (1965) Sellmeier; k (1550 nm) and density: arXiv:2607.09896 Table I"
+    "source": "n: Malitson (1965) Sellmeier; density: Br\u00fcckner (1970), fused silica; k (1550 nm): arXiv:2607.09896 Table I"
   },
   "Si": {
     "density": 2330.0,

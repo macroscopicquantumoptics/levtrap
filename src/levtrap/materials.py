@@ -17,6 +17,9 @@ Sources
 [M65] I. H. Malitson, "Interspecimen comparison of the refractive index of
       fused silica", J. Opt. Soc. Am. 55, 1205 (1965): Sellmeier fit,
       valid 0.21-3.71 um.
+[B70] R. Brückner, "Properties and structure of vitreous silica. I", J.
+      Non-Cryst. Solids 5, 123 (1970), doi:10.1016/0022-3093(70)90190-0:
+      density of fused (vitreous) silica, 2.20 g/cm^3 at room temperature.
 [L15] K. Luke, Y. Okawachi, M. R. E. Lamont, A. L. Gaeta and M. Lipson,
       "Broadband mid-infrared frequency comb generation in a Si3N4
       microresonator", Opt. Lett. 40, 4823 (2015), doi:10.1364/OL.40.004823:
@@ -137,7 +140,8 @@ _GAP = {1064e-9: 3.105696 + 0j, 1550e-9: 3.054325 + 0j}
 
 MATERIALS = {
     "SiO2": Material("SiO2", 2200.0, {1550e-9: 1.44 + 2.55e-16j}, _MALITSON, (0.21e-6, 3.71e-6),
-                     "n: Malitson (1965) Sellmeier; k (1550 nm) and density: arXiv:2607.09896 Table I"),
+                     "n: Malitson (1965) Sellmeier; density: Brückner (1970), fused silica; "
+                     "k (1550 nm): arXiv:2607.09896 Table I"),
     "Si": Material("Si", 2330.0, {1550e-9: 3.48 + 5.30e-11j}, None, (0, 0),
                    "arXiv:2607.09896 Table I (1550 nm only)"),
     "WS2": Material("WS2", 7500.0, {1550e-9: 3.79 + 2.83e-10j}, None, (0, 0),

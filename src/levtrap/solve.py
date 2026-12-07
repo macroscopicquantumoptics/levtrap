@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import math
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Callable, Iterable
 
 import numpy as np
@@ -188,7 +188,15 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         paul_setup = next(f for f in s["trap"]["fields"] if f["kind"] == "paul")
         return _solve_paul(s, paul_setup, _gravity(s, mass), mass, p, warnings, want, t0)
     light = build_fields(s, given, mass)
-    trap, centre, ranges = locate_trap(light, mass, start)
+    if light.cavity is None:
+        trap, centre, ranges = locate_trap(light, mass, start)
+    else:
+        # the cavity's static spring holds only when the cavity follows the motion (kappa >> Omega): the
+        # trap is searched without the cavity, and the cavity's force and its spring at each motion's own
+        # frequency are added at it (#130)
+        rest = replace(light, fields=[f for f in light.fields if f is not light.cavity])
+        trap, centre, ranges = locate_trap(rest, mass, start)
+        cavity_trap(trap, light, rest.fields, mass, ranges)
     warnings += trap.warnings + no_trap_warnings(trap, light.beams)
     modes = mode_list(trap)
     stable, paul_block, paul_model = trap.stable, None, None
@@ -210,7 +218,7 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
     result["models"] += rate_models
     if light.cavity is not None:
-        cavity_block(result, s, light.cavity, trap.equilibrium, modes, mass)
+        cavity_block(result, s, light.cavity, trap.equilibrium, modes, mass, (trap.cavity or {}).get("static"))
     result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=light.paul is not None) if stable else None
     warnings += spiral_warnings(modes, result["dynamics"])
     optional_blocks(result, s, light, trap, modes, at, ranges, want)
@@ -379,9 +387,121 @@ def no_trap_warnings(trap, beams: list[dict]) -> list[str]:
                 "No stable trap: nowhere in the searched region does the force vanish and pull the "
                 "particle back."]
     if not trap.stable:
-        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0]
-        return ["No stable trap: the particle is pushed away along " + ", ".join(loose) + "."]
+        by_cavity = (getattr(trap, "cavity", None) or {}).get("loose", [])
+        loose = [m["name"] for m in trap.modes if m["stiffness"] <= 0 and m["name"] not in by_cavity]
+        out = ["No stable trap: the particle is pushed away along " + ", ".join(loose) + "."] if loose else []
+        if by_cavity:
+            out.append("No stable trap: the cavity's spring pushes the particle away along "
+                       + ", ".join(by_cavity) + ".")
+        return out
     return []
+
+
+def cavity_trap(trap, light: Light, rest: list, mass: float, ranges) -> None:
+    """Add the cavity to a trap searched without it (#130), in place.
+
+    The cavity's static force is its response to a particle at rest: it moves
+    the equilibrium (Newton steps with the stiffness of the other fields). Its
+    spring on a motion at angular frequency W is S(W) M, M = Re(c c^H)/hbar
+    (:meth:`levtrap.fields.cavity.CavityField.spring_tensor`), and its static
+    force holds S(0) M; so the stiffness at W is K(W) = K_static - S(0) M +
+    S(W) M, K_static that of every field's static force. Each mode's
+    frequency solves m W^2 = k(W), its stiffness along its own axis of K(W),
+    by fixed-point iteration from the stiffness without the cavity's retarded
+    spring. With kappa >> W, S(W) = S(0) and this is the static trap. The
+    depth is taken with the other fields: the cavity's force is not static
+    over a swing. ``trap.cavity`` keeps which modes the cavity's spring alone
+    makes loose, the static frequencies and the cavity's extra spring.
+    """
+    from .solver import AXIS_NAMES, _clean_axis, _lab_aligned, _line_depth, _scale, _trap_depth, _widest, stiffness
+
+    if trap.equilibrium is None or trap.K_full is None:
+        return
+    cav = light.cavity
+    every = light.fields
+    L = _scale(rest)
+    h = L / 200
+    # the equilibrium with the cavity's static force: Newton with the other fields' stiffness
+    r = np.asarray(trap.equilibrium, dtype=float)
+    K_rest = trap.K_full
+    for _ in range(30):
+        F = sum(f.force(r[None, :])[0] for f in every)
+        step = np.linalg.solve(K_rest, F)
+        r = r + np.clip(step, -L / 4, L / 4)
+        if np.linalg.norm(step) < L * 1e-7:
+            break
+    K_all, _ = stiffness(every, r, h)
+    K2, _ = stiffness(every, r, 2 * h)
+    c, d_eff = cav.gradient(r)
+    M = cav.spring_tensor(c)
+
+    def S(W):
+        return cav._spring(W, 1.0, d_eff)
+
+    sym = 0.5 * (K_all + K_all.T)
+    K_inst = sym - S(0.0) * M  # without the cavity's retarded spring: the start of the iteration
+    ev, evec = np.linalg.eigh(K_inst)
+    evec = _lab_aligned(ev, evec)
+    axes = [_clean_axis(evec[:, i]) for i in range(3)]
+    W = [math.sqrt(max(float(a @ K_inst @ a), 0.0) / mass) for a in axes]
+    k = [0.0, 0.0, 0.0]
+    for _ in range(200):
+        moved = 0.0
+        for i in range(3):
+            evW, vecW = np.linalg.eigh(K_inst + S(W[i]) * M)
+            j = int(np.argmax(np.abs(vecW.T @ axes[i])))
+            axes[i] = _clean_axis(vecW[:, j] * np.sign(vecW[:, j] @ axes[i] or 1.0))
+            k[i] = float(evW[j])
+            new = math.sqrt(k[i] / mass) if k[i] > 0 else 0.0
+            moved = max(moved, abs(new - W[i]) / max(new, W[i], 1e-30))
+            W[i] = 0.5 * (W[i] + new) if new > 0 else 0.0
+        if moved < 1e-12:
+            break
+    dom = [int(np.argmax(np.abs(a))) for a in axes]
+    order = sorted(range(3), key=lambda i: dom[i]) if len(set(dom)) == 3 else list(range(3))
+    reach = optics_reach(light.beams, light.n_medium, light.radius)
+    limit_box = _widest(ranges, reach)
+    old = {m["name"]: m for m in trap.modes}
+    rest_depth = trap.depth
+    modes, extra, static, loose = [], {}, {}, []
+    K_full = K_all - S(0.0) * M
+    for i in order:
+        a, ki = axes[i], k[i]
+        name = AXIS_NAMES[dom[i]] if len(set(dom)) == 3 else f"mode{len(modes) + 1}"
+        # the depth is the other fields', which the search has taken already along about the same axis
+        found = old.get(name)
+        if ki <= 0:
+            depth, bounded = 0.0, False
+        elif found is not None and abs(float(np.dot(found["axis"], a))) > 0.99:
+            depth, bounded = found["depth"], found["bounded"]
+        else:
+            depth, lower = _line_depth(rest, r, a, float(np.linalg.norm(a * ranges)), SCAN_POINTS,
+                                       float(np.linalg.norm(a * limit_box)))
+            bounded = not lower
+        modes.append(dict(name=name, axis=a, stiffness=ki,
+                          frequency=float(math.sqrt(ki / mass) / (2 * math.pi)) if ki > 0 else None,
+                          depth=float(depth), bounded=bounded))
+        m_e = float(a @ M @ a)
+        extra[name] = (S(math.sqrt(ki / mass) if ki > 0 else 0.0) - S(0.0)) * m_e
+        k_static = float(a @ sym @ a)
+        static[name] = float(math.sqrt(k_static / mass) / (2 * math.pi)) if k_static > 0 else None
+        k_rest = float(a @ (0.5 * (K_rest + K_rest.T)) @ a)
+        if ki <= 0 < k_rest:
+            loose.append(name)
+        K_full = K_full + S(math.sqrt(ki / mass) if ki > 0 else 0.0) * m_e * np.outer(a, a)
+    trap.equilibrium = r
+    trap.K_full = K_full
+    trap.K = 0.5 * (K_full + K_full.T)
+    trap.K_error = np.abs(K_all - K2) / 3
+    trap.modes = modes
+    trap.stable = all(m["stiffness"] > 0 for m in modes)
+    # the search's depth, with the other fields: the cavity's force is not static over a swing
+    if not trap.stable:
+        trap.depth = None
+    else:
+        trap.depth = rest_depth if rest_depth is not None else _trap_depth(rest, r, modes, ranges, SCAN_POINTS,
+                                                                            limit_box)
+    trap.cavity = dict(loose=loose, static=static, extra=extra)
 
 
 def mode_list(trap) -> list[dict]:
@@ -443,8 +563,10 @@ def _mie_at(given: dict, wavelength: float, radius: float, n_medium: float) -> d
 
 
 #: The note next to the frequencies when a beam is focused by the ideal lens (#121).
+#: It names what the lens offers (its focus model "filled objective", with its aberration), not setup keys (#130):
+#: in a setup those are ``focus.filling`` and ``focus.aberration``.
 IDEAL_LENS_NOTE = ("an ideal lens (a Gaussian of the NA) gives the stiffest focus: measured frequencies are often "
-                   "lower; a filled objective (focus.filling) and its aberration (focus.aberration) come closer")
+                   "lower; the lens as a filled objective, with its aberration, comes closer")
 
 
 def optical_notes(eff: dict, wavelength: float) -> list[str]:
@@ -510,12 +632,14 @@ def _ed_fraction(eff: dict) -> float | None:
     return min(shares) if shares else None
 
 
-def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: float) -> None:
+def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: float,
+                 static: dict | None = None) -> None:
     """Add the cavity's block (:meth:`levtrap.fields.cavity.CavityField.cooling`), its model and its
     warnings to ``result`` in place (#120). None without an equilibrium."""
     index = next(i for i, f in enumerate(s["trap"]["fields"]) if f["kind"] == "cavity")
     notes = ["dipole model: the particle's polarisability couples the beam to the cavity's mode",
-             "the cavity follows the particle adiabatically; the sideband rates hold at the mode frequencies"]
+             "linear response: the cavity's spring on each motion is taken at the motion's own frequency, "
+             "and the sideband rates at the mode frequencies"]
     validity = "ok"
     ka = cavity.k * float(s["particle"]["radius"])
     if ka > 0.5:
@@ -535,13 +659,13 @@ def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: f
     if r_eq is None:
         result["cavity"] = None
         return
-    block = cavity.cooling(r_eq, modes, mass, result.get("rates"))
+    block = cavity.cooling(r_eq, modes, mass, result.get("rates"), static)
     result["cavity"] = dict(field=index, **block)
     fast = [m["name"] for m in modes if m.get("frequency") and 2 * math.pi * m["frequency"] > cavity.kappa / 10]
     if fast:
-        notes.append(f"the motion along {', '.join(fast)} is not slow next to the cavity's linewidth: the modes' "
-                     "frequencies hold the cavity's static spring, the cavity block's the spring at the motion's "
-                     "own frequency")
+        notes.append(f"the motion along {', '.join(fast)} is not slow next to the cavity's linewidth: the "
+                     "cavity's spring is taken at the motion's own frequency, and the trap's depth without the "
+                     "cavity")
     # a motion the cavity heats faster than the gas damps it: it has no steady occupation
     gas = (result.get("rates") or {}).get("gas_damping") or 0.0
     heated = [b["name"] for b in block["modes"] if b["cooling_rate"] is not None and b["cooling_rate"] + gas < 0]
@@ -978,6 +1102,9 @@ def breakdown(s: dict, fields, optical, paul, r_eq, modes, trap) -> list[dict]:
             e = np.asarray(m["axis"], float)
             fp, fm = f.force(r_eq + h * e)[0], f.force(r_eq - h * e)[0]
             stiff[m["name"]] = float(-(fp - fm) @ e / (2 * h))
+            if kind == "cavity" and trap is not None and trap.cavity:
+                # the force holds the cavity's static spring; the modes its spring at their own frequency (#130)
+                stiff[m["name"]] += float(trap.cavity["extra"].get(m["name"], 0.0))
         out.append(dict(kind=kind, fields=idx, force=[float(v) for v in f.force(r_eq)[0]], stiffness=stiff))
     return out
 

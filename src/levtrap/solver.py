@@ -69,6 +69,10 @@ class Trap:
     #: (a mode's name, or "between z and x"); None when not stable
     depth: dict | None = None
     wider: bool = False  # found by the fallback search (the first seed gave no stable trap)
+    #: with a cavity (#130): ``loose`` (modes the cavity's spring alone makes loose), ``static`` (each mode's
+    #: frequency [Hz] with the cavity's static spring, or None) and ``extra`` (the cavity's spring at the
+    #: mode's own frequency less its static spring, N/m, by mode name), from levtrap.solve.cavity_trap
+    cavity: dict | None = None
 
 
 def _scale(fields) -> float:

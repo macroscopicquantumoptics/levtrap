@@ -36,7 +36,7 @@ const MODELS: Record<string, string> = {
   mathieu: "Mathieu equation: exact secular frequency",
   pseudopotential: "Pseudopotential approximation of the RF field",
   "knudsen-interpolation": "Knudsen-number interpolation from the free-molecular to the continuum limit",
-  "coherent scattering (dipole)": "Coherent scattering into the cavity, the particle as a dipole, the cavity following it",
+  "coherent scattering (dipole)": "Coherent scattering into the cavity, the particle as a dipole, its spring taken at the motion's own frequency",
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
   "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
   information: "Photon recoil from the position information in the scattered light (backaction = information)",
@@ -159,8 +159,12 @@ export function explainFrequency(result: Result, setup: Setup, index: number): E
       ...base,
       formula: "cavity-frequency",
       inputs: [
-        { symbol: String.raw`\Omega_\mathrm{s}/2\pi`, value: formatSI(mode.frequency, "Hz"), note: "from the stiffness, which holds the cavity's static spring" },
-        { symbol: String.raw`\delta f`, value: formatSI(cavity.frequency_shift, "Hz"), note: "the cavity's spring at the motion's own frequency, less its static spring" },
+        { symbol: String.raw`\Omega/2\pi`, value: formatSI(mode.frequency, "Hz"), note: "with the cavity's spring at the motion's own frequency: what the strip, the sweep and Copy as Python show" },
+        {
+          symbol: String.raw`\Omega_\mathrm{s}/2\pi`,
+          value: formatSI(cavity.frequency_shift == null ? null : mode.frequency - cavity.frequency_shift, "Hz"),
+          note: "with the cavity's static spring, which holds only for a cavity much faster than the motion (κ ≫ Ω)",
+        },
         { symbol: String.raw`\kappa/2\pi`, value: formatSI(result.cavity!.linewidth, "Hz"), note: "the cavity's linewidth" },
         { symbol: String.raw`\Delta/2\pi`, value: formatSI(result.cavity!.detuning, "Hz"), note: "the laser less the cavity's resonance" },
       ],

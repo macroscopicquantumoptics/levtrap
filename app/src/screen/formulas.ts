@@ -140,7 +140,7 @@ export const FORMULAS = {
   },
   "cavity-frequency": {
     tex: tex`\begin{gathered} m\Omega^2 = m\Omega_\mathrm{s}^2 - k(0) + k(\Omega) \\ k(\Omega) = \frac{|\partial G|^2}{\hbar} \left[ \chi(\Delta - \Omega) + \chi(\Delta + \Omega) \right] \\ \chi(x) = \frac{x}{x^2 + \kappa^2/4} \end{gathered}`,
-    text: "m Ω² = m Ω_s² − k(0) + k(Ω): the cavity's spring k at the motion's own frequency Ω replaces its static spring k(0), which the stiffness (Ω_s) holds",
+    text: "m Ω² = m Ω_s² − k(0) + k(Ω): the cavity's spring k at the motion's own frequency Ω replaces its static spring k(0); Ω_s is the frequency with the static spring",
     source: "the optical spring: Aspelmeyer, Kippenberg & Marquardt, Rev. Mod. Phys. 86, 1391 (2014) (levtrap.fields.cavity)",
   },
   "cavity-photons": {

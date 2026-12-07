@@ -153,41 +153,42 @@ class CavityField:
         k2 = self.kappa**2 / 4
         return c2 * ((d_eff - W) / ((d_eff - W) ** 2 + k2) + (d_eff + W) / ((d_eff + W) ** 2 + k2))
 
-    def _frequency(self, W_static: float, c2: float, d_eff: float, mass: float) -> float | None:
-        """The motion's angular frequency with the cavity's spring taken at the motion's own
-        frequency: m W^2 = k_rest + spring(W), where the solver's frequency W_static holds the static
-        spring, k_rest = m W_static^2 - spring(0). None when the motion has no positive frequency."""
-        rest = mass * W_static**2 - self._spring(0.0, c2, d_eff)
-        W = W_static
-        for _ in range(200):
-            k = rest + self._spring(W, c2, d_eff)
-            if k <= 0:
-                return None
-            new = math.sqrt(k / mass)
-            if abs(new - W) <= 1e-12 * W:
-                return new
-            W = 0.5 * (W + new)
-        return W
+    def gradient(self, r) -> tuple[np.ndarray, float]:
+        """At a lab point r: the complex 3-vector c [J/m] the motion couples to the cavity's
+        fluctuations with, a displacement x giving x . c (the coupling's gradient and the
+        dispersive shift's, c = grad G - Re(alpha)/4 E_c^2 grad(f^2) a^*), and the effective
+        detuning Delta_eff [1/s] there."""
+        r = np.asarray(r, dtype=float)[None, :]
+        G, dG, f, gf = self.coupling(r)
+        a = self.amplitude(G, f)[0]
+        d_eff = float(self.delta + self.alpha.real * self.E_c**2 * f[0] ** 2 / (4 * HBAR))
+        c = dG[0] - self.alpha.real / 4 * self.E_c**2 * 2 * f[0] * gf[0] * np.conj(a)
+        return c, d_eff
 
-    def cooling(self, r, modes: list[dict], mass: float, rates: dict | None) -> dict:
+    def spring_tensor(self, c: np.ndarray) -> np.ndarray:
+        """M = Re(c c^H) / hbar [N/m per (1/s)]: the cavity's spring on motion at angular frequency W
+        is S(W) M, with S = :meth:`_spring` at unit c2 (#130)."""
+        return np.real(np.outer(c, np.conj(c))) / HBAR
+
+    def cooling(self, r, modes: list[dict], mass: float, rates: dict | None,
+                static: dict | None = None) -> dict:
         """The cavity's block at the equilibrium ``r``: its parameters, the photons in it and, per
         mode, the coupling of the motion to the cavity and the cooling it gives (#120).
 
         A displacement x along a mode's axis e changes the coupling by x (e . grad G) and the
         dispersive shift by x (e . grad f^2): the motion couples to the cavity's fluctuations with
-        ``hbar g = x_zpf |e . grad G - Re(alpha)/4 E_c^2 (e . grad f^2) a^*|``,
-        ``x_zpf = sqrt(hbar / (2 m Omega))``. The cavity scatters phonons out at
-        ``A- = g^2 kappa / ((Delta + Omega)^2 + kappa^2/4)`` and in at ``A+`` (Delta - Omega);
-        the cooling rate is ``A- - A+``, the occupation it alone could reach ``A+ / (A- - A+)``,
-        and with the gas and the recoil (``rates``) the occupation is
-        ``(reheating + A+) / (A- - A+ + gas damping)``. The cavity also shifts the frequency:
-        the motion sees the optical spring at its own frequency, while the solver's force holds
-        the cavity's static (adiabatic) response; ``frequency_shift`` is the difference.
+        ``hbar g = x_zpf |e . c|`` (:meth:`gradient`), ``x_zpf = sqrt(hbar / (2 m Omega))``, Omega
+        the mode's frequency (which holds the cavity's spring at Omega itself, #130). The cavity
+        scatters phonons out at ``A- = g^2 kappa / ((Delta + Omega)^2 + kappa^2/4)`` and in at
+        ``A+`` (Delta - Omega); the cooling rate is ``A- - A+``, the occupation it alone could
+        reach ``A+ / (A- - A+)``, and with the gas and the recoil (``rates``) the occupation is
+        ``(reheating + A+) / (A- - A+ + gas damping)``. ``static`` [Hz] by mode name: the
+        frequency the cavity's static (adiabatic) spring would give; ``frequency_shift`` is the
+        mode's frequency less it.
         """
-        r = np.asarray(r, dtype=float)[None, :]
-        G, dG, f, gf = self.coupling(r)
+        c, d_eff = self.gradient(r)
+        G, _, f, _ = self.coupling(np.asarray(r, dtype=float)[None, :])
         a = self.amplitude(G, f)[0]
-        d_eff = float(self.delta + self.alpha.real * self.E_c**2 * f[0] ** 2 / (4 * HBAR))
         k2 = self.kappa**2 / 4
         gas = None if rates is None else rates.get("gas_damping")
         rate_modes = {m["name"]: m for m in (rates or {}).get("modes", [])}
@@ -195,26 +196,26 @@ class CavityField:
         for m in modes:
             e = np.asarray(m["axis"], dtype=float)
             freq = m.get("frequency")
-            c = (dG[0] @ e) - self.alpha.real / 4 * self.E_c**2 * 2 * f[0] * (gf[0] @ e) * np.conj(a)
-            W = None if not freq else self._frequency(2 * math.pi * float(freq), abs(c) ** 2 / HBAR, d_eff, mass)
-            if W is None:
+            if not freq:
                 out_modes.append(dict(name=m["name"], axis=[float(v) for v in e], coupling=None,
                                       anti_stokes=None, stokes=None, cooling_rate=None, occupation_min=None,
                                       occupation=None, frequency=None, frequency_shift=None))
                 continue
+            W = 2 * math.pi * float(freq)
             x_zpf = math.sqrt(HBAR / (2 * mass * W))
-            g = abs(c) * x_zpf / HBAR
+            g = abs(c @ e) * x_zpf / HBAR
             minus = g**2 * self.kappa / ((d_eff + W) ** 2 + k2)
             plus = g**2 * self.kappa / ((d_eff - W) ** 2 + k2)
             cool = minus - plus
             heat = rate_modes.get(m["name"], {}).get("reheating")
             damp = cool + (gas or 0.0)
             occ = None if heat is None or damp <= 0 else (heat + plus) / damp
+            f_static = (static or {}).get(m["name"])
             out_modes.append(dict(
                 name=m["name"], axis=[float(v) for v in e], coupling=g / (2 * math.pi),
                 anti_stokes=minus, stokes=plus, cooling_rate=cool,
                 occupation_min=plus / cool if cool > 0 else None, occupation=occ,
-                frequency=W / (2 * math.pi), frequency_shift=W / (2 * math.pi) - float(freq)))
+                frequency=float(freq), frequency_shift=None if f_static is None else float(freq) - f_static))
         return dict(
             driven_by=self.spec["driven_by"], linewidth=self.kappa / (2 * math.pi), finesse=self.finesse,
             fsr=self.fsr, mode_volume=self.volume, field_per_photon=self.E_c,

@@ -101,16 +101,13 @@ export function answerFromError(err: unknown, setup: Setup): Answer {
 /**
  * A mode's frequency as the strip shows it. For a Paul trap the engine keeps
  * the pseudopotential value on an axis outside the stability region; that is
- * not a trap frequency, so it reads as none. With a cavity (#120) it is the
- * frequency with the cavity's spring at the motion's own frequency: the
- * mode's holds the spring of the cavity's static response.
+ * not a trap frequency, so it reads as none. With a cavity the engine's
+ * modes already hold the cavity's spring at their own frequency (#130).
  */
 export function shownFrequency(result: Result, mode: TrapMode): number | null {
   const secular = result.paul?.secular;
   const exact = (secular?.with_light ?? secular?.exact) as Record<string, number | null> | undefined;
   if (exact && mode.name in exact && exact[mode.name] === null) return null;
-  const cavity = result.cavity?.modes.find((m) => m.name === mode.name);
-  if (cavity && mode.frequency != null) return cavity.frequency;
   return mode.frequency;
 }
 
