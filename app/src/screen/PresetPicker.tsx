@@ -17,6 +17,8 @@ export interface PresetPickerProps {
   /** open the preset with one of its things to try made (#113) */
   onTry(preset: Preset, change: Try): void;
   onClose(): void;
+  /** close the picker and start the tour of the screen */
+  onTour?(): void;
 }
 
 /** What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover. */
@@ -43,7 +45,7 @@ export const START_HERE = "tweezer";
  * each card lists its things to try (tries.ts) and carries a badge for what
  * its numbers are checked against; the details are in Help → Validation (#119).
  */
-export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPickerProps) {
+export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -143,6 +145,16 @@ export function PresetPicker({ open, current, onPick, onTry, onClose }: PresetPi
           </ul>
           <p className={styles.foot} data-testid="presets-foot">
             What each trap is checked against, and the papers still to compare: Help (?) → Validation.
+            {onTour && (
+              <>
+                {" "}
+                New to the screen?{" "}
+                <button type="button" className={styles.tourLink} onClick={onTour} data-testid="presets-tour">
+                  Take the tour
+                </button>
+                .
+              </>
+            )}
           </p>
         </div>
       )}

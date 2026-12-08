@@ -1,7 +1,9 @@
 # Tutorials
 
 These tutorials are worked examples. Each one lists the clicks in the app, the
-numbers you should see and a Python script that prints the same numbers. If your
+numbers you should see and a Python script that prints the same numbers. The app
+can also walk you through each one: open **Help → Guided tours**, and the screen
+highlights each control in turn and moves on as you click it. If your
 numbers differ, first check the build under Help → About, since the numbers here
 come from `main`.
 

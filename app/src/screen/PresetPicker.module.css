@@ -219,6 +219,16 @@
   color: var(--focus-ring);
 }
 
+.tourLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--focus-ring);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 560px) {
   .cards {
     grid-template-columns: minmax(0, 1fr);
