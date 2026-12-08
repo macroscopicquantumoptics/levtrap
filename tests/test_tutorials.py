@@ -36,6 +36,19 @@ def test_dark_trap_tutorial_at_298_nm():
     assert h["ratio_paper"] == pytest.approx(0.0260, abs=0.0005)
     assert h["ratio_physical"] == pytest.approx(0.104, abs=0.002)
     assert h["ratio_physical"] == pytest.approx(4 * h["ratio_paper"], rel=0.05)
+    # "What the app adds": the curl makes it spiral out in vacuum, and the app's recoil counts more photons
+    assert r["dynamics"]["unstable"]
+    assert t.spirals_below(r) == pytest.approx(12.2, abs=0.1)
+    assert h["ratio_app"] == pytest.approx(0.494, abs=0.002)
+    parts = h["app_parts"]
+    assert parts["scattered"] == pytest.approx(0.092, abs=0.002)
+    assert parts["incident"] == pytest.approx(0.286, abs=0.002)
+    assert parts["cross"] == pytest.approx(0.116, abs=0.002)
+    assert sum(parts.values()) == pytest.approx(h["ratio_app"], rel=1e-9)
+    # the app shows Gamma / Omega for x and y as well (the page quotes 0.277)
+    x = next(m for m in r["rates"]["modes"] if m["name"] == "x")
+    f_x = next(m["frequency"] for m in r["modes"] if m["name"] == "x")
+    assert x["recoil_heating"] / (2 * 3.141592653589793 * f_x) == pytest.approx(0.277, abs=0.002)
 
 
 def test_cavity_tutorial_defaults():
