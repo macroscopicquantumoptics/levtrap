@@ -143,6 +143,7 @@ number and a the radius. The default sphere has ka = 0.59, so its numbers are
 approximate. Then, the default linewidth κ/2π = 192 kHz is below the trap
 frequencies, so the cavity responds more slowly than the particle moves.
 levtrap evaluates the cavity's spring and the sideband rates at each mode's own
-frequency, but it finds the equilibrium and the depth from the static force.
+frequency. The equilibrium includes the cavity's static force, but the depth
+comes from the other fields alone.
 Finally, when the cavity's spring pushes the particle out, the verdict says so
 and suggests a smaller particle, a lower finesse or another detuning.
