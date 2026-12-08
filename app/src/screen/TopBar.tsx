@@ -9,6 +9,7 @@ import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
+import { TOURS, type TourId } from "./tour/tours.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
@@ -42,12 +43,14 @@ export interface TopBarProps {
   show: ShowOptions;
   onShow(show: ShowOptions): void;
   onPresets(): void;
+  /** start a guided tour */
+  onTour(id: TourId): void;
   status: EngineStatus | null;
   files: FileActions;
 }
 
 /** The islands along the top: file menu and name, undo · show · redo, help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, status, files }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -242,7 +245,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
-        <Help status={status} files={files} />
+        <Help status={status} files={files} onTour={onTour} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>
@@ -383,7 +386,7 @@ function Validation() {
 }
 
 /** How the screen works in a few lines, and what levtrap is. No separate help page. */
-function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
+function Help({ status, files, onTour }: { status: EngineStatus | null; files: FileActions; onTour(id: TourId): void }) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -404,8 +407,30 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
             <li>Read the answer at the bottom. It follows every change.</li>
             <li>Click a number to see what it means and how it is computed.</li>
             <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
-            <li>New here? Open the menu (≡) at the top left, then Start from a preset. Each trap lists things to try.</li>
+            <li>New here? Take a guided tour below, or open the menu (≡) at the top left and Start from a preset. Each trap lists things to try.</li>
           </ol>
+          <p className={styles.helpTitle}>Guided tours</p>
+          <ul className={styles.tours} data-testid="help-tours">
+            {TOURS.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  className={styles.tourButton}
+                  data-testid={`help-tour-${t.id}`}
+                  onClick={() => {
+                    setOpen(false);
+                    onTour(t.id);
+                  }}
+                >
+                  <span className={styles.tourTitle}>{t.title}</span>
+                  <span className={styles.tourNote}>
+                    {t.summary}
+                    {t.preset ? ". Loads its preset; Undo goes back." : ""}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
           <p className={styles.keys} data-testid="help-keys">
             <kbd>{mod}</kbd> <kbd>Z</kbd> undoes · <kbd>{mod}</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
           </p>

@@ -29,6 +29,10 @@ sphere settles just downstream of the dark focus.
 
 ## In the app
 
+To be guided through these steps on the screen, open
+<https://macroscopicquantumoptics.github.io/levtrap/?tour=dark-trap>, or pick the
+tutorial under **Help → Guided tours**.
+
 1. Open the preset at <https://macroscopicquantumoptics.github.io/levtrap/?preset=ws2-bottle>,
    or pick **WS₂ bottle beam (dark trap)** from the presets. The preset opens at
    R = 300 nm.

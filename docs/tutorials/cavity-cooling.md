@@ -14,6 +14,10 @@ ground state.
 
 ## In the app
 
+To be guided through these steps on the screen, open
+<https://macroscopicquantumoptics.github.io/levtrap/?tour=cavity>, or pick the
+tutorial under **Help → Guided tours**.
+
 1. Open the default tweezer at <https://macroscopicquantumoptics.github.io/levtrap/?preset=tweezer>.
 2. Click **Add field → Cavity**. The cavity's inspector opens with the cavity of
    Delić *et al.* as its default: length 10.7 mm, finesse 73 000 (linewidth

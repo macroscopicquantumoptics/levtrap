@@ -19,8 +19,8 @@ export interface ScreenState {
 }
 
 export type ScreenAction =
-  /** Start from a preset; history is cleared. */
-  | { type: "load"; preset: Preset }
+  /** Start from a preset; history is cleared, or with `keep` the setup on screen becomes one undo step (a guided tour). */
+  | { type: "load"; preset: Preset; keep?: boolean }
   /** One edit, one undo step. `select` also changes the selection. */
   | { type: "edit"; setup: Setup; select?: PartId | null }
   | { type: "select"; id: PartId | null }
@@ -38,8 +38,11 @@ function keepSelection(setup: Setup, id: PartId | null): PartId | null {
 
 export function reduce(state: ScreenState, action: ScreenAction): ScreenState {
   switch (action.type) {
-    case "load":
-      return initialState(action.preset);
+    case "load": {
+      const fresh = initialState(action.preset);
+      if (!action.keep || state.setup === fresh.setup) return fresh;
+      return { ...fresh, past: [...state.past, state.setup].slice(-HISTORY_LIMIT) };
+    }
     case "edit": {
       const selected = action.select !== undefined ? action.select : state.selected;
       if (action.setup === state.setup) return { ...state, selected: keepSelection(state.setup, selected) };

@@ -24,6 +24,8 @@ import { withPattern } from "./files/results.ts";
 import { readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
+import { Tour } from "./tour/Tour.tsx";
+import { tourById, type Tour as TourData, type TourId } from "./tour/tours.ts";
 import type { Try } from "./tries.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -44,6 +46,7 @@ const NARROW = "(max-width: 720px)";
  * the answer always at the bottom. Query parameters, for links and tests:
  *   ?preset=<id>   start from that preset, without the picker
  *   ?recorded=0    ask the engine even for a preset's own values
+ *   ?tour=<id>     start that guided tour (tour/tours.ts), on its preset
  * Without ?preset the last setup is reopened from autosave (autosave.ts).
  */
 export function Screen({ engine }: ScreenProps) {
@@ -70,7 +73,9 @@ function readParams() {
   } catch {
     // storage blocked: the picker shows on every visit
   }
-  const preset = presetById(q.get("preset"));
+  const tour = tourById(q.get("tour")) ?? null;
+  // a tour's own preset, unless the link names one
+  const preset = presetById(q.get("preset")) ?? (tour?.preset ? presetById(tour.preset) : undefined);
   // a shared setup wins over a link to a preset, which wins over what was being edited
   const link = readLinkFragment(window.location.hash);
   let restored: Restored | { kind: "link-refused"; reason: string };
@@ -84,7 +89,8 @@ function readParams() {
     pin: store ? restorePin(store, RESULT_BUILD) : null,
     fromLink: link !== null,
     recorded: q.get("recorded") !== "0",
-    firstVisit: !preset && !welcomed && restored.kind === "none" && !link,
+    firstVisit: !preset && !tour && !welcomed && restored.kind === "none" && !link,
+    tour,
   };
 }
 
@@ -130,6 +136,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [picker, setPicker] = useState(params.firstVisit);
   const [notice, setNotice] = useState<Notice | null>(() => firstNotice(params));
   const [python, setPython] = useState(false);
+  // the guided tour on screen (tour/tours.ts)
+  const [tour, setTour] = useState<TourData | null>(params.tour);
   // the thing to try just made from the picker (#113), with the setup it made: its line shows while that setup is on screen
   const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
   // the last pattern the Radiation tab computed, with the setup it belongs to: the results export carries it (#75)
@@ -216,6 +224,18 @@ function ScreenBody({ engine }: ScreenProps) {
     showPython: () => setPython(true),
   });
 
+  /** Start a tour: on its preset, if it has one (one edit: Undo goes back), with nothing selected. */
+  const startTour = (id: TourId) => {
+    const next = tourById(id);
+    if (!next) return;
+    const preset = next.preset ? presetById(next.preset) : undefined;
+    if (preset) dispatch({ type: "load", preset, keep: true });
+    dispatch({ type: "select", id: null });
+    setTab(null);
+    setPicker(false);
+    setTour(next);
+  };
+
   const closePicker = () => {
     setPicker(false);
     try {
@@ -273,6 +293,7 @@ function ScreenBody({ engine }: ScreenProps) {
           show={show}
           onShow={setShow}
           onPresets={() => setPicker(true)}
+          onTour={startTour}
           status={status}
           files={files}
         />
@@ -378,7 +399,13 @@ function ScreenBody({ engine }: ScreenProps) {
           closePicker();
         }}
         onClose={closePicker}
+        onTour={() => {
+          closePicker();
+          startTour("screen");
+        }}
       />
+
+      {tour && <Tour key={tour.id} tour={tour} onEnd={() => setTour(null)} />}
     </div>
   );
 }
