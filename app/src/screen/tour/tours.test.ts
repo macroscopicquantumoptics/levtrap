@@ -38,11 +38,15 @@ test("the tutorials quote the numbers of their written pages", () => {
   const cavity = readFileSync(`${repo}docs/tutorials/cavity-cooling.md`, "utf8");
   assert.match(dark, /298 nm/);
   assert.match(dark, /289 to 307 nm/);
+  assert.match(dark, /0\.494/);
+  assert.match(dark, /12\.2\s+mbar/);
   assert.match(cavity, /g\/2π ≈ 144 kHz/);
   assert.match(cavity, /occupation of about 0\.42/);
   const text = (id: string) => tourById(id as "dark-trap")!.steps.map((s) => s.body).join(" ");
   assert.match(text("dark-trap"), /298/);
   assert.match(text("dark-trap"), /289 to 307 nm/);
+  assert.match(text("dark-trap"), /0\.494/);
+  assert.match(text("dark-trap"), /12\.2 mbar/);
   assert.match(text("cavity"), /144 kHz/);
   assert.match(text("cavity"), /0\.42/);
 });

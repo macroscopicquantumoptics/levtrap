@@ -12,6 +12,11 @@ bright shell of light. The sphere's axial trap frequency is about 16 kHz.
 Photon recoil heats the sphere at a rate Γ that is only 0.025 of that frequency,
 compared with about 0.18 for a silica sphere in an ordinary tweezer.
 
+levtrap reproduces the trap and the paper's recoil number. The app also shows two
+things the paper's numbers leave out: at the preset's pressure, the light's curl
+makes the sphere spiral out, and its recoil model counts more photons than the
+paper's formula. [What the app adds](#what-the-app-adds) explains both.
+
 ## The setup
 
 | | Value | Source |
@@ -37,10 +42,14 @@ tutorial under **Help → Guided tours**.
    or pick **WS₂ bottle beam (dark trap)** from the presets. The preset opens at
    R = 300 nm.
 2. Click the particle and set **Radius** to 298 nm.
-3. Read the strip at the bottom. The verdict says the trap is stable, and the
-   frequencies are about 12 kHz across the beam and 16 kHz along it.
-4. Click **More** to see the heating. The recoil shown there is the physical
-   one, which is 4× the paper's convention (see below).
+3. Read the strip at the bottom. The frequencies are 12.3 kHz across the beam and
+   15.8 kHz along it. The verdict says **Stable without the curl, but at this
+   pressure the particle spirals out**: the force holds the sphere, but its
+   motion across the beam grows at 10⁻⁶ mbar. The gas damps it enough above
+   12.2 mbar.
+4. Click **More** to see the heating. **Photon recoil Γ/Ω** reads 0.277 across
+   the beam and 0.494 along it. This is not the paper's 0.025: the app counts
+   more photons (see below).
 5. To redo Fig. 2, open the **Sweep** tab, choose **Particle · radius**, sweep
    it from 289 to 307 nm and plot the frequencies or the equilibrium.
 
@@ -51,20 +60,26 @@ python examples/tutorial_dark_trap.py
 ```
 
 ```
-R = 298 nm: stable True
+R = 298 nm: the force holds it: True; it spirals out below 12.2 mbar
   z_eq / lambda   = 0.054    (paper, Fig. 2a: 0.047)
   Omega_z / 2pi   = 15.8 kHz (paper, Fig. 2b: about 16 kHz)
   Gamma / Omega_z = 0.0260   (paper, Fig. 3: 0.025; physically 0.104)
+  in the app      = 0.494    (scattered 0.092, beam 0.286, cross 0.116)
 
- R [nm]  stable  z_eq/lambda  f_x [kHz]  f_z [kHz]  depth [kT]
-   289   yes     0.201         28.7       12.1     8
-   292   yes     0.076         20.8       18.6     524
-   295   yes     0.056         15.9       17.5     798
-   298   yes     0.054         12.3       15.8     680
-   300   yes     0.059         10.4       14.5     476
-   304   yes     0.086          7.1       11.5     116
-   307   yes     0.147          5.5        7.3     6
+ R [nm]  held  spirals below [mbar]  z_eq/lambda  f_x [kHz]  f_z [kHz]  depth [kT]
+   289   yes       6.79              0.201         28.7       12.1     8
+   292   yes         11              0.076         20.8       18.6     524
+   295   yes       15.8              0.056         15.9       17.5     798
+   298   yes       12.2              0.054         12.3       15.8     680
+   300   yes       4.99              0.059         10.4       14.5     476
+   304   yes       26.8              0.086          7.1       11.5     116
+   307   yes       84.4              0.147          5.5        7.3     6
 ```
+
+"held" is the force check: the force pulls the sphere back along every axis.
+"spirals below" is the pressure below which the curl of the force grows the
+motion faster than the gas damps it. At every radius here, the sphere is held but
+spirals out in vacuum.
 
 The whole calculation is one call, `levtrap.solve.solve(setup)`, on the setup
 defined in the script.
@@ -106,11 +121,45 @@ where $\omega$ is the angular frequency of the light, $m$ is the particle's mass
 $c$ is the speed of light and $\Omega$ is the angular trap frequency. levtrap
 computes it with `levtrap.derived.recoil_ratio`.
 
+## What the app adds
+
+### The curl of the force
+
+The paper checks that the force pulls the sphere back. levtrap also checks
+whether the motion grows. Circularly polarized light carries spin, and the force
+it exerts has a curl: it pushes a displaced sphere round the beam axis. In vacuum
+nothing damps that push, so the sphere spirals out of the trap, although the
+force alone would hold it. Along x and y, the motion grows by a factor of e
+every 0.5 ms at R = 298 nm. Gas damps it enough above 12.2 mbar. Help →
+Conventions → Stability in the app describes the check, and
+`levtrap.solve` returns it as `result["dynamics"]`.
+
+### The recoil
+
+The paper's formula counts only the photons the sphere scatters, as for a
+dipole in a plane wave. The app computes the recoil from the position
+information the light carries (`levtrap.rates`). That model holds for any field,
+and it has three parts. Along z at R = 298 nm, in units of Ω_z:
+
+| Part | Γ/Ω_z |
+|---|---|
+| Scattered photons | 0.092 |
+| Photons taken out of the beam | 0.286 |
+| Cross term between the two | 0.116 |
+| Total, as the app shows | 0.494 |
+
+The scattered part, 0.092, is close to the paper's formula in physical units,
+0.104. The other two parts come from the field's gradient at the sphere, which
+is steep next to a dark focus. The paper's formula leaves them out. Thus, the app
+shows about 5× the recoil that the paper's formula gives.
+
 ## What is not checked yet
 
 Three parts of the paper are still open. First, in Fig. S3 of the supplement,
 WS₂ agrees but the other TMD materials differ by 2–6×. Then, some figure rows
 (1a.1, 1b, Fig. 4, S4 and S5) were compared only with the beam levtrap used before
-the authors shared theirs. Finally, the MATLAB fixture for the authors' beam
+the authors shared theirs. Next, the MATLAB fixture for the authors' beam
 (`scripts/ott/dark_trap_author.m`) has not been run, so the tests that compare
-against it are skipped.
+against it are skipped. Finally, the paper's headline compares the dark trap
+with a silica sphere in a tweezer using its own formula. levtrap has not yet
+redone that comparison with the full recoil model.
