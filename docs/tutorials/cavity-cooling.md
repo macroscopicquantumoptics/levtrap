@@ -144,5 +144,5 @@ approximate. Then, the default linewidth κ/2π = 192 kHz is below the trap
 frequencies, so the cavity responds more slowly than the particle moves.
 levtrap evaluates the cavity's spring and the sideband rates at each mode's own
 frequency, but it finds the equilibrium and the depth from the static force.
-Finally, issue #130 lists open follow-ups. For example, when the cavity's spring
-pushes the particle out, the message may blame another field.
+Finally, when the cavity's spring pushes the particle out, the verdict says so
+and suggests a smaller particle, a lower finesse or another detuning.
