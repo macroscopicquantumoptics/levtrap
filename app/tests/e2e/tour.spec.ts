@@ -69,7 +69,7 @@ test("the dark-trap tutorial loads its preset, waits for the radius, and opens t
   await radius.fill("298");
   await radius.press("Enter");
   await radius.blur();
-  await expect(page.getByTestId("tour-title")).toHaveText("Stable");
+  await expect(page.getByTestId("tour-title")).toHaveText("The verdict");
   await settled(page);
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tour-next").click();

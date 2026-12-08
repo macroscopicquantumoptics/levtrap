@@ -144,8 +144,8 @@ export const TOURS: Tour[] = [
       },
       {
         target: [id("verdict")],
-        title: "Stable",
-        body: "The verdict says the trap is stable. The sphere sits just downstream of the dark focus, pushed towards low intensity.",
+        title: "The verdict",
+        body: "The force holds the sphere just downstream of the dark focus, where it is pushed towards low intensity. Read the whole sentence: the strip also checks whether the motion grows at this pressure, and gives the pressure above which the gas damps it.",
       },
       {
         target: [id("freq-z"), id("results")],
@@ -161,7 +161,7 @@ export const TOURS: Tour[] = [
       {
         target: [id("more-recoil"), id("more-numbers")],
         title: "Photon recoil",
-        body: "Γ/Ω along z is about 0.10. That is the physical rate, 4× the paper's convention, so it matches the paper's 0.025. A silica sphere in a tweezer gives about 0.18 in the paper's convention.",
+        body: "This row gives the photon recoil Γ/Ω for each axis. Help → Conventions says what it includes. The paper's Fig. 3 gives 0.025 along z, in its own convention.",
       },
       {
         target: [id("tab-sweep")],
