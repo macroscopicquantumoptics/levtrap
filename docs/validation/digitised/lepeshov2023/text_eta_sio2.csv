@@ -1,0 +1,5 @@
+# printed in the text, p. 4 (discussion of Fig. 4): "for NA=0.8 the detection efficiency yields eta = 0.41 for Si and eta = 0.42 for SiO2"
+# SiO2, R = 209 nm, bright trap (Delta phi = 0); eta of the z motion collected in a cone of NA 0.8
+# typed from the LaTeX source main_manuscript_ArXiv_rd4.tex of arXiv:2211.08235 by a Claude Code session, 2026-12-09
+NA,eta
+0.8,0.42
