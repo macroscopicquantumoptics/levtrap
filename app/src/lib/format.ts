@@ -15,6 +15,9 @@ const SI_PREFIXES: [number, string][] = [
   [1e-21, "z"],
 ];
 
+/** m: lengths below this show as 0 (#138). */
+export const LENGTH_FLOOR = 1e-15;
+
 export interface Formatted {
   /** The number, e.g. "227"; "—" when there is none. */
   value: string;
@@ -38,6 +41,8 @@ function fixedSig(v: number, sig: number, trim: boolean): string {
  */
 export function siParts(x: number | null | undefined, unit: string, sig = 3, trim = false): Formatted {
   if (x == null || !Number.isFinite(x)) return { value: "—", unit };
+  // a length below a femtometre is the solver's round-off, not a position: 0 on screen; the files keep it (#138)
+  if (unit === "m" && Math.abs(x) < LENGTH_FLOOR) x = 0;
   const rounded = Number(x.toPrecision(sig)); // 999.6 -> 1000, so it reads "1.00 k"
   const abs = Math.abs(rounded);
   const [scale, prefix] =

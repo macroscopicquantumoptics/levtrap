@@ -19,7 +19,7 @@ import { addField, canonical, newBeam, newGravity, newPaulTrap } from "./model.t
 import { disagreementNote, shortCitation, type Reference, type Slot } from "./referenceTypes.ts";
 import { REFERENCES } from "./references.ts";
 
-export type PresetId = "tweezer" | "counter" | "paul-linear" | "paul-ring" | "ws2-bottle" | "ws2-counter-bottle";
+export type PresetId = "tweezer" | "counter" | "paul-linear" | "paul-ring" | "ws2-bottle" | "ws2-counter-bottle" | "water-bead";
 
 export interface Preset {
   id: PresetId;
@@ -204,6 +204,20 @@ const BASE: Base[] = [
           { kind: "beam", id: "b4", coherent_with: "b1", wavelength: 1.55e-6, power: 0.2702, focus: { kind: "lens", NA: 0.5703 }, mode: { type: "lg", indices: [1, 0] }, polarisation: "circular-", direction: [0, 0, -1], position: [0, 0, 0], phase: 0 },
         ],
       },
+    },
+  },
+  {
+    // #144: the biophysicist's tweezer, a polystyrene bead in water; read by its stiffness and corner frequency
+    id: "water-bead",
+    slot: "liquid_tweezer",
+    name: "Bead in water",
+    blurb: "A 1 µm polystyrene bead held in water by a 1064 nm beam through an NA 1.2 water-immersion objective.",
+    source: EXAMPLE,
+    setup: {
+      version: 1,
+      particle: { radius: 5e-7, material: "Polystyrene" },
+      environment: { temperature: 293.15, liquid: "water", medium_index: 1.33 },
+      trap: { fields: [{ kind: "beam", id: "beam1", wavelength: 1.064e-6, power: 0.1, focus: { kind: "lens", NA: 1.2 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "x" }] },
     },
   },
 ];

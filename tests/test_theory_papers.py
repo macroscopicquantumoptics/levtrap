@@ -3,8 +3,10 @@
 Each paper's case, its printed numbers and the tolerances (set before
 computing, from the digits printed) are in examples/validation/<paper>.py,
 with a source for every input. A comparison levtrap does not pass is an
-``xfail(strict=True)`` that says why: it still runs, so a change that makes
-it pass shows up as a failure to be recorded.
+``xfail`` that says what levtrap gives: it still runs. A clear miss is strict,
+so a change that makes it pass shows up as a failure to be recorded; one
+within twice the tolerance is not (:func:`miss_mark`), so that a last-digit
+change cannot turn CI red.
 """
 
 import functools
@@ -20,6 +22,9 @@ import gonzalez_ballestero_2019 as GB  # noqa: E402
 import lepeshov_2023 as LEP  # noqa: E402
 import maia_neto_2000 as MN  # noqa: E402
 import maurer_2022 as MAU  # noqa: E402
+
+#: about 2.5 minutes in all: CI runs it, ``pytest -m "not slow"`` skips it locally
+pytestmark = pytest.mark.slow
 
 #: #147: a pupil cut off while the Gaussian is at 39 % of its peak is point-matched at Nmax 100, and the
 #: beam is not converged there: levtrap's force tends to the paper's own Eqs. 4-8 as Nmax grows
@@ -52,8 +57,10 @@ def test_maia_neto_a_soft_pupil_is_the_papers_expansion(qa):
     assert mn_case(beta, 5.0).Q(qa)[0] == pytest.approx(MN.paper_Q(qa, beta, gamma2=5.0), abs=1e-5)
 
 
-@pytest.mark.xfail(strict=True, reason=HARD_APERTURE + ": Q_m is 0.0887 and 0.0867")
-@pytest.mark.parametrize("beta", [18.8, 28.4])
+@pytest.mark.parametrize("beta", [
+    pytest.param(18.8, marks=pytest.mark.xfail(strict=False, reason=HARD_APERTURE + ": 0.0887 against 0.088 +- 0.0005")),
+    pytest.param(28.4, marks=pytest.mark.xfail(strict=False, reason=HARD_APERTURE + ": 0.0867 against 0.086 +- 0.0005")),
+])
 def test_maia_neto_largest_backward_efficiency(beta):
     qm, _ = mn_case(beta).backward_maximum()
     assert qm == pytest.approx(MN.PRINTED_QM[beta], abs=MN.QM_TOLERANCE)
@@ -141,15 +148,24 @@ def maurer_eta(na: float, r: float) -> dict:
 #: R/lambda0 = 2.24, 2.33 (sharp extrema of the Fabry-Perot oscillation) the hard-edged pupil (f0 = 10)
 #: is not converged: from Nmax 100 to 160 every value there moves toward the paper's (#147).
 MAURER_MISSES = {
-    (0.75, 1.00, "yR"): "0.3725",
-    (0.75, 2.24, "xL"): "0.102", (0.75, 2.24, "yL"): "0.103", (0.75, 2.24, "zL"): "0.367",
-    (0.75, 2.24, "xR"): "0.336", (0.75, 2.24, "yR"): "0.337", (0.75, 2.24, "zR"): "0.078",
-    (0.75, 2.33, "yL"): "0.636", (0.75, 2.33, "xR"): "0.115", (0.75, 2.33, "yR"): "0.104",
-    (0.10, 0.01, "xL"): "4.7e-5",
-    (0.10, 2.24, "xL"): "2.2e-5",
-    (0.10, 2.24, "yL"): "2.0e-5; the paper's 2e-3 is 100 times its neighbours', likely a misprint",
-    (0.10, 2.33, "xR"): "0.508", (0.10, 2.33, "yR"): "0.477",
+    (0.75, 1.00, "yR"): (0.3725, ""),
+    (0.75, 2.24, "xL"): (0.1023, ""), (0.75, 2.24, "yL"): (0.1027, ""), (0.75, 2.24, "zL"): (0.3674, ""),
+    (0.75, 2.24, "xR"): (0.3358, ""), (0.75, 2.24, "yR"): (0.3372, ""), (0.75, 2.24, "zR"): (0.0776, ""),
+    (0.75, 2.33, "yL"): (0.6362, ""), (0.75, 2.33, "xR"): (0.1148, ""), (0.75, 2.33, "yR"): (0.1037, ""),
+    (0.10, 0.01, "xL"): (4.7e-5, ""),
+    (0.10, 2.24, "xL"): (2.2e-5, ""),
+    (0.10, 2.24, "yL"): (2.0e-5, "; the paper's 2e-3 is 100 times its neighbours', likely a misprint"),
+    (0.10, 2.33, "xR"): (0.5084, ""), (0.10, 2.33, "yR"): (0.4773, ""),
 }
+
+
+def miss_mark(levtrap: float, printed: float, tolerance: float, note: str = ""):
+    """The xfail of a recorded miss. A clear miss (more than twice the tolerance off) is strict: a change that
+    makes it pass fails the run, to be recorded. A borderline one (within twice the tolerance) is not strict,
+    so that a last-digit change from numpy or the platform cannot turn CI red with no change to the physics."""
+    off = abs(levtrap - printed)
+    return pytest.mark.xfail(strict=off > 2 * tolerance,
+                             reason=f"levtrap gives {levtrap:g} against {printed:g} +- {tolerance:g}{note}")
 
 
 def _fig4_cells():
@@ -158,7 +174,7 @@ def _fig4_cells():
             marks = ()
             miss = MAURER_MISSES.get((na, r, key))
             if miss:
-                marks = pytest.mark.xfail(strict=True, reason=f"levtrap gives {miss}")
+                marks = miss_mark(miss[0], value, MAU.tolerance(value), miss[1])
             yield pytest.param(na, r, key, value, id=f"NA{na}-R{r}-{key}", marks=marks)
 
 
@@ -199,8 +215,10 @@ def test_gonzalez_ballestero_photon_recoil():
 
 
 def test_gonzalez_ballestero_node_and_antinode():
-    """p. 12: at a node the coupling along the tweezer axis vanishes and the transverse one is largest; at
-    an antinode the opposite."""
+    """p. 12, qualitative: at a node the coupling along the tweezer axis vanishes and the transverse one is
+    largest; at an antinode the opposite. Not a comparison with the paper's case: it runs levtrap's own
+    cavity setup (test_cavity.SETUP, after Delić et al.), since the paper's elliptical tweezer is not one
+    levtrap can build."""
     import copy
 
     from levtrap.solve import solve

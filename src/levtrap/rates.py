@@ -63,6 +63,7 @@ __all__ = [
     "gas_damping", "epstein_damping", "stokes_damping", "gas_heating", "jones_vector",
     "dipole_second_moment", "recoil_heating", "recoil_tensors", "information_heating", "information_tensors",
     "crossover_pressure", "damping_pressure", "mode_rates", "rates_block",
+    "LIQUIDS", "liquid_viscosity", "liquid_block",
 ]
 
 HBAR = 1.054_571_817e-34  # reduced Planck constant [J s] (CODATA 2018, exact h / 2 pi)
@@ -613,3 +614,67 @@ def _damping_model(kn: float, T: float, n_medium: float) -> dict:
         validity = "approximate"
         notes.append("medium index is not 1 but the gas model assumes a dilute gas")
     return dict(quantity="gas_damping", model="knudsen-interpolation", validity=validity, notes=notes)
+
+
+# ---------------------------------------------------------------------------
+# liquid (#144)
+# ---------------------------------------------------------------------------
+
+#: Liquids.  Water's viscosity is Vogel's equation, eta = A 10^(B / (T - C)),
+#: with A = 2.414e-5 Pa s, B = 247.8 K, C = 140 K (Al-Shemmeri, Engineering
+#: Fluid Mechanics (2012); 1.002 mPa s at 20 C, 0.890 mPa s at 25 C, within
+#: about 2.5 % of the IAPWS values from 0 to 370 C).  ``index``: the medium
+#: index set when none is given (water near 1 um).
+LIQUIDS: dict[str, dict] = {
+    "water": dict(A=2.414e-5, B=247.8, C=140.0, index=1.33),
+}
+
+
+def liquid_viscosity(liquid: str, temperature: float, viscosity: float | None = None) -> float:
+    """Dynamic viscosity [Pa s] of ``liquid`` at ``temperature`` [K]; ``viscosity`` given overrides it
+    (and is required for ``"other"``)."""
+    if viscosity is not None:
+        return float(viscosity)
+    w = LIQUIDS[liquid]
+    return w["A"] * 10 ** (w["B"] / (temperature - w["C"]))
+
+
+def liquid_block(s: dict, *, modes: list[dict], mass: float) -> tuple[dict, list[dict]]:
+    """The Result's ``liquid`` block (#144): what an optical tweezer in a liquid is read by.
+
+    The motion is overdamped: the drag 6 pi eta R (Stokes) is far above
+    m Omega, so the particle relaxes to the trap in the corner time
+    1 / (2 pi f_c) instead of oscillating. Per mode: ``stiffness`` kappa
+    [N/m] (also in ``pN/nm``), the corner frequency f_c = kappa / (2 pi
+    6 pi eta R) [Hz] of the position spectrum S_x(f) = k_B T / (gamma_s pi^2
+    (f_c^2 + f^2)) (Berg-Soerensen & Flyvbjerg, Rev. Sci. Instrum. 75, 594
+    (2004)), the position ``variance`` k_B T / kappa [m^2] (equipartition)
+    and its root ``rms`` [m], and ``quality`` = m Omega / (6 pi eta R): below
+    1/2 the motion does not oscillate. Stokes drag holds far from a wall
+    (Faxen's correction is not made) and for Reynolds numbers far below 1.
+    """
+    env = s["environment"]
+    T = float(env["temperature"])
+    radius = float(s["particle"]["radius"])
+    eta = liquid_viscosity(env["liquid"], T, env.get("viscosity"))
+    drag = 6 * math.pi * eta * radius
+    per_mode = []
+    for m in modes:
+        k = m.get("stiffness")
+        good = k is not None and k > 0
+        per_mode.append(dict(
+            name=m.get("name"), axis=m["axis"],
+            stiffness=k, stiffness_pN_per_nm=k * 1e3 if k is not None else None,
+            corner_frequency=k / (2 * math.pi * drag) if good else None,
+            variance=KB * T / k if good else None,
+            rms=math.sqrt(KB * T / k) if good else None,
+            quality=math.sqrt(k * mass) / drag if good else None,
+        ))
+    block = dict(liquid=env["liquid"], viscosity=eta, drag=drag, damping=drag / mass, modes=per_mode)
+    notes = ["Stokes drag 6 pi eta R far from any wall (no Faxen correction)",
+             "overdamped: the corner frequency, not the trap frequency, is seen in the motion"]
+    if env.get("viscosity") is None:
+        notes.append(f"{env['liquid']} viscosity from Vogel's equation at {T:.4g} K")
+        if not 273.0 <= T <= 373.0:
+            notes.append("water viscosity extrapolated outside 0-100 C")
+    return block, [dict(quantity="liquid", model="stokes", validity="ok", notes=notes)]

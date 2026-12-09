@@ -96,7 +96,7 @@
     },
     {
      "title": "Silicon in a dark trap: Lepeshov et al. 2023",
-     "text": "Two beams at 1550 nm, NA 0.8, a silicon sphere (#148). levtrap holds it at the dark focus for 193.6–213.8 nm, the paper for ≈ 196–215 nm, ±3 nm (`test_lepeshov_window_of_the_dark_focus`). The neighbouring fringe holds it along x and z up to 283 nm, the paper's 284 nm (`test_lepeshov_neighbouring_fringe_ends_at_284_nm_along_x_and_z`); along y, which the paper's symmetric model leaves out, it is lost from 273 nm. The depth along x peaks at the paper's 209 and 250 nm (`test_lepeshov_deepest_trap_along_x`); levtrap's reported depth, along y, peaks at 205.5 and 244.5 nm. The detection efficiency along z is the paper's 0.42 for silica (`test_lepeshov_detection_efficiency_silica`), but 0.351 for silicon against 0.41 (`test_lepeshov_detection_efficiency_silicon`; [`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
+     "text": "Two beams at 1550 nm, NA 0.8, a silicon sphere (#148). levtrap holds it at the dark focus for 193.6–213.8 nm, the paper for ≈ 196–215 nm, ±3 nm (`test_lepeshov_window_of_the_dark_focus`). The neighbouring-fringe trap partly disagrees: it holds along x and z up to 283 nm, the paper's 284 nm (`test_lepeshov_neighbouring_fringe_ends_at_284_nm_along_x_and_z`), but levtrap loses it along y from 273 nm (`test_lepeshov_the_fringe_is_unstable_across_the_polarisation_from_273_nm`), which the paper's cylindrically symmetric model leaves out, so levtrap's fringe trap ends at 273 nm. The depth along x peaks at the paper's 209 and 250 nm (`test_lepeshov_deepest_trap_along_x`), but that reading was chosen after seeing levtrap's depth per axis, and the paper does not say which it reports; levtrap's reported depth, along y, peaks at 205.5 and 244.5 nm. #148 stays open until the paper's definition is known. The detection efficiency along z is the paper's 0.42 for silica (`test_lepeshov_detection_efficiency_silica`), but 0.351 for silicon against 0.41 (`test_lepeshov_detection_efficiency_silicon`; [`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
     },
     {
      "title": "Recoil beyond the dipole: Maurer et al. 2022",
@@ -104,7 +104,7 @@
     },
     {
      "title": "Cavity cooling: Gonzalez-Ballestero et al. 2019",
-     "text": "For the paper's 50 nm silica sphere (#150), levtrap's gas damping is its 2π × 1.1 kHz per mbar (1.096; `test_gonzalez_ballestero_gas_damping`), and its photon recoil with the paper's inputs gives Table II's 0.09, 0.15 and 1.89 kHz (`test_gonzalez_ballestero_photon_recoil`). At a node of the cavity the coupling along the tweezer vanishes and at an antinode the transverse one does, as the paper finds (`test_gonzalez_ballestero_node_and_antinode`). The couplings' values are not tested: the paper's tweezer is elliptical, and levtrap's foci are round ([`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
+     "text": "For the paper's 50 nm silica sphere (#150), levtrap's gas damping is its 2π × 1.1 kHz per mbar (1.096; `test_gonzalez_ballestero_gas_damping`), and its photon recoil with the paper's inputs gives Table II's 0.09, 0.15 and 1.89 kHz (`test_gonzalez_ballestero_photon_recoil`). A qualitative check only, on levtrap's own cavity setup and not the paper's case: at a node of the cavity the coupling along the tweezer vanishes and at an antinode the transverse one does, as the paper describes (`test_gonzalez_ballestero_node_and_antinode`). The couplings' values are not tested: the paper's tweezer is elliptical, and levtrap's foci are round ([`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
     }
    ]
   }
@@ -227,6 +227,15 @@
    "agrees": null,
    "issue": null,
    "status": "not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam"
+  },
+  {
+   "id": "viana2007_liquid_tweezer",
+   "citation": "Viana et al., Phys. Rev. E 75, 021914 (2007)",
+   "url": "https://doi.org/10.1103/PhysRevE.75.021914",
+   "tested": false,
+   "agrees": null,
+   "issue": null,
+   "status": "not tested: not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on"
   }
  ],
  "comparisons": [
@@ -409,6 +418,68 @@
    "tolerance": 0.15,
    "agrees": true,
    "model": "mie"
+  }
+ ],
+ "theory": [
+  {
+   "id": "mie_published",
+   "issue": 145,
+   "citation": "Wiscombe (MIEV0); Bohren and Huffman (BHMIE)",
+   "compares": "Q_ext, Q_sca, g and the amplitudes S1, S2 of MIEV0's test cases and BHMIE's example, size parameters up to 1000",
+   "tolerance": "the digits the source prints: 6 decimals for MIEV0, 5 for BHMIE",
+   "script": "tests/test_mie_published.py",
+   "status": "pass",
+   "why": "Every printed value agrees to its printed digits."
+  },
+  {
+   "id": "analytic_limits",
+   "issue": 146,
+   "citation": "Novotny and Hecht; Abramowitz and Stegun",
+   "compares": "the dipole stiffness of a small sphere in a weak Gaussian focus; the Mathieu stability edges at a != 0; gas damping in its free-molecular and continuum limits",
+   "tolerance": "written beside each check in the test, with where it comes from",
+   "script": "tests/test_analytic_limits.py",
+   "status": "pass",
+   "why": "Each limit agrees within the tolerance written beside it."
+  },
+  {
+   "id": "maia_neto_mazolli",
+   "issue": 147,
+   "citation": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. A 459 (2003)",
+   "compares": "Maia Neto and Nussenzveig 2000: the largest backward axial efficiency Q_m at beta = 18.8 and 28.4, where it lies and where the sphere rests (p. 2-3), on the axis of a filled objective; and levtrap's axial efficiency against the paper's own expansion, Eqs. 4-8, coded from the paper",
+   "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
+   "script": "tests/test_theory_papers.py",
+   "status": "partly",
+   "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+  },
+  {
+   "id": "lepeshov2023",
+   "issue": 148,
+   "citation": "Lepeshov et al., Phys. Rev. Lett. 130, 233601 (2023)",
+   "compares": "the radii at which Si is held at the dark focus (p. 2), where the neighbouring-fringe trap ends, the radii of the deepest dark and bright traps (p. 3), and the detection efficiency along z at NA 0.8 for Si and SiO2 (p. 4)",
+   "tolerance": "+-3 nm on radii quoted with ≈; +-0.005 on efficiencies printed to 2 digits (set before computing)",
+   "script": "tests/test_theory_papers.py",
+   "status": "partly",
+   "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41."
+  },
+  {
+   "id": "maurer2022",
+   "issue": 149,
+   "citation": "Maurer et al., arXiv:2212.04838",
+   "compares": "the 60 detection efficiencies printed in Fig. 4 (three axes, both lenses, five radii, NA 0.75 and 0.10) and the radii of Lambda_mu's local minimum (2.24) and maximum (2.33) at NA 0.75 (p. 9)",
+   "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
+   "script": "tests/test_theory_papers.py",
+   "status": "partly",
+   "why": "45 of the 60 efficiencies and both extrema on all three axes agree. 10 misses are at NA 0.75, 9 of them at R/lambda0 = 2.24 and 2.33, where the hard-edged pupil's beam is not converged (more terms move them toward the paper); 5 are at NA 0.1, one of them a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
+  },
+  {
+   "id": "gonzalez_ballestero2019",
+   "issue": 150,
+   "citation": "Gonzalez-Ballestero et al., Phys. Rev. A 100, 013805 (2019)",
+   "compares": "the gas damping (Eq. 93) and the photon recoil rates of Table II for their 50 nm sphere; and, qualitatively on levtrap's own cavity setup, which motion couples at a node and an antinode",
+   "tolerance": "the printed digits: +-0.05 kHz/mbar, +-0.005 kHz (set before computing)",
+   "script": "tests/test_theory_papers.py",
+   "status": "partly",
+   "why": "The gas damping (1.096 against 1.1 kHz/mbar) and the recoil (0.090, 0.154, 1.892 against 0.09, 0.15, 1.89 kHz, with the paper's heating = 2 Gamma) agree. The couplings and cooling rates, the paper's main results, are not compared: its tweezer is elliptical and has no Gouy phase, and levtrap's foci are round."
   }
  ],
  "mie_vs_dipole_intro": "The default tweezer (1064 nm, 200 mW, NA 0.8, silica, in vacuum) at growing radius: the stiffness along each eigen-axis at the Mie equilibrium in the dipole approximation, over the Mie stiffness (the same central difference on the same cut). Small spheres agree to a fraction of a percent; the two part by a few percent at k a ≈ 0.6 and by tens of percent at k a ≈ 1.2, where the dipole approximation also misplaces the axial equilibrium. At 400 nm Mie theory finds no stable trap at NA 0.8.",

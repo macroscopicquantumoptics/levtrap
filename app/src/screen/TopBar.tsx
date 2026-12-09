@@ -9,11 +9,16 @@ import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
+import { THEORY } from "./references.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./TopBar.module.css";
+
+/** A theory paper's status (#151) in Help's word and badge tone: a partial agreement warns, as a disagreement does. */
+const THEORY_WORD = { pass: "agrees", partly: "partly agrees", fail: "disagrees", "not read": "not read yet" } as const;
+const THEORY_TONE = { pass: "checked", partly: "differs", fail: "differs", "not read": "pending" } as const;
 
 export interface ShowOptions {
   labels: boolean;
@@ -47,10 +52,16 @@ export interface TopBarProps {
   onTour(id: TourId): void;
   status: EngineStatus | null;
   files: FileActions;
+  /** open "My trap": type in, calibrate, the range over a real objective (#143) */
+  onMyTrap?(): void;
+  /** open the search box (#141) */
+  onSearch?(): void;
+  /** open the lessons: predict, then reveal (#142) */
+  onLearn?(): void;
 }
 
 /** The islands along the top: file menu and name, undo · show · redo, help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -78,6 +89,39 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                   onPresets();
                 }}
               />
+              {onMyTrap && (
+                <MenuItem
+                  title="My trap"
+                  note="Type in a paper's table, fit the power to a measured frequency, see a real objective's range"
+                  testId="open-mytrap"
+                  onSelect={() => {
+                    close();
+                    onMyTrap();
+                  }}
+                />
+              )}
+              {onSearch && (
+                <MenuItem
+                  title="Search"
+                  note={`Find an input, a result, a plot or an action (${mod} K)`}
+                  testId="open-search"
+                  onSelect={() => {
+                    close();
+                    onSearch();
+                  }}
+                />
+              )}
+              {onLearn && (
+                <MenuItem
+                  title="Learn: guess, then see"
+                  note="Five questions: guess the answer, then the engine shows it"
+                  testId="open-lessons"
+                  onSelect={() => {
+                    close();
+                    onLearn();
+                  }}
+                />
+              )}
               <MenuRule />
               <MenuHeading>Setup</MenuHeading>
               <MenuItem
@@ -245,6 +289,11 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
+        {onSearch && (
+          <button type="button" className={`${ui.iconButton} ${styles.searchButton}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
+            <Icon name="search" />
+          </button>
+        )}
         <Tutorials onTour={onTour} />
         <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
@@ -374,6 +423,24 @@ function Validation() {
             </div>
           );
         })}
+        <div data-testid="help-theory">
+          <dt>Theory papers</dt>
+          {THEORY.map((t) => (
+            <dd key={t.id} data-testid={`help-theory-${t.id}`}>
+              <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={THEORY_TONE[t.status]}>
+                {THEORY_WORD[t.status]}
+              </span>{" "}
+              {t.cite}: {t.compares}. Tolerance: {t.tolerance}.{" "}
+              <a href={`${REPO}/blob/main/${t.script.split(" ")[0]}`} target="_blank" rel="noreferrer">
+                script
+              </a>{" "}
+              ·{" "}
+              <a href={issueUrl(t.issue)} target="_blank" rel="noreferrer">
+                issue #{t.issue}
+              </a>
+            </dd>
+          ))}
+        </div>
         <dd className={styles.checksMore}>
           Every check, every comparison with its tolerance, and the test behind each:{" "}
           <a href={VALIDATION_URL} target="_blank" rel="noreferrer">

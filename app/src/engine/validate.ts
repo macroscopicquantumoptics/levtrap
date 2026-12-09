@@ -106,14 +106,27 @@ function particle(p: Json, path: string): Json {
   return out;
 }
 
+/** levtrap.rates.LIQUIDS (#144): each liquid's refractive index. */
+const LIQUIDS: Record<string, number> = { water: 1.33 };
+
 function environment(e: Json, path: string): Json {
-  return {
+  const out: Json = {
     ...e,
     pressure: num(get(e, "pressure", path, 1e-4), `${path}.pressure`, { min: 0 }),
     temperature: num(get(e, "temperature", path, 300.0), `${path}.temperature`, { exclusiveMin: 0 }),
     gas: choice(get(e, "gas", path, "N2"), `${path}.gas`, GASES),
-    medium_index: num(get(e, "medium_index", path, 1.0), `${path}.medium_index`, { min: 1 }),
   };
+  // a liquid (#144): its drag replaces the gas's, and its index is the medium's unless one is given
+  const liquid = e.liquid == null ? null : choice(e.liquid, `${path}.liquid`, [...Object.keys(LIQUIDS), "other"]);
+  out.medium_index = num(get(e, "medium_index", path, liquid && liquid in LIQUIDS ? LIQUIDS[liquid] : 1.0), `${path}.medium_index`, { min: 1 });
+  if (e.viscosity != null && liquid === null) throw new SetupError(`${path}.viscosity`, "is for a liquid: set environment.liquid");
+  if (liquid === "other" && e.viscosity == null) throw new SetupError(`${path}.viscosity`, 'is required for liquid "other"');
+  if (liquid !== null) {
+    out.liquid = liquid;
+    out.viscosity = e.viscosity == null ? null : num(e.viscosity, `${path}.viscosity`, { exclusiveMin: 0 });
+    if (out.medium_index === 1) throw new SetupError(`${path}.medium_index`, "a liquid's index is above 1");
+  }
+  return out;
 }
 
 /**

@@ -5,8 +5,16 @@ import { isDone, placeCard, type Rect, type Tour as TourData } from "./tours.ts"
 import ui from "../ui/ui.module.css";
 import styles from "./Tour.module.css";
 
+/** One step, shown as a tour shows it, outside the list of tours. */
+export interface Highlight {
+  id: "search";
+  title: string;
+  steps: TourData["steps"];
+}
+
 export interface TourProps {
-  tour: TourData;
+  /** a tour, or the one-step highlight of what the search box found (#141) */
+  tour: TourData | Highlight;
   onEnd(): void;
 }
 

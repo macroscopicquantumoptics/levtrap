@@ -205,3 +205,24 @@ test("a setup as a Python literal", () => {
   assert.match(code, /from levtrap\.solve import solve/);
   assert.doesNotMatch(code, /\b(true|false|null)\b/);
 });
+
+test("in water the results carry the stiffness in pN/nm and the corner frequency, and no gas number (#144)", () => {
+  const rows = resultRows(RECORDED["water-bead"]!);
+  const names = new Set(rows.map((r) => r.quantity));
+  for (const q of ["viscosity", "Stokes drag", "corner frequency", "position variance"]) assert.ok(names.has(q), q);
+  for (const q of ["gas damping", "reheating", "recoil heating"]) assert.ok(!names.has(q), q);
+  assert.ok(![...names].some((q) => q.startsWith("recoil Γ/Ω")));
+  assert.equal(rows.find((r) => r.quantity === "stiffness" && r.unit === "pN/nm")?.axis, "x");
+});
+
+test("the results CSV carries every input of the setup after the outputs (#143)", () => {
+  const r = RECORDED.tweezer!;
+  const setup = PRESETS[0].setup;
+  const csv = resultsCsv(r, COMPUTED, setup).split("\n");
+  assert.ok(csv.includes("input,trap.fields[0].power,0.2,,"));
+  assert.ok(csv.includes("input,particle.material,SiO2,,"));
+  assert.ok(csv.includes("input,trap.fields[0].mode.indices[1],0,,"));
+  // the outputs first, as before
+  assert.equal(csv[3], `trap frequency,x,${r.modes[0].frequency},Hz,mie (ok)`);
+  assert.ok(csv.findIndex((l) => l.startsWith("input,")) > csv.findIndex((l) => l.startsWith("trap frequency")));
+});

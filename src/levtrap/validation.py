@@ -72,6 +72,11 @@ def quantity(result: dict, name: str) -> float | None:
     * ``recoil_heating.<axis>``: [phonons/s], photon recoil alone;
     * ``reheating.<axis>``: [phonons/s], recoil plus gas, what a reheating
       measurement with the feedback off sees;
+    * ``stiffness.<axis>``: a mode's stiffness [N/m] (#151);
+    * ``recoil_ratio.<axis>``: levtrap's own recoil over the trap frequency,
+      ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
+    * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
+      ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -98,6 +103,16 @@ def quantity(result: dict, name: str) -> float | None:
     if head == "secular":
         kind, _, axis = tail.partition(".")
         return ((result.get("paul") or {}).get("secular") or {}).get(kind, {}).get(axis)
+    if head == "stiffness":
+        return next((m["stiffness"] for m in result["modes"] if m["name"] == tail), None)
+    if head in ("recoil_ratio", "recoil_ratio_dipole"):
+        modes = (result.get("recoil_ratio") or {}).get("modes", [])
+        key = "levtrap" if head == "recoil_ratio" else "physical"
+        return next((m[key] for m in modes if m["name"] == tail), None)
+    if head == "cavity":
+        key, _, axis = tail.partition(".")
+        modes = (result.get("cavity") or {}).get("modes", [])
+        return next((m.get(key) for m in modes if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
@@ -106,7 +121,8 @@ def quantity(result: dict, name: str) -> float | None:
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
+_MODELS_OF = {"stiffness": ("modes",), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+              "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
 
@@ -341,11 +357,14 @@ CHECK_GROUPS = [
             ("Silicon in a dark trap: Lepeshov et al. 2023",
              "Two beams at 1550 nm, NA 0.8, a silicon sphere (#148). levtrap holds it at the dark focus for "
              "193.6–213.8 nm, the paper for ≈ 196–215 nm, ±3 nm (`test_lepeshov_window_of_the_dark_focus`). "
-             "The neighbouring fringe holds it along x and z up to 283 nm, the paper's 284 nm "
-             "(`test_lepeshov_neighbouring_fringe_ends_at_284_nm_along_x_and_z`); along y, which the paper's "
-             "symmetric model leaves out, it is lost from 273 nm. The depth along x peaks at the paper's 209 and "
-             "250 nm (`test_lepeshov_deepest_trap_along_x`); levtrap's reported depth, along y, peaks at 205.5 "
-             "and 244.5 nm. The detection efficiency along z is the paper's 0.42 for silica "
+             "The neighbouring-fringe trap partly disagrees: it holds along x and z up to 283 nm, the paper's "
+             "284 nm (`test_lepeshov_neighbouring_fringe_ends_at_284_nm_along_x_and_z`), but levtrap loses it "
+             "along y from 273 nm (`test_lepeshov_the_fringe_is_unstable_across_the_polarisation_from_273_nm`), "
+             "which the paper's cylindrically symmetric model leaves out, so levtrap's fringe trap ends at 273 nm. "
+             "The depth along x peaks at the paper's 209 and 250 nm (`test_lepeshov_deepest_trap_along_x`), but "
+             "that reading was chosen after seeing levtrap's depth per axis, and the paper does not say which it "
+             "reports; levtrap's reported depth, along y, peaks at 205.5 and 244.5 nm. #148 stays open until "
+             "the paper's definition is known. The detection efficiency along z is the paper's 0.42 for silica "
              "(`test_lepeshov_detection_efficiency_silica`), but 0.351 for silicon against 0.41 "
              "(`test_lepeshov_detection_efficiency_silicon`; "
              "[`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py), "
@@ -365,9 +384,10 @@ CHECK_GROUPS = [
             ("Cavity cooling: Gonzalez-Ballestero et al. 2019",
              "For the paper's 50 nm silica sphere (#150), levtrap's gas damping is its 2π × 1.1 kHz per mbar "
              "(1.096; `test_gonzalez_ballestero_gas_damping`), and its photon recoil with the paper's inputs "
-             "gives Table II's 0.09, 0.15 and 1.89 kHz (`test_gonzalez_ballestero_photon_recoil`). At a node of "
-             "the cavity the coupling along the tweezer vanishes and at an antinode the transverse one does, as "
-             "the paper finds (`test_gonzalez_ballestero_node_and_antinode`). The couplings' values are not "
+             "gives Table II's 0.09, 0.15 and 1.89 kHz (`test_gonzalez_ballestero_photon_recoil`). A qualitative "
+             "check only, on levtrap's own cavity setup and not the paper's case: at a node of the cavity the "
+             "coupling along the tweezer vanishes and at an antinode the transverse one does, as the paper "
+             "describes (`test_gonzalez_ballestero_node_and_antinode`). The couplings' values are not "
              "tested: the paper's tweezer is elliptical, and levtrap's foci are round "
              "([`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py), "
              "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
@@ -495,6 +515,7 @@ def report() -> dict:
         "references_intro": REFERENCES_INTRO,
         "papers": papers,
         "comparisons": comparisons,
+        "theory": theory_rows(refs),
         "mie_vs_dipole_intro": MIE_VS_DIPOLE_INTRO,
         "mie_vs_dipole": mie,
         "pseudo_vs_exact_intro": PSEUDO_VS_EXACT_INTRO,
@@ -536,6 +557,7 @@ def readme(data: dict | None = None) -> str:
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
+    lines += theory_section(data["theory"])
     lines += ["## Mie theory against the dipole approximation", "", data["mie_vs_dipole_intro"], "",
               "| Radius | k a | x | y | z |", "|---|---|---|---|---|"]
     for row in data["mie_vs_dipole"]:
@@ -551,6 +573,41 @@ def readme(data: dict | None = None) -> str:
                      f"| {_fmt(row['ratio'], 4)} | {row['model']} |")
     lines.append("")
     return "\n".join(lines)
+
+
+THEORY_STATUS = {"pass": "agrees", "partly": "partly agrees", "fail": "disagrees", "not read": "not read"}
+
+
+def theory_rows(refs: dict) -> list[dict]:
+    """references.json's ``theory`` entries (#151) as the report shows them."""
+    rows = []
+    for e in refs.get("theory", []):
+        rows.append({"id": e["id"], "issue": e["issue"], "citation": e.get("short") or short_citation(e),
+                     "compares": e["compares"], "tolerance": e["tolerance"], "script": e["script"],
+                     "status": e["status"], "why": e["why"]})
+    return rows
+
+
+def theory_section(theory: list[dict]) -> list[str]:
+    """The theory and simulation papers (#151): each entry's status, tolerance and script."""
+    lines = [
+        "## Theory and simulation papers: where each stands",
+        "",
+        "Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the",
+        "method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into",
+        "[`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it point by",
+        "point. Each tolerance is set before computing.",
+        "",
+        "| Paper | Compares | Tolerance | Script | Status |",
+        "|---|---|---|---|---|",
+    ]
+    for e in theory:
+        script = e["script"].split(" ")[0]
+        link = f"[`{e['script']}`](../../{script})"
+        status = THEORY_STATUS[e["status"]]
+        lines.append(f"| {e['citation']} (#{e['issue']}) | {e['compares']} | {e['tolerance']} | {link} | **{status}**: {e['why']} |")
+    lines.append("")
+    return lines
 
 
 def untested_reason(entry: dict) -> str:

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EngineError } from "../engine/client.ts";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField, Result } from "../engine/types.ts";
-import { answerFromError, firstSentence, instantAnswer, pending, shownFrequency, verdict } from "./answer.ts";
+import { answerFromError, firstSentence, instantAnswer, lightPercent, pending, shownFrequency, verdict } from "./answer.ts";
 import { addField, newBeam, newPaulTrap, withField, withParticle } from "./model.ts";
 import { PRESETS } from "./presets.ts";
 
@@ -87,9 +87,10 @@ test("the verdict is a sentence", () => {
     text: "Stable trap. Mathieu q = 0.25 on z. The particle rests 1.98 µm below the trap centre.",
     more: [],
   });
+  // two beams: whether the particle sits in the light is said first (#139)
   assert.deepEqual(verdict(instantAnswer(preset("counter"))!, preset("counter")), {
     tone: "ok",
-    text: "Stable trap. The particle rests at the focus.",
+    text: "Stable bright trap: the particle sits where the light is 100 % of its peak. The particle rests at the focus.",
     more: [],
   });
 });
@@ -108,7 +109,20 @@ test("a trap whose curl outgrows the gas damping is not called stable (#101)", (
   assert.ok(!v.more.some((s) => s.includes("spirals out")));
   // with linear polarisation there is no curl: a stable trap
   const linear = { ...a.result!, warnings: [], dynamics: { ...a.result!.dynamics!, unstable: false, damping_needed: 0, pressure_threshold: null } };
-  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable trap\./);
+  // two beams: the verdict says whether the particle sits in the dark (#139)
+  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable dark trap: the particle sits where the light is 1\.\d % of its peak\. /);
+  const bright = { ...linear, light: { ...linear.light!, fraction: 0.97, dark: false } };
+  assert.match(verdict({ ...a, result: bright }, ws2).text, /^Stable bright trap: the particle sits where the light is 97 % of its peak\./);
+});
+
+test("one beam: the verdict stays \"Stable trap\" (#139)", () => {
+  const a = instantAnswer(DEFAULT_SETUP)!;
+  assert.equal(a.result!.light!.dark, false);
+  assert.match(verdict(a, DEFAULT_SETUP).text, /^Stable trap\./);
+  assert.equal(lightPercent(0.0134), "1.3 %");
+  assert.equal(lightPercent(0.004), "0.4 %");
+  assert.equal(lightPercent(0.5), "50 %");
+  assert.equal(lightPercent(1.2e-30), "less than 0.01 %");
 });
 
 test("an unstable trap says along which axis, the usual cause, and the other warnings with their advice", () => {

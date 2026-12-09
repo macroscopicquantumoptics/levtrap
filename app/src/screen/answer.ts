@@ -187,5 +187,20 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
       more: [...details, ...others],
     };
   }
+  // with several beams, whether the particle sits in the dark is the question (#139)
+  const light = result.light;
+  const beams = setup.trap.fields.filter((f) => f.kind === "beam").length;
+  if (light && light.fraction != null && beams > 1) {
+    const head = `Stable ${light.dark ? "dark" : "bright"} trap: the particle sits where the light is ${lightPercent(light.fraction)} of its peak.`;
+    return { tone: "ok", text: [head, ...details].join(" "), more: warnings };
+  }
   return { tone: "ok", text: ["Stable trap.", ...details].join(" "), more: warnings };
+}
+
+/** "3 %", "0.4 %", "97 %": the light at the particle over its peak (#139). */
+export function lightPercent(fraction: number): string {
+  const p = 100 * fraction;
+  // a dark focus can be dark to rounding (1e-30 of the peak): say so in words, not "3e−28 %"
+  if (p < 0.01) return "less than 0.01 %";
+  return `${p >= 10 ? Math.round(p) : formatNumber(p, p >= 1 ? 2 : 1)} %`;
 }

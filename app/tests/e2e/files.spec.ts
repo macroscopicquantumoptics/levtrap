@@ -141,8 +141,8 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
   // the WS2 paper is verified with the authors' beam (#108): its preset is the paper's setup, nothing left to check
   await expect(page.getByTestId("help-checks-ws2-bottle")).not.toContainText("To be checked against");
-  // each paper with a DOI is linked, under its preset: Jain et al., Yoneda and Aikawa, Dania et al., Millen et al.
-  await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]')).toHaveCount(4);
+  // each paper with a DOI is linked, under its preset: Jain et al., Yoneda and Aikawa, Dania et al., Millen et al., Viana et al. (#144)
+  await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]')).toHaveCount(5);
   for (const p of PRESETS) {
     const dois = presetDetails(p).papers.flatMap(({ reference: r }) => (r.doi ? [r.doi] : []));
     const block = page.getByTestId(`help-checks-${p.id}`);

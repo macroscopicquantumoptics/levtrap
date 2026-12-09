@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
+import { PRESETS } from "../../src/screen/presets.ts";
 
 /** px per metre of the scene as drawn, and the scene's size. */
 async function sceneScale(page: Page) {
@@ -93,7 +94,7 @@ for (const [view, scheme] of [
     const picker = page.getByTestId("presets");
     await expect(picker).toBeVisible();
     const first = await page.evaluate(() => (window as unknown as { thumbnailsFirst: { shapes: number; viewBox: boolean; sized: boolean }[] }).thumbnailsFirst);
-    expect(first).toHaveLength(6);
+    expect(first).toHaveLength(PRESETS.length);
     for (const f of first) {
       expect(f.shapes).toBeGreaterThan(0);
       expect(f.viewBox).toBe(true);
@@ -107,7 +108,7 @@ for (const [view, scheme] of [
         return { width: box?.width ?? 0, height: box?.height ?? 0 };
       }),
     );
-    expect(drawn).toHaveLength(6);
+    expect(drawn).toHaveLength(PRESETS.length);
     for (const d of drawn) {
       expect(d.width).toBeGreaterThan(50);
       expect(d.height).toBeGreaterThan(50);
