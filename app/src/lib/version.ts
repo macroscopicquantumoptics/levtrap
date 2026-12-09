@@ -26,6 +26,8 @@ export const REPO = REPO_URL;
 export const VALIDATION_URL = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/validation/`;
 /** Worked examples, each with the clicks, the numbers to expect and the same in Python. */
 export const TUTORIALS_URL = `${REPO}/blob/main/docs/tutorials/README.md`;
+/** One written tutorial, by its file in docs/tutorials. */
+export const tutorialUrl = (file: string) => `${REPO}/blob/main/docs/tutorials/${file}`;
 
 export interface Build {
   /** "0.1.0+c48e3c4"; "" when the page was built without it */

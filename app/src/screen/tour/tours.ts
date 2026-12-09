@@ -9,6 +9,7 @@
  * The two tutorials follow docs/tutorials/dark-trap.md and
  * docs/tutorials/cavity-cooling.md: a change to one belongs in the other.
  */
+import { tutorialUrl } from "../../lib/version.ts";
 import type { PresetId } from "../presets.ts";
 
 export type TourId = "screen" | "dark-trap" | "cavity";
@@ -29,6 +30,8 @@ export interface Tour {
   title: string;
   /** one line for the Help menu */
   summary: string;
+  /** a tutorial's written page, with its Python script; none: a tour of the screen */
+  page?: string;
   /** the preset loaded when the tour starts; none: the setup on screen stays */
   preset?: PresetId;
   steps: TourStep[];
@@ -113,9 +116,14 @@ export const TOURS: Tour[] = [
         body: "Start from a preset, save or open a setup, copy a share link or the Python that computes these numbers, and export the results.",
       },
       {
+        target: [id("tutorials")],
+        title: "Tutorials",
+        body: "Guided tutorials that rebuild a paper's setup, each with its written page. Start this tour again from here.",
+      },
+      {
         target: [id("help")],
         title: "Help",
-        body: "Conventions, validation and the tutorials. Start this tour again from here.",
+        body: "How the screen works, the conventions, the validation and how to cite.",
       },
     ],
   },
@@ -123,6 +131,7 @@ export const TOURS: Tour[] = [
     id: "dark-trap",
     title: "Tutorial: the dark trap",
     summary: "A WS₂ sphere past a dark focus, as in arXiv:2607.09896",
+    page: tutorialUrl("dark-trap.md"),
     preset: "ws2-bottle",
     steps: [
       {
@@ -177,7 +186,7 @@ export const TOURS: Tour[] = [
       {
         target: [],
         title: "Done",
-        body: "You have the trap of the paper. The written tutorial, with the Python script that prints the same numbers, is under Help → Tutorials.",
+        body: "You have the trap of the paper. The written tutorial, with the Python script that prints the same numbers, is under Tutorials, at the top right.",
       },
     ],
   },
@@ -185,6 +194,7 @@ export const TOURS: Tour[] = [
     id: "cavity",
     title: "Tutorial: cooling with a cavity",
     summary: "Add a cavity to a tweezer and read the cooling",
+    page: tutorialUrl("cavity-cooling.md"),
     preset: "tweezer",
     steps: [
       {

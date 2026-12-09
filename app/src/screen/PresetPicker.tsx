@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { PRESETS, presetBadge, type Preset } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { TRIES, type Try } from "./tries.ts";
+import { TOURS, type TourId } from "./tour/tours.ts";
 import { SceneThumbnail } from "./Scene.tsx";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -17,8 +18,8 @@ export interface PresetPickerProps {
   /** open the preset with one of its things to try made (#113) */
   onTry(preset: Preset, change: Try): void;
   onClose(): void;
-  /** close the picker and start the tour of the screen */
-  onTour?(): void;
+  /** close the picker and start a guided tour: the screen's, or a tutorial's */
+  onTour?(id: TourId): void;
 }
 
 /** What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover. */
@@ -82,6 +83,29 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
               <Icon name="close" />
             </button>
           </header>
+          {onTour && (
+            <section className={styles.tutorials} aria-labelledby="presets-tutorials" data-testid="presets-tutorials">
+              <p className={styles.tutorialsHead} id="presets-tutorials">
+                Tutorials
+                <span className={styles.tutorialsNote}> · the app walks you through each one, click by click; Undo goes back</span>
+              </p>
+              <ul className={styles.tutorialList}>
+                {TOURS.map((t) => (
+                  <li key={t.id}>
+                    <button type="button" className={styles.tutorial} data-testid={`presets-tour-${t.id}`} onClick={() => onTour(t.id)}>
+                      <span className={styles.tutorialTitle}>{t.title.replace(/^Tutorial: (.)/, (_, c: string) => c.toUpperCase())}</span>
+                      <span className={styles.tutorialSummary}>{t.summary}</span>
+                    </button>
+                    {t.page && (
+                      <a className={styles.tutorialPage} href={t.page} target="_blank" rel="noreferrer" data-testid={`presets-tour-${t.id}-page`}>
+                        Read it, with its Python script
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <ul className={styles.cards}>
             {PRESETS.map((preset) => (
               <li key={preset.id} className={styles.item}>
@@ -145,16 +169,7 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
           </ul>
           <p className={styles.foot} data-testid="presets-foot">
             What each trap is checked against, and the papers still to compare: Help (?) → Validation.
-            {onTour && (
-              <>
-                {" "}
-                New to the screen?{" "}
-                <button type="button" className={styles.tourLink} onClick={onTour} data-testid="presets-tour">
-                  Take the tour
-                </button>
-                .
-              </>
-            )}
+            {" "}The tutorials are also under Tutorials, at the top right.
           </p>
         </div>
       )}

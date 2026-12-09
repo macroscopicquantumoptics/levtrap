@@ -399,9 +399,9 @@ function ScreenBody({ engine }: ScreenProps) {
           closePicker();
         }}
         onClose={closePicker}
-        onTour={() => {
+        onTour={(id) => {
           closePicker();
-          startTour("screen");
+          startTour(id);
         }}
       />
 
