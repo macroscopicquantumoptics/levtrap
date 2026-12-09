@@ -123,7 +123,7 @@ def optics_reach(beams: list[dict], n_medium: float, radius: float) -> np.ndarra
     return reach + np.abs(pos - pos.mean(axis=0)).max(axis=0)
 
 
-def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
+def solve(setup: dict | str, want: Iterable[str] = (), start=None, spread=None) -> dict:
     """Compute the result of a setup.
 
     Parameters
@@ -134,6 +134,10 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         ``followed`` block says whether the trap stayed (``jumped`` false) or
         the followed equilibrium vanished and the trap was searched afresh.
         A Paul trap alone ignores it.
+    spread : None, True or a dict of inputs and their ranges: adds
+        ``result["spread"]``, each headline output's range as each uncertain
+        input moves alone and which moves it most (:mod:`levtrap.spread`,
+        #159). Two more solves per input.
     want : extra blocks to compute, from :data:`WANTS`.  ``"curves"`` adds the
         force along each eigen-axis of the trap through the equilibrium
         (:func:`_curves`); ``"dipole"`` adds to each curve the same force with
@@ -186,6 +190,12 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
       ``residual`` brightness there (:func:`_coherent_pairs`, #79).
     * ``models``, ``warnings`` — what was used and what to be careful about.
     """
+    if spread is not None and spread is not False:
+        from .spread import spread as spread_table
+
+        result = solve(setup, want, start)
+        result["spread"] = spread_table(setup, spread, base=result)
+        return result
     t0 = time.perf_counter()
     want = check_wants(want)
     s, given, warnings = read_setup(setup, want)
@@ -1350,15 +1360,21 @@ def trap_lens(s: dict) -> dict:
     return dict(NA=nas[k], axis=[float(v) for v in axis], fields=group, field=group[k])
 
 
-def solve_json(setup_json: str, want_json: str = "[]", start_json: str = "null") -> str:
+def solve_json(setup_json: str, want_json: str = "[]", start_json: str = "null", spread_json: str = "null") -> str:
     """JSON wrapper for the web worker: ``{"ok": true, "result": …}`` or
     ``{"ok": false, "error": …, "kind": "setup" | "unsupported" | "internal", "path": …}``.
-    ``start_json``: null, or a lab position [m] to follow (see :func:`solve`)."""
+    ``start_json``: null, or a lab position [m] to follow (see :func:`solve`);
+    ``spread_json``: null, true or the inputs to vary (:mod:`levtrap.spread`)."""
     try:
-        return json.dumps(dict(ok=True, result=solve(setup_json, json.loads(want_json), json.loads(start_json))))
+        return json.dumps(dict(ok=True, result=solve(setup_json, json.loads(want_json), json.loads(start_json),
+                                                     json.loads(spread_json))))
     except SetupError as exc:
         return json.dumps(dict(ok=False, kind="setup", path=exc.path, error=exc.message))
     except UnsupportedSetup as exc:
         return json.dumps(dict(ok=False, kind="unsupported", error=str(exc)))
+    except ValueError as exc:
+        if not str(exc).startswith("spread"):
+            return json.dumps(dict(ok=False, kind="internal", error=f"{type(exc).__name__}: {exc}"))
+        return json.dumps(dict(ok=False, kind="setup", path=str(exc).split(":")[0], error=str(exc)))
     except Exception as exc:  # report to the UI rather than crash the worker
         return json.dumps(dict(ok=False, kind="internal", error=f"{type(exc).__name__}: {exc}"))
