@@ -14,16 +14,17 @@
   --border: #d5d9e0;
   --text: #171a21;
   --text-muted: #5a6170;
-  --text-faint: #8a92a0;
+  --text-faint: #646c7a; /* 4.5:1 on --surface-2 and up (WCAG AA, #164) */
   --accent: #c42a3b; /* laser */
   --accent-soft: #fbe6e8;
   --on-accent: #ffffff;
   --field: #0e7490;
   --particle: #6d28d9;
   --ok: #15803d;
-  --warn: #b45309;
+  --warn: #a34a08; /* 5:1 on its tinted backgrounds (#164) */
   --danger: #b91c1c;
   --focus-ring: #2563eb;
+  --on-focus-ring: #ffffff; /* text on a --focus-ring fill: 5.2:1 */
   --shadow: 0 1px 2px rgb(23 26 33 / 6%), 0 4px 16px rgb(23 26 33 / 6%);
 
   /* The three motional axes: one colour each in the scene's axes, the
@@ -64,7 +65,7 @@
   --border: #2b3340;
   --text: #e6e8ee;
   --text-muted: #98a0b0;
-  --text-faint: #6b7484;
+  --text-faint: #8a93a3; /* 5:1 on --surface-2 and up (#164) */
   --accent: #ff5c6c;
   --accent-soft: #3a1a20;
   --on-accent: #12060a;
@@ -74,6 +75,7 @@
   --warn: #fbbf24;
   --danger: #f87171;
   --focus-ring: #60a5fa;
+  --on-focus-ring: #0d1015; /* white on this blue is 2.5:1 (#164) */
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
 
   --axis-x: #d95926;

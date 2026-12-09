@@ -27,6 +27,7 @@
     "three": "0.182.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
     "@types/node": "^22.18.0",
     "@types/react": "^19.3.0",

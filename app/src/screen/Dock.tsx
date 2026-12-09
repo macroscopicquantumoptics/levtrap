@@ -1,5 +1,6 @@
 "use client";
 
+import type { KeyboardEvent } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
@@ -34,6 +35,29 @@ const TABS: { id: TabId; label: string }[] = [
   // a Paul trap's Mathieu a and q on the first stability region (#120)
   { id: "stability", label: "Stability" },
 ];
+
+/**
+ * The ARIA tabs pattern's keys (#164): Left and Right move to the previous or
+ * next tab (round the ends), Home and End to the first and last; Enter or
+ * Space opens the one with the focus, as a click does.
+ */
+export function nextTabIndex(key: string, at: number, count: number): number | null {
+  if (key === "ArrowRight") return (at + 1) % count;
+  if (key === "ArrowLeft") return (at - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+function arrowsBetweenTabs(e: KeyboardEvent<HTMLDivElement>) {
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  const next = at < 0 ? null : nextTabIndex(e.key, at, tabs.length);
+  if (next === null) return;
+  e.preventDefault();
+  tabs[next].focus();
+  tabs[next].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
 
 export interface DockProps {
   setup: Setup;
@@ -87,7 +111,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
         <ScrollRow testId="tabs-scroll">
           {(ref) => (
-            <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref}>
+            <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
               {TABS.map((t) => {
                 const why = unavailable[t.id];
                 return (
