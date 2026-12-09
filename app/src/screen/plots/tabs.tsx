@@ -25,7 +25,7 @@ import { Plot, type PlotSeries, type Tone } from "./Plot.tsx";
 import { PolarPlot } from "./PolarPlot.tsx";
 import { spectrum } from "./spectrum.ts";
 import { waveRange, wavefrontPixels, weightedRms } from "./wavefront.ts";
-import { radiationUnavailable } from "./availability.ts";
+import { LIQUID_HEATING, LIQUID_SPECTRUM, radiationUnavailable } from "./availability.ts";
 import {
   defaultRange,
   followFrom,
@@ -36,18 +36,27 @@ import {
   isSideLens,
   jumpsAt,
   logByDefault,
+  MAX_POINTS,
   naLadder,
   OUTPUTS,
+  pointsOf,
+  runsAt,
   sweepParams,
+  sweepRows,
   sweepValues,
+  twoTrapsAt,
   unstableRuns,
   withLens,
   type InfoAxis,
   type InfoChoice,
+  type SweepOutput,
+  type SweepParam,
+  type SweepRow,
 } from "./sweep.ts";
+import { download, plotCsv } from "./export.ts";
 import { axisPoints, axisSentence, mapRange, NO_PAUL, regionEdges, samePoint } from "./stability.ts";
 import { PythonDialog, type PythonText } from "../files/PythonDialog.tsx";
-import { sweepPythonScript } from "../files/sweepPython.ts";
+import { sweepPythonScript, sweptUnit } from "../files/sweepPython.ts";
 import styles from "./tabs.module.css";
 
 export interface TabProps {
@@ -175,7 +184,7 @@ export function HeatingTab({ setup, result, source }: ResultTabProps) {
   if (!result) return <Note title="Heating">The heating rates appear here once the trap is computed.</Note>;
   const h = heatingCurves(result, setup);
   if (!h || !h.modes.length) {
-    return <Note title="Heating">{result.rates ? "There is no stable trap: no mode to heat." : "Heating rates are computed for traps with a beam. This trap has no light."}</Note>;
+    return <Note title="Heating">{result.liquid ? LIQUID_HEATING : result.rates ? "There is no stable trap: no mode to heat." : "Heating rates are computed for traps with a beam. This trap has no light."}</Note>;
   }
   const env = environmentOf(setup);
   const series: PlotSeries[] = h.modes.flatMap((m) => [
@@ -311,7 +320,11 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
   if (!result) return <Note title="Spectrum">The spectrum appears here once the trap is computed.</Note>;
   const s = spectrum(result, 2 * Math.PI * feedback);
   if (!s) {
-    return <Note title="Spectrum">{result.rates ? "There is no stable trap: no mode to oscillate." : "The spectrum needs the heating rates, which are computed for traps with a beam. This trap has no light."}</Note>;
+    return (
+      <Note title="Spectrum">
+        {result.liquid ? LIQUID_SPECTRUM : result.rates ? "There is no stable trap: no mode to oscillate." : "The spectrum needs the heating rates, which are computed for traps with a beam. This trap has no light."}
+      </Note>
+    );
   }
   const env = environmentOf(setup);
   const controls = (
@@ -592,6 +605,12 @@ interface SweepRun {
   xs: number[];
   /** per value: the result, or null if it failed */
   results: (Result | null)[];
+  /**
+   * per value, when following: a fresh search's result, to say where it
+   * finds another trap (#138); undefined where it was not run (not
+   * following, or the followed trap vanished and the engine searched afresh)
+   */
+  fresh: (Result | null | undefined)[];
   done: boolean;
   error?: string;
   /** ISO 8601: when the engine returned the latest value; the CSV's first line says it (#111) */
@@ -605,6 +624,8 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
   const [range, setRange] = useState<Record<string, [number, number]>>({});
   const [from, to] = range[param.id] ?? defaultRange(param, setup);
   const [count, setCount] = useState(13);
+  // typed values not yet applied: Run applies them (#138)
+  const [pending, setPending] = useState<{ from?: number | null; to?: number | null; count?: number | null }>({});
   const [log, setLog] = useState<Record<string, boolean>>({});
   // log spacing starts on only over a decade or more (#72); the box overrides it
   const isLog = log[param.id] ?? logByDefault(from, to);
@@ -632,24 +653,46 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
     ctrl.current?.abort();
     const c = new AbortController();
     ctrl.current = c;
-    const xs = sweepValues(from, to, count, isLog);
-    const key = `${setupKey}|${param.id}|${from}|${to}|${count}|${isLog}`;
+    // the values typed and not yet applied are the ones to run (#138)
+    const [f, t] = [pending.from ?? from, pending.to ?? to];
+    const n = pointsOf(pending.count ?? count);
+    if (pending.from != null || pending.to != null) setRange((r) => ({ ...r, [param.id]: [f, t] }));
+    if (pending.count != null) setCount(n);
+    setPending({});
+    const xs = sweepValues(f, t, n, isLog);
+    const key = `${setupKey}|${param.id}|${f}|${t}|${n}|${isLog}`;
     const results: (Result | null)[] = [];
+    const fresh: (Result | null | undefined)[] = [];
     const want = output.want ?? [];
-    setRun({ key, param: param.id, output: outputId, want, xs, results: [], done: false });
+    setRun({ key, param: param.id, output: outputId, want, xs, results: [], fresh: [], done: false });
     for (const v of xs) {
       if (c.signal.aborted) return;
+      const at = param.set(setup, v);
       try {
         // continuation: start from the last stable equilibrium, so the sweep follows one trap
-        results.push(await engine().solve(param.set(setup, v), want, { signal: c.signal, start: follow ? followFrom(results) : null }));
+        const r = await engine().solve(at, want, { signal: c.signal, start: follow ? followFrom(results) : null });
+        results.push(r);
+        // and a fresh search beside it, which may find another trap (#138); where the followed
+        // trap vanished the engine has already searched afresh
+        let other: Result | null | undefined;
+        if (follow && r.followed && !r.followed.jumped) {
+          try {
+            other = await engine().solve(at, want, { signal: c.signal, start: null });
+          } catch (err) {
+            if (isAbortError(err)) return;
+            other = null;
+          }
+        }
+        fresh.push(other);
       } catch (err) {
         if (isAbortError(err)) return;
         // one value the engine refuses does not end the sweep: it is a gap
         results.push(null);
-        if (results.length === 1) setRun((r) => r && { ...r, error: answerFromError(err, param.set(setup, v)).notice?.text });
+        fresh.push(undefined);
+        if (results.length === 1) setRun((r) => r && { ...r, error: answerFromError(err, at).notice?.text });
       }
       const computed = new Date().toISOString();
-      setRun((r) => (r && r.key === key ? { ...r, results: [...results], computed } : r));
+      setRun((r) => (r && r.key === key ? { ...r, results: [...results], fresh: [...fresh], computed } : r));
     }
     setRun((r) => (r && r.key === key ? { ...r, done: true } : r));
   };
@@ -659,6 +702,7 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
   };
 
   const running = run !== null && !run.done;
+  const twoTraps = run ? twoTrapsAt(run.xs, run.results, run.fresh).length : 0;
   const controls = (
     <div className={styles.sweepControls} data-testid="sweep-controls">
       <SelectField id="sweep-param" label="Sweep" value={param.id} options={params.map((p) => ({ value: p.id, label: p.label }))} onChange={setParamId} />
@@ -670,7 +714,8 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         quantity={param.quantity}
         unit={param.unit}
         check={param.check}
-        onCommit={(v) => setRange((r) => ({ ...r, [param.id]: [v, to] }))}
+        onCommit={(v) => (setRange((r) => ({ ...r, [param.id]: [v, to] })), setPending((p) => ({ ...p, from: null })))}
+        onDraft={(v) => setPending((p) => ({ ...p, from: v }))}
       />
       <NumberField
         key={`${param.id}-to`}
@@ -680,15 +725,19 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         quantity={param.quantity}
         unit={param.unit}
         check={param.check}
-        onCommit={(v) => setRange((r) => ({ ...r, [param.id]: [from, v] }))}
+        onCommit={(v) => (setRange((r) => ({ ...r, [param.id]: [from, v] })), setPending((p) => ({ ...p, to: null })))}
+        onDraft={(v) => setPending((p) => ({ ...p, to: v }))}
       />
       <NumberField
         id="sweep-count"
         label="Points"
         value={count}
         quantity="number"
-        check={(v) => (v >= 2 && v <= 60 && Number.isInteger(v) ? null : "A whole number from 2 to 60.")}
-        onCommit={setCount}
+        // more than the limit are cut to it, and the limit is said beside the field (#138)
+        check={(v) => (v >= 1.5 ? null : "At least 2 points.")}
+        onCommit={(v) => (setCount(pointsOf(v)), setPending((p) => ({ ...p, count: null })))}
+        onDraft={(v) => setPending((p) => ({ ...p, count: v }))}
+        note={`At most ${MAX_POINTS}.`}
       />
       <label className={styles.check}>
         <input type="checkbox" checked={isLog} onChange={(e) => setLog((l) => ({ ...l, [param.id]: e.target.checked }))} data-testid="sweep-log" />
@@ -752,6 +801,7 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         <span className={styles.progress} data-testid="sweep-progress" role="status">
           {running ? `${run.results.length} of ${run.xs.length}` : run.results.length < run.xs.length ? `Stopped at ${run.results.length} of ${run.xs.length}` : `${run.xs.length} solves`}
           {jumpsAt(run.xs, run.results).length > 0 && ` · the trap jumped ${jumpsAt(run.xs, run.results).length}× (the followed trap vanished; marked)`}
+          {twoTraps > 0 && ` · two traps exist at ${twoTraps === 1 ? "1 value" : `${twoTraps} values`}: a fresh search finds another (dashed)`}
           <progress max={run.xs.length} value={run.results.length} />
         </span>
       )}
@@ -780,6 +830,18 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
       }
     });
     const stable = run.results.map((r) => Boolean(r?.stable));
+    // where a fresh search finds another trap, its values dashed beside the followed one's (#138)
+    const two = twoTrapsAt(done, run.results, run.fresh);
+    const others = new Map<string, [number, number][]>();
+    if (two.length)
+      run.results.forEach((r, i) => {
+        const src = run.fresh[i] ?? r;
+        if (!src?.stable) return;
+        for (const { name, value } of output.read(src, swept.set(setup, done[i]))) {
+          if (!others.has(name)) others.set(name, []);
+          if (value != null) others.get(name)!.push([done[i], value]);
+        }
+      });
     // every value was computed by the engine; the CSV names it and the time of the latest value
     const first = run.results.find((r) => r);
     const sweepSource = first ? sourceOf({ result: first, origin: "engine", notice: null, computed: run.computed }, engine().status) : null;
@@ -799,8 +861,15 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         title={output.id === INFORMATION.id ? `Fraction of the position information ${infoCollector(info)} collects, against ${swept.label}` : `${output.label}${output.display ? ` in ${output.display}` : ""} against ${swept.label}`}
         x={xAxis}
         y={output.unit ? { label: output.label, unit: output.unit } : { label: output.label, unit: "", display: { unit: output.display ?? "", factor: 1 } }}
-        series={[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points }))}
-        bands={unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" }))}
+        series={[
+          ...[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points })),
+          ...[...others].map(([name, points]) => ({ id: `${name}-other`, label: `${names.size > 1 ? `along ${name}` : output.label}, fresh search`, tone: tone(name), dashed: true, points })),
+        ]}
+        dashed={two.length ? "a fresh search's trap" : undefined}
+        bands={[
+          ...unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" })),
+          ...runsAt(done, two).map(([a, b]) => ({ from: a, to: b, label: "two traps" })),
+        ]}
         markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}
         source={sweepSource}
       />
@@ -822,6 +891,97 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         </p>
       )}
       <div className={styles.tab}>{plot}</div>
+      {run && run.results.length > 0 && !missing.length && !(outputId === INFORMATION.id && noPattern) && (
+        <SweepTable run={run} output={output} setup={setup} param={params.find((p) => p.id === run.param) ?? param} source={sourceOf({ result: run.results.find((r) => r) ?? null, origin: "engine", notice: null, computed: run.computed }, engine().status)} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The sweep's numbers, shown under the plot (#138): each value's equilibrium,
+ * whether it is the same trap as the value before, where a fresh search finds
+ * another, and the plotted quantity; with a button for the CSV.
+ */
+function SweepTable({ run, output, setup, param, source }: { run: SweepRun; output: SweepOutput; setup: Setup; param: SweepParam; source: Provenance | null }) {
+  const xs = run.xs.slice(0, run.results.length);
+  const rows = sweepRows(xs, run.results, run.fresh, (r, x) => output.read(r, param.set(setup, x)));
+  const names = [...new Set(rows.flatMap((r) => Object.keys(r.values)))];
+  const anyOther = rows.some((r) => r.other);
+  const unit = output.unit || (output.display ? plainNotation(output.display) : "");
+  const xUnit = sweptUnit(param);
+  const header = [
+    `${param.label} [${xUnit || "1"}]`,
+    "stable",
+    "equilibrium x [m]",
+    "equilibrium y [m]",
+    "equilibrium z [m]",
+    "same trap as the value before",
+    ...(anyOther ? ["other trap x [m]", "other trap y [m]", "other trap z [m]"] : []),
+    ...names.map((n) => `${plainNotation(output.label)}${names.length > 1 ? ` along ${n}` : ""} [${unit || "1"}]`),
+    ...(anyOther ? names.map((n) => `${plainNotation(output.label)}${names.length > 1 ? ` along ${n}` : ""} at the other trap [${unit || "1"}]`) : []),
+  ];
+  const same = (r: SweepRow) => (r.jumped === null ? "" : r.jumped ? "no: it vanished" : "yes");
+  const csvRows = rows.map((r) => [
+    r.x,
+    r.stable ? "true" : "false",
+    ...(r.equilibrium ?? [null, null, null]),
+    same(r),
+    ...(anyOther ? (r.other ?? [null, null, null]) : []),
+    ...names.map((n) => r.values[n] ?? null),
+    ...(anyOther ? names.map((n) => r.otherValues[n] ?? null) : []),
+  ]);
+  // an SI prefix only where one reads ("2.20 kkg/m³" would not)
+  const show = (v: number | null | undefined, u: string) =>
+    u === "Pa" ? `${formatSci(v)} Pa` : ["m", "W", "Hz", "V", "K", "s"].includes(u) ? formatSI(v, u, 3) : `${formatNumber(v, 3)}${u ? ` ${u}` : ""}`;
+  return (
+    <div className={styles.sweepTable} data-testid="sweep-table">
+      <div className={styles.heatingHead}>
+        <p className={styles.heatingTitle}>The numbers</p>
+        <button type="button" className={ui.button} onClick={() => download("levtrap-sweep.csv", new Blob([plotCsv(header, csvRows, source)], { type: "text/csv" }))} data-testid="sweep-csv">
+          Download CSV
+        </button>
+      </div>
+      <div className={styles.tableWrap} tabIndex={0} role="region" aria-label="The sweep's numbers">
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">{param.label}</th>
+              <th scope="col">Equilibrium (x, y, z)</th>
+              <th scope="col">Same trap as before</th>
+              {anyOther && <th scope="col">Other trap (x, y, z)</th>}
+              {names.map((n) => (
+                <th key={n} scope="col">
+                  <Notation text={`${names.length > 1 ? n : output.label}${output.display ? ` [${output.display}]` : ""}`} />
+                </th>
+              ))}
+              {anyOther &&
+                names.map((n) => (
+                  <th key={`${n}-other`} scope="col">
+                    {names.length > 1 ? n : "value"} at the other trap
+                  </th>
+                ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} data-two={r.other ? "" : undefined}>
+                <th scope="row">{show(r.x, xUnit)}</th>
+                <td>{r.stable && r.equilibrium ? r.equilibrium.map((c) => formatSI(c, "m", 3)).join(", ") : "no stable trap"}</td>
+                <td>{same(r) || "—"}</td>
+                {anyOther && <td>{r.other ? r.other.map((c) => formatSI(c, "m", 3)).join(", ") : "—"}</td>}
+                {names.map((n) => (
+                  <td key={n}>{show(r.values[n], output.unit)}</td>
+                ))}
+                {anyOther &&
+                  names.map((n) => (
+                    <td key={`${n}-other`}>{r.other ? show(r.otherValues[n], output.unit) : "—"}</td>
+                  ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

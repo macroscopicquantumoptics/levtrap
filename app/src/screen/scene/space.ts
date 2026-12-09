@@ -22,7 +22,7 @@ export const toWorld = (v: Vec3): Vec3 => [v[0] * WORLD, v[1] * WORLD, v[2] * WO
  * Rod radius over r0 that best mimics hyperbolic electrodes with round rods
  * (Denison, J. Vac. Sci. Technol. 8, 266 (1971)).
  */
-export const ROD_RATIO = 1.145;
+export const ROD_RATIO = 1.148;
 
 /** Rod radius over r0 of the sketch (not to scale): thin enough to show the four rods and the gap between them. */
 export const SKETCH_ROD_RATIO = 0.3;

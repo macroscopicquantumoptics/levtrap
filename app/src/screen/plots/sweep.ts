@@ -324,7 +324,9 @@ export function sweepParams(setup: Setup): SweepParam[] {
       python: [`s["particle"]["charge"] = math.floor(v + 0.5)`],
     });
   }
-  out.push({
+  // no gas pressure in a liquid (#144)
+  if (!environmentOf(setup).liquid)
+    out.push({
     id: "environment-pressure",
     label: "Environment · pressure",
     quantity: "pressure",
@@ -570,6 +572,37 @@ export const OUTPUTS: SweepOutput[] = [
     read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? m.recoil_heating : null })),
     python: [`return [(m["name"], m["recoil_heating"] if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
   },
+  {
+    // in a liquid (#144): the stiffness and the corner frequency are what a tweezer is read by
+    id: "stiffness",
+    label: "Stiffness (pN/nm)",
+    unit: "",
+    read: (r) => r.modes.map((m) => ({ name: m.name, value: r.stable && m.stiffness != null ? m.stiffness * 1e3 : null })),
+    python: [`return [(m["name"], m["stiffness"] * 1e3 if result["stable"] and m["stiffness"] is not None else None) for m in result["modes"]]`],
+  },
+  {
+    id: "corner",
+    label: "Corner frequency (in a liquid)",
+    unit: "Hz",
+    read: (r) => (r.liquid?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? m.corner_frequency : null })),
+    python: [`return [(m["name"], m["corner_frequency"] if result["stable"] else None) for m in (result.get("liquid") or {}).get("modes", [])]`],
+  },
+  {
+    // the recoil heating rate over the trap frequency (#139), levtrap's own
+    id: "recoil-ratio",
+    label: "Recoil Γ/Ω",
+    unit: "",
+    read: (r) => (r.recoil_ratio?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? m.levtrap : null })),
+    python: [`return [(m["name"], m["levtrap"] if result["stable"] else None) for m in (result.get("recoil_ratio") or {}).get("modes", [])]`],
+  },
+  {
+    // where the particle sits in the light (#139): below 0.1 is a dark trap
+    id: "light",
+    label: "Light at the particle (over its peak)",
+    unit: "",
+    read: (r) => [{ name: "light", value: r.stable ? (r.light?.fraction ?? null) : null }],
+    python: [`return [("light", (result.get("light") or {}).get("fraction") if result["stable"] else None)]`],
+  },
 ];
 
 /** Where the next solve of a sweep starts (continuation): the last stable equilibrium so far, or null. */
@@ -579,6 +612,78 @@ export function followFrom(results: readonly (Result | null)[]): Vec3 | null {
     if (r?.stable && r.equilibrium) return r.equilibrium;
   }
   return null;
+}
+
+/** m: two equilibria closer than this are the same trap (#138). */
+export const SAME_TRAP = 5e-8;
+
+/** The most points a sweep runs (#138): more are cut to it. */
+export const MAX_POINTS = 60;
+
+/** A typed number of points, as the sweep runs it: whole, from 2 to MAX_POINTS (#138). */
+export function pointsOf(n: number): number {
+  return Math.min(MAX_POINTS, Math.max(2, Math.round(n)));
+}
+
+/**
+ * Whether a fresh search found another stable trap than the followed one
+ * (#138): both stable, their equilibria further apart than SAME_TRAP.
+ */
+export function anotherTrap(followed: Result | null, fresh: Result | null | undefined): boolean {
+  const [a, b] = [followed?.stable ? followed.equilibrium : null, fresh?.stable ? fresh.equilibrium : null];
+  if (!a || !b) return false;
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) > SAME_TRAP;
+}
+
+/** The swept values where a fresh search found another trap than the followed one (#138). */
+export function twoTrapsAt(xs: readonly number[], results: readonly (Result | null)[], fresh: readonly (Result | null | undefined)[]): number[] {
+  return results.flatMap((r, i) => (anotherTrap(r, fresh[i]) ? [xs[i]] : []));
+}
+
+/** Ranges of x around the values in `at` (a subset of `xs`), halfway to their neighbours: where two traps exist (#138). */
+export function runsAt(xs: readonly number[], at: readonly number[]): [number, number][] {
+  const marked = new Set(at);
+  return unstableRuns([...xs], xs.map((x) => !marked.has(x)));
+}
+
+/** One row of the sweep's table (#138): which trap each point is, and the plotted values. */
+export interface SweepRow {
+  x: number;
+  stable: boolean;
+  equilibrium: Vec3 | null;
+  /** the followed trap vanished here and the engine searched afresh; null when not following */
+  jumped: boolean | null;
+  /** a fresh search found another trap: its equilibrium; null if not, or not searched */
+  other: Vec3 | null;
+  /** the output's values, by series name */
+  values: Record<string, number | null>;
+  /** the output's values at the other trap */
+  otherValues: Record<string, number | null>;
+}
+
+/** The sweep's rows, one per computed value (#138). */
+export function sweepRows(
+  xs: readonly number[],
+  results: readonly (Result | null)[],
+  fresh: readonly (Result | null | undefined)[],
+  read: (r: Result, x: number) => { name: string; value: number | null }[],
+): SweepRow[] {
+  return results.map((r, i) => {
+    const values: Record<string, number | null> = {};
+    const otherValues: Record<string, number | null> = {};
+    if (r) for (const { name, value } of read(r, xs[i])) values[name] = value;
+    const two = anotherTrap(r, fresh[i]);
+    if (two) for (const { name, value } of read(fresh[i]!, xs[i])) otherValues[name] = value;
+    return {
+      x: xs[i],
+      stable: Boolean(r?.stable),
+      equilibrium: r?.equilibrium ?? null,
+      jumped: r?.followed ? r.followed.jumped : null,
+      other: two ? fresh[i]!.equilibrium : null,
+      values,
+      otherValues,
+    };
+  });
 }
 
 /** The swept values where the followed trap vanished (the engine searched afresh). */

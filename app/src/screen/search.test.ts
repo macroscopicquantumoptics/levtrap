@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { RECORDED } from "./recorded.ts";
+import { PRESETS } from "./presets.ts";
+import { normalise, search, searchEntries } from "./search.ts";
+
+const tweezer = PRESETS.find((p) => p.id === "tweezer")!;
+const entries = searchEntries(tweezer.setup, RECORDED.tweezer!);
+const first = (q: string) => search(entries, q)[0]?.id;
+
+test("a word finds its input, by name, synonym or misspelling (#141)", () => {
+  assert.match(first("power")!, /^input:field0:power$|:power$/);
+  assert.match(first("radius")!, /^input:particle:radius$/);
+  assert.match(first("size")!, /:radius$/);
+  assert.match(first("presure")!, /:pressure$/);
+  assert.match(first("wavelenght")!, /:wavelength$/);
+});
+
+test("words find outputs, plots and actions", () => {
+  assert.equal(first("trap depth"), "output:depth");
+  assert.match(first("frequency")!, /^output:freq-/);
+  assert.equal(first("stability diagram"), "plot:stability");
+  assert.equal(first("csv"), "action:csv");
+  assert.equal(first("calibrate"), "action:mytrap");
+  assert.equal(first("quiz"), "action:learn");
+  assert.deepEqual(search(entries, "zzzqqq"), []);
+});
+
+test("Greek letters and accents are searched by name", () => {
+  assert.equal(normalise("Γ/Ω  κ"), "gamma/omega kappa");
+  assert.equal(normalise("Débye"), "debye");
+});
+
+test("every input it points at is a field the inspector draws", () => {
+  const inspector = readFileSync(new URL("./Inspector.tsx", import.meta.url), "utf8");
+  const drawn = new Set([...inspector.matchAll(/id=\{`\$\{prefix\}-([A-Za-z0-9_]+)`\}/g)].map((m) => m[1]));
+  for (const p of PRESETS)
+    for (const e of searchEntries(p.setup, RECORDED[p.id] ?? null).filter((e) => e.kind === "input")) {
+      const field = e.id.split(":").at(-1)!;
+      assert.ok(drawn.has(field), `${p.id}: ${e.id} is not drawn`);
+    }
+});
+
+test("liquid results are found as stiffness, not frequency", () => {
+  const water = PRESETS.find((p) => p.id === "water-bead")!;
+  const liquid = searchEntries(water.setup, RECORDED["water-bead"]!);
+  assert.match(search(liquid, "stiffness")[0].id, /^output:stiffness-/);
+  assert.ok(!liquid.some((e) => e.id.startsWith("output:freq-")));
+});

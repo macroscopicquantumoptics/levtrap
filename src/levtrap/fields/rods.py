@@ -15,7 +15,8 @@ other grounded is the same field plus the constant V/2.) It depends on
 Computed by the charge simulation method: line charges on a circle inside each
 rod, their strengths fitted so that each rod's surface is at its potential, the
 2D Laplace problem solved to about 1e-12 for the ratios allowed here
-(tests/test_paul_rods.py checks it against an independent finite-difference solve).
+(tests/test_paul_rods.py checks it against the thin-rod closed form, Denison's
+hyperbolic-equivalent ratio, and its own convergence in the number of charges).
 """
 
 from __future__ import annotations

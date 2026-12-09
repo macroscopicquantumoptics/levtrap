@@ -79,3 +79,13 @@ def test_solve_reports_the_factor_and_where_it_came_from():
     r = solve(setup({**LINEAR, "rod_radius": 0.164 * R0}))
     assert r["paul"]["radial_factor"] == {"value": pytest.approx(rod_factor(0.164 * R0, R0)), "source": "rods"}
     assert solve(setup(LINEAR))["paul"]["radial_factor"] == {"value": 1.0, "source": "input"}
+
+
+def test_an_entered_radial_factor_the_rods_replace_is_warned_about():
+    ignored = "trap.fields[0].geometry_factors.radial: ignored, since rod_radius is set"
+    rods = {**LINEAR, "rod_radius": 0.164 * R0}
+    warned = solve(setup({**rods, "geometry_factors": {"radial": 0.8, "axial": 0.3}}))["warnings"]
+    assert any(w.startswith(ignored) for w in warned)
+    # the default, 1, is no entry to ignore; nor is a factor without rods
+    assert not any(w.startswith(ignored) for w in solve(setup(rods))["warnings"])
+    assert not any("ignored, since rod_radius" in w for w in solve(setup({**LINEAR, "geometry_factors": {"radial": 0.8, "axial": 0.3}}))["warnings"])

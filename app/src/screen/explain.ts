@@ -31,11 +31,15 @@ export interface Explanation {
   model: { name: string; validity: string; notes: string[] } | null;
 }
 
+/** A model with one more note. */
+const withNote = (m: Explanation["model"], note: string): Explanation["model"] => (m ? { ...m, notes: [...m.notes, note] } : null);
+
 const MODELS: Record<string, string> = {
   mie: "Mie theory (T-matrix): exact for a homogeneous sphere of any size",
   mathieu: "Mathieu equation: exact secular frequency",
   pseudopotential: "Pseudopotential approximation of the RF field",
   "knudsen-interpolation": "Knudsen-number interpolation from the free-molecular to the continuum limit",
+  stokes: "Stokes drag in the liquid, far from any wall; the motion overdamped",
   "coherent scattering (dipole)": "Coherent scattering into the cavity, the particle as a dipole, its spring taken at the motion's own frequency",
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
   "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
@@ -121,6 +125,33 @@ const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * 
 /** What a mode's frequency means (#113): the explanation's first sentence and the strip's hover text. */
 export const frequencyMeaning = (axis: string) =>
   `How many times a second the particle swings back and forth along ${["x", "y", "z"].includes(axis) ? axis : "one of its three directions of swing"}.`;
+
+/** What the stiffness means in a liquid (#144), where the particle does not swing. */
+export const stiffnessMeaning = (axis: string) =>
+  `How hard the trap pulls the particle back along ${["x", "y", "z"].includes(axis) ? axis : "one of its axes"} per distance it strays; in a liquid it does not swing but drifts back, at the corner frequency.`;
+
+/** One mode's stiffness and corner frequency in a liquid (#144). */
+export function explainLiquidStiffness(result: Result, index: number): Explanation {
+  const block = result.liquid!;
+  const m = block.modes[index];
+  const value = `${formatNumber(m.stiffness_pN_per_nm, 3)} pN/nm`;
+  return {
+    title: `Stiffness along ${m.name}, in ${block.liquid === "water" ? "water" : "the liquid"}`,
+    meaning: stiffnessMeaning(m.name),
+    value,
+    copy: m.stiffness == null ? "" : `${m.stiffness} N/m`,
+    formula: "corner-frequency",
+    inputs: [
+      { symbol: String.raw`\kappa_${m.name}`, value: `${value} (${formatSI(m.stiffness, "N/m")})`, note: "the trap's stiffness, from the force around the equilibrium" },
+      { symbol: String.raw`f_{c,${m.name}}`, value: formatSI(m.corner_frequency, "Hz"), note: "corner frequency: where the position spectrum falls to half" },
+      { symbol: String.raw`\gamma_\mathrm{s}`, value: `${formatSci(block.drag, 3)} kg/s`, note: "Stokes drag 6πηR" },
+      { symbol: String.raw`\eta`, value: `${formatNumber(block.viscosity * 1e3, 3)} mPa s`, note: block.liquid === "water" ? "water's viscosity at the temperature set" : "the liquid's viscosity" },
+      { symbol: String.raw`\sqrt{\langle x^2 \rangle}`, value: formatSI(m.rms, "m"), note: "the thermal spread of the position, √(k_BT/κ)" },
+      { symbol: "Q", value: formatNumber(m.quality, 2), note: "√(κm)/γ_s: below 1/2 the particle does not oscillate" },
+    ],
+    model: model(result, "liquid"),
+  };
+}
 
 /** What the depth means (#113): the explanation's first sentence and the strip's hover text. */
 export const DEPTH_MEANING = "How much energy it takes to knock the particle out of the trap, compared with the thermal energy at the gas's temperature.";
@@ -318,15 +349,79 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     });
   }
 
+  const liquid = result.liquid;
+  if (liquid && result.stable) {
+    // in a liquid (#144): the drag, the thermal spread, and the trap frequencies the drag hides
+    const where = liquid.liquid === "water" ? "water" : "the liquid";
+    const drag = `${formatNumber(liquid.viscosity * 1e3, 3)} mPa s · ${formatSci(liquid.drag, 3)} kg/s`;
+    out.push({
+      id: "drag",
+      label: `Viscosity · Stokes drag in ${where}`,
+      value: drag,
+      explain: () => ({
+        title: `Drag in ${where}`,
+        meaning: "How strongly the liquid resists the particle's motion: it is so strong that the particle drifts back to the trap instead of swinging.",
+        value: drag,
+        copy: `${liquid.drag} kg/s`,
+        formula: "corner-frequency",
+        inputs: [
+          { symbol: String.raw`\eta`, value: `${formatNumber(liquid.viscosity * 1e3, 3)} mPa s`, note: liquid.liquid === "water" ? `water at ${formatNumber(env.temperature, 3, true)} K (Vogel's equation)` : "the viscosity given" },
+          { symbol: "R", value: formatSI(setup.particle.radius, "m"), note: "the particle's radius" },
+          { symbol: String.raw`\gamma_\mathrm{s}`, value: `${formatSci(liquid.drag, 3)} kg/s`, note: "6πηR" },
+          { symbol: String.raw`\gamma_\mathrm{s}/m`, value: `${formatSci(liquid.damping, 3)} /s`, note: "the damping rate, far above the trap frequencies" },
+        ],
+        model: model(result, "liquid"),
+      }),
+    });
+    const rms = liquid.modes.map((m) => m.rms);
+    const spread = triple(rms, (v) => formatSI(v, "m"));
+    out.push({
+      id: "spread",
+      label: `Position spread √⟨x²⟩ (${modeNames})`,
+      value: spread,
+      quantity: ratio(rms, (v) => formatSI(v, "m")),
+      explain: () => ({
+        title: "Thermal spread of the position",
+        meaning: "How far the particle wanders around the equilibrium, kicked by the liquid's molecules.",
+        value: spread,
+        copy: copyTriple(rms, "m"),
+        formula: "corner-frequency",
+        inputs: liquid.modes.map((m) => ({ symbol: String.raw`\sqrt{\langle ${m.name}^2 \rangle}`, value: formatSI(m.rms, "m"), note: `√(k_BT/κ) along ${m.name}` })),
+        model: model(result, "liquid"),
+      }),
+    });
+    const fs = result.modes.map((m) => m.frequency);
+    const undamped = triple(fs, (v) => formatSI(v, "Hz"));
+    out.push({
+      id: "undamped",
+      label: `Trap frequencies without the drag (${modeNames})`,
+      value: undamped,
+      explain: () => ({
+        title: "Trap frequencies without the drag",
+        meaning: "How often the particle would swing in the trap with nothing to slow it; in a liquid it does not swing, so these are not seen.",
+        value: undamped,
+        copy: copyTriple(fs, "Hz"),
+        formula: "optical-frequency",
+        inputs: result.modes.map((m, i) => ({ symbol: `f_${m.name}`, value: formatSI(m.frequency, "Hz"), note: `Q = ${formatNumber(liquid.modes[i]?.quality, 2)}: overdamped below 1/2` })),
+        model: model(result, "modes"),
+      }),
+    });
+  }
+
   const dyn = result.dynamics;
   // shown only when the force has a curl that needs damping (#101); without one there is nothing to add
   if (dyn && dyn.damping_needed > 0 && result.modes.length === dyn.growth_rate.length) {
     const p = dyn.pressure_threshold;
-    const value = dyn.unstable
-      ? p != null
-        ? `spirals out below ${pressureText(p)}`
-        : "spirals out at any pressure"
-      : `held above ${p != null ? pressureText(p) : "—"}`;
+    // in a liquid no pressure changes the drag (#144)
+    const value = liquid
+      ? dyn.unstable
+        ? "spirals out: the drag is too weak"
+        : "held by the liquid's drag"
+      : dyn.unstable
+        ? p != null
+          ? `spirals out below ${pressureText(p)}`
+          : "spirals out at any pressure"
+        : `held above ${p != null ? pressureText(p) : "—"}`;
     out.push({
       id: "dynamics",
       label: "Motion with the curl",
@@ -348,13 +443,13 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
                   ? `damped along ${m.name}`
                   : `along ${m.name}: neither grows nor decays (no damping)`,
           })),
-          { symbol: String.raw`\gamma`, value: `${formatSci(dyn.gas_damping, 3)} /s`, note: `gas damping at ${pressureText(env.pressure)}` },
+          { symbol: String.raw`\gamma`, value: `${formatSci(dyn.gas_damping, 3)} /s`, note: liquid ? "the liquid's Stokes drag over the mass" : `gas damping at ${pressureText(env.pressure)}` },
           {
             symbol: String.raw`\gamma^{*}`,
             value: `${formatSci(dyn.damping_needed, 3)} /s`,
             note: dyn.damping_needed > 0 ? "the damping the curl needs: less, and the motion grows" : "no curl: any damping holds it",
           },
-          ...(dyn.damping_needed > 0
+          ...(dyn.damping_needed > 0 && !liquid
             ? [
                 {
                   symbol: "p^{*}",
@@ -530,21 +625,24 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         }),
       });
     }
-    const abs = formatSI(o.P_abs, "W");
+    // absorption is Q_ext - Q_sca: a lossless sphere's comes out as negative round-off (-1e-16), shown as 0 (#145);
+    // a positive value can be real even at that size (silica, k = 2.5e-16, absorbs attowatts)
+    const pAbs = noRoundOff(o.P_abs, o.power);
+    const abs = formatSI(pAbs, "W");
     out.push({
       id: "absorbed",
       label: "Absorbed power",
       value: abs,
-      quantity: ratio([o.P_abs], (v) => formatSI(v, "W")),
+      quantity: ratio([pAbs], (v) => formatSI(v, "W")),
       explain: () => ({
         title: "Absorbed power",
         meaning: "How much of the light the particle soaks up and turns into heat, as power.",
         value: abs,
-        copy: `${o.P_abs} W`,
+        copy: `${pAbs} W`,
         formula: "absorbed-power",
         inputs: [
           { symbol: "P", value: formatSI(o.power, "W"), note: "the beams' power" },
-          { symbol: String.raw`Q_\mathrm{abs}`, value: formatSci(o.Qabs, 3), note: "plane-wave absorption efficiency, for scale" },
+          { symbol: String.raw`Q_\mathrm{abs}`, value: formatSci(noRoundOff(o.Qabs, o.Qext), 3), note: "plane-wave absorption efficiency, for scale" },
           { symbol: "k", value: formatSci(result.particle.k, 3), note: "absorption index of the particle" },
         ],
         model: model(result, "optical"),
@@ -765,6 +863,35 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         }),
       });
     }
+    // the dipole formula papers quote, in their convention and the physical one (#139)
+    const dipole = result.recoil_ratio?.modes;
+    if (dipole?.some((m) => m.paper != null)) {
+      const paper = dipole.map((m) => m.paper);
+      const value = triple(paper, (v) => formatSci(v, 3));
+      out.push({
+        id: "recoil-dipole",
+        label: `Recoil Γ/Ω, dipole formula (${modeNames})`,
+        value,
+        quantity: ratio(paper, (v) => formatSci(v, 3)),
+        explain: () => ({
+          title: "Recoil per radian of swing, as papers write it",
+          meaning:
+            "The heating by scattered photons from the simpler formula of Jain et al. (2016) and Illetschek et al. (2026), which treats the sphere as a point.",
+          value,
+          copy: paper.map((v) => (v == null ? "" : String(v))).join(", "),
+          formula: "recoil-dipole",
+          inputs: dipole.flatMap((m) => [
+            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{paper}`, value: formatSci(m.paper, 3), note: `P_sca as arXiv:2607.09896 counts it (ED, MD, EQ, MQ without the factor 4), along ${m.name}` },
+            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{phys}`, value: formatSci(m.physical, 3), note: `the physical P_sca, four times the paper's, along ${m.name}` },
+            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{levtrap}`, value: formatSci(m.levtrap, 3), note: `levtrap's own recoil, from the light's position information, along ${m.name}` },
+          ]),
+          model: withNote(
+            model(result, "recoil_heating"),
+            "Shown in that paper's convention and in the physical one. levtrap's own recoil (Photon recoil Γ/Ω) also counts what the dipole formula leaves out, and can be far larger in a dark focus.",
+          ),
+        }),
+      });
+    }
     const crossover = r.modes.map((m) => m.crossover_pressure);
     if (crossover.every((p) => p != null)) {
       const value = `${crossover.map((p) => toFieldText(p!, "pressure", "mbar", 2)).join(" · ")} mbar`;
@@ -887,4 +1014,10 @@ function cavityNumbers(result: Result, c: NonNullable<Result["cavity"]>, modeNam
     }),
   });
   return out;
+}
+
+/** An absorption (Q_ext - Q_sca, which cannot be negative) as 0 when it is negative round-off of `scale`:
+ *  above -1e-12 of it (#145). Exports keep the engine's number. */
+export function noRoundOff(value: number, scale: number): number {
+  return value < 0 && value >= -1e-12 * Math.abs(scale) ? 0 : value;
 }

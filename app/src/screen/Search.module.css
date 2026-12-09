@@ -1,0 +1,76 @@
+/* the search box (#141): near the top, as wide as a sentence */
+.dialog {
+  width: min(560px, calc(100vw - 24px));
+  margin-top: 12vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+}
+
+.input {
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-md);
+  outline: none;
+}
+
+.results {
+  max-height: 50dvh;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.result {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+li[data-active] > .result {
+  background: var(--select-soft);
+}
+
+.kind {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.title {
+  font-weight: 500;
+}
+
+.where {
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+.none {
+  padding: 10px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
