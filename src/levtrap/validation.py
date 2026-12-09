@@ -35,12 +35,15 @@ from .solve import solve
 __all__ = [
     "REFERENCES",
     "compare_reference",
+    "force_on_axis",
     "load_references",
+    "max_backward_force",
     "mie_vs_dipole",
     "model_of",
     "pseudo_vs_exact",
     "quantity",
     "reference_status",
+    "setup_quantity",
     "short_citation",
     "write_readme",
 ]
@@ -113,6 +116,74 @@ def quantity(result: dict, name: str) -> float | None:
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
     raise KeyError(f"unknown quantity {name!r}")
+
+
+# --- forces at given points, for papers that plot a force against the offset from the focus -----
+
+def _axis_force(setup: dict, axis: str = "z"):
+    """F(positions) -> the force along a lab axis [N] with the sphere centred at those
+    positions [m] on it; the fields are built once."""
+    from .fields import total_force
+    from .solve import _mass, build_fields, read_setup
+    s, given, _ = read_setup(setup)
+    fields = build_fields(s, given, _mass(s["particle"])).fields
+    u = np.eye(3)["xyz".index(axis)]
+
+    def force(positions) -> np.ndarray:
+        r = np.atleast_1d(np.asarray(positions, dtype=float))[:, None] * u
+        return total_force(fields, r) @ u
+    return force
+
+
+def force_on_axis(setup: dict, positions, axis: str = "z") -> np.ndarray:
+    """The force along a lab axis [N] with the sphere's centre at ``positions``
+    [m] on that axis (the other two coordinates 0), with every field of the
+    setup: the force a theory paper plots against the offset from the focus,
+    e.g. Maia Neto and Nussenzveig's Q(q) = F_z c / (n1 P) at q = z (#147).
+    Unlike the ``curves`` block of :func:`levtrap.solve.solve`, which cuts
+    through the equilibrium over a fixed box, it is evaluated exactly at the
+    points asked, wherever they are, and needs no trap."""
+    return _axis_force(setup, axis)(positions)
+
+
+def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict:
+    """The largest force against the beam on its axis, ``-min_q F(q)`` [N],
+    and the q [m] where it is: Maia Neto and Nussenzveig's Q_m (n1 P / c)
+    (#147). The axis is scanned over ``+-reach`` radii from the focus
+    (``points`` points), then the minimum is refined between the scan points
+    either side of it (bounded Brent)."""
+    from scipy.optimize import minimize_scalar
+    F = _axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    i = int(np.clip(np.argmin(f), 1, points - 2))
+    best = minimize_scalar(lambda z: float(F([z])[0]), bounds=(q[i - 1], q[i + 1]),
+                           method="bounded", options=dict(xatol=1e-4 * a))
+    fmin, qmin = (best.fun, best.x) if best.fun < f[i] else (f[i], q[i])
+    return dict(force=-float(fmin), position=float(qmin))
+
+
+def setup_quantity(setup: dict, name: str) -> float | None:
+    """A quantity read from the fields at given points, not from a solved
+    Result (see :func:`quantity` for those):
+
+    * ``force_on_axis.<axis>@<q>``: the force along a lab axis [N] with the
+      sphere centred at q [m] on it (:func:`force_on_axis`), e.g.
+      ``force_on_axis.z@0``, the force with the sphere at the focus;
+    * ``max_backward_force.<axis>``: ``-min_q F(q)`` along the axis [N]
+      (:func:`max_backward_force`).
+    """
+    head, _, tail = name.partition(".")
+    if head == "force_on_axis":
+        axis, _, at = tail.partition("@")
+        return float(force_on_axis(setup, [float(at)], axis)[0])
+    if head == "max_backward_force":
+        return max_backward_force(setup, tail)["force"]
+    raise KeyError(f"unknown quantity {name!r}")
+
+
+SETUP_QUANTITIES = ("force_on_axis", "max_backward_force")
 
 
 #: The entries of a Result's ``models`` each quantity is computed with: a

@@ -122,12 +122,45 @@
     {
       "source": "Fig. 1, solid line Q(28.4), p. 4",
       "file": "fig1_beta28.4.csv",
-      "quantity": "force.z",
+      "quantity": "force_on_axis.z",
       "sweep": "position",
       "x_scale": 2.15057e-06,
       "y_scale": 1.33092e-11,
       "tolerance_rel": 0.05,
-      "tolerance_why": "vector path read directly: quantised at 1 EPS unit (0.0012 in Q), axis ticks within 0.25 pt (0.0007 in Q), x within 0.004 q/a times the slope (<=0.0012): about +-0.002 in Q; points kept only where |Q| >= 0.045, so <= 4.5 %, rounded up to 5 %. x_scale = a = beta/k (q/a to m), y_scale = n1 P / c (Q to N). The z cut of run.py spans the equilibrium +-3 um, so the points stay within q/a in [-0.9, 1.3]"
+      "tolerance_why": "vector path read directly: quantised at 1 EPS unit (0.0012 in Q), axis ticks within 0.25 pt (0.0007 in Q), x within 0.004 q/a times the slope (<=0.0012): about +-0.002 in Q; points kept only where |Q| >= 0.045, so <= 4.5 %, rounded up to 5 %. x_scale = a = beta/k (q/a to m), y_scale = n1 P / c (Q to N). The points were kept within q/a in [-0.9, 1.3] for run.py's old z cut (the equilibrium +-3 um); force_on_axis.z evaluates the force at each q itself"
+    },
+    {
+      "source": "Fig. 1, dashed line Q(18.8), p. 4",
+      "file": "fig1_beta18.8.csv",
+      "quantity": "force_on_axis.z",
+      "sweep": "position",
+      "set": {
+        "particle.radius": 1.42362e-06
+      },
+      "x_scale": 1.42362e-06,
+      "y_scale": 1.33092e-11,
+      "tolerance_rel": 0.08,
+      "tolerance_why": "dash centres: x is the centre of a 4-6 pt dash (+-0.03 q/a times slopes up to 0.25 = 0.0075) plus the 0.002 reading of the solid line: <= 0.0095 / 0.0584 = 16 % at worst on the steep part, but the kept dashes are near flat parts (slope <= 0.1): <= 7.5 %, so 8 %"
+    },
+    {
+      "source": "Fig. 2, full line, Q at q = 0 against beta (maxima), p. 4",
+      "file": "fig2_peaks.csv",
+      "quantity": "force_on_axis.z@0",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1.33092e-11,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "vector path: 1 EPS unit = 0.0003 in Q, ticks within 0.3 pt (0.00015): +-0.0005 on 0.042 = 1.2 %; the maxima are sharp (Q ~ sin^2(Delta/2), Delta = 4 n beta): the plotted vertex may sit half a grid step (0.042 in beta) off the true maximum, 1 % low: 3 %"
+    },
+    {
+      "source": "p. 2, printed Q_m (maximum backward trapping efficiency)",
+      "file": "printed.csv",
+      "quantity": "max_backward_force.z",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1.33092e-11,
+      "tolerance_rel": 0.006,
+      "tolerance_why": "printed to 3 decimals: +-0.0005 on 0.086-0.088, 0.6 %"
     },
     {
       "source": "Fig. 3, solid line kappa_0.99, beta < 10.5 (maxima and the rounded minimum at beta 6.67), p. 4",
@@ -150,38 +183,12 @@
       "tolerance_why": "as the beta < 10.5 curve, +-0.045 pN/um on maxima of 1.1-2.3 pN/um: <= 4.1 %, plus 0.4 % from the inferred wavelength: 5 %"
     }
   ],
-  "pending_curves": [
-    {
-      "source": "Fig. 1, dashed line Q(18.8), p. 4",
-      "file": "fig1_beta18.8.csv",
-      "quantity": "force.z",
-      "sweep": "position",
-      "needs": "a per-curve setup change (particle.radius = 18.8 / k = 1.42362e-6 m; x_scale the same radius), which run.py does not have: the case has one setup",
-      "x_scale": 1.42362e-06,
-      "y_scale": 1.33092e-11,
-      "tolerance_rel": 0.08,
-      "tolerance_why": "dash centres: x is the centre of a 4-6 pt dash (+-0.03 q/a times slopes up to 0.25 = 0.0075) plus the 0.002 reading of the solid line: <= 0.0095 / 0.0584 = 16 % at worst on the steep part, but the kept dashes are near flat parts (slope <= 0.1): <= 7.5 %, so 8 %"
-    },
-    {
-      "source": "Fig. 2, full line, Q at q = 0 against beta (maxima), p. 4",
-      "file": "fig2_peaks.csv",
-      "quantity": "(not in quantity(): the axial force at the focus, F_z(q = 0) / (n1 P / c), at each radius)",
-      "sweep": "particle.radius",
-      "x_scale": 7.57242e-08,
-      "y_scale": 1.0,
-      "tolerance_rel": 0.03,
-      "tolerance_why": "vector path: 1 EPS unit = 0.0003 in Q, ticks within 0.3 pt (0.00015): +-0.0005 on 0.042 = 1.2 %; the maxima are sharp (Q ~ sin^2(Delta/2), Delta = 4 n beta): the plotted vertex may sit half a grid step (0.042 in beta) off the true maximum, 1 % low: 3 %"
-    },
-    {
-      "source": "p. 2, printed Q_m (maximum backward trapping efficiency)",
-      "file": "printed.csv",
-      "quantity": "(not in quantity(): -min over q of F_z(q) / (n1 P / c) along the axis)",
-      "sweep": "particle.radius",
-      "x_scale": 7.57242e-08,
-      "y_scale": 1.0,
-      "tolerance_rel": 0.006,
-      "tolerance_why": "printed to 3 decimals: +-0.0005 on 0.086-0.088, 0.6 %"
-    }
-  ],
-  "not_compared": "Fig. 1 and Fig. 3 dotted lines (geometrical optics, Eq. (9)) and Fig. 2 dashed and dotted lines (geometrical optics, Eq. (10); interferometer model, Eq. (11)): approximations, not what levtrap computes. Fig. 3 dot-dashed line (Tlusty et al.'s electrostatic model) and the experimental points of Friese et al. (Ref. [11]): not a calculation of this case. Fig. 3 dashed line kappa_0.3 (gamma^2 = 0.3, filling 1.8665): its dashes cross the other lines everywhere and the case has one setup; not digitised. Fig. 3 inset (<kappa> - kappa_GO)/kappa_GO for beta 40-100: an average over beta against geometrical optics. Printed GO numbers (Q_m,GO = 0.095, (q_eq/a)_GO = 0.217, kappa_GO = 18/beta pN/um): geometrical optics. The transverse stiffness and the trapping threshold (Mazolli et al. 2003): paper not reachable."
+  "not_compared": "Fig. 1 and Fig. 3 dotted lines (geometrical optics, Eq. (9)) and Fig. 2 dashed and dotted lines (geometrical optics, Eq. (10); interferometer model, Eq. (11)): approximations, not what levtrap computes. Fig. 3 dot-dashed line (Tlusty et al.'s electrostatic model) and the experimental points of Friese et al. (Ref. [11]): not a calculation of this case. Fig. 3 dashed line kappa_0.3 (gamma^2 = 0.3, filling 1.8665): its dashes cross the other lines everywhere and the case has one setup; not digitised. Fig. 3 inset (<kappa> - kappa_GO)/kappa_GO for beta 40-100: an average over beta against geometrical optics. Printed GO numbers (Q_m,GO = 0.095, (q_eq/a)_GO = 0.217, kappa_GO = 18/beta pN/um): geometrical optics. The transverse stiffness and the trapping threshold (Mazolli et al. 2003): paper not reachable.",
+  "quantities": {
+    "force_on_axis.z": "F_z [N] with the sphere centred at q on the beam axis, the focus at 0 (levtrap.validation.force_on_axis): Q = F_z / (n1 P / c), y_scale = n1 P / c = 1.33092e-11 N",
+    "force_on_axis.z@0": "the same at q = 0, the sphere centred at the geometrical focus (Fig. 2)",
+    "max_backward_force.z": "-min over q of F_z on the axis, scanned over +-3 a and refined (levtrap.validation.max_backward_force): Q_m n1 P / c",
+    "stiffness.z": "the solve's axial mode stiffness at its equilibrium [N/m]"
+  },
+  "radius_of_each_beta": "a = beta / k, k = 2 pi n1 / lambda0 = 1.32059e7 1/m: beta 18.8 -> 1.42362e-6 m, 28.4 -> 2.15057e-6 m; x_scale 1/k = 7.57242e-8 m"
 }

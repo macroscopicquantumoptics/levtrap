@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from levtrap.solve import solve  # noqa: E402
-from levtrap.validation import quantity  # noqa: E402
+from levtrap.validation import SETUP_QUANTITIES, force_on_axis, quantity, setup_quantity  # noqa: E402
 
 REFERENCES = ROOT / "docs" / "validation" / "references.json"
 DIGITISED = ROOT / "docs" / "validation" / "digitised"
@@ -76,6 +76,12 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
     """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``)."""
     xs = x * curve.get("x_scale", 1.0)
     q = curve["quantity"]
+    head = q.partition(".")[0]
+    if curve["sweep"] == "position" and head == "force_on_axis":
+        # the force with the sphere centred at x on the axis, evaluated there (no interpolation, no box)
+        return float(force_on_axis(setup, [xs], q.partition(".")[2])[0])
+    if head in SETUP_QUANTITIES:
+        return setup_quantity(set_path(setup, curve["sweep"], xs), q)
     if curve["sweep"] == "position":
         # a force along an axis against the offset from the focus: one solve with the force curves
         axis = q.removeprefix("force.")
@@ -89,7 +95,16 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
     return quantity(cache[key], q)
 
 
+def curve_setup(setup: dict, curve: dict) -> dict:
+    """The case's setup with the curve's own changes, ``"set": {"particle.radius": 1.42e-6}``, applied:
+    a figure whose curves differ in one input (Fig. 1 of Maia Neto and Nussenzveig, two radii)."""
+    for path, value in curve.get("set", {}).items():
+        setup = set_path(setup, path, value)
+    return setup
+
+
 def compare_curve(setup: dict, curve: dict, folder: pathlib.Path) -> dict:
+    setup = curve_setup(setup, curve)
     points = read_points(folder / curve["file"])
     tol = curve["tolerance_rel"]
     cache: dict = {}

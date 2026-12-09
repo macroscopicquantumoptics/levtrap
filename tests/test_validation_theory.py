@@ -87,3 +87,47 @@ def test_record_writes_the_status(tmp_path, monkeypatch):
     R.record({"id": "a", "status": "fail"})
     entry = json.loads(refs.read_text())["theory"][0]
     assert entry["status"] == "fail" and "checked" in entry
+
+
+TWEEZER = {
+    "version": 1,
+    "particle": {"radius": 0.5e-6, "n": 1.57, "k": 0, "density": 1050},
+    "environment": {"liquid": "water", "medium_index": 1.33},
+    "trap": {"fields": [{"kind": "beam", "wavelength": 1.064e-6, "power": 0.01, "focus": {"kind": "lens", "NA": 1.2, "filling": 1.0},
+                         "mode": {"type": "lg", "indices": [0, 0]}, "polarisation": "circular+"}]},
+}
+
+
+def test_the_force_on_the_axis_is_the_force_of_the_curves_block():
+    """force_on_axis (#147) evaluates the same force the solve's curves block cuts through the equilibrium."""
+    import numpy as np
+    r = R.solve(TWEEZER, want=["curves"])
+    cut = r["curves"]["z"]
+    assert abs(cut["axis"][2]) == pytest.approx(1) and r["equilibrium"][0] == pytest.approx(0, abs=1e-9)
+    pos, f = np.asarray(cut["position"])[::10], np.asarray(cut["force"])[::10] * np.sign(cut["axis"][2])
+    assert V.force_on_axis(TWEEZER, pos) == pytest.approx(f, rel=1e-6, abs=1e-6 * np.abs(f).max())
+    assert V.setup_quantity(TWEEZER, "force_on_axis.z@0") == pytest.approx(V.force_on_axis(TWEEZER, [0.0])[0])
+
+
+def test_the_largest_backward_force_is_the_minimum_of_the_axial_force():
+    import numpy as np
+    out = V.max_backward_force(TWEEZER)
+    z = np.linspace(-1.5e-6, 1.5e-6, 601)
+    f = V.force_on_axis(TWEEZER, z)
+    assert out["force"] > 0 and out["position"] > 0  # behind the focus, pulling back
+    assert out["force"] == pytest.approx(-f.min(), rel=2e-3) and out["force"] >= -f.min() * (1 - 1e-9)
+    assert V.setup_quantity(TWEEZER, "max_backward_force.z") == pytest.approx(out["force"])
+    with pytest.raises(KeyError):
+        V.setup_quantity(TWEEZER, "force.z")
+
+
+def test_a_curve_can_change_the_case_before_it_is_solved(tmp_path):
+    """A curve's "set" (#147: Fig. 1's two radii) changes its own setup only."""
+    curve = {"set": {"particle.radius": 0.4e-6, "trap.fields.0.power": 0.02}}
+    s = R.curve_setup(TWEEZER, curve)
+    assert s["particle"]["radius"] == 0.4e-6 and s["trap"]["fields"][0]["power"] == 0.02
+    assert TWEEZER["particle"]["radius"] == 0.5e-6
+    (tmp_path / "f.csv").write_text("z_um,F\n0,1\n")
+    out = R.compare_curve(TWEEZER, dict(curve, source="made up", file="f.csv", quantity="force_on_axis.z", sweep="position",
+                                        x_scale=1e-6, tolerance_rel=0.01), tmp_path)
+    assert out["points"][0]["levtrap"] == pytest.approx(V.force_on_axis(s, [0.0])[0])
