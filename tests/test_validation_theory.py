@@ -131,3 +131,13 @@ def test_a_curve_can_change_the_case_before_it_is_solved(tmp_path):
     out = R.compare_curve(TWEEZER, dict(curve, source="made up", file="f.csv", quantity="force_on_axis.z", sweep="position",
                                         x_scale=1e-6, tolerance_rel=0.01), tmp_path)
     assert out["points"][0]["levtrap"] == pytest.approx(V.force_on_axis(s, [0.0])[0])
+
+
+def test_the_axial_stiffness_is_the_solve_s_at_its_equilibrium():
+    """axial_stiffness (#147, the paper's Eq. (12)) reads -dF/dz at the zero of the force on the axis:
+    the solve's z stiffness at its equilibrium, for an axially symmetric trap."""
+    out = V.axial_stiffness(TWEEZER)
+    r = R.solve(TWEEZER)
+    assert out["position"] == pytest.approx(r["equilibrium"][2], abs=2e-9)
+    assert out["stiffness"] == pytest.approx(V.quantity(r, "stiffness.z"), rel=1e-2)
+    assert V.setup_quantity(TWEEZER, "axial_stiffness.z") == pytest.approx(out["stiffness"])

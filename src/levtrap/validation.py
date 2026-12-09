@@ -34,6 +34,8 @@ from .solve import solve
 
 __all__ = [
     "REFERENCES",
+    "axial_stiffness",
+    "axis_force",
     "compare_reference",
     "force_on_axis",
     "load_references",
@@ -120,7 +122,7 @@ def quantity(result: dict, name: str) -> float | None:
 
 # --- forces at given points, for papers that plot a force against the offset from the focus -----
 
-def _axis_force(setup: dict, axis: str = "z"):
+def axis_force(setup: dict, axis: str = "z"):
     """F(positions) -> the force along a lab axis [N] with the sphere centred at those
     positions [m] on it; the fields are built once."""
     from .fields import total_force
@@ -131,7 +133,8 @@ def _axis_force(setup: dict, axis: str = "z"):
 
     def force(positions) -> np.ndarray:
         r = np.atleast_1d(np.asarray(positions, dtype=float))[:, None] * u
-        return total_force(fields, r) @ u
+        # a few points at a time: a large sphere's field at many points at once takes gigabytes
+        return np.concatenate([total_force(fields, r[i:i + 8]) @ u for i in range(0, len(r), 8)])
     return force
 
 
@@ -143,7 +146,7 @@ def force_on_axis(setup: dict, positions, axis: str = "z") -> np.ndarray:
     Unlike the ``curves`` block of :func:`levtrap.solve.solve`, which cuts
     through the equilibrium over a fixed box, it is evaluated exactly at the
     points asked, wherever they are, and needs no trap."""
-    return _axis_force(setup, axis)(positions)
+    return axis_force(setup, axis)(positions)
 
 
 def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict:
@@ -153,7 +156,7 @@ def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points:
     (``points`` points), then the minimum is refined between the scan points
     either side of it (bounded Brent)."""
     from scipy.optimize import minimize_scalar
-    F = _axis_force(setup, axis)
+    F = axis_force(setup, axis)
     a = float(setup["particle"]["radius"])
     q = np.linspace(-reach * a, reach * a, points)
     f = F(q)
@@ -164,6 +167,32 @@ def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points:
     return dict(force=-float(fmin), position=float(qmin))
 
 
+def axial_stiffness(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict | None:
+    """The stiffness on the beam axis at the stable zero of the force,
+    ``-dF/dq`` at ``F(q_eq) = 0`` [N/m], and ``q_eq`` [m]: Maia Neto and
+    Nussenzveig's Eq. (12), kappa = -(n1 P / c) dQ/dq at Q(q_eq) = 0 (#147).
+    The axis is scanned over ``+-reach`` radii from the focus; the zero where
+    the force turns from pushing forward to pushing back (the stable one) is
+    refined by Brent's method, the nearest to the focus if there are several,
+    and the slope taken by a central difference over 1e-3 radii. None when
+    the force has no stable zero in the scan. It reads the force along the
+    axis only, without the solve's 3D search, so it also works for spheres
+    whose 3D search needs more memory than the machine has."""
+    from scipy.optimize import brentq
+    F = axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    stable = [i for i in range(points - 1) if f[i] > 0 >= f[i + 1]]
+    if not stable:
+        return None
+    i = min(stable, key=lambda j: abs(q[j] + q[j + 1]))
+    q_eq = brentq(lambda z: float(F([z])[0]), q[i], q[i + 1], xtol=1e-7 * a)
+    h = 1e-3 * a
+    fp, fm = F([q_eq + h, q_eq - h])
+    return dict(stiffness=-float(fp - fm) / (2 * h), position=float(q_eq))
+
+
 def setup_quantity(setup: dict, name: str) -> float | None:
     """A quantity read from the fields at given points, not from a solved
     Result (see :func:`quantity` for those):
@@ -172,7 +201,9 @@ def setup_quantity(setup: dict, name: str) -> float | None:
       sphere centred at q [m] on it (:func:`force_on_axis`), e.g.
       ``force_on_axis.z@0``, the force with the sphere at the focus;
     * ``max_backward_force.<axis>``: ``-min_q F(q)`` along the axis [N]
-      (:func:`max_backward_force`).
+      (:func:`max_backward_force`);
+    * ``axial_stiffness.<axis>``: ``-dF/dq`` at the stable zero of the force
+      on the axis [N/m] (:func:`axial_stiffness`).
     """
     head, _, tail = name.partition(".")
     if head == "force_on_axis":
@@ -180,10 +211,13 @@ def setup_quantity(setup: dict, name: str) -> float | None:
         return float(force_on_axis(setup, [float(at)], axis)[0])
     if head == "max_backward_force":
         return max_backward_force(setup, tail)["force"]
+    if head == "axial_stiffness":
+        out = axial_stiffness(setup, tail)
+        return None if out is None else out["stiffness"]
     raise KeyError(f"unknown quantity {name!r}")
 
 
-SETUP_QUANTITIES = ("force_on_axis", "max_backward_force")
+SETUP_QUANTITIES = ("force_on_axis", "max_backward_force", "axial_stiffness")
 
 
 #: The entries of a Result's ``models`` each quantity is computed with: a

@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from levtrap.solve import solve  # noqa: E402
-from levtrap.validation import SETUP_QUANTITIES, force_on_axis, quantity, setup_quantity  # noqa: E402
+from levtrap.validation import SETUP_QUANTITIES, axis_force, quantity, setup_quantity  # noqa: E402
 
 REFERENCES = ROOT / "docs" / "validation" / "references.json"
 DIGITISED = ROOT / "docs" / "validation" / "digitised"
@@ -79,7 +79,9 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
     head = q.partition(".")[0]
     if curve["sweep"] == "position" and head == "force_on_axis":
         # the force with the sphere centred at x on the axis, evaluated there (no interpolation, no box)
-        return float(force_on_axis(setup, [xs], q.partition(".")[2])[0])
+        if "axis_force" not in cache:
+            cache["axis_force"] = axis_force(setup, q.partition(".")[2])  # the fields built once per curve
+        return float(cache["axis_force"]([xs])[0])
     if head in SETUP_QUANTITIES:
         return setup_quantity(set_path(setup, curve["sweep"], xs), q)
     if curve["sweep"] == "position":

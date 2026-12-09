@@ -165,7 +165,7 @@
     {
       "source": "Fig. 3, solid line kappa_0.99, beta < 10.5 (maxima and the rounded minimum at beta 6.67), p. 4",
       "file": "fig3_kappa0.99_low.csv",
-      "quantity": "stiffness.z",
+      "quantity": "axial_stiffness.z",
       "sweep": "particle.radius",
       "x_scale": 7.57242e-08,
       "y_scale": 1e-06,
@@ -175,7 +175,7 @@
     {
       "source": "Fig. 3, solid line kappa_0.99, beta > 10.5 (maxima), p. 4",
       "file": "fig3_kappa0.99_high.csv",
-      "quantity": "stiffness.z",
+      "quantity": "axial_stiffness.z",
       "sweep": "particle.radius",
       "x_scale": 7.57242e-08,
       "y_scale": 1e-06,
@@ -188,7 +188,7 @@
     "force_on_axis.z": "F_z [N] with the sphere centred at q on the beam axis, the focus at 0 (levtrap.validation.force_on_axis): Q = F_z / (n1 P / c), y_scale = n1 P / c = 1.33092e-11 N",
     "force_on_axis.z@0": "the same at q = 0, the sphere centred at the geometrical focus (Fig. 2)",
     "max_backward_force.z": "-min over q of F_z on the axis, scanned over +-3 a and refined (levtrap.validation.max_backward_force): Q_m n1 P / c",
-    "stiffness.z": "the solve's axial mode stiffness at its equilibrium [N/m]"
+    "axial_stiffness.z": "-dF_z/dq at the stable zero of F_z on the axis (levtrap.validation.axial_stiffness): the paper's Eq. (12), kappa = -(n1 P / c) dQ/dq at Q(q_eq) = 0, in N/m (y_scale 1e-6 from pN/um). The solve's stiffness.z (the same number for this axially symmetric trap, tests/test_validation_theory.py) was meant first; its 3D equilibrium search took more than 6.5 GB for these spheres and was stopped before any value was read"
   },
   "radius_of_each_beta": "a = beta / k, k = 2 pi n1 / lambda0 = 1.32059e7 1/m: beta 18.8 -> 1.42362e-6 m, 28.4 -> 2.15057e-6 m; x_scale 1/k = 7.57242e-8 m"
 }
