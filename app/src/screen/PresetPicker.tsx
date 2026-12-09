@@ -93,7 +93,7 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
                 {TOURS.map((t) => (
                   <li key={t.id}>
                     <button type="button" className={styles.tutorial} data-testid={`presets-tour-${t.id}`} onClick={() => onTour(t.id)}>
-                      <span className={styles.tutorialTitle}>{t.title.replace(/^Tutorial: /, "")}</span>
+                      <span className={styles.tutorialTitle}>{t.title.replace(/^Tutorial: (.)/, (_, c: string) => c.toUpperCase())}</span>
                       <span className={styles.tutorialSummary}>{t.summary}</span>
                     </button>
                     {t.page && (

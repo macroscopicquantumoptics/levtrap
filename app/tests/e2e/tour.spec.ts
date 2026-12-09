@@ -147,8 +147,7 @@ test("the start window and Help list the tutorials, each with its written page",
   await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
   await page.getByTestId("tour-end").click();
   await page.getByTestId("help").click();
-  const help = page.getByRole("dialog", { name: "Help" });
-  await expect(help.getByText("Tutorials", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Tutorials" })).toBeVisible();
   await expect(page.getByTestId("help-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
   await expect(page.getByTestId("help-tour-screen-page")).toHaveCount(0);
 });
