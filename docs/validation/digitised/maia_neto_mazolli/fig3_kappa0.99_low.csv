@@ -1,14 +1,14 @@
 # Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
-# Fig. 3, solid line kappa_0.99: axial stiffness [pN/um] against beta = k a, gamma^2 = 0.99, P = 3 mW at the focus; maxima and the two rounded minima for beta < 10.5
+# Fig. 3, solid line kappa_0.99: axial stiffness [pN/um] against beta = k a, gamma^2 = 0.99, P = 3 mW at the focus; maxima and the rounded minimum (beta 6.67) for beta < 10.5
 # tool: PyMuPDF 2.2 (MuPDF 1.28.6) vector-path extraction from the arXiv PDF, page 4 (the figures are CorelDRAW vector traces, quantised to 1 EPS unit)
 # calibration: x ticks beta = 0 at 331.45 pt, 30 at 549.94 pt (7.283 pt per unit; ticks every 5 at 36.4 pt)
 # calibration: y ticks kappa = 0 at 463.53 pt, 5 at 412.75 pt, 10 at 362.60 pt, 15 at 311.83 pt (10.113 pt per pN/um; the ticks themselves are quantised to ~0.6 pt)
 # the line is a staircase of 0.607 pt steps in x (0.083 in beta) and 0.619 pt in y (0.061 pN/um)
 # read: the top (bottom) horizontal step of the solid line's connected path in a window about each extremum; x the middle of that step's extent
-# read by a Claude Code session, 2026-12-09
+# the minimum at beta 5.29 (3.12) is left out: it is a V-shaped cusp one step wide (slopes about -2 and +2.5 pN/um per unit beta), so its plotted depth depends on the paper's beta grid and a 0.04 shift in beta changes kappa by 3 %
+# read by a Claude Code session, 2026-12-09; the beta 5.29 cusp removed by an independent audit (Claude Code session, 2026-12-09) before any levtrap run
 beta,kappa_pN_per_um
 3.334,7.531
-5.292,3.123
 5.792,4.041
 6.667,2.755
 7.209,3.184

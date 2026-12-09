@@ -1,5 +1,5 @@
 {
-  "paper": "P. A. Maia Neto and H. M. Nussenzveig, Theory of optical tweezers, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1 (read from its LaTeX source and PDF)",
+  "paper": "P. A. Maia Neto and H. M. Nussenzveig, Theory of optical tweezers, Europhys. Lett. 50, 702 (2000), doi:10.1209/epl/i2000-00327-4 (from the arXiv record), arXiv:physics/9909064v1 (read from its LaTeX source and PDF)",
   "not_read": "A. Mazolli, P. A. Maia Neto and H. M. Nussenzveig, Proc. R. Soc. A 459, 3021 (2003), doi:10.1098/rspa.2003.1164: no open copy was found (no arXiv version; the publisher's site is blocked by this session's proxy), so its transverse-stiffness figures are not read and nothing here comes from it.",
   "setup": {
     "version": 1,
@@ -41,7 +41,7 @@
   "provenance": {
     "environment.medium_index": {
       "value": 1.33,
-      "source": "p. 2, the paragraph after Eq. (9): n1 = 1.33 (water, the experiment of Friese et al., Ref. [11])",
+      "source": "p. 2, the paragraph after Eq. (9): n1 = 1.33, the parameters of the experiment of Friese et al. (Ref. [11]); the paper does not name the medium",
       "flag": "stated"
     },
     "environment.liquid": {
@@ -56,7 +56,7 @@
     },
     "particle.n": {
       "value": 1.57,
-      "source": "p. 2: n2 = 1.57 (polystyrene); real, absorption neglected (p. 1)",
+      "source": "p. 2: n2 = 1.57; real, absorption neglected (p. 1). The paper does not name the material (polystyrene by the index and by Ref. [11])",
       "flag": "stated"
     },
     "particle.k": {
@@ -66,7 +66,7 @@
     },
     "particle.density": {
       "value": 1050.0,
-      "source": "the paper is silent (polystyrene's usual 1050 kg/m^3); it enters no compared quantity (forces and stiffness do not depend on the mass; no gravity field is set, as the paper has none)",
+      "source": "the paper is silent (1050 kg/m^3, polystyrene's usual value; the material itself is inferred from n2 = 1.57, not named); it enters no compared quantity (forces and stiffness do not depend on the mass; no gravity field is set, as the paper has none)",
       "flag": "assumed"
     },
     "particle.radius": {
@@ -130,7 +130,7 @@
       "tolerance_why": "vector path read directly: quantised at 1 EPS unit (0.0012 in Q), axis ticks within 0.25 pt (0.0007 in Q), x within 0.004 q/a times the slope (<=0.0012): about +-0.002 in Q; points kept only where |Q| >= 0.045, so <= 4.5 %, rounded up to 5 %. x_scale = a = beta/k (q/a to m), y_scale = n1 P / c (Q to N). The z cut of run.py spans the equilibrium +-3 um, so the points stay within q/a in [-0.9, 1.3]"
     },
     {
-      "source": "Fig. 3, solid line kappa_0.99, beta < 10.5 (extrema), p. 4",
+      "source": "Fig. 3, solid line kappa_0.99, beta < 10.5 (maxima and the rounded minimum at beta 6.67), p. 4",
       "file": "fig3_kappa0.99_low.csv",
       "quantity": "stiffness.z",
       "sweep": "particle.radius",
