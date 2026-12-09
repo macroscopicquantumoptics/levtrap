@@ -72,27 +72,51 @@ def set_path(setup: dict, path: str, value) -> dict:
     return out
 
 
+def curve_setup(setup: dict, curve: dict) -> dict:
+    """The setup with the curve's ``set`` applied (dotted path -> value), e.g. another
+    material's n, k and density, or a beam's phase: one case can hold several curves."""
+    for path, value in curve.get("set", {}).items():
+        setup = set_path(setup, path, value)
+    return setup
+
+
 def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | None:
-    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``)."""
+    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``).
+
+    ``sweep`` is a dotted path into the setup, or one of three that solve once:
+    ``"position"`` (a force against the offset from the focus), ``"collection_NA"``
+    (a ``pattern.`` quantity read at x = the collection NA, on the pattern's NA
+    ladder) and ``"none"`` (one number; x is only the CSV's label)."""
+    setup = curve_setup(setup, curve)
     xs = x * curve.get("x_scale", 1.0)
     q = curve["quantity"]
+    want = ["pattern"] if q.startswith("pattern.") else []
+    # the cache is shared by the entry's curves: a solve is keyed by the setup it solved and what it
+    # computed, so curves of the same case (depth, frequencies, recoil) reuse it
+    tag = json.dumps(setup, sort_keys=True)
+    if curve["sweep"] in ("collection_NA", "none"):
+        key = (tag, "once", tuple(want))
+        if key not in cache:
+            cache[key] = solve(setup, want=want)
+        return quantity(cache[key], q, NA=xs if curve["sweep"] == "collection_NA" else None)
     if curve["sweep"] == "position":
         # a force along an axis against the offset from the focus: one solve with the force curves
         axis = q.removeprefix("force.")
-        if "curves" not in cache:
-            cache["curves"] = solve(setup, want=["curves"], start=curve.get("start", [0, 0, 0]))["curves"]
-        cut = cache["curves"][axis]
+        key = (tag, "curves", json.dumps(curve.get("start", [0, 0, 0])))
+        if key not in cache:
+            cache[key] = solve(setup, want=["curves"], start=curve.get("start", [0, 0, 0]))["curves"]
+        cut = cache[key][axis]
         return float(np.interp(xs, cut["position"], cut["force"]))
-    key = (curve["sweep"], xs)
+    key = (tag, curve["sweep"], xs, tuple(want))
     if key not in cache:
-        cache[key] = solve(set_path(setup, curve["sweep"], xs))
+        cache[key] = solve(set_path(setup, curve["sweep"], xs), want=want)
     return quantity(cache[key], q)
 
 
-def compare_curve(setup: dict, curve: dict, folder: pathlib.Path) -> dict:
+def compare_curve(setup: dict, curve: dict, folder: pathlib.Path, cache: dict | None = None) -> dict:
     points = read_points(folder / curve["file"])
     tol = curve["tolerance_rel"]
-    cache: dict = {}
+    cache = {} if cache is None else cache
     rows = []
     for x, y in points:
         paper = y * curve.get("y_scale", 1.0)
@@ -108,7 +132,8 @@ def run(entry: dict) -> dict:
     if not case_file.exists():
         return dict(id=entry["id"], status="not read", why=entry["why"], needed=entry.get("needed", []))
     case = json.loads(case_file.read_text())
-    curves = [compare_curve(case["setup"], c, folder) for c in case["curves"]]
+    cache: dict = {}
+    curves = [compare_curve(case["setup"], c, folder, cache) for c in case["curves"]]
     return dict(id=entry["id"], status="pass" if all(c["ok"] for c in curves) else "fail", curves=curves)
 
 

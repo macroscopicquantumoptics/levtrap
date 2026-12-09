@@ -87,3 +87,66 @@ def test_record_writes_the_status(tmp_path, monkeypatch):
     R.record({"id": "a", "status": "fail"})
     entry = json.loads(refs.read_text())["theory"][0]
     assert entry["status"] == "fail" and "checked" in entry
+
+
+def test_a_curves_set_changes_the_setup_before_its_sweep(tmp_path):
+    """A curve's "set" (dotted path -> value) is applied to the case before the sweep (#148): the
+    same case, another RF voltage. With sweep "none" it is one solve, whatever x the CSV holds."""
+    direct = V.quantity(R.solve(R.set_path(PAUL, "trap.fields.0.rf_voltage", 100)), "secular.exact.z")
+    (tmp_path / "one.csv").write_text("label,f_z\n0," + repr(direct) + "\n7," + repr(direct) + "\n")
+    curve = dict(source="made up", file="one.csv", quantity="secular.exact.z", sweep="none", tolerance_rel=1e-9,
+                 set={"trap.fields.0.rf_voltage": 100})
+    out = R.compare_curve(PAUL, curve, tmp_path)
+    assert out["ok"] and [p["ratio"] for p in out["points"]] == [pytest.approx(1, abs=1e-12)] * 2
+    assert R.curve_setup(PAUL, curve)["trap"]["fields"][0]["rf_voltage"] == 100
+    assert PAUL["trap"]["fields"][0]["rf_voltage"] == 300  # the case itself is untouched
+
+
+def test_collection_NA_reads_the_pattern_ladder_from_one_solve(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_solve(setup, want=()):
+        calls.append(list(want))
+        return {"pattern": {"NA": [0.05, 0.1, 0.8], "information_efficiency": {"backward": {"z": [0.01, 0.02, 0.41]}}}}
+
+    monkeypatch.setattr(R, "solve", fake_solve)
+    (tmp_path / "eta.csv").write_text("NA,eta\n0.1,0.02\n0.8,0.41\n0.33,0.2\n")
+    curve = dict(source="made up", file="eta.csv", quantity="pattern.information_efficiency.backward.z",
+                 sweep="collection_NA", tolerance_rel=1e-9)
+    out = R.compare_curve(PAUL, curve, tmp_path)
+    assert calls == [["pattern"]]  # one solve, with the pattern
+    assert [p["ok"] for p in out["points"]] == [True, True, False]
+    assert out["points"][2]["levtrap"] is None  # 0.33 is not on the ladder: not read, never interpolated
+
+
+def test_pattern_quantities():
+    r = {"pattern": {"NA": [0.05, 0.8], "P_sca": 1e-3,
+                     "information_efficiency": {"backward": {"z": [0.01, 0.41]}},
+                     "at_trap_NA": {"backward": {"information": {"z": 0.42}}}}}
+    assert V.quantity(r, "pattern.at_trap_NA.backward.information.z") == 0.42
+    assert V.quantity(r, "pattern.P_sca") == 1e-3
+    assert V.quantity(r, "pattern.information_efficiency.backward.z", NA=0.8) == 0.41
+    assert V.quantity(r, "pattern.information_efficiency.backward.z", NA=0.3) is None
+    assert V.quantity(r, "pattern.at_trap_NA.forward.information.z") is None
+    with pytest.raises(KeyError):
+        V.quantity(r, "pattern.information_efficiency.backward.z")  # a list needs its NA
+    with pytest.raises(KeyError):
+        V.quantity({}, "pattern.P_sca")  # solved without want=["pattern"]
+
+
+def test_cross_section_sca_is_the_plane_wave_mie_cross_section():
+    """sigma_sca = Q_sca pi a^2; for a small sphere, Rayleigh's (8 pi / 3) k^4 a^6 |(m^2-1)/(m^2+2)|^2."""
+    import copy
+    import math
+
+    from levtrap.setup import DEFAULT_SETUP
+
+    s = copy.deepcopy(DEFAULT_SETUP)
+    a = 10e-9
+    s["particle"].update(radius=a, n=1.46, k=0.0)
+    r = R.solve(s)
+    k = 2 * math.pi / s["trap"]["fields"][0]["wavelength"]
+    m2 = 1.46**2
+    rayleigh = 8 * math.pi / 3 * k**4 * a**6 * ((m2 - 1) / (m2 + 2)) ** 2
+    assert V.quantity(r, "cross_section.sca") == pytest.approx(r["optical"]["Qsca"] * math.pi * a**2, rel=1e-12)
+    assert V.quantity(r, "cross_section.sca") == pytest.approx(rayleigh, rel=1e-3)

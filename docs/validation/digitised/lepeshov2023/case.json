@@ -249,7 +249,7 @@
     "The Si curves of Fig. 3 switch between the bright and the dark configuration with R, to keep the particle at z0 = 0 (p. 2): dark for R in (195.6, 214.8), (283.5, 336.3), (433.8, 450) nm, read from the shaded bands and top-axis ticks of Fig. 3(a) (text, p. 2: dark (196, 215), bright (216, 284)). Each Si CSV holds one configuration; its \"set\" carries Si's n, k, density and the phase.",
     "Paper's own consistency, found while reading (not used in any tolerance): (1) SM Sec. S6 (p. 11) prints the SiO2 power that matches Si's recoil, P = 0.05 W (Gamma_Si/Gamma_SiO2)^2: 16.6 W (x) and 56.9 W (z) at R = 209 nm (dark), 26.9 W (x) and 2.7 W (z) at R = 250 nm (bright). Fig. 3(c) read here gives 7.8, 131, 9.1 and 8.8 W: the printed numbers do not follow from the paper's own Fig. 3(c), so they are not compared. (2) Fig. S5 (SiO2 at 2.7 W per beam) should scale Fig. 3's SiO2 depth by 54 and frequencies by sqrt(54) = 7.35; read here: depth x54-75, Omega_z x6.9-7.2 (x2.98 at 450 nm), Omega_rho x6.2-8.1. (3) Fig. S5(b) redraws the Si frequencies of Fig. 3(b) up to 13 kHz away.",
     "The right-hand ticks of Fig. 3(a) are spaced 33.84 pt per decade, against 26.76 pt for the labelled left axis; the labelled axis is used, and Fig. S5(a) confirms it (the Si curve agrees within 1 %).",
-    "Curves under \"curves\" run with run.py as it is (SiO2, the base setup). Those under \"curves_pending\" need the additions their \"needs\" names before they can run; until then run.py ignores them."
+    "Every curve runs with run.py: a curve's \"set\" (dotted path -> value) is applied to the base setup (SiO2, bright) before its sweep, so the Si curves carry Si's n, k, density and the phase. The sweep \"collection_NA\" (Fig. 4) solves once and reads the pattern's information efficiency at each NA of its ladder; \"none\" (the printed eta) solves once. These were moved from \"curves_pending\" into \"curves\" when run.py learned them, before any run, with their tolerances and points unchanged."
   ],
   "curves": [
     {
@@ -301,9 +301,7 @@
       "y_scale": 6283.185307179586,
       "tolerance_rel": 0.03,
       "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a)."
-    }
-  ],
-  "curves_pending": [
+    },
     {
       "source": "Fig. 3(a), Si (solid), bright bands (Delta phi = 0)",
       "file": "fig3a_si_depth_bright.csv",
@@ -318,8 +316,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 0.0
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(b), Si Omega_rho (blue solid), bright bands (Delta phi = 0)",
@@ -335,8 +332,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 0.0
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(b), Si Omega_z (red solid), bright bands (Delta phi = 0)",
@@ -352,8 +348,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 0.0
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(c), Si Gamma_x (blue solid), bright bands (Delta phi = 0)",
@@ -369,8 +364,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 0.0
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(c), Si Gamma_z (red solid), bright bands (Delta phi = 0)",
@@ -386,8 +380,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 0.0
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(a), Si (solid), dark bands (Delta phi = pi)",
@@ -403,8 +396,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(b), Si Omega_rho (blue solid), dark bands (Delta phi = pi)",
@@ -420,8 +412,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(b), Si Omega_z (red solid), dark bands (Delta phi = pi)",
@@ -437,8 +428,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(c), Si Gamma_x (blue solid), dark bands (Delta phi = pi)",
@@ -454,8 +444,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. 3(c), Si Gamma_z (red solid), dark bands (Delta phi = pi)",
@@ -471,8 +460,7 @@
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793
-      },
-      "needs": "run.py to apply the curve's \"set\" (dotted path -> value) to the setup before the sweep"
+      }
     },
     {
       "source": "Fig. S4, Si sigma_sca (red), one plane wave",
@@ -487,8 +475,7 @@
         "particle.n": 3.48,
         "particle.k": 5.3038e-11,
         "particle.density": 2330.0
-      },
-      "needs": "cross_section.sca in levtrap.validation.quantity: the plane-wave Mie scattering cross section sigma_sca = (2 pi / k^2) sum_l (2l+1)(|a_l|^2 + |b_l|^2) (SM Eq. S2) = optical.Qsca * pi a^2 of the Result, k = 2 pi / 1550 nm in vacuum; plus run.py's \"set\""
+      }
     },
     {
       "source": "Fig. 4, Si (blue solid), R = 209 nm, dark",
@@ -505,8 +492,7 @@
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793,
         "particle.radius": 2.09e-07
-      },
-      "needs": "a sweep over the collection NA (not a setup path): solve once with want=[\"pattern\"] and read pattern.information_efficiency.backward.z at each NA (the result's NA ladder, or pattern_block's NA argument); plus run.py's \"set\""
+      }
     },
     {
       "source": "Fig. 4, SiO2 (red dashed), R = 209 nm, bright",
@@ -519,8 +505,7 @@
       "tolerance_why": "Raster (fig4v4.png), as the Si curve; only NA >= 0.75, where the dashed line is not under the Si line; 2 %.",
       "set": {
         "particle.radius": 2.09e-07
-      },
-      "needs": "as fig4_si_eta.csv"
+      }
     },
     {
       "source": "p. 4, text: eta = 0.41 for Si at NA = 0.8 (R = 209 nm, dark)",
@@ -537,8 +522,7 @@
         "particle.density": 2330.0,
         "trap.fields.1.phase": 3.141592653589793,
         "particle.radius": 2.09e-07
-      },
-      "needs": "pattern.<...> in levtrap.validation.quantity and want=[\"pattern\"] in run.py; the trap NA is 0.8 too, so at_trap_NA.backward.information.z is this eta; a curve with no sweep (one solve); plus run.py's \"set\""
+      }
     },
     {
       "source": "p. 4, text: eta = 0.42 for SiO2 at NA = 0.8 (R = 209 nm, bright)",
@@ -551,8 +535,7 @@
       "tolerance_why": "the printed digits: 0.42 +- 0.005, 1.19 %",
       "set": {
         "particle.radius": 2.09e-07
-      },
-      "needs": "as text_eta_si.csv"
+      }
     }
   ]
 }

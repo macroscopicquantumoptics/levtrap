@@ -56,7 +56,7 @@ def load_references(path: pathlib.Path = REFERENCES) -> dict:
 
 # --- reading a computed quantity -----------------------------------------------------------
 
-def quantity(result: dict, name: str) -> float | None:
+def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
     """A number of a Result by the names references.json uses in ``expected``:
 
     * ``frequency.x`` / ``.y`` / ``.z``: a mode's frequency [Hz], by name;
@@ -73,6 +73,17 @@ def quantity(result: dict, name: str) -> float | None:
       ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
     * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
       ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
+    * ``cross_section.sca``: the plane-wave Mie scattering cross section
+      sigma_sca = Q_sca pi a^2 [m^2], i.e. (2 pi / k^2) sum (2l+1)(|a_l|^2 + |b_l|^2)
+      with k in the medium; a from the Result's mass and density (#148);
+    * ``pattern.<path>``: a number of the Result's ``pattern`` block (solve with
+      ``want=["pattern"]``) by its dotted path, e.g.
+      ``pattern.at_trap_NA.backward.information.z`` or ``pattern.P_sca``. A
+      path that ends on a list over the block's NA ladder, such as
+      ``pattern.information_efficiency.backward.z`` (the fraction of the 4 pi
+      information on z collected in a cone of half-angle asin(NA / n_medium)
+      about -z), needs ``NA``: the value at that rung, None if NA is not on
+      the ladder (#148);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -82,6 +93,14 @@ def quantity(result: dict, name: str) -> float | None:
         a, b = quantity(result, top), quantity(result, bottom)
         return None if a is None or not b else a / b
     head, _, tail = name.partition(".")
+    if head == "cross_section":
+        if tail != "sca":
+            raise KeyError(f"unknown quantity {name!r}")
+        p = result["particle"]
+        radius = (3 * p["mass"] / (4 * math.pi * p["density"])) ** (1 / 3)
+        return result["optical"]["Qsca"] * math.pi * radius**2
+    if head == "pattern":
+        return _pattern_value(result, tail, NA)
     if head == "frequency":
         freqs = {m["name"]: m["frequency"] for m in result["modes"] if m.get("frequency")}
         if tail == "max":
@@ -115,9 +134,27 @@ def quantity(result: dict, name: str) -> float | None:
     raise KeyError(f"unknown quantity {name!r}")
 
 
+def _pattern_value(result: dict, path: str, NA: float | None) -> float | None:
+    """A number of ``result["pattern"]`` by dotted path; a list over the NA ladder is read at ``NA``."""
+    node: Any = result.get("pattern")
+    if node is None:
+        raise KeyError("the Result has no pattern block: solve with want=[\"pattern\"]")
+    for k in path.split("."):
+        if not isinstance(node, dict) or k not in node:
+            return None
+        node = node[k]
+    if isinstance(node, list):
+        if NA is None:
+            raise KeyError(f"pattern.{path} is a list over the NA ladder: give NA")
+        ladder = result["pattern"]["NA"]
+        i = next((j for j, na in enumerate(ladder) if abs(na - NA) < 1e-9), None)
+        return None if i is None else float(node[i])
+    return None if node is None else float(node)
+
+
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"stiffness": ("modes",), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+_MODELS_OF = {"stiffness": ("modes",), "pattern": ("pattern",), "cross_section": (), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
               "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
