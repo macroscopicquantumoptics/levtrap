@@ -19,11 +19,11 @@ import { REPO_URL } from "./site.ts";
 export const REPO = REPO_URL;
 
 /**
- * Help → Validation: one page with the checks of the physics, each with its
- * test, and every paper's status. It is docs/validation/README.md on main,
- * written by `python3 -m levtrap.validation`, as GitHub renders it.
+ * Help → Validation: the site's own page (src/app/validation/page.tsx) with
+ * every check of the physics, each with its test, every paper's status and
+ * every comparison, from `python3 -m levtrap.validation`. Under the base path.
  */
-export const VALIDATION_URL = `${REPO}/blob/main/docs/validation/README.md`;
+export const VALIDATION_URL = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/validation/`;
 /** Worked examples, each with the clicks, the numbers to expect and the same in Python. */
 export const TUTORIALS_URL = `${REPO}/blob/main/docs/tutorials/README.md`;
 

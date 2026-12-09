@@ -11,11 +11,12 @@
   pseudopotential secular frequency against the exact Mathieu one; they part
   as q^2.
 
-``python3 -m levtrap.validation`` writes ``docs/validation/README.md``, the
-table of all three, after :data:`CHECKS`: the checks of the physics, each
-with the test that holds it, and each paper's status
-(:func:`reference_status`). The app's Help -> Validation links that page
-(#111).
+``python3 -m levtrap.validation`` writes ``docs/validation/README.md`` and
+``app/src/validation/report.json`` from one :func:`report`: the checks of the
+physics in their groups (:data:`CHECK_GROUPS`), each with the test that holds
+it, each paper's status (:func:`reference_status`), every comparison and the
+two model cross-checks. The site's /validation/ page renders the JSON; the
+app's Help -> Validation links it (#111).
 """
 
 from __future__ import annotations
@@ -33,7 +34,10 @@ from .setup import DEFAULT_SETUP
 from .solve import solve
 
 __all__ = [
+    "CHECK_GROUPS",
+    "CHECKS",
     "REFERENCES",
+    "report",
     "compare_reference",
     "load_references",
     "mie_vs_dipole",
@@ -197,45 +201,127 @@ def _fmt(v: Any, digits: int = 3) -> str:
     return str(v)
 
 
-# What this page says about the physics, each claim with the test that holds it (#111). GitHub renders
-# this README as the app's Help -> Validation page; the links are relative to docs/validation/.
-# tests/test_literature.py checks that every linked file exists and every `test_...` named is in one of
-# its claim's linked files.
-CHECKS = [
-    ("OTT's own test values",
-     "levtrap reproduces the values of OTT v1's tests: the `testExamples.m` sphere benchmark "
-     "(z_eq = 4.0234748e-7 m, k_z, k_x; [`test_examples.py`](../../tests/test_examples.py)), the beam tests "
-     "([`test_bsc.py`](../../tests/test_bsc.py)), force and torque "
-     "([`test_forcetorque.py`](../../tests/test_forcetorque.py)), the T-matrix "
-     "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py)), translation and rotation "
-     "([`test_translate.py`](../../tests/test_translate.py)) and the trap search "
-     "([`test_find_traps.py`](../../tests/test_find_traps.py)). The benchmark also runs through `solve` "
-     "([`test_solve.py`](../../tests/test_solve.py)) and, in CI, in the browser's Python "
-     "([`pyodide_check.mjs`](../../scripts/pyodide_check.mjs))."),
-    ("OTT itself",
-     "On the two-beam dark trap of arXiv:2607.09896, levtrap's beam agrees with OTT v1 run in MATLAB to 1e-12 "
-     "and its forces to 1e-10 ([`test_ott_dark_trap.py`](../../tests/test_ott_dark_trap.py))."),
-    ("An independent Mie code",
-     "The Mie efficiencies and coefficients match Bohren and Huffman's BHMIE, written apart from levtrap's "
-     "T-matrix, to 1e-6 for eight sizes and indices, absorbing ones included "
-     "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), `test_mie_efficiencies_vs_bohren_huffman`)."),
-    ("Energy conservation",
-     "Q_ext = Q_sca + Q_abs to 1e-10. For an absorbing sphere, Q_abs matches a volume integral of the "
-     "internal field to 0.2 % ([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), "
-     "`test_energy_conservation`). A lossless sphere absorbs none of a focused beam "
-     "([`test_analytic.py`](../../tests/test_analytic.py), `test_beam_power_balance_lossless_and_absorbing`)."),
-    ("The dipole limit",
-     "The force on a 20 nm sphere matches the point-dipole force to 3 % "
-     "([`test_analytic.py`](../../tests/test_analytic.py), `test_small_sphere_dipole_limit`). Section 2 "
-     "shows where the two part as the sphere grows ([`test_literature.py`](../../tests/test_literature.py))."),
-    ("The focus of an objective",
-     "levtrap's filled objective matches an independent Richards-Wolf integral. The test holds the focal "
-     "intensity to 2e-4 of the peak and the curvature ratios to 1e-3 "
-     "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), "
-     "`test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 2e-5 at "
-     "fillings 0.7 and 1.25. With spherical aberration in the pupil it matches to 2e-5 "
-     "(`test_an_aberrated_objective_is_the_richards_wolf_focus_with_that_pupil_phase`)."),
+# What this page says about the physics, each claim with the test that holds it (#111), in groups by
+# what levtrap is checked against. docs/validation/README.md and the site's /validation/ page both show
+# them (:func:`report`); the links are relative to docs/validation/. tests/test_literature.py checks that
+# every linked file exists and every `test_...` named is in one of its claim's linked files.
+CHECK_GROUPS = [
+    {
+        "id": "codes",
+        "title": "Against other codes",
+        "intro": "The same quantity computed by a code written apart from levtrap's, or by the program a part of "
+                 "levtrap was ported from.",
+        "checks": [
+            ("OTT's own test values",
+             "levtrap reproduces the values of OTT v1's tests: the `testExamples.m` sphere benchmark "
+             "(z_eq = 4.0234748e-7 m, k_z, k_x; [`test_examples.py`](../../tests/test_examples.py)), the beam tests "
+             "([`test_bsc.py`](../../tests/test_bsc.py)), force and torque "
+             "([`test_forcetorque.py`](../../tests/test_forcetorque.py)), the T-matrix "
+             "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py)), translation and rotation "
+             "([`test_translate.py`](../../tests/test_translate.py)) and the trap search "
+             "([`test_find_traps.py`](../../tests/test_find_traps.py)). The benchmark also runs through `solve` "
+             "([`test_solve.py`](../../tests/test_solve.py)) and, in CI, in the browser's Python "
+             "([`pyodide_check.mjs`](../../scripts/pyodide_check.mjs))."),
+            ("OTT itself",
+             "On the two-beam dark trap of arXiv:2607.09896, levtrap's beam agrees with OTT v1 run in MATLAB to 1e-12 "
+             "and its forces to 1e-10 ([`test_ott_dark_trap.py`](../../tests/test_ott_dark_trap.py)). The same holds "
+             "for the dark trap as its authors built it in OTT, from their own scripts: beam coefficients to 1e-12, "
+             "forces to 1e-10 ([`test_ott_dark_trap_author.py`](../../tests/test_ott_dark_trap_author.py), "
+             "`test_beam_coefficients`, `test_forces`)."),
+            ("An independent Mie code",
+             "The Mie efficiencies and coefficients match Bohren and Huffman's BHMIE, written apart from levtrap's "
+             "T-matrix, to 1e-6 for eight sizes and indices, absorbing ones included "
+             "([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), `test_mie_efficiencies_vs_bohren_huffman`)."),
+            ("The focus of an objective",
+             "levtrap's filled objective matches an independent Richards-Wolf integral. The test holds the focal "
+             "intensity to 2e-4 of the peak and the curvature ratios to 1e-3 "
+             "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), "
+             "`test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 2e-5 at "
+             "fillings 0.7 and 1.25. With spherical aberration in the pupil it matches to 2e-5 "
+             "(`test_an_aberrated_objective_is_the_richards_wolf_focus_with_that_pupil_phase`)."),
+            ("A real lens",
+             "The ray trace of the Thorlabs 354330-C asphere gives the back focal length of Thorlabs' Zemax "
+             "prescription to 1e-6 mm, and the beam it projects onto OTT's multipoles gives the forces of OTT's own "
+             "point matching to 1e-4 ([`test_lens.py`](../../tests/test_lens.py), "
+             "`test_index_calibration_reproduces_zemax_back_focus`, `test_projection_matches_ott_point_matching`)."),
+            ("Special functions",
+             "The spherical Bessel and Hankel functions match SciPy's to 1e-10 and the spherical harmonics to 1e-12 "
+             "([`test_special.py`](../../tests/test_special.py), `test_sbessel_vs_scipy`, `test_spharm_vs_scipy`)."),
+        ],
+    },
+    {
+        "id": "theory",
+        "title": "Against closed-form theory",
+        "intro": "Limits where the answer is known on paper: levtrap's general computation must reach it.",
+        "checks": [
+            ("Energy conservation",
+             "Q_ext = Q_sca + Q_abs to 1e-10. For an absorbing sphere, Q_abs matches a volume integral of the "
+             "internal field to 0.2 % ([`test_tmatrix_mie.py`](../../tests/test_tmatrix_mie.py), "
+             "`test_energy_conservation`). A lossless sphere absorbs none of a focused beam "
+             "([`test_analytic.py`](../../tests/test_analytic.py), `test_beam_power_balance_lossless_and_absorbing`). "
+             "A parabolic mirror sends on all the power it reflects, to 1e-6 "
+             "([`test_mirror.py`](../../tests/test_mirror.py), `test_energy_is_conserved`)."),
+            ("The dipole limit",
+             "The force on a 20 nm sphere matches the point-dipole force to 3 % "
+             "([`test_analytic.py`](../../tests/test_analytic.py), `test_small_sphere_dipole_limit`). Its radiation "
+             "pattern is a dipole's sin² pattern to 2e-3 of the peak, and the power a lens of any NA collects is the "
+             "closed form to 2e-3 ([`test_pattern.py`](../../tests/test_pattern.py), `test_dipole_sin2_pattern`, "
+             "`test_dipole_collection_closed_form`). The section on where the models part shows where they part as "
+             "the sphere grows ([`test_literature.py`](../../tests/test_literature.py))."),
+            ("Scattering per multipole",
+             "For a plane wave, the scattered power levtrap splits by multipole is Mie theory's a_n and b_n terms, "
+             "to 1e-8 ([`test_multipoles.py`](../../tests/test_multipoles.py), "
+             "`test_plane_wave_split_matches_the_mie_multipoles`). The pattern integrates to the scattered power "
+             "to 1e-3 ([`test_pattern.py`](../../tests/test_pattern.py), `test_integral_is_P_sca`)."),
+            ("Photon recoil",
+             "A small sphere in a plane wave takes the photon picture's recoil, 1/5, 2/5 and 7/5 of the scattering "
+             "rate along the three axes, to 2e-4; the heating from the position information equals the photon "
+             "picture's to 1e-4 ([`test_recoil_information.py`](../../tests/test_recoil_information.py), "
+             "`test_plane_wave_dipole_gives_one_fifth_two_fifths_seven_fifths`, "
+             "`test_heating_from_information_matches_the_photon_picture_in_a_plane_wave`)."),
+            ("Gas damping",
+             "In rarefied gas the damping is Epstein's, to 1e-4; in dense gas it is Stokes' drag, to 1e-5 "
+             "([`test_rates.py`](../../tests/test_rates.py), `test_free_molecular_limit`, `test_continuum_limit`)."),
+            ("The motion's spectrum",
+             "Each peak of the displacement spectrum holds k_B T / m Ω², equipartition, to 1e-3 "
+             "([`test_spectrum.py`](../../tests/test_spectrum.py), `test_the_lorentzian_integrates_to_equipartition`)."),
+            ("Paul traps",
+             "The exact secular frequency (the Mathieu exponent β) matches an independent adaptive integration of "
+             "the Mathieu equation to 1e-9, and a direct simulation of the particle's motion in the RF field to 1 %. "
+             "At small q it tends to the pseudopotential, and the first stability region ends at q = 0.908 "
+             "([`test_paul.py`](../../tests/test_paul.py), `test_beta_matches_independent_monodromy`, "
+             "`test_direct_integration_reproduces_secular_frequency`, `test_small_q_exact_matches_pseudopotential`, "
+             "`test_a_zero_stability_boundary`). In a hybrid trap the Floquet solution is the Mathieu one to 1e-9, "
+             "and an optical and a Paul trap's stiffnesses add to 1 % "
+             "([`test_hybrid.py`](../../tests/test_hybrid.py), `test_floquet_beta_is_mathieu_beta_in_the_first_region`, "
+             "`test_stiffnesses_add`)."),
+            ("Stability with a curl",
+             "A trap whose force has a curl grows at the rate of the closed form, to 1e-3, and is held once the gas "
+             "damps faster ([`test_dynamics.py`](../../tests/test_dynamics.py), "
+             "`test_a_curl_with_equal_stiffness_grows_at_a_w0_over_2k_minus_gamma_over_2`)."),
+            ("Cavity cooling",
+             "At a node of the cavity, the coupling of the motion is the coherent-scattering formula to 1e-3; red "
+             "detuning cools and blue detuning heats ([`test_cavity.py`](../../tests/test_cavity.py), "
+             "`test_node_coupling_is_the_formula`, `test_red_detuning_cools`, `test_blue_detuning_heats`)."),
+        ],
+    },
+    {
+        "id": "paper",
+        "title": "Reproducing a paper",
+        "intro": "A whole paper's figures, recomputed with levtrap.",
+        "checks": [
+            ("The dark trap of arXiv:2607.09896",
+             "With the authors' beam, levtrap gives the paper's stable window (289–307 nm against ≈ 289–307.5 nm), "
+             "its frequencies at 298 nm (15.8 kHz axial against ≈ 16 kHz), the scattered power per multipole within "
+             "10 %, Γ/Ω_z (0.026 against 0.025) and the depths ([`README.md`](../paper/README.md), every figure "
+             "and its audit in [`CHECKLIST.md`](../paper/CHECKLIST.md); "
+             "[`test_ott_dark_trap_author.py`](../../tests/test_ott_dark_trap_author.py), `test_the_paper_at_298_nm`)."),
+        ],
+    },
 ]
+
+# Every claim, in the order the page shows them.
+CHECKS = [check for group in CHECK_GROUPS for check in group["checks"]]
 
 
 def short_citation(entry: dict) -> str:
@@ -271,86 +357,143 @@ def reference_status(entry: dict, rows: list[dict] | None) -> str:
     return text
 
 
-def readme() -> str:
+REFERENCES_INTRO = (
+    "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read: "
+    "[`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with "
+    "their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the "
+    "entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets "
+    "an issue, and its test is marked `xfail` with the issue number."
+)
+MIE_VS_DIPOLE_INTRO = (
+    "The default tweezer (1064 nm, 200 mW, NA 0.8, silica, in vacuum) at growing radius: the stiffness along "
+    "each eigen-axis at the Mie equilibrium in the dipole approximation, over the Mie stiffness (the same "
+    "central difference on the same cut). Small spheres agree to a fraction of a percent; the two part by "
+    "a few percent at k a ≈ 0.6 and by tens of percent at k a ≈ 1.2, where the dipole approximation also "
+    "misplaces the axial equilibrium. At 400 nm Mie theory finds no stable trap at NA 0.8."
+)
+PSEUDO_VS_EXACT_INTRO = (
+    "A ring Paul trap (z0 = r0/√2, so |q_z| = 2 q_r) at growing q: the secular frequency along z "
+    "from the pseudopotential, (Ω/2)·|q|/√2, and from the Mathieu characteristic exponent, β Ω/2. "
+    "They part as q²; above |q| = 0.4 solve() uses the exact one and warns; beyond 0.908 there is no "
+    "stable solution."
+)
+
+
+def _num(v: Any) -> Any:
+    """A number for the JSON, unrounded so each page rounds it once; None and the rest as they are."""
+    if isinstance(v, bool) or v is None or not isinstance(v, (int, float, np.floating)):
+        return v
+    return float(v)
+
+
+def _paper_url(citation: dict) -> str | None:
+    """The paper's DOI link, else its arXiv page; none for a placeholder."""
+    doi, arxiv = citation.get("doi") or "", citation.get("arxiv") or ""
+    if re.match(r"10\.\d+/", doi):
+        return f"https://doi.org/{doi}"
+    if re.match(r"\d{4}\.\d{4,5}", arxiv):
+        return f"https://arxiv.org/abs/{arxiv}"
+    return None
+
+
+def report() -> dict:
+    """Everything the validation pages show, as data: the checks in their groups, every paper with its
+    status, every comparison, and the two model cross-checks. :func:`readme` renders it as
+    docs/validation/README.md; ``app/src/validation/report.json`` is the same, for the site's page."""
     refs = load_references()
     compared = {e["id"]: compare_reference(e) for e in refs["verified"]}
+    papers = []
+    for e in refs["verified"] + refs["wanted"]:
+        rows = compared.get(e["id"])
+        known = e.get("known_disagreement")
+        papers.append({
+            "id": e["id"],
+            "citation": short_citation(e),
+            "url": _paper_url(e["citation"]),
+            "tested": rows is not None,
+            "agrees": None if rows is None else all(r["ok"] for r in rows),
+            "issue": known["issue"] if known else None,
+            "status": reference_status(e, rows),
+        })
+    comparisons = []
+    for e in refs["verified"]:
+        known = e.get("known_disagreement")
+        for c in compared[e["id"]]:
+            comparisons.append({
+                "reference": e["id"], "issue": known["issue"] if known else None, "quantity": c["quantity"],
+                "unit": "" if c["unit"] == "1" else c["unit"], "paper": _num(c["reference"]), "levtrap": _num(c["computed"]),
+                "ratio": _num(c["ratio"]), "tolerance": _num(c["tolerance_rel"]), "agrees": bool(c["ok"]), "model": c["model"],
+            })
+    mie = []
+    for row in mie_vs_dipole():
+        q = row["dipole_over_mie"] if row["stable"] else {}
+        mie.append({"radius": _num(row["radius"]), "ka": _num(row["size_parameter"]), "stable": bool(row["stable"]),
+                    **{axis: _num(q.get(axis)) for axis in "xyz"}})
+    paul = []
+    for row in pseudo_vs_exact():
+        p, x = row["pseudo"].get("z"), row["exact"].get("z")
+        paul.append({"q_r": _num(row["q_radial"]), "q_z": _num(row["q_z"]), "pseudo": _num(p), "exact": _num(x),
+                     "ratio": None if (p is None or x is None) else _num(x / p), "model": row["model"]})
+    return {
+        "groups": [{"id": g["id"], "title": g["title"], "intro": g["intro"],
+                    "checks": [{"title": t, "text": text} for t, text in g["checks"]]} for g in CHECK_GROUPS],
+        "references_intro": REFERENCES_INTRO,
+        "papers": papers,
+        "comparisons": comparisons,
+        "mie_vs_dipole_intro": MIE_VS_DIPOLE_INTRO,
+        "mie_vs_dipole": mie,
+        "pseudo_vs_exact_intro": PSEUDO_VS_EXACT_INTRO,
+        "pseudo_vs_exact": paul,
+    }
+
+
+def readme(data: dict | None = None) -> str:
+    """docs/validation/README.md, rendered from :func:`report` (computed now unless given)."""
+    data = report() if data is None else data
     lines = [
         "# Validation",
         "",
         "Generated by `python3 -m levtrap.validation` (`src/levtrap/validation.py`); do not edit.",
         "`tests/test_literature.py` runs the same comparisons, and checks this file lists every reference.",
+        "The site shows the same at <https://macroscopicquantumoptics.github.io/levtrap/validation/>.",
         "",
         "What levtrap is checked against, with the test or document behind each claim. `pytest -q` runs",
         "the tests; CI runs them on every push.",
         "",
-        "## Checks of the physics",
-        "",
     ]
-    lines += [f"- **{title}.** {text}" for title, text in CHECKS]
-    lines += [
-        "",
-        "## 1. Published experiments",
-        "",
-        "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read:",
-        "[`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with",
-        "their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the",
-        "entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets",
-        "an issue, and its test is marked `xfail` with the issue number.",
-        "",
-        "| Paper | Entry | Status |",
-        "|---|---|---|",
-    ]
-    for e in refs["verified"] + refs["wanted"]:
-        lines.append(f"| {short_citation(e)} | {e['id']} | {reference_status(e, compared.get(e['id']))} |")
+    for g in data["groups"]:
+        lines += [f"## {g['title']}", "", g["intro"], ""]
+        lines += [f"- **{c['title']}.** {c['text']}" for c in g["checks"]]
+        lines.append("")
+    lines += ["## Published experiments", "", data["references_intro"], "",
+              "| Paper | Entry | Status |", "|---|---|---|"]
+    for p in data["papers"]:
+        lines.append(f"| {p['citation']} | {p['id']} | {p['status']} |")
     lines.append("")
-    if refs["verified"]:
+    if data["comparisons"]:
         lines += ["Every comparison:", "",
                   "| Reference | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees | Model |", "|---|---|---|---|---|---|---|---|"]
-        for e in refs["verified"]:
-            known = e.get("known_disagreement")
-            name = f"{e['id']} (#{known['issue']})" if known else e["id"]
-            for c in compared[e["id"]]:
-                unit = "" if c["unit"] == "1" else f" {c['unit']}"  # a ratio has no unit
-                lines.append(f"| {name} | {c['quantity']} | {_fmt(c['reference'])}{unit} | {_fmt(c['computed'])}{unit} "
-                             f"| {_fmt(c['ratio'])} | ±{_fmt(100 * c['tolerance_rel'], 2)} % | {_fmt(c['ok'])} | {c['model']} |")
+        for c in data["comparisons"]:
+            name = f"{c['reference']} (#{c['issue']})" if c["issue"] else c["reference"]
+            unit = f" {c['unit']}" if c["unit"] else ""
+            lines.append(f"| {name} | {c['quantity']} | {_fmt(c['paper'])}{unit} | {_fmt(c['levtrap'])}{unit} "
+                         f"| {_fmt(c['ratio'])} | ±{_fmt(100 * c['tolerance'], 2)} % | {_fmt(c['agrees'])} | {c['model']} |")
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
-    lines += [
-        "## 2. Mie theory against the dipole approximation",
-        "",
-        "The default tweezer (1064 nm, 200 mW, NA 0.8, silica, in vacuum) at growing radius: the stiffness along",
-        "each eigen-axis at the Mie equilibrium in the dipole approximation, over the Mie stiffness (the same",
-        "central difference on the same cut). Small spheres agree to a fraction of a percent; the two part by",
-        "a few percent at k a ≈ 0.6 and by tens of percent at k a ≈ 1.2, where the dipole approximation also",
-        "misplaces the axial equilibrium. At 400 nm Mie theory finds no stable trap at NA 0.8.",
-        "",
-        "| Radius | k a | x | y | z |",
-        "|---|---|---|---|---|",
-    ]
-    for row in mie_vs_dipole():
+    lines += ["## Mie theory against the dipole approximation", "", data["mie_vs_dipole_intro"], "",
+              "| Radius | k a | x | y | z |", "|---|---|---|---|---|"]
+    for row in data["mie_vs_dipole"]:
         if not row["stable"]:
-            lines.append(f"| {_fmt(row['radius'] * 1e9)} nm | {_fmt(row['size_parameter'])} | no stable trap (Mie) | | |")
+            lines.append(f"| {_fmt(row['radius'] * 1e9)} nm | {_fmt(row['ka'])} | no stable trap (Mie) | | |")
             continue
-        q = row["dipole_over_mie"]
-        lines.append(f"| {_fmt(row['radius'] * 1e9)} nm | {_fmt(row['size_parameter'])} | {_fmt(q.get('x'))} | {_fmt(q.get('y'))} | {_fmt(q.get('z'))} |")
-    lines += [
-        "",
-        "## 3. Pseudopotential against the exact Mathieu solution",
-        "",
-        "A ring Paul trap (z0 = r0/√2, so |q_z| = 2 q_r) at growing q: the secular frequency along z",
-        "from the pseudopotential, (Ω/2)·|q|/√2, and from the Mathieu characteristic exponent, β Ω/2.",
-        "They part as q²; above |q| = 0.4 solve() uses the exact one and warns; beyond 0.908 there is no",
-        "stable solution.",
-        "",
-        "| q_r | q_z | Pseudopotential f_z | Exact f_z | Exact / pseudo | Model used |",
-        "|---|---|---|---|---|---|",
-    ]
-    for row in pseudo_vs_exact():
-        p, x = row["pseudo"].get("z"), row["exact"].get("z")
-        ratio = None if (p is None or x is None) else x / p
-        hz = lambda v: "—" if v is None else f"{_fmt(v)} Hz"
-        lines.append(f"| {_fmt(row['q_radial'])} | {_fmt(row['q_z'])} | {hz(p)} | {hz(x)} | {_fmt(ratio, 4)} | {row['model']} |")
+        lines.append(f"| {_fmt(row['radius'] * 1e9)} nm | {_fmt(row['ka'])} | {_fmt(row['x'])} | {_fmt(row['y'])} | {_fmt(row['z'])} |")
+    lines += ["", "## Pseudopotential against the exact Mathieu solution", "", data["pseudo_vs_exact_intro"], "",
+              "| q_r | q_z | Pseudopotential f_z | Exact f_z | Exact / pseudo | Model used |", "|---|---|---|---|---|---|"]
+    hz = lambda v: "—" if v is None else f"{_fmt(v)} Hz"
+    for row in data["pseudo_vs_exact"]:
+        lines.append(f"| {_fmt(row['q_r'])} | {_fmt(row['q_z'])} | {hz(row['pseudo'])} | {hz(row['exact'])} "
+                     f"| {_fmt(row['ratio'], 4)} | {row['model']} |")
     lines.append("")
     return "\n".join(lines)
 
@@ -365,10 +508,17 @@ def untested_reason(entry: dict) -> str:
     return "read: " + why
 
 
-def write_readme(path: pathlib.Path = README) -> None:
-    pathlib.Path(path).write_text(readme())
+REPORT = ROOT / "app" / "src" / "validation" / "report.json"
+
+
+def write_readme(path: pathlib.Path = README, json_path: pathlib.Path = REPORT) -> None:
+    """Write docs/validation/README.md and the site's report.json from one :func:`report`."""
+    data = report()
+    pathlib.Path(path).write_text(readme(data))
+    pathlib.Path(json_path).parent.mkdir(parents=True, exist_ok=True)
+    pathlib.Path(json_path).write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
     write_readme()
-    print(f"wrote {README.relative_to(ROOT)}")
+    print(f"wrote {README.relative_to(ROOT)} and {REPORT.relative_to(ROOT)}")
