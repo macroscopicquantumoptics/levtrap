@@ -4,7 +4,7 @@
   "entry_format": {
     "verified": {
       "id": "short slug, also the preset name",
-      "slot": "one of: single_beam_tweezer | counter_propagating_or_standing_wave | linear_paul | ring_paul | hybrid_paul_optical | parabolic_mirror | dark_trap",
+      "slot": "one of: single_beam_tweezer | counter_propagating_or_standing_wave | linear_paul | ring_paul | hybrid_paul_optical | parabolic_mirror | dark_trap | liquid_tweezer",
       "citation": {
         "authors": "...",
         "title": "...",
@@ -1166,6 +1166,58 @@
         "the hole radius"
       ],
       "why_not_verified": "the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam"
+    },
+    {
+      "id": "viana2007_liquid_tweezer",
+      "slot": "liquid_tweezer",
+      "citation": {
+        "authors": "N. B. Viana, M. S. Rocha, O. N. Mesquita, A. Mazolli, P. A. Maia Neto, H. M. Nussenzveig",
+        "title": "Towards absolute calibration of optical tweezers",
+        "journal": "Phys. Rev. E 75, 021914 (2007)",
+        "doi": "10.1103/PhysRevE.75.021914",
+        "arxiv": "physics/0612252",
+        "metadata_source": "the arXiv id from issue #144; authors, title and journal recalled, not checked against the paper (arXiv was not reachable from the session that added this entry)"
+      },
+      "trap_type": "single-beam tweezer in water: a polystyrene bead held by a high-NA oil-immersion objective, through a glass-water interface",
+      "skeleton": {
+        "particle": {
+          "material": "Polystyrene"
+        },
+        "environment": {
+          "liquid": "water"
+        },
+        "trap": {
+          "fields": [
+            {
+              "kind": "beam",
+              "focus": {
+                "kind": "lens"
+              }
+            }
+          ]
+        }
+      },
+      "schema_support": "future: the spherical aberration of the glass-water interface and the focus depth below it",
+      "schema_gaps": [
+        "focus.interface (the glass-water interface and the depth of the focus below it)"
+      ],
+      "needed": [
+        "wavelength",
+        "power at the focus",
+        "objective NA and filling of its pupil",
+        "bead radius and index",
+        "depth of the focus below the coverslip",
+        "temperature"
+      ],
+      "expected_quantities": [
+        "transverse stiffness against bead radius and depth (the paper's figures)"
+      ],
+      "agreement_note": "The paper's theory (Mie-Debye with the interface's spherical aberration) is what it compares its measurements with; levtrap's ideal lens has no interface, so it should give the stiffness the paper's theory gives at zero depth, and more than any measurement deeper in.",
+      "read": "Not read yet: arXiv was not reachable from the session that added the water preset (#144).",
+      "missing": [
+        "not read: every parameter is still to be read"
+      ],
+      "why_not_verified": "not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on"
     }
   ]
 }

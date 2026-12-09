@@ -38,6 +38,7 @@ an issue, and its test is marked `xfail` with the issue number.
 | Kamba and Aikawa, arXiv:2306.16598 (2023) | kamba2023_standing_wave | not tested: the power at the focus, the exact returned fraction and the relative focus positions are not stated, and the axial frequency depends on all three |
 | Bykov et al., arXiv:1905.04204 (2019) | bykov2019_linear_paul | not tested: the charge was found from the radial frequencies (so they cannot test levtrap), the axial frequency is only read off a spectrum, and the paper's axial formula and its quoted charge disagree by a factor of two in the end-cap term |
 | Dinter et al., arXiv:2409.08827 (2024) | dinter2024_parabolic_mirror | not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam |
+| Viana et al., Phys. Rev. E 75, 021914 (2007) | viana2007_liquid_tweezer | not tested: not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on |
 
 Every comparison:
 
