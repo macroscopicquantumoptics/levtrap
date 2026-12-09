@@ -1,0 +1,88 @@
+"use client";
+
+/**
+ * The search box (#141): ⌘K / Ctrl K, or the magnifier in the top bar. Type a
+ * name, a synonym or a near-miss; Enter or a click goes there (Screen.tsx).
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { search, type Entry } from "./search.ts";
+import ui from "./ui/ui.module.css";
+import styles from "./Search.module.css";
+
+const KIND: Record<Entry["kind"], string> = { input: "Input", output: "Result", plot: "Plot", action: "Action" };
+
+export function Search({ open, entries, onGo, onClose }: { open: boolean; entries: Entry[]; onGo(entry: Entry): void; onClose(): void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className={`${ui.island} ${styles.dialog}`}
+      aria-label="Search"
+      data-testid="search"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      {open && <Body entries={entries} onGo={onGo} />}
+    </dialog>
+  );
+}
+
+function Body({ entries, onGo }: { entries: Entry[]; onGo(entry: Entry): void }) {
+  const [query, setQuery] = useState("");
+  const [index, setIndex] = useState(0);
+  const found = useMemo(() => search(entries, query), [entries, query]);
+  const active = Math.min(index, Math.max(0, found.length - 1));
+  return (
+    <div className={styles.body}>
+      <input
+        autoFocus
+        className={styles.input}
+        type="search"
+        placeholder="Find an input, a result, a plot or an action: radius, recoil, Γ/Ω, sweep, share link…"
+        aria-label="Search"
+        aria-controls="search-results"
+        aria-activedescendant={found.length ? `search-${found[active].id}` : undefined}
+        value={query}
+        data-testid="search-input"
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setIndex(0);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setIndex((i) => Math.min(i + 1, found.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setIndex((i) => Math.max(i - 1, 0));
+          } else if (e.key === "Enter" && found.length) {
+            e.preventDefault();
+            onGo(found[active]);
+          }
+        }}
+      />
+      <ul id="search-results" className={styles.results} role="listbox" aria-label="Results" data-testid="search-results">
+        {found.map((e, i) => (
+          <li key={e.id} id={`search-${e.id}`} role="option" aria-selected={i === active} data-active={i === active || undefined}>
+            <button type="button" className={styles.result} onClick={() => onGo(e)} onMouseEnter={() => setIndex(i)} data-testid={`search-result-${e.id}`}>
+              <span className={styles.kind} data-kind={e.kind}>
+                {KIND[e.kind]}
+              </span>
+              <span className={styles.title}>{e.title}</span>
+              <span className={styles.where}>{e.where}</span>
+            </button>
+          </li>
+        ))}
+        {query && !found.length && <li className={styles.none}>Nothing by that name. Try another word: “size”, “heating”, “link”.</li>}
+      </ul>
+    </div>
+  );
+}

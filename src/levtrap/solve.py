@@ -22,7 +22,7 @@ import numpy as np
 
 from . import __version__
 from .particle import particle_at, particle_tmatrix, resolve_particle
-from .rates import rates_block
+from .rates import liquid_block, rates_block
 from .setup import SetupError, parse, size_warnings, unknown_keys
 
 __all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
@@ -52,6 +52,12 @@ def check_supported(s: dict) -> None:
         raise UnsupportedSetup("more than one cavity is not computed yet")
     if not beams and not pauls:
         raise UnsupportedSetup("a setup without a beam or a Paul trap does not trap")
+    if s["environment"].get("liquid") is not None:
+        # the liquid's drag and its overdamped motion are computed for light alone (#144)
+        if pauls:
+            raise UnsupportedSetup("a Paul trap in a liquid is not computed")
+        if any(f["kind"] == "cavity" for f in fields):
+            raise UnsupportedSetup("a cavity in a liquid is not computed")
     for i, b in enumerate(beams):
         optic = {"asphere": "an asphere", "parabolic_mirror": "a parabolic mirror"}.get(b["focus"]["kind"])
         if optic:
@@ -215,12 +221,25 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         result["followed"] = dict(start=[float(v) for v in start], jumped=bool(trap.jumped))
     if trap.equilibrium is not None:
         result["breakdown"] = breakdown(s, light.fields, light.optical, light.paul, trap.equilibrium, modes, trap)
-    result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
+    liquid = s["environment"].get("liquid") is not None
+    if liquid:
+        # in a liquid the drag is Stokes's and the motion overdamped: no gas heating, recoil occupation or
+        # Γ/Ω, but the stiffness, corner frequency and position variance a tweezer is read by (#144)
+        result["rates"] = None
+        result["liquid"], rate_models = liquid_block(s, modes=modes, mass=mass)
+        if stable:
+            warnings.append(liquid_note(result["liquid"]))
+    else:
+        result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
     result["models"] += rate_models
+    if light.optical and trap.equilibrium is not None:
+        result["light"] = light_at_particle(light.optical, trap.equilibrium, ranges)
+        if not liquid:
+            result["recoil_ratio"] = recoil_ratios(result, modes, mass)
     if light.cavity is not None:
         cavity_block(result, s, light.cavity, trap.equilibrium, modes, mass, (trap.cavity or {}).get("static"))
     result["dynamics"] = _dynamics(s, trap, modes, mass, hybrid=light.paul is not None) if stable else None
-    warnings += spiral_warnings(modes, result["dynamics"])
+    warnings += spiral_warnings(modes, result["dynamics"], liquid)
     optional_blocks(result, s, light, trap, modes, at, ranges, want)
     result["time"] = time.perf_counter() - t0
     return result
@@ -253,6 +272,10 @@ def read_setup(setup: dict | str, want: tuple[str, ...] = ()) -> tuple[dict, dic
     raw = json.loads(setup) if isinstance(setup, str) else setup
     s = parse(raw)
     warnings = [f"{path}: unknown key, ignored" for path in unknown_keys(raw)] + size_warnings(s)
+    env = s["environment"]
+    if env["medium_index"] != 1 and env.get("liquid") is None:
+        warnings.append("The medium index is above 1 but no liquid is set: the damping and heating are a dilute "
+                        "gas's. Set environment.liquid (\"water\") for a liquid's drag (#144).")
     check_supported(s)
     given = dict(s["particle"])  # before the material fills n, k
     resolve_particle(s)
@@ -632,6 +655,66 @@ def _ed_fraction(eff: dict) -> float | None:
     return min(shares) if shares else None
 
 
+#: below this fraction of the peak intensity the particle sits in a dark trap (#139)
+DARK_FRACTION = 0.1
+#: points per side of the planes scanned for the light's peak intensity
+PEAK_POINTS = 41
+
+
+def light_at_particle(optical, r_eq, ranges) -> dict:
+    """Whether the particle sits in the dark or in the light (#139).
+
+    ``intensity`` [W/m^2] is the light's at the equilibrium, ``peak`` the
+    largest on the three lab planes through it over the searched box (as the
+    ``field`` block, :data:`PEAK_POINTS` a side), ``fraction`` their ratio,
+    and ``dark`` whether it is below :data:`DARK_FRACTION`: a dark trap holds
+    the particle where the light is weak (a bottle beam, a node), a bright
+    one at a maximum (a tweezer's focus).
+    """
+    r = np.asarray(r_eq, dtype=float)[None, :]
+    intensity = 0.0
+    for f in optical:
+        E = f.beam.em_field_xyz(f._own(r))
+        intensity += float(4 * f.beam.k_medium ** 2 * np.sum(np.abs(E) ** 2))
+    peak = max(_field_block(optical, r_eq, ranges, PEAK_POINTS)["max"], intensity)
+    fraction = intensity / peak if peak > 0 else None
+    return dict(intensity=intensity, peak=peak, fraction=fraction,
+                dark=bool(fraction is not None and fraction < DARK_FRACTION))
+
+
+def recoil_ratios(result: dict, modes: list[dict], mass: float) -> dict:
+    """The recoil heating rate over the trap frequency, Gamma/Omega, per mode, three ways (#139).
+
+    ``paper`` and ``physical`` are the dipole formula omega P_sca / (5 m c^2 Omega^2)
+    (:func:`levtrap.derived.recoil_ratio`, Jain et al. 2016) with two P_sca:
+    the paper's convention of arXiv:2607.09896 (its ED, MD, EQ and MQ powers
+    without the factor 4, a quarter of the physical) and the physical one.
+    ``levtrap`` is the ``rates`` block's recoil (from the position information
+    of the light, beyond the dipole, #95) over Omega: in a dark focus it can
+    be far from the formula. None for a mode without a frequency. The
+    wavelength is the first beam's.
+    """
+    from .derived import recoil_ratio
+
+    wl = result["optical"]["wavelength"]
+    split = result["optical"]["P_sca_multipoles"]
+    paper_P = sum(split.get(k, 0.0) for k in ("ED", "MD", "EQ", "MQ")) / 4
+    P = result["optical"]["P_sca"]
+    rates = {m["name"]: m for m in (result.get("rates") or {}).get("modes", [])}
+    out = []
+    for m in modes:
+        f = m.get("frequency")
+        if not f:
+            out.append(dict(name=m["name"], paper=None, physical=None, levtrap=None))
+            continue
+        Omega = 2 * math.pi * f
+        heat = rates.get(m["name"], {}).get("recoil_heating")
+        out.append(dict(name=m["name"], paper=recoil_ratio(paper_P, wl, mass, Omega),
+                        physical=recoil_ratio(P, wl, mass, Omega),
+                        levtrap=None if heat is None else float(heat) / Omega))
+    return dict(modes=out, wavelength=wl)
+
+
 def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: float,
                  static: dict | None = None) -> None:
     """Add the cavity's block (:meth:`levtrap.fields.cavity.CavityField.cooling`), its model and its
@@ -674,11 +757,28 @@ def cavity_block(result: dict, s: dict, cavity, r_eq, modes: list[dict], mass: f
                                   "(a laser above the cavity's resonance, detuning > 0, heats)")
 
 
-def spiral_warnings(modes: list[dict], dyn: dict | None) -> list[str]:
-    """A warning when the curl of the force grows the motion faster than the gas damps it (#101)."""
+def liquid_note(block: dict) -> str:
+    """The sentence that says the motion in a liquid is overdamped (#144)."""
+    fc = [m["corner_frequency"] for m in block["modes"] if m["corner_frequency"]]
+    q = max((m["quality"] for m in block["modes"] if m["quality"]), default=0.0)
+    return (f"In {block['liquid'] if block['liquid'] != 'other' else 'the liquid'} the motion is overdamped "
+            f"(Q = {q:.2g}): the trap frequencies are those without drag and are not seen; the particle relaxes "
+            f"at the corner frequencies, {', '.join(_hz(f) for f in fc)}.")
+
+
+def _hz(f: float) -> str:
+    """6080.6 -> "6.08 kHz"."""
+    return f"{f / 1e3:.3g} kHz" if f >= 1e3 else f"{f:.3g} Hz"
+
+
+def spiral_warnings(modes: list[dict], dyn: dict | None, liquid: bool = False) -> list[str]:
+    """A warning when the curl of the force grows the motion faster than the gas (or liquid) damps it (#101)."""
     if dyn is None or not dyn["unstable"]:
         return []
     growing = [m["name"] for m, g in zip(modes, dyn["growth_rate"], strict=True) if g > 0]
+    if liquid:
+        return [f"The particle spirals out: the curl of the force grows its motion along {', '.join(growing)} "
+                f"at {max(dyn['growth_rate']):.3g} /s, faster than the liquid's drag damps it."]
     p_star = dyn["pressure_threshold"]
     return [f"The particle spirals out at this pressure: the curl of the force grows its motion "
             f"along {', '.join(growing)} at {max(dyn['growth_rate']):.3g} /s, faster than the gas "
@@ -989,8 +1089,14 @@ def _dynamics(s: dict, trap, modes: list[dict], mass: float, hybrid: bool = Fals
     env = s["environment"]
     T, p, gas = float(env["temperature"]), float(env["pressure"]), env["gas"]
     radius = float(s["particle"]["radius"])
-    g = gas_properties(gas, T)
-    gamma = gas_damping(p, radius, mass, g["viscosity"], g["mass"], T)
+    liquid = env.get("liquid")
+    if liquid is not None:
+        # Stokes drag in the liquid (#144): no pressure changes it
+        from .rates import liquid_viscosity
+        gamma = 6 * math.pi * liquid_viscosity(liquid, T, env.get("viscosity")) * radius / mass
+    else:
+        g = gas_properties(gas, T)
+        gamma = gas_damping(p, radius, mass, g["viscosity"], g["mass"], T)
     d = dynamics(K, mass, gamma, [m["axis"] for m in modes])
     need = d["damping_needed"]
     Ks = 0.5 * (K + K.T)
@@ -1000,14 +1106,16 @@ def _dynamics(s: dict, trap, modes: list[dict], mass: float, hybrid: bool = Fals
     if hybrid:
         notes.append("Paul trap: the RF enters as its time-averaged pseudopotential, which has no curl; the curl is "
                      "the light's, and the RF's parametric resonances are the Floquet check of the paul block")
-    if env["medium_index"] != 1:
+    if liquid is not None:
+        notes.append(f"the damping is the {liquid}'s Stokes drag")
+    elif env["medium_index"] != 1:
         notes.append("medium index is not 1 but the gas damping assumes a dilute gas")
     return dict(
         growth_rate=d["growth_rate"],
         unstable=d["unstable"],
         damping_needed=need,
         gas_damping=gamma,
-        pressure_threshold=damping_pressure(need, radius, mass, gas, T) if need > 0 else None,
+        pressure_threshold=damping_pressure(need, radius, mass, gas, T) if need > 0 and liquid is None else None,
         curl=curl(K),
         curl_ratio=float(np.linalg.norm(0.5 * (K - K.T)) / max(np.linalg.norm(Ks), 1e-300)),
         K=[[float(v) for v in row] for row in K],

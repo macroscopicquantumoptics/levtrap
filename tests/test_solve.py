@@ -42,7 +42,8 @@ def test_result_shape(ott):
     assert ott["modes"][2]["axis"] == [0.0, 0.0, 1.0]
     assert all(m["frequency"] > 0 and m["depth"] > 0 for m in ott["modes"])
     assert ott["depth"]["J"] == pytest.approx(min(m["depth"] for m in ott["modes"]))
-    assert ott["warnings"] == []
+    # OTT's benchmark sphere is in a medium of index 1.33 with no liquid set: its optics, a gas's damping
+    assert [w for w in ott["warnings"] if "no liquid is set" not in w] == []
     assert "curves" not in ott
     json.dumps(ott)  # plain JSON
 

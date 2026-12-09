@@ -17,6 +17,11 @@ test("the page lists every check, paper and comparison, and links each check's t
   for (const g of report.groups) await expect(page.getByRole("heading", { level: 2, name: g.title })).toBeVisible();
   await expect(page.getByTestId("validation-papers").locator("tbody tr")).toHaveCount(report.papers.length);
   await expect(page.getByTestId("validation-comparisons").locator("tbody tr")).toHaveCount(report.comparisons.length);
+  // the theory and simulation papers (#151), each with the script that compares it
+  const theory = page.getByTestId("validation-theory");
+  await expect(theory.locator("tbody tr")).toHaveCount(report.theory.length);
+  await expect(theory.getByRole("link", { name: "tests/test_mie_published.py" })).toHaveAttribute("href", `${REPO}/blob/main/tests/test_mie_published.py`);
+  await theory.screenshot({ path: `${SHOTS}/validation-theory.png` });
   // a check leads to its test on GitHub
   const mie = page.getByTestId("validation-check").filter({ hasText: "An independent Mie code" });
   await expect(mie.getByRole("link", { name: "test_tmatrix_mie.py" })).toHaveAttribute("href", `${REPO}/blob/main/tests/test_tmatrix_mie.py`);

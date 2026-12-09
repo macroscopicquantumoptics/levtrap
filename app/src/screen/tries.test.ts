@@ -161,7 +161,8 @@ for (const id of ["ws2-bottle", "ws2-counter-bottle"]) {
     assert.ok(b.dynamics?.unstable, "the preset spirals out");
     assert.equal(a.dynamics?.unstable, false, "the gas holds it");
     assert.equal(v.tone, "ok");
-    assert.match(v.text, /^Stable trap\./);
+    // two beams: the verdict says the particle sits in the dark (#139)
+    assert.match(v.text, /^Stable dark trap: /);
     freqs(a).forEach((f, i) => near(f, freqs(b)[i], 1e-3, "frequency"));
     near(a.depth.kT, b.depth.kT, 1e-3, "depth");
   };
@@ -186,6 +187,18 @@ CHECKS["ws2-counter-bottle/radius"] = (b, a, v) => {
   near(freqs(a)[0], 30.1e3, 0.01, "f_x");
   near(freqs(a)[2], 47.9e3, 0.01, "f_z");
   assert.ok(Math.hypot(...a.equilibrium!) < 1e-9, "at the focus");
+};
+
+// in water (#144): the stiffness and the corner frequency
+const kappas = (r: Result) => r.liquid!.modes.map((m) => m.stiffness!);
+const corners = (r: Result) => r.liquid!.modes.map((m) => m.corner_frequency!);
+CHECKS["water-bead/power"] = (b, a) => {
+  kappas(a).forEach((k, i) => near(k / kappas(b)[i], 2, 0.02, "stiffness ratio"));
+  corners(a).forEach((f, i) => near(f / corners(b)[i], 2, 0.02, "corner frequency ratio"));
+};
+CHECKS["water-bead/temperature"] = (b, a) => {
+  kappas(a).forEach((k, i) => near(k, kappas(b)[i], 1e-3, "stiffness"));
+  corners(a).forEach((f, i) => near(f / corners(b)[i], 1.45, 0.02, "corner frequency ratio"));
 };
 
 test("every line says what the engine shows after its change", { timeout: 1_200_000 }, async () => {

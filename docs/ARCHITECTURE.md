@@ -324,6 +324,12 @@ A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
   "rates": {"gas_damping": …, "recoil_heating": [...], "reheating_phonons_per_s": [...],
             "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78, #95)
             "scattered_moments": {"mean": [...], "second": [[...]]}},  // <n>, <n n> of the Mie pattern (#78)
+  "light": {"intensity": 1.3e9, "peak": 1.0e11,    // W/m²: at the equilibrium; the most on the three lab planes (#139)
+            "fraction": 0.013, "dark": true},       // intensity / peak; dark below 0.1. With light and an equilibrium
+  "recoil_ratio": {"wavelength": 1.55e-6,          // Γ/Ω per mode, three ways (#139)
+                   "modes": [{"name": "z", "paper": 0.026,  // ω P_sca/(5 m c² Ω²), P_sca as arXiv:2607.09896 (ED+MD+EQ+MQ, /4)
+                              "physical": 0.10,      // the same formula with the full P_sca
+                              "levtrap": 0.49}]},    // rates' recoil_heating / Ω: beyond the dipole
   "dynamics": {"growth_rate": [9.7e3, 9.7e3, -1.7e-4],  // 1/s per mode, with the curl and the gas damping (#101)
                "unstable": true,                        // some motion grows at this pressure
                "damping_needed": 1.95e4, "gas_damping": 3.3e-4,  // 1/s

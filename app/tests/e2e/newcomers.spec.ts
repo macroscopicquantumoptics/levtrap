@@ -251,6 +251,7 @@ test.describe("4: things to try", () => {
     await page.getByTestId("try-ws2-counter-bottle-pressure").click();
     await settled(page);
     await expect(page.getByTestId("verdict")).toHaveAttribute("data-tone", "ok");
-    await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+    // two beams cancelling at the focus: dark to rounding (#139)
+    await expect(page.getByTestId("verdict")).toContainText("Stable dark trap: the particle sits where the light is less than 0.01 % of its peak.");
   });
 });

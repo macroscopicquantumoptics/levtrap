@@ -72,6 +72,11 @@ def quantity(result: dict, name: str) -> float | None:
     * ``recoil_heating.<axis>``: [phonons/s], photon recoil alone;
     * ``reheating.<axis>``: [phonons/s], recoil plus gas, what a reheating
       measurement with the feedback off sees;
+    * ``stiffness.<axis>``: a mode's stiffness [N/m] (#151);
+    * ``recoil_ratio.<axis>``: levtrap's own recoil over the trap frequency,
+      ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
+    * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
+      ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -98,6 +103,16 @@ def quantity(result: dict, name: str) -> float | None:
     if head == "secular":
         kind, _, axis = tail.partition(".")
         return ((result.get("paul") or {}).get("secular") or {}).get(kind, {}).get(axis)
+    if head == "stiffness":
+        return next((m["stiffness"] for m in result["modes"] if m["name"] == tail), None)
+    if head in ("recoil_ratio", "recoil_ratio_dipole"):
+        modes = (result.get("recoil_ratio") or {}).get("modes", [])
+        key = "levtrap" if head == "recoil_ratio" else "physical"
+        return next((m[key] for m in modes if m["name"] == tail), None)
+    if head == "cavity":
+        key, _, axis = tail.partition(".")
+        modes = (result.get("cavity") or {}).get("modes", [])
+        return next((m.get(key) for m in modes if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
@@ -106,7 +121,8 @@ def quantity(result: dict, name: str) -> float | None:
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
+_MODELS_OF = {"stiffness": ("modes",), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+              "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
 
@@ -379,6 +395,15 @@ PSEUDO_VS_EXACT_INTRO = (
 )
 
 
+THEORY_INTRO = ("Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives "
+                "the method, issue #151). Each figure is digitised into [`digitised/`](digitised/README.md), its "
+                "tolerance set before computing, and [`run.py`](../../examples/validation/run.py) compares levtrap "
+                "point by point.")
+
+#: A theory entry's status in references.json, in words.
+THEORY_STATUS = {"pass": "agrees", "fail": "disagrees", "not read": "not read"}
+
+
 def _num(v: Any) -> Any:
     """A number for the JSON, unrounded so each page rounds it once; None and the rest as they are."""
     if isinstance(v, bool) or v is None or not isinstance(v, (int, float, np.floating)):
@@ -440,6 +465,8 @@ def report() -> dict:
         "references_intro": REFERENCES_INTRO,
         "papers": papers,
         "comparisons": comparisons,
+        "theory_intro": THEORY_INTRO,
+        "theory": theory_rows(refs),
         "mie_vs_dipole_intro": MIE_VS_DIPOLE_INTRO,
         "mie_vs_dipole": mie,
         "pseudo_vs_exact_intro": PSEUDO_VS_EXACT_INTRO,
@@ -481,6 +508,7 @@ def readme(data: dict | None = None) -> str:
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
+    lines += theory_section(data)
     lines += ["## Mie theory against the dipole approximation", "", data["mie_vs_dipole_intro"], "",
               "| Radius | k a | x | y | z |", "|---|---|---|---|---|"]
     for row in data["mie_vs_dipole"]:
@@ -496,6 +524,30 @@ def readme(data: dict | None = None) -> str:
                      f"| {_fmt(row['ratio'], 4)} | {row['model']} |")
     lines.append("")
     return "\n".join(lines)
+
+
+def theory_rows(refs: dict) -> list[dict]:
+    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and script."""
+    rows = []
+    for e in refs.get("theory", []):
+        rows.append({
+            "id": e["id"], "paper": e.get("short") or short_citation(e), "url": _paper_url(e["citation"]),
+            "issue": e["issue"], "compares": e["compares"], "tolerance": e["tolerance"],
+            "script": e["script"], "script_path": e["script"].split(" ")[0],
+            "status": THEORY_STATUS[e["status"]], "why": e["why"],
+        })
+    return rows
+
+
+def theory_section(data: dict) -> list[str]:
+    """The README's table of the theory and simulation papers, from :func:`report`'s ``theory``."""
+    lines = ["## Theory and simulation papers", "", data["theory_intro"], "",
+             "| Paper | Compares | Tolerance | Script | Status |", "|---|---|---|---|---|"]
+    for t in data["theory"]:
+        link = f"[`{t['script']}`](../../{t['script_path']})"
+        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {link} | **{t['status']}**: {t['why']} |")
+    lines.append("")
+    return lines
 
 
 def untested_reason(entry: dict) -> str:

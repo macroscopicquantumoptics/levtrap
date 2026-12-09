@@ -145,6 +145,8 @@ test("each card carries one badge for what its numbers are checked against (#119
     "paul-ring": "paper comparison pending",
     "ws2-bottle": "from a checked paper",
     "ws2-counter-bottle": "after a checked paper",
+    // Viana et al. (#144) is still to be read
+    "water-bead": "paper comparison pending",
   });
   const tones = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).tone]));
   assert.equal(tones.tweezer, "differs");

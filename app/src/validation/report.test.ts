@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { g, paperTone, pieces, REPORT, subscripts } from "./report.ts";
+import { g, paperTone, pieces, REPORT, subscripts, theoryTone } from "./report.ts";
 
 const REPO = "https://github.com/o/r";
 
@@ -45,4 +45,12 @@ test("subscripts are marked, the rest is left alone", () => {
   assert.deepEqual(subscripts("500 k_BT"), [{ base: "500 k", sub: "B" }, { base: "T" }]);
   assert.deepEqual(subscripts("no math here"), [{ base: "no math here" }]);
   assert.deepEqual(pieces("only *verified* ones", REPO)[1], { kind: "em", text: "verified" });
+});
+
+test("the theory papers (#151) are in the report, each with its script and a badge", () => {
+  assert.ok(REPORT.theory.length > 0);
+  for (const t of REPORT.theory) {
+    assert.ok(t.script.startsWith(t.script_path), t.id);
+    assert.ok(["agrees", "disagrees", "untested"].includes(theoryTone(t)), t.id);
+  }
 });

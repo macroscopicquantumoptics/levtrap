@@ -101,6 +101,13 @@ const CASES: Case[] = [
   // the particle's size next to the light, and the number of fields (#122)
   ["large sphere warns", edit((s) => (s.particle.radius = 3e-6))],
   ["large sphere in water", edit((s) => { s.particle.radius = 2.5e-6; s.environment.medium_index = 1.33; })],
+  ["water as a liquid", edit((s) => { (s.environment as Record<string, unknown>).liquid = "water"; })],
+  ["water at a given viscosity", edit((s) => { Object.assign(s.environment, { liquid: "water", viscosity: 2e-3 }); })],
+  ["other liquid without viscosity", edit((s) => { Object.assign(s.environment, { liquid: "other", medium_index: 1.4 }); })],
+  ["unknown liquid", edit((s) => { Object.assign(s.environment, { liquid: "oil" }); })],
+  ["viscosity without a liquid", edit((s) => { Object.assign(s.environment, { viscosity: 1e-3 }); })],
+  ["liquid at index 1", edit((s) => { Object.assign(s.environment, { liquid: "water", medium_index: 1 }); })],
+  ["no liquid, said so", edit((s) => { Object.assign(s.environment, { liquid: null, viscosity: null }); })],
   ["10 um sphere refused", edit((s) => (s.particle.radius = 10e-6))],
   ["1 mm sphere refused", edit((s) => (s.particle.radius = 1e-3))],
   ["large sphere, ka at the shorter of two wavelengths", edit((s) => { s.particle.radius = 4e-6; s.trap.fields.push({ ...beam, id: "b2", wavelength: 3e-6 }); })],

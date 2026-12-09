@@ -24,6 +24,14 @@ import { withPattern } from "./files/results.ts";
 import { readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
+import { MyTrap } from "./MyTrap.tsx";
+import { Ask } from "./Ask.tsx";
+import { Lessons } from "./Lessons.tsx";
+import { LESSONS } from "./lessons.ts";
+import { QUESTIONS } from "./ask.ts";
+import type { QuestionId } from "./ask.ts";
+import { Search } from "./Search.tsx";
+import { searchEntries, type Entry } from "./search.ts";
 import { Tour } from "./tour/Tour.tsx";
 import { tourById, type Tour as TourData, type TourId } from "./tour/tours.ts";
 import type { Try } from "./tries.ts";
@@ -74,6 +82,9 @@ function readParams() {
     // storage blocked: the picker shows on every visit
   }
   const tour = tourById(q.get("tour")) ?? null;
+  // a link to a lesson (#142) or a question (#140), as the teachers' page gives them
+  const lesson = LESSONS.find((l) => l.id === q.get("lesson"))?.id ?? null;
+  const ask = QUESTIONS.find((x) => x.id === q.get("ask") && x.id !== "paper")?.id ?? null;
   // a tour's own preset, unless the link names one
   const preset = presetById(q.get("preset")) ?? (tour?.preset ? presetById(tour.preset) : undefined);
   // a shared setup wins over a link to a preset, which wins over what was being edited
@@ -89,8 +100,10 @@ function readParams() {
     pin: store ? restorePin(store, RESULT_BUILD) : null,
     fromLink: link !== null,
     recorded: q.get("recorded") !== "0",
-    firstVisit: !preset && !tour && !welcomed && restored.kind === "none" && !link,
+    firstVisit: !preset && !tour && !lesson && !ask && !welcomed && restored.kind === "none" && !link,
     tour,
+    lesson,
+    ask,
   };
 }
 
@@ -140,6 +153,15 @@ function ScreenBody({ engine }: ScreenProps) {
   const [tour, setTour] = useState<TourData | null>(params.tour);
   // the thing to try just made from the picker (#113), with the setup it made: its line shows while that setup is on screen
   const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
+  // "My trap" (#143): its dialog, open or not
+  const [myTrap, setMyTrap] = useState(false);
+  // the search box (#141), and what it found, highlighted as a tour step highlights a control
+  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState<Entry | null>(null);
+  // the question asked at the start (#140), or null
+  const [asked, setAsked] = useState<QuestionId | null>(params.ask);
+  // the lessons, open or not (#142)
+  const [learning, setLearning] = useState(params.lesson !== null);
   // the last pattern the Radiation tab computed, with the setup it belongs to: the results export carries it (#75)
   const [radiation, setRadiation] = useState<{ key: string; pattern: Pattern } | null>(null);
   const keepPattern = useCallback((of: Setup, pattern: Pattern) => {
@@ -236,6 +258,28 @@ function ScreenBody({ engine }: ScreenProps) {
     setTour(next);
   };
 
+  /** Go where a search result is (#141): open its part, tab, second row or action, and highlight it. */
+  const go = (entry: Entry) => {
+    setSearching(false);
+    const g = entry.go;
+    if (g.part) dispatch({ type: "select", id: g.part });
+    if (g.tab) setTab(g.tab);
+    if (g.more) setExpanded(true);
+    if (g.action === "presets") setPicker(true);
+    else if (g.action === "mytrap") setMyTrap(true);
+    else if (g.action === "tour") startTour("screen");
+    else if (g.action === "learn") setLearning(true);
+    else if (g.action === "share") void files.share();
+    else if (g.action === "python") files.python();
+    else if (g.action === "csv") files.exportCsv?.();
+    else if (g.action === "json") files.exportJson?.();
+    else if (g.action === "png") void files.exportPng();
+    else if (g.action === "save") files.save();
+    else if (g.action === "report") files.report();
+    // an action that opens its own window needs no highlight; one that needs a file chosen points at the File menu
+    if (!g.action || g.action === "open") setFound(entry);
+  };
+
   const closePicker = () => {
     setPicker(false);
     try {
@@ -254,6 +298,10 @@ function ScreenBody({ engine }: ScreenProps) {
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y" && !typing) {
         e.preventDefault();
         dispatch({ type: "redo" });
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        // the search box (#141), from anywhere, a field included
+        e.preventDefault();
+        setSearching(true);
       } else if (e.key === "Escape") {
         if (typing) (e.target as HTMLElement).blur();
         else dispatch({ type: "select", id: null });
@@ -296,6 +344,9 @@ function ScreenBody({ engine }: ScreenProps) {
           onTour={startTour}
           status={status}
           files={files}
+          onMyTrap={() => setMyTrap(true)}
+          onSearch={() => setSearching(true)}
+          onLearn={() => setLearning(true)}
         />
         {!narrow && (
           <div className={styles.corner}>
@@ -399,9 +450,64 @@ function ScreenBody({ engine }: ScreenProps) {
           closePicker();
         }}
         onClose={closePicker}
+        onAsk={(q) => {
+          closePicker();
+          setAsked(q);
+        }}
         onTour={(id) => {
           closePicker();
           startTour(id);
+        }}
+      />
+
+      <Ask
+        question={asked}
+        engine={engine}
+        onClose={() => setAsked(null)}
+        onAsk={(q) => {
+          // "Show me a trap from a paper" is the presets
+          setAsked(q === "paper" ? null : q);
+          if (q === "paper") setPicker(true);
+        }}
+        onOpen={(next) => {
+          edit(next, null);
+          setAsked(null);
+        }}
+      />
+
+      <Lessons
+        open={learning}
+        start={params.lesson}
+        engine={engine}
+        onClose={() => setLearning(false)}
+        onOpen={(next) => {
+          edit(next, null);
+          setLearning(false);
+        }}
+      />
+
+      <Search open={searching} entries={searching ? searchEntries(setup, answer.result) : []} onClose={() => setSearching(false)} onGo={go} />
+      {found && (
+        <Tour
+          key={found.id}
+          tour={{ id: "search", title: "Found", steps: [{ target: found.target, title: found.title, body: `${found.where}.` }] }}
+          onEnd={() => setFound(null)}
+        />
+      )}
+
+      <MyTrap
+        open={myTrap}
+        setup={setup}
+        engine={engine}
+        onClose={() => setMyTrap(false)}
+        onLoad={(next) => {
+          edit(next, null);
+          setMyTrap(false);
+        }}
+        onCalibrated={(next, note) => {
+          // the power is fitted: the screen says so while this setup is on it (#143); Undo goes back
+          edit(next, null);
+          setTried({ key: canonical(next), change: { id: "calibrated", label: "Power fitted", look: note, apply: (s) => s } });
         }}
       />
 

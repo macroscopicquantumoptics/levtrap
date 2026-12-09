@@ -57,6 +57,7 @@ The references are [`references.json`](references.json) (C3, issue #15; how they
 | Kamba and Aikawa, arXiv:2306.16598 (2023) | kamba2023_standing_wave | not tested: the power at the focus, the exact returned fraction and the relative focus positions are not stated, and the axial frequency depends on all three |
 | Bykov et al., arXiv:1905.04204 (2019) | bykov2019_linear_paul | not tested: the charge was found from the radial frequencies (so they cannot test levtrap), the axial frequency is only read off a spectrum, and the paper's axial formula and its quoted charge disagree by a factor of two in the end-cap term |
 | Dinter et al., arXiv:2409.08827 (2024) | dinter2024_parabolic_mirror | not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam |
+| Viana et al., Phys. Rev. E 75, 021914 (2007) | viana2007_liquid_tweezer | not tested: not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on |
 
 Every comparison:
 
@@ -77,6 +78,19 @@ Every comparison:
 | illetschek2026_ws2_dark_trap | frequency.z/frequency.x | 1.42 | 1.4 | 0.984 | ±10 % | yes | mie |
 | illetschek2026_ws2_dark_trap | equilibrium.z | 7.6e-08 m | 9.2e-08 m | 1.21 | ±25 % | yes | mie |
 | illetschek2026_ws2_dark_trap | depth.kT | 500 k_BT | 476 k_BT | 0.952 | ±15 % | yes | mie |
+
+## Theory and simulation papers
+
+Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the method, issue #151). Each figure is digitised into [`digitised/`](digitised/README.md), its tolerance set before computing, and [`run.py`](../../examples/validation/run.py) compares levtrap point by point.
+
+| Paper | Compares | Tolerance | Script | Status |
+|---|---|---|---|---|
+| Wiscombe (MIEV0); Bohren and Huffman (BHMIE) (#145) | Q_ext, Q_sca, g and the amplitudes S1, S2 of MIEV0's test cases and BHMIE's example, size parameters up to 1000 | the digits the source prints: 6 decimals for MIEV0, 5 for BHMIE | [`tests/test_mie_published.py`](../../tests/test_mie_published.py) | **agrees**: Every printed value agrees to its printed digits. |
+| Novotny and Hecht; Abramowitz and Stegun (#146) | the dipole stiffness of a small sphere in a weak Gaussian focus; the Mathieu stability edges at a != 0; gas damping in its free-molecular and continuum limits | written beside each check in the test, with where it comes from | [`tests/test_analytic_limits.py`](../../tests/test_analytic_limits.py) | **agrees**: Each limit agrees within the tolerance written beside it. |
+| Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. A 459 (2003) (#147) | the axial force against the axial offset, and the transverse and axial stiffness against the sphere radius (the stiffness peak and the trapping threshold) | from how precisely each figure can be read, written in case.json before computing | [`examples/validation/run.py maia_neto_mazolli`](../../examples/validation/run.py) | **not read**: arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet. |
+| Lepeshov et al., Phys. Rev. Lett. 130, 233601 (2023) (#148) | trap frequency, trap depth and recoil heating rates along x and z against radius, for Si and SiO2 spheres, across the Mie resonances | from how precisely each figure can be read, written in case.json before computing | [`examples/validation/run.py lepeshov2023`](../../examples/validation/run.py) | **not read**: arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet. |
+| Maurer et al., arXiv:2212.04838 (#149) | the recoil heating rates and the information radiation patterns against particle size, into the large-particle regime where the dipole formula fails | from how precisely each figure can be read, written in case.json before computing | [`examples/validation/run.py maurer2022`](../../examples/validation/run.py) | **not read**: arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet. |
+| Gonzalez-Ballestero et al., Phys. Rev. A 100, 013805 (2019) (#150) | the couplings g_x, g_y, g_z against the particle's place along the cavity's standing wave, the cooling rates against detuning, and the final occupations of their worked examples, including kappa below the trap frequency | from how precisely each figure can be read, written in case.json before computing | [`examples/validation/run.py gonzalez_ballestero2019`](../../examples/validation/run.py) | **not read**: arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet. |
 
 ## Mie theory against the dipole approximation
 
