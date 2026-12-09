@@ -79,10 +79,11 @@ def test_the_filled_objective_is_the_richards_wolf_focus(filling):
     I_lt = intensity(levtrap_beam(filling).em_field_xyz(pts))
     # the same focal intensity, to a constant, over the whole focal volume
     scale = I_lt.max() / I_rw.max()
-    np.testing.assert_allclose(I_lt, scale * I_rw, atol=2e-4 * I_lt.max())
+    # (3e-8 since the pupil is projected, not point matched, #157; 2e-5 before)
+    np.testing.assert_allclose(I_lt, scale * I_rw, atol=1e-6 * I_lt.max())
     # and the same dipole frequency ratios
     np.testing.assert_allclose(curvature_ratios(levtrap_beam(filling).em_field_xyz),
-                               curvature_ratios(lambda p: richards_wolf(p, filling)), rtol=1e-3)
+                               curvature_ratios(lambda p: richards_wolf(p, filling)), rtol=1e-6)
 
 
 def test_the_ideal_objective_gives_the_ratios_levtrap_reports():

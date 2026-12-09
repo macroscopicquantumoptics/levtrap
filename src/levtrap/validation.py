@@ -246,9 +246,9 @@ CHECKS = [
      "shows where the two part as the sphere grows ([`test_literature.py`](../../tests/test_literature.py))."),
     ("The focus of an objective",
      "levtrap's filled objective matches an independent Richards-Wolf integral. The test holds the focal "
-     "intensity to 2e-4 of the peak and the curvature ratios to 1e-3 "
+     "intensity to 1e-6 of the peak and the curvature ratios to 1e-6 "
      "([`test_focus_richards_wolf.py`](../../tests/test_focus_richards_wolf.py), "
-     "`test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 2e-5 at "
+     "`test_the_filled_objective_is_the_richards_wolf_focus`); [`focus.md`](focus.md) reports 3e-8 at "
      "fillings 0.7 and 1.25. With spherical aberration in the pupil it matches to 2e-5 "
      "(`test_an_aberrated_objective_is_the_richards_wolf_focus_with_that_pupil_phase`)."),
 ]
