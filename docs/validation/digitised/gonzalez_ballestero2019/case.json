@@ -1,0 +1,538 @@
+{
+  "paper": "C. Gonzalez-Ballestero, P. Maurer, D. Windey, L. Novotny, R. Reimann, O. Romero-Isart, Phys. Rev. A 100, 013805 (2019), doi:10.1103/PhysRevA.100.013805, arXiv:1902.01282v1 (read from the arXiv v1 source and PDF)",
+  "read_by": "a Claude Code session, 2026-12-09; tolerances written before any levtrap computation of this case",
+  "setup": {
+    "version": 1,
+    "particle": {
+      "radius": 5e-08,
+      "n": 1.438749,
+      "k": 0.0,
+      "density": 2200.0
+    },
+    "environment": {
+      "pressure": 0.3,
+      "temperature": 300.0,
+      "gas": "air"
+    },
+    "trap": {
+      "fields": [
+        {
+          "kind": "beam",
+          "id": "tweezer",
+          "wavelength": 1.55e-06,
+          "power": 0.5,
+          "focus": {
+            "kind": "lens",
+            "waist": 1.08e-06
+          },
+          "mode": {
+            "type": "hg",
+            "indices": [
+              0,
+              0
+            ]
+          },
+          "polarisation": "x",
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "kind": "cavity",
+          "driven_by": "tweezer",
+          "direction": [
+            0.173648177667,
+            0.984807753012,
+            0.0
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "length": 0.00646,
+          "waist": 4.8e-05,
+          "linewidth": 1060000.0,
+          "detuning": -400000.0,
+          "phase": -0.7853981633974483
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "particle.radius": {
+      "value": 5e-08,
+      "source": "p. 10, Sec. IV: 'we will take R = 50 nm for the sake of definiteness' (Table I gives (70 +- 20) nm); the R of every figure used here (file names *_R50)",
+      "flag": "stated"
+    },
+    "particle.n": {
+      "value": 1.438749,
+      "source": "Table I (p. 10): SiO2 permittivity at 1.55 um, eps = 2.07 (Malitson); n = sqrt(eps)",
+      "flag": "stated"
+    },
+    "particle.k": {
+      "value": 0.0,
+      "source": "Table I: eps = 2.07 real; the polarisability alpha = eps0 eps_c V is real (Eq. 3, p. 2)",
+      "flag": "stated"
+    },
+    "particle.density": {
+      "value": 2200.0,
+      "source": "Table I (p. 10): rho = 2200 kg/m^3",
+      "flag": "stated"
+    },
+    "environment.pressure": {
+      "value": 0.3,
+      "source": "Figs. 6(a), 7, 9 (p. 13-14): P = 3e-3 mbar = 0.3 Pa. Only the curves of Fig. 9 depend on it (gas heating and damping); the couplings, displacements, PSD plateaus, frequencies and recoil do not",
+      "flag": "stated"
+    },
+    "environment.temperature": {
+      "value": 300.0,
+      "source": "not printed as a number ('thermal state at room temperature', p. 6). Inferred: Table II's Gamma^(p)_j / 2pi = 28.6, 24.5, 85.7 GHz x P_mbar equal gamma k_B T / (2 hbar Omega'_j) with gamma = 2pi x 1.1 kHz/mbar (Eq. 93) only for T = 300 K; and the uncooled curves of Fig. 9(a,b) sit at 300.0 K",
+      "flag": "inferred"
+    },
+    "environment.gas": {
+      "value": "air",
+      "source": "p. 9, Eq. 87: 'the mean free path of the air molecules'; the molecular mass m0 is not printed. Eq. 93 (gamma = 2pi x 1.1 kHz x P_mbar) is compared as its own curve",
+      "flag": "inferred"
+    },
+    "trap.fields.0.wavelength": {
+      "value": 1.55e-06,
+      "source": "Table I (p. 10): lambda_0 = 1.55 um",
+      "flag": "stated"
+    },
+    "trap.fields.0.power": {
+      "value": 0.5,
+      "source": "Table I (p. 10): P_t = 0.5 W",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus": {
+      "value": {
+        "kind": "lens",
+        "waist": 1.08e-06
+      },
+      "source": "p. 11: W_t = 1.08 um, with A_x = 1.03, A_y = 0.89 (Eqs. 14-16, p. 3: a paraxial zeroth-order Hermite-Gauss beam, elliptical waists A_x W_t, A_y W_t; E0 = sqrt(4 P_t / (pi eps0 c W_t^2 A_x A_y))). levtrap has no elliptical paraxial beam: it takes W_t as the waist of its (vector, OTT point-matched) Gaussian beam, whose own x/y asymmetry comes from the polarisation. A_x, A_y are not represented; their product changes the paper's E0^2 by 1/(A_x A_y) = 1.09. The paper chose W_t, A_x, A_y to match measured frequencies (a fit, not a lens)",
+      "flag": "inferred"
+    },
+    "trap.fields.0.mode": {
+      "value": {
+        "type": "hg",
+        "indices": [
+          0,
+          0
+        ]
+      },
+      "source": "p. 3: 'zeroth order Hermite-Gaussian beam'",
+      "flag": "stated"
+    },
+    "trap.fields.0.polarisation": {
+      "value": "x",
+      "source": "p. 3 and Fig. 2: tweezer polarised along x, propagating along z",
+      "flag": "stated"
+    },
+    "trap.fields.0.direction": {
+      "value": [
+        0,
+        0,
+        1
+      ],
+      "source": "p. 2: tweezer along z; origin at its intensity maximum (Fig. 2). The paper writes fields as E e^{+i w t} with E ~ e^{+i k0 z}; the sign of its propagation only flips the sign of the Z displacement, which is not compared",
+      "flag": "stated"
+    },
+    "trap.fields.1.direction": {
+      "value": [
+        0.17364817766693033,
+        0.984807753012208,
+        0.0
+      ],
+      "source": "p. 4, Eq. 17: cavity axis e_cav = sin(Theta) e_x + cos(Theta) e_y; Theta = 10 deg in Figs. 3(a), 4(a), 6, 9",
+      "flag": "stated"
+    },
+    "trap.fields.1.position": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "source": "p. 4: the cavity mode cos(k_c y' - phi) is written about the origin, y' = x sin(Theta) + y cos(Theta)",
+      "flag": "stated"
+    },
+    "trap.fields.1.length": {
+      "value": 0.00646,
+      "source": "Table I (p. 10): L_c = 6.46 mm; V_c = pi W_c^2 L_c / 4 (p. 4), the same mode volume as levtrap's",
+      "flag": "stated"
+    },
+    "trap.fields.1.waist": {
+      "value": 4.8e-05,
+      "source": "Table I (p. 10): W_c = 48 um",
+      "flag": "stated"
+    },
+    "trap.fields.1.linewidth": {
+      "value": 1060000.0,
+      "source": "Table I (p. 10): 2 kappa = 2pi x 1.06 MHz. The paper's kappa is the field decay rate (half the FWHM; Table I caption, and L_c = pi c / (2 kappa F) on p. 4); levtrap's linewidth is the FWHM kappa/2pi, i.e. 2 kappa_paper / 2pi = 1.06 MHz",
+      "flag": "stated"
+    },
+    "trap.fields.1.detuning": {
+      "value": -400000.0,
+      "source": "p. 11: delta' = 2pi x 400 kHz 'unless stated otherwise' (Figs. 3, 4, 6, 9a-c). delta' = omega~_c - omega_0 > 0 (cavity above the laser) cools; levtrap's detuning is (omega_laser - omega_cavity)/2pi. delta' is the detuning with the particle in, which includes the dispersive shift Delta_c cos^2(phi) <= 2pi x 3.4 kHz; levtrap's input is the bare detuning, to which it adds that shift, so -delta'/2pi is exact to within Delta_c cos^2(phi)/2pi = 1.7 kHz at phi = pi/4 (0.4 % of 400 kHz)",
+      "flag": "inferred"
+    },
+    "trap.fields.1.phase": {
+      "value": -0.7853981633974483,
+      "source": "phi = pi/4 (p. 11: Fig. 3(b), 4(b), 6(a)). The paper's mode is cos(k_c y' - phi) (Eq. 17), levtrap's cos(k s + phase) with s = y' here, so phase = -phi. The phi sweeps use x_scale = -pi",
+      "flag": "inferred"
+    },
+    "trap.fields.1.driven_by": {
+      "value": "tweezer",
+      "source": "p. 2: the cavity is driven only by light the particle scatters from the tweezer (cavity axis orthogonal to the tweezer)",
+      "flag": "stated"
+    }
+  },
+  "curves": [
+    {
+      "source": "Eq. 92 (p. 11): Omega'_x/2pi, printed",
+      "file": "eq92_frequency_x.csv",
+      "quantity": "frequency.x",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000000.0,
+      "tolerance_rel": 0.042,
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.12 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+    },
+    {
+      "source": "Eq. 92 (p. 11): Omega'_y/2pi, printed",
+      "file": "eq92_frequency_y.csv",
+      "quantity": "frequency.y",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000000.0,
+      "tolerance_rel": 0.036,
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.14 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+    },
+    {
+      "source": "Eq. 92 (p. 11): Omega'_z/2pi, printed",
+      "file": "eq92_frequency_z.csv",
+      "quantity": "frequency.z",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000000.0,
+      "tolerance_rel": 0.125,
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.04 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+    },
+    {
+      "source": "Fig. 6(a) (p. 13): the line at Omega'_x",
+      "file": "fig6a_frequency_x.csv",
+      "quantity": "frequency.x",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.005,
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+    },
+    {
+      "source": "Fig. 6(a) (p. 13): the line at Omega'_y",
+      "file": "fig6a_frequency_y.csv",
+      "quantity": "frequency.y",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.005,
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+    },
+    {
+      "source": "Fig. 6(a) (p. 13): the line at Omega'_z",
+      "file": "fig6a_frequency_z.csv",
+      "quantity": "frequency.z",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.005,
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+    },
+    {
+      "source": "Table II (p. 11): Gamma^(r)_x/2pi",
+      "file": "table2_recoil_x.csv",
+      "quantity": "recoil_heating.x",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 12566.370614359172,
+      "tolerance_rel": 0.056,
+      "tolerance_why": "printed digits: +-0.005 kHz on 0.09 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+    },
+    {
+      "source": "Table II (p. 11): Gamma^(r)_y/2pi",
+      "file": "table2_recoil_y.csv",
+      "quantity": "recoil_heating.y",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 12566.370614359172,
+      "tolerance_rel": 0.034,
+      "tolerance_why": "printed digits: +-0.005 kHz on 0.15 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+    },
+    {
+      "source": "Table II (p. 11): Gamma^(r)_z/2pi",
+      "file": "table2_recoil_z.csv",
+      "quantity": "recoil_heating.z",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 12566.370614359172,
+      "tolerance_rel": 0.0027,
+      "tolerance_why": "printed digits: +-0.005 kHz on 1.89 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+    },
+    {
+      "source": "Eq. 93 (p. 12): gamma = 2pi x 1.1 kHz x P_mbar",
+      "file": "eq93_gas_damping.csv",
+      "quantity": "gas_damping",
+      "sweep": "environment.pressure",
+      "x_scale": 100.0,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.046,
+      "tolerance_why": "printed to two digits: 1.1 +- 0.05 kHz/mbar. Read at 0.01 mbar (free molecular, as Eq. 87 assumes)"
+    },
+    {
+      "source": "Fig. 4(a) (p. 11): |g'_x|/2pi against phi",
+      "file": "fig4a_gx.csv",
+      "quantity": "cavity.coupling.x",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.04,
+      "tolerance_why": "vector path, centre of the stroke; axis calibrated on 6 labelled ticks (10 kHz per 30.16 pt), reading +-0.2 pt = +-0.07 kHz, relative to the smallest point kept (1.70 kHz: 3.9 %)"
+    },
+    {
+      "source": "Fig. 4(a) (p. 11): |g'_y|/2pi against phi",
+      "file": "fig4a_gy.csv",
+      "quantity": "cavity.coupling.y",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.01,
+      "tolerance_why": "vector path, centre of the stroke; axis calibrated on 6 labelled ticks (10 kHz per 30.16 pt), reading +-0.2 pt = +-0.07 kHz, relative to the smallest point kept (8.9 kHz: 0.7 %, rounded up to 1 %)"
+    },
+    {
+      "source": "Fig. 4(a) (p. 11): |g'_z|/2pi against phi",
+      "file": "fig4a_gz.csv",
+      "quantity": "cavity.coupling.z",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.01,
+      "tolerance_why": "vector path, centre of the stroke; axis calibrated on 6 labelled ticks (10 kHz per 30.16 pt), reading +-0.2 pt = +-0.07 kHz, relative to the smallest point kept (25.1 kHz: 0.3 %, rounded up to 1 %)"
+    },
+    {
+      "source": "Fig. 3(a) (p. 10): 2 beta_x r_x0, the cavity's displacement of the X equilibrium, against phi (plotted x10)",
+      "file": "fig3a_displacement_x.csv",
+      "quantity": "equilibrium.x",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1e-10,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "vector path; 10 nm (plotted) per 35.66 pt, reading +-0.2 pt = +-0.056 nm plotted, relative to the smallest |point| kept (1.97: 2.9 %). y_scale 1e-10: the figure plots 10 x the displacement in nm. Signs depend on the phi -> -phase mapping and the detuning sign; both are recorded in provenance"
+    },
+    {
+      "source": "Fig. 3(a) (p. 10): 2 beta_y r_y0, the cavity's displacement of the Y equilibrium, against phi (plotted x10)",
+      "file": "fig3a_displacement_y.csv",
+      "quantity": "equilibrium.y",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1e-10,
+      "tolerance_rel": 0.01,
+      "tolerance_why": "vector path; 10 nm (plotted) per 35.66 pt, reading +-0.2 pt = +-0.056 nm plotted, relative to the smallest |point| kept (8.2: 0.7 %, rounded up to 1 %). y_scale 1e-10: the figure plots 10 x the displacement in nm. Signs depend on the phi -> -phase mapping and the detuning sign; both are recorded in provenance"
+    },
+    {
+      "source": "Fig. 6(b) (p. 13): low-pressure plateau of gamma_x/2pi (PSD FWHM), per phi",
+      "file": "fig6b_cooling_x.csv",
+      "quantity": "cavity.cooling_rate.x",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "vector path, log axis 33.68 pt per decade: +-0.2 pt = +-1.4 %; the plateau's first point (1e-5 mbar) also holds the gas damping 2pi x 1.1e-5 kHz, under 0.1 % of the smallest point (0.0175 kHz)"
+    },
+    {
+      "source": "Fig. 6(b) (p. 13): low-pressure plateau of gamma_y/2pi (PSD FWHM), per phi",
+      "file": "fig6b_cooling_y.csv",
+      "quantity": "cavity.cooling_rate.y",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "vector path, log axis 33.68 pt per decade: +-0.2 pt = +-1.4 %; the plateau's first point (1e-5 mbar) also holds the gas damping 2pi x 1.1e-5 kHz, under 0.1 % of the smallest point (0.0175 kHz)"
+    },
+    {
+      "source": "Fig. 6(b) (p. 13): low-pressure plateau of gamma_z/2pi (PSD FWHM), per phi",
+      "file": "fig6b_cooling_z.csv",
+      "quantity": "cavity.cooling_rate.z",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "vector path, log axis 33.68 pt per decade: +-0.2 pt = +-1.4 %; the plateau's first point (1e-5 mbar) also holds the gas damping 2pi x 1.1e-5 kHz, under 0.1 % of the smallest point (0.0175 kHz)"
+    },
+    {
+      "source": "Fig. 9(a) (p. 14): steady-state T_x against delta', phi = pi/4",
+      "file": "fig9_Tx_phi_pi4.csv",
+      "quantity": "cavity.occupation.x",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 173879.02545266427,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "vector path, log axes (86.06 pt per decade in T): +-0.3 pt = +-0.8 %; T -> <n> with the paper's own definition T = hbar Omega' <n>/k_B and Omega'_x/2pi = 119.834 kHz from the Fig. 6(a) line (+-0.13 %). The paper's trap-displacement heating Gamma^(d)_x (absent in levtrap) is 0.05 % of its gas heating at 3e-3 mbar"
+    },
+    {
+      "source": "Fig. 9(b) (p. 14): steady-state T_y against delta', phi = pi/4",
+      "file": "fig9_Ty_phi_pi4.csv",
+      "quantity": "cavity.occupation.y",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 149039.5200212764,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "vector path, log axes (86.06 pt per decade in T): +-0.3 pt = +-0.8 %; T -> <n> with the paper's own definition T = hbar Omega' <n>/k_B and Omega'_y/2pi = 139.806 kHz from the Fig. 6(a) line (+-0.13 %). The paper's trap-displacement heating Gamma^(d)_y (absent in levtrap) is 0.01 % of its gas heating at 3e-3 mbar"
+    }
+  ],
+  "pending_curves": [
+    {
+      "source": "Fig. 9(c) (p. 14): T_z against delta', phi = pi/4 and phi = 0",
+      "files": [
+        "fig9_Tz_phi_pi4.csv",
+        "fig9_Tz_phi_0.csv"
+      ],
+      "quantity": "cavity.occupation.z",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "y_scale": 521789.4757742862,
+      "tolerance_rel": 0.02,
+      "set": {
+        "fig9_Tz_phi_pi4.csv": {},
+        "fig9_Tz_phi_0.csv": {
+          "trap.fields.1.phase": 0.0
+        }
+      },
+      "tolerance_why": "as Fig. 9(a,b)",
+      "why_pending": "needs trap-displacement noise in levtrap: with sigma_z = 18.6 (p. 12) the paper's Gamma^(d)_z = 2pi x 10.7 MHz is 4.2 % of its gas heating at 3e-3 mbar (Table II), so the uncooled T_z is 312 K, not 300 K"
+    },
+    {
+      "source": "Fig. 9(a,b) (p. 14): T_x, T_y against delta', phi = pi/2",
+      "files": [
+        "fig9_Tx_phi_pi2.csv",
+        "fig9_Ty_phi_pi2.csv"
+      ],
+      "quantity": "cavity.occupation.<axis>",
+      "sweep": "trap.fields.1.detuning",
+      "x_scale": -1000000.0,
+      "tolerance_rel": 0.02,
+      "set": {
+        "trap.fields.1.phase": -1.5707963267948966
+      },
+      "tolerance_why": "as Fig. 9(a,b) phi = pi/4",
+      "why_pending": "run.py reads one setup per case; it needs a per-curve 'set' (dotted path -> value) applied before the sweep"
+    },
+    {
+      "source": "Fig. 3(a) (p. 10): cavity occupation |alpha_c|^2 against phi",
+      "files": [
+        "fig3a_photons.csv"
+      ],
+      "quantity": "cavity.photons",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1000000.0,
+      "tolerance_rel": 0.011,
+      "tolerance_why": "vector path, 0.5e6 photons per 42.80 pt: +-0.2 pt = +-2.3e3 photons, 1.1 % of the smallest kept point (0.217e6)",
+      "why_pending": "quantity() reads cavity.<key>.<axis> from the cavity's modes only; the cavity block's top-level 'photons' (and 'dispersive_shift') need a reader, e.g. cavity.photons"
+    },
+    {
+      "source": "Sec. IV text (p. 11): |delta' - delta_bare| = 2pi x 3.4 kHz at phi = 0",
+      "files": [
+        "text_dispersive_shift.csv"
+      ],
+      "quantity": "cavity.dispersive_shift",
+      "sweep": "trap.fields.1.phase",
+      "x_scale": -3.141592653589793,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.015,
+      "tolerance_why": "printed 3.4 +- 0.05 kHz",
+      "why_pending": "as photons: a reader for the cavity block's top-level dispersive_shift [Hz]. The paper's value is the magnitude of Delta_c = omega_c eps_c V / (2 V_c) (Eq. 32); levtrap's sign: Delta_eff - Delta, positive"
+    },
+    {
+      "source": "Fig. 3(a) (p. 10): Z displacement against phi",
+      "files": [
+        "fig3a_displacement_z.csv"
+      ],
+      "quantity": "equilibrium.z minus its value without the cavity",
+      "sweep": "trap.fields.1.phase",
+      "why_pending": "levtrap's equilibrium.z includes the Mie scattering force's offset, which the paper's gradient-only paraxial model has not; needs the cavity's own z shift (equilibrium with cavity minus without), and the sign depends on the propagation-direction convention (E ~ e^{i(w t + k z)} in the paper)"
+    },
+    {
+      "source": "Fig. 4(b) (p. 11): |g'_j|/2pi against Theta, phi = pi/4",
+      "files": [
+        "fig4b_gx.csv",
+        "fig4b_gy.csv",
+        "fig4b_gz.csv"
+      ],
+      "quantity": "cavity.coupling.<axis>",
+      "tolerance_rel": 0.01,
+      "tolerance_why": "vector path, 10 kHz per 42.10 pt: +-0.2 pt = +-0.05 kHz, 0.7 % of the smallest kept point (6.7 kHz)",
+      "why_pending": "needs a sweep of the cavity axis angle: trap.fields.1.direction = [sin Theta, cos Theta, 0] is two components; run.py sets one dotted path to x * x_scale"
+    },
+    {
+      "source": "Fig. 12(a,b) (p. 18): steady-state <n_j> against kappa' (resolved sidebands, kappa' < Omega')",
+      "files": [
+        "fig12a_nx.csv",
+        "fig12a_ny.csv",
+        "fig12a_nz.csv",
+        "fig12b_nx.csv",
+        "fig12b_ny.csv",
+        "fig12b_nz.csv"
+      ],
+      "quantity": "cavity.occupation.<axis>",
+      "sweep": "trap.fields.1.linewidth",
+      "x_scale": 2000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "vector path, log axes 41.0 pt per decade: +-0.3 pt = +-1.7 %",
+      "set": {
+        "a": {
+          "trap.fields.0.power": 0.075,
+          "trap.fields.1.detuning": -54150.0,
+          "trap.fields.1.phase": -1.1344640137963142,
+          "trap.fields.1.direction": [
+            0.7071067811865476,
+            0.7071067811865476,
+            0.0
+          ],
+          "environment.pressure": 1e-07
+        },
+        "b": {
+          "trap.fields.0.power": 3.0,
+          "trap.fields.1.detuning": -97810.0,
+          "trap.fields.1.phase": -1.0471975511965976,
+          "trap.fields.1.direction": [
+            0.7071067811865476,
+            0.7071067811865476,
+            0.0
+          ],
+          "environment.pressure": 1e-07
+        }
+      },
+      "set_provenance": "caption of Fig. 12 (p. 18): (a) P_t = 75 mW, delta' = Omega'_y, phi = 65 deg; (b) P_t = 3 W, delta' = Omega'_z, phi = 60 deg; Theta = pi/4, [S^(d)]^1/2 = 1e-16 m/sqrt(Hz); P = 1e-9 mbar (p. 15). delta' = Omega'_j at that power is not printed: inferred as Omega'_j(0.5 W) x sqrt(P_t/0.5 W) (Eq. 25: Omega ~ E0 ~ sqrt(P_t)) with the Fig. 6(a) lines: 139.81 x sqrt(0.15) = 54.15 kHz, 39.93 x sqrt(6) = 97.81 kHz (inferred). x_scale 2e3: levtrap's FWHM linewidth is 2 kappa'",
+      "why_pending": "needs per-curve 'set' in run.py, and trap-displacement noise: at S^1/2 = 1e-16 m/sqrt(Hz) the paper's 2 Gamma^(d) = pi m Omega^3 S / hbar is ~5 % of the y recoil heating in (a) and ~16 % of the x recoil heating in (b)"
+    }
+  ],
+  "conventions": {
+    "kappa": "the paper's kappa is the cavity FIELD decay rate (HWHM): 2 kappa = 2pi x 1.06 MHz (Table I). levtrap's linewidth = FWHM/2pi = 2 kappa_paper/2pi. Fig. 11-12 x axes are kappa'/2pi (HWHM)",
+    "detuning": "delta' = omega~_c - omega_0 (cavity minus laser, including the particle's dispersive shift); positive cools. levtrap detuning = (omega_laser - omega_cavity_bare)/2pi = -(delta' + Delta_c cos^2 phi)/2pi",
+    "phase": "cavity mode cos(k_c y' - phi) (Eq. 17); phi = 0 antinode, pi/2 node; levtrap phase = -phi",
+    "coupling": "H = sum_j g_j c^dag (b_j + b_j^dag) + H.c. (Eq. 88); g as an angular rate, plotted |g'|/2pi in kHz; g' = g chi_j, chi_j = sqrt(Omega_j/Omega'_j) ~ 1 (reservoir renormalisation). Same form as levtrap's hbar g = x_zpf |e . grad G|, x_zpf = sqrt(hbar/(2 m Omega)); the paper's zero-point length uses the trap frequency without the cavity spring, levtrap's the mode frequency with it",
+    "rates": "Gamma_j (recoil, gas, displacement) are position-localisation rates of -Gamma[q,[q,mu]], q = b + b^dag: phonon heating d<n>/dt = 2 Gamma_j; Table II prints Gamma/2pi in kHz. Gas: Gamma^(p) = m k_B T r0^2 gamma / hbar^2 = gamma k_B T/(2 hbar Omega), so 2 Gamma^(p) = levtrap's gas heating gamma k_B T/(hbar Omega). The cooling rate gamma_j is the FWHM of the motional PSD peak (energy damping, levtrap's cooling_rate A- - A+), from the full master equation (not adiabatic). The text's adiabatic estimate gamma ~ |g|^2 kappa / (kappa^2 + (delta' - Omega)^2) uses the HWHM kappa, half the standard g^2 kappa_FWHM/(kappa_FWHM^2/4 + ...) and without the Stokes term; it is not compared",
+    "recoil_P_sca": "dipole (long-wavelength) recoil from the tweezer x free-field term (Eq. 40), alpha = eps0 eps_c V real, eps_c = 3(eps-1)/(eps+2), no radiative correction; P_sca is not printed. Check against Table II: 2 Gamma^(r)_z = 2.37e4 /s for R = 50 nm at 0.5 W, consistent with the dipole P_sca with the incident photon's kick (7/5 along z, 1/5 along x, 2/5 along y)",
+    "temperature": "T_j = hbar Omega'_j <n_j> / k_B (p. 12), Omega' without the cavity spring",
+    "fields": "E(r,t) = (1/2)[E(r) e^{+i w0 t} + c.c.], E0 = sqrt(4 P_t/(pi eps0 c W_t^2 A_x A_y)) the peak field; cavity field per photon 2 sqrt(hbar w/(2 eps0 V_c)) peak, the same as levtrap's E_c = sqrt(2 hbar w/(eps0 V))",
+    "depth": "the paper defines no trap depth",
+    "photons_vs_phonons": "|alpha_c|^2 cavity photons; <n_j> phonons; recoil and gas rates as above in phonons/s after the factor 2"
+  }
+}

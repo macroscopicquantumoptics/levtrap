@@ -1,0 +1,6 @@
+# Table II (p. 11) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: Gamma^(r)_y/2pi = 0.15 kHz, the photon-recoil position-localisation rate of the dissipator -Gamma [q,[q,mu]]
+# its phonon heating rate is d<n>/dt = 2 Gamma (y_scale in case.json carries the 2 and the 2pi)
+# x = delta'/2pi in MHz at which levtrap reads it (20 MHz: the cavity's spring does not move levtrap's frequency, on which its recoil rate depends); y = Gamma^(r)/2pi in kHz
+# typed from the paper's text by a Claude Code session, 2026-12-09 (no digitiser: printed numbers)
+delta_over_2pi_MHz,Gamma_r_over_2pi_kHz
+20,0.15

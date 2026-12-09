@@ -1,0 +1,5 @@
+# Eq. (92) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1 (p. 11, Sec. IV): Omega'_x = 2pi x 0.12 MHz, printed to two decimals
+# x = delta'/2pi in MHz at which levtrap reads it (20 MHz, the paper's 'cavity off' detuning of Fig. 8); y = Omega'/2pi in MHz
+# typed from the paper's text by a Claude Code session, 2026-12-09 (no digitiser: printed numbers)
+delta_over_2pi_MHz,Omega_over_2pi_MHz
+20,0.12
