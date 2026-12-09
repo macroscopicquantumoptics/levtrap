@@ -92,7 +92,7 @@
    "checks": [
     {
      "title": "Focused-beam force: Maia Neto and Nussenzveig 2000",
-     "text": "On the axis of a filled objective (water, polystyrene, 78°, γ² = 0.99; #147), the paper's own partial-wave expansion, coded from the paper, gives its printed numbers (`test_maia_neto_eqs_4_to_8_give_the_printed_maximum`). With a soft pupil levtrap's axial efficiency is that expansion to 1e-5 at every offset (`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). The largest backward efficiency misses the printed 0.088 and 0.086 (±0.0005): levtrap gives 0.0887 and 0.0867. Its beam of a pupil cut at 39 % of its peak is not converged at Nmax 100; with more terms it tends to the paper's (`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees (`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
+     "text": "On the axis of a filled objective (water, polystyrene, 78°, γ² = 0.99; #147), the paper's own partial-wave expansion, coded from the paper, gives its printed numbers (`test_maia_neto_eqs_4_to_8_give_the_printed_maximum`). With a soft pupil levtrap's axial efficiency is that expansion to 1e-5 at every offset (`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). The largest backward efficiency misses the printed 0.088 and 0.086 (±0.0005): levtrap gives 0.0887 and 0.0867. Its beam of a pupil cut at 39 % of its peak is not converged at Nmax 100 (#158); with more terms it tends to the paper's (`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees (`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
     },
     {
      "title": "Silicon in a dark trap: Lepeshov et al. 2023",
@@ -449,7 +449,7 @@
    "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
    "script": "tests/test_theory_papers.py",
    "status": "partly",
-   "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+   "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #158). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
    "id": "lepeshov2023",

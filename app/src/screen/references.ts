@@ -340,7 +340,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #158). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
     "id": "lepeshov2023",

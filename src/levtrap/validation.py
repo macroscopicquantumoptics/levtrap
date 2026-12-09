@@ -349,7 +349,7 @@ CHECK_GROUPS = [
              "is that expansion to 1e-5 at every offset "
              "(`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). The largest backward efficiency misses "
              "the printed 0.088 and 0.086 (±0.0005): levtrap gives 0.0887 and 0.0867. Its beam of a pupil cut at "
-             "39 % of its peak is not converged at Nmax 100; with more terms it tends to the paper's "
+             "39 % of its peak is not converged at Nmax 100 (#158); with more terms it tends to the paper's "
              "(`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees "
              "(`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; "
              "[`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), "
