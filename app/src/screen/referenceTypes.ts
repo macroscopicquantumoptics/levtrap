@@ -39,3 +39,17 @@ export function shortCitation(r: Reference): string {
   const first = authors[0].replace(/ et al\.$/, "").split(" ").pop();
   return `${first}${etal || authors.length > 2 ? " et al." : authors.length === 2 ? ` and ${authors[1].split(" ").pop()}` : ""}, ${r.journal}`;
 }
+
+/** A theory or simulation paper levtrap is compared with (#151), as references.json's `theory` gives it. */
+export interface TheoryCheck {
+  id: string;
+  issue: number;
+  /** the citation as the table shows it */
+  cite: string;
+  compares: string;
+  tolerance: string;
+  /** "examples/validation/run.py <id>" or a test file */
+  script: string;
+  status: "pass" | "fail" | "not read";
+  why: string;
+}

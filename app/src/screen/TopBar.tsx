@@ -9,6 +9,7 @@ import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
+import { THEORY } from "./references.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
@@ -406,6 +407,24 @@ function Validation() {
             </div>
           );
         })}
+        <div data-testid="help-theory">
+          <dt>Theory papers</dt>
+          {THEORY.map((t) => (
+            <dd key={t.id} data-testid={`help-theory-${t.id}`}>
+              <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={t.status === "pass" ? "checked" : t.status === "fail" ? "differs" : "pending"}>
+                {t.status === "pass" ? "agrees" : t.status === "fail" ? "disagrees" : "not read yet"}
+              </span>{" "}
+              {t.cite}: {t.compares}. Tolerance: {t.tolerance}.{" "}
+              <a href={`${REPO}/blob/main/${t.script.split(" ")[0]}`} target="_blank" rel="noreferrer">
+                script
+              </a>{" "}
+              ·{" "}
+              <a href={issueUrl(t.issue)} target="_blank" rel="noreferrer">
+                issue #{t.issue}
+              </a>
+            </dd>
+          ))}
+        </div>
         <dd className={styles.checksMore}>
           Every comparison, with its tolerance and the test behind it:{" "}
           <a href={VALIDATION_URL} target="_blank" rel="noreferrer">
