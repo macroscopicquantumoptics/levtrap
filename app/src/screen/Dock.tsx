@@ -2,6 +2,7 @@
 
 import type { KeyboardEvent } from "react";
 import { engineMismatch } from "../engine/build.ts";
+import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
@@ -136,7 +137,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
           )}
         </ScrollRow>
         <StaleEngine status={status} />
-        <EngineLine status={status} answer={answer} />
+        <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
@@ -171,7 +172,7 @@ function StaleEngine({ status }: { status: EngineStatus | null }) {
 }
 
 /** Where the numbers on screen came from, and the state of the engine. */
-function EngineLine({ status, answer }: { status: EngineStatus | null; answer: Answer }) {
+function EngineLine({ status, answer, pending, setup }: { status: EngineStatus | null; answer: Answer; pending: boolean; setup: Setup }) {
   let text: string;
   let tone: "plain" | "bad" = "plain";
   let title: string | undefined;
@@ -188,7 +189,10 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
   } else {
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
-    if (answer.origin === "preset") text = "Recorded from the engine for this preset";
+    // a slow solve says how long it will take, and why (#165)
+    const slow = pending ? solveEstimate(setup, v.backend).text : null;
+    if (slow) text = `Computing, ${slow}`;
+    else if (answer.origin === "preset") text = "Recorded from the engine for this preset";
     else if (answer.origin === "saved") text = "Saved from your last visit; computing it again";
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";

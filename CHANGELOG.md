@@ -36,6 +36,11 @@ here.
 - Materials: Si over 0.25-1.45 um, rutile TiO2, PMMA, gold and silver, each
   with the range its data cover (`docs/materials.md`) (#162).
 - The setup as a JSON Schema, `docs/setup.schema.json` (#166).
+- A slow solve says how long it will take and why ("Computing, about 45 s: a
+  large sphere, ka ≈ 35"), calibrated against the page's own last solve; the
+  presets' native solve times in `docs/timings.md` (#165).
+- The site passes an axe-core audit (WCAG 2.1 AA): darker faint text and
+  warnings, and the plot tabs follow the arrow keys (#164).
 
 ## 0.1.0
 
