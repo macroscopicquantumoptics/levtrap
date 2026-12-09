@@ -1,7 +1,7 @@
 # Fig. 6(a) (p. 13) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: the vertical line marking Omega'_x (caption: 'the mechanical frequencies, Eq. 92')
-# x = delta'/2pi in MHz at which levtrap is to read it (20 MHz, the paper's own 'cavity off' detuning of Fig. 7, so the cavity's spring does not move levtrap's frequency); y = Omega'/2pi in kHz
+# x = delta'/2pi in MHz at which levtrap is to read it (1000 MHz: the cavity off, so its spring does not move levtrap's frequency, on which its recoil rate also depends; corrected from 20 MHz by an audit before any run); y = Omega'/2pi in kHz
 # tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each); the line's x position 266.559 pt
 # calibration: x ticks 0 kHz at 108.477 pt and 100 kHz at 240.395 pt (50 kHz at 174.434 pt)
 # read by a Claude Code session, 2026-12-09
 delta_over_2pi_MHz,Omega_over_2pi_kHz
-20,119.834
+1000,119.834

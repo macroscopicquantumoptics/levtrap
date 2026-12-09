@@ -60,7 +60,7 @@
           "length": 0.00646,
           "waist": 4.8e-05,
           "linewidth": 1060000.0,
-          "detuning": -400000.0,
+          "detuning": -401708.0,
           "phase": -0.7853981633974483
         }
       ]
@@ -94,12 +94,12 @@
     },
     "environment.temperature": {
       "value": 300.0,
-      "source": "not printed as a number ('thermal state at room temperature', p. 6). Inferred: Table II's Gamma^(p)_j / 2pi = 28.6, 24.5, 85.7 GHz x P_mbar equal gamma k_B T / (2 hbar Omega'_j) with gamma = 2pi x 1.1 kHz/mbar (Eq. 93) only for T = 300 K; and the uncooled curves of Fig. 9(a,b) sit at 300.0 K",
+      "source": "not printed as a number ('thermal state at room temperature', p. 8, for the free-field reservoirs). Inferred: Table II's Gamma^(p)_j / 2pi = 28.6, 24.5, 85.7 GHz x P_mbar equal gamma k_B T / (2 hbar Omega'_j) with gamma = 2pi x 1.1 kHz/mbar (Eq. 93) only for T = 300 K; and the uncooled curves of Fig. 9(a,b) sit at 300.0 K",
       "flag": "inferred"
     },
     "environment.gas": {
       "value": "air",
-      "source": "p. 9, Eq. 87: 'the mean free path of the air molecules'; the molecular mass m0 is not printed. Eq. 93 (gamma = 2pi x 1.1 kHz x P_mbar) is compared as its own curve",
+      "source": "Eq. 87 (p. 9) and the text after it (p. 10): 'the mean free path of the air molecules'; the molecular mass m0 is not printed. Eq. 93 (gamma = 2pi x 1.1 kHz x P_mbar) is compared as its own curve",
       "flag": "inferred"
     },
     "trap.fields.0.wavelength": {
@@ -117,7 +117,7 @@
         "kind": "lens",
         "waist": 1.08e-06
       },
-      "source": "p. 11: W_t = 1.08 um, with A_x = 1.03, A_y = 0.89 (Eqs. 14-16, p. 3: a paraxial zeroth-order Hermite-Gauss beam, elliptical waists A_x W_t, A_y W_t; E0 = sqrt(4 P_t / (pi eps0 c W_t^2 A_x A_y))). levtrap has no elliptical paraxial beam: it takes W_t as the waist of its (vector, OTT point-matched) Gaussian beam, whose own x/y asymmetry comes from the polarisation. A_x, A_y are not represented; their product changes the paper's E0^2 by 1/(A_x A_y) = 1.09. The paper chose W_t, A_x, A_y to match measured frequencies (a fit, not a lens)",
+      "source": "p. 11: W_t = 1.08 um, with A_x = 1.03, A_y = 0.89 (Eqs. 10-14, p. 3: a paraxial zeroth-order Hermite-Gauss beam, elliptical waists A_x W_t, A_y W_t; E0 = sqrt(4 P_t / (pi eps0 c W_t^2 A_x A_y))). levtrap has no elliptical paraxial beam: it takes W_t as the waist of its (vector, OTT point-matched) Gaussian beam, whose own x/y asymmetry comes from the polarisation. A_x, A_y are not represented; their product changes the paper's E0^2 by 1/(A_x A_y) = 1.09. The paper chose W_t, A_x, A_y to match measured frequencies (a fit, not a lens)",
       "flag": "inferred"
     },
     "trap.fields.0.mode": {
@@ -145,13 +145,22 @@
       "source": "p. 2: tweezer along z; origin at its intensity maximum (Fig. 2). The paper writes fields as E e^{+i w t} with E ~ e^{+i k0 z}; the sign of its propagation only flips the sign of the Z displacement, which is not compared",
       "flag": "stated"
     },
+    "trap.fields.0.position": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "source": "Fig. 2 caption (p. 3) and p. 3: 'the origin of coordinates is taken at the intensity maximum of the tweezer'; levtrap's beam position is its focus",
+      "flag": "stated"
+    },
     "trap.fields.1.direction": {
       "value": [
         0.17364817766693033,
         0.984807753012208,
         0.0
       ],
-      "source": "p. 4, Eq. 17: cavity axis e_cav = sin(Theta) e_x + cos(Theta) e_y; Theta = 10 deg in Figs. 3(a), 4(a), 6, 9",
+      "source": "p. 4, text above Eq. 15 (and y' in Eq. 17): cavity axis e_cav = sin(Theta) e_x + cos(Theta) e_y; Theta = 10 deg in Figs. 3(a), 4(a), 6, 9",
       "flag": "stated"
     },
     "trap.fields.1.position": {
@@ -160,7 +169,7 @@
         0,
         0
       ],
-      "source": "p. 4: the cavity mode cos(k_c y' - phi) is written about the origin, y' = x sin(Theta) + y cos(Theta)",
+      "source": "p. 4: the cavity mode cos(k_c y' - phi) (Eq. 15) is written about the origin, y' = x sin(Theta) + y cos(Theta)",
       "flag": "stated"
     },
     "trap.fields.1.length": {
@@ -179,13 +188,13 @@
       "flag": "stated"
     },
     "trap.fields.1.detuning": {
-      "value": -400000.0,
-      "source": "p. 11: delta' = 2pi x 400 kHz 'unless stated otherwise' (Figs. 3, 4, 6, 9a-c). delta' = omega~_c - omega_0 > 0 (cavity above the laser) cools; levtrap's detuning is (omega_laser - omega_cavity)/2pi. delta' is the detuning with the particle in, which includes the dispersive shift Delta_c cos^2(phi) <= 2pi x 3.4 kHz; levtrap's input is the bare detuning, to which it adds that shift, so -delta'/2pi is exact to within Delta_c cos^2(phi)/2pi = 1.7 kHz at phi = pi/4 (0.4 % of 400 kHz)",
+      "value": -401708.0,
+      "source": "p. 11: delta' = 2pi x 400 kHz 'unless stated otherwise' (Figs. 3, 4, 6, 9a-c). delta' = omega~_c - omega_0 > 0 (cavity above the laser) cools; levtrap's detuning is (omega_laser - omega_cavity)/2pi, the bare cavity's. delta' is the detuning with the particle in: delta' = delta_bare - Delta_c + (small terms) (p. 11), 'dominated by Delta_c', with Delta_c = omega_c eps_c V cos^2(phi) / (2 V_c) (Eq. 32, p. 5); from Table I and R = 50 nm, Delta_c/2pi = 3416.4 Hz at phi = 0 (the paper prints 3.4 kHz). levtrap adds the same shift (Re(alpha) E_c^2 f^2 / 4 hbar, the same formula) to its bare detuning, so its input is -(delta' + Delta_c cos^2 phi)/2pi = -(400 + 1.708) kHz at phi = pi/4, exact there; in the phi sweeps (Figs. 3a, 4a, 6b) the paper holds delta' fixed while levtrap holds this bare value, a detuning error of at most Delta_c/2 = 1.71 kHz (0.43 %) at phi = 0, pi/2. Sweeps of the detuning itself (Fig. 9, the frequency and recoil reads) set -delta'/2pi and leave out the shift (1.7 kHz, 0.43 % at 0.4 MHz)",
       "flag": "inferred"
     },
     "trap.fields.1.phase": {
       "value": -0.7853981633974483,
-      "source": "phi = pi/4 (p. 11: Fig. 3(b), 4(b), 6(a)). The paper's mode is cos(k_c y' - phi) (Eq. 17), levtrap's cos(k s + phase) with s = y' here, so phase = -phi. The phi sweeps use x_scale = -pi",
+      "source": "phi = pi/4 (p. 11: Fig. 3(b), 4(b), 6(a)). The paper's mode is cos(k_c y' - phi) (Eq. 15, p. 4; phi_c ~ 0 there), levtrap's cos(k s + phase) with s = y' here, so phase = -phi. The phi sweeps use x_scale = -pi",
       "flag": "inferred"
     },
     "trap.fields.1.driven_by": {
@@ -203,7 +212,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000000.0,
       "tolerance_rel": 0.042,
-      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.12 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.12 MHz. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Eq. 92 (p. 11): Omega'_y/2pi, printed",
@@ -213,7 +222,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000000.0,
       "tolerance_rel": 0.036,
-      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.14 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.14 MHz. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Eq. 92 (p. 11): Omega'_z/2pi, printed",
@@ -223,7 +232,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000000.0,
       "tolerance_rel": 0.125,
-      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.04 MHz. Read at delta' = 20 MHz (the paper's own cavity-off detuning, Fig. 8), where levtrap's cavity spring is negligible: the paper's Omega' has no cavity spring (it is in g' instead)"
+      "tolerance_why": "printed to two decimals in MHz: +-0.005 MHz on 0.04 MHz. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Fig. 6(a) (p. 13): the line at Omega'_x",
@@ -233,7 +242,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000.0,
       "tolerance_rel": 0.005,
-      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Fig. 6(a) (p. 13): the line at Omega'_y",
@@ -243,7 +252,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000.0,
       "tolerance_rel": 0.005,
-      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Fig. 6(a) (p. 13): the line at Omega'_z",
@@ -253,7 +262,7 @@
       "x_scale": -1000000.0,
       "y_scale": 1000.0,
       "tolerance_rel": 0.005,
-      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values"
+      "tolerance_why": "vector line position read to +-0.2 pt on a 1.319 pt/kHz axis: +-0.15 kHz, 0.4 % of the lowest (Omega'_z = 39.93 kHz); the lines sit at 39.93/119.83/139.81 kHz, not at the rounded 40/120/140, so they carry the model's own values. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Table II (p. 11): Gamma^(r)_x/2pi",
@@ -263,7 +272,7 @@
       "x_scale": -1000000.0,
       "y_scale": 12566.370614359172,
       "tolerance_rel": 0.056,
-      "tolerance_why": "printed digits: +-0.005 kHz on 0.09 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+      "tolerance_why": "printed digits: +-0.005 kHz on 0.09 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Table II (p. 11): Gamma^(r)_y/2pi",
@@ -273,7 +282,7 @@
       "x_scale": -1000000.0,
       "y_scale": 12566.370614359172,
       "tolerance_rel": 0.034,
-      "tolerance_why": "printed digits: +-0.005 kHz on 0.15 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+      "tolerance_why": "printed digits: +-0.005 kHz on 0.15 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Table II (p. 11): Gamma^(r)_z/2pi",
@@ -283,7 +292,7 @@
       "x_scale": -1000000.0,
       "y_scale": 12566.370614359172,
       "tolerance_rel": 0.0027,
-      "tolerance_why": "printed digits: +-0.005 kHz on 1.89 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma"
+      "tolerance_why": "printed digits: +-0.005 kHz on 1.89 kHz. y_scale 4 pi x 1e3: the paper's Gamma is the rate of -Gamma[q,[q,mu]], whose phonon heating rate is 2 Gamma. Read at delta' = 1000 MHz, the cavity off: the paper's Omega' has no cavity spring (it is in g' instead), and at the paper's own cavity-off detuning (20 MHz, Fig. 8) levtrap's static spring 2 g^2/delta' would still lower Omega_z by about 0.15 kHz at phi = pi/4 (g'_z/2pi = 39 kHz, Fig. 4a), 0.4 %; at 1 GHz it is 0.008 %"
     },
     {
       "source": "Eq. 93 (p. 12): gamma = 2pi x 1.1 kHz x P_mbar",
@@ -527,7 +536,7 @@
     "kappa": "the paper's kappa is the cavity FIELD decay rate (HWHM): 2 kappa = 2pi x 1.06 MHz (Table I). levtrap's linewidth = FWHM/2pi = 2 kappa_paper/2pi. Fig. 11-12 x axes are kappa'/2pi (HWHM)",
     "detuning": "delta' = omega~_c - omega_0 (cavity minus laser, including the particle's dispersive shift); positive cools. levtrap detuning = (omega_laser - omega_cavity_bare)/2pi = -(delta' + Delta_c cos^2 phi)/2pi",
     "phase": "cavity mode cos(k_c y' - phi) (Eq. 17); phi = 0 antinode, pi/2 node; levtrap phase = -phi",
-    "coupling": "H = sum_j g_j c^dag (b_j + b_j^dag) + H.c. (Eq. 88); g as an angular rate, plotted |g'|/2pi in kHz; g' = g chi_j, chi_j = sqrt(Omega_j/Omega'_j) ~ 1 (reservoir renormalisation). Same form as levtrap's hbar g = x_zpf |e . grad G|, x_zpf = sqrt(hbar/(2 m Omega)); the paper's zero-point length uses the trap frequency without the cavity spring, levtrap's the mode frequency with it",
+    "coupling": "H = sum_j g_j c^dag (b_j + b_j^dag) + H.c. (H_S', Eq. 78, p. 9); g as an angular rate, plotted |g'|/2pi in kHz; g' = g chi_j, chi_j = sqrt(Omega_j/Omega'_j) ~ 1 (reservoir renormalisation). Same form as levtrap's hbar g = x_zpf |e . grad G|, x_zpf = sqrt(hbar/(2 m Omega)); the paper's zero-point length uses the trap frequency without the cavity spring, levtrap's the mode frequency with it",
     "rates": "Gamma_j (recoil, gas, displacement) are position-localisation rates of -Gamma[q,[q,mu]], q = b + b^dag: phonon heating d<n>/dt = 2 Gamma_j; Table II prints Gamma/2pi in kHz. Gas: Gamma^(p) = m k_B T r0^2 gamma / hbar^2 = gamma k_B T/(2 hbar Omega), so 2 Gamma^(p) = levtrap's gas heating gamma k_B T/(hbar Omega). The cooling rate gamma_j is the FWHM of the motional PSD peak (energy damping, levtrap's cooling_rate A- - A+), from the full master equation (not adiabatic). The text's adiabatic estimate gamma ~ |g|^2 kappa / (kappa^2 + (delta' - Omega)^2) uses the HWHM kappa, half the standard g^2 kappa_FWHM/(kappa_FWHM^2/4 + ...) and without the Stokes term; it is not compared",
     "recoil_P_sca": "dipole (long-wavelength) recoil from the tweezer x free-field term (Eq. 40), alpha = eps0 eps_c V real, eps_c = 3(eps-1)/(eps+2), no radiative correction; P_sca is not printed. Check against Table II: 2 Gamma^(r)_z = 2.37e4 /s for R = 50 nm at 0.5 W, consistent with the dipole P_sca with the incident photon's kick (7/5 along z, 1/5 along x, 2/5 along y)",
     "temperature": "T_j = hbar Omega'_j <n_j> / k_B (p. 12), Omega' without the cavity spring",
