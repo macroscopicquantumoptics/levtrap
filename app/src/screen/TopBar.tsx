@@ -47,10 +47,16 @@ export interface TopBarProps {
   onTour(id: TourId): void;
   status: EngineStatus | null;
   files: FileActions;
+  /** open "My trap": type in, calibrate, the range over a real objective (#143) */
+  onMyTrap?(): void;
+  /** open the search box (#141) */
+  onSearch?(): void;
+  /** open the lessons: predict, then reveal (#142) */
+  onLearn?(): void;
 }
 
 /** The islands along the top: file menu and name, undo · show · redo, help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -78,6 +84,28 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                   onPresets();
                 }}
               />
+              {onMyTrap && (
+                <MenuItem
+                  title="My trap"
+                  note="Type in a paper's table, fit the power to a measured frequency, see a real objective's range"
+                  testId="open-mytrap"
+                  onSelect={() => {
+                    close();
+                    onMyTrap();
+                  }}
+                />
+              )}
+              {onLearn && (
+                <MenuItem
+                  title="Learn: guess, then see"
+                  note="Five questions: guess the answer, then the engine shows it"
+                  testId="open-lessons"
+                  onSelect={() => {
+                    close();
+                    onLearn();
+                  }}
+                />
+              )}
               <MenuRule />
               <MenuHeading>Setup</MenuHeading>
               <MenuItem
@@ -245,6 +273,11 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
+        {onSearch && (
+          <button type="button" className={ui.iconButton} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
+            <Icon name="search" />
+          </button>
+        )}
         <Help status={status} files={files} onTour={onTour} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />

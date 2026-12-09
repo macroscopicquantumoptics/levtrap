@@ -91,6 +91,16 @@ export const FORMULAS = {
     tex: tex`\Gamma_i = \frac{\gamma\, k_\mathrm{B} T}{\hbar \Omega_i} + \Gamma_{\mathrm{recoil},i}`,
     text: "Γ = γ k_B T / (ħ Ω) + Γ_recoil",
   },
+  "corner-frequency": {
+    tex: tex`f_{c,i} = \frac{\kappa_i}{2\pi\,\gamma_\mathrm{s}}, \qquad \gamma_\mathrm{s} = 6\pi\eta R, \qquad \langle x_i^2 \rangle = \frac{k_\mathrm{B}T}{\kappa_i}`,
+    text: "f_c = κ / (2π γ_s), γ_s = 6πηR; ⟨x²⟩ = k_BT / κ",
+    source: "Berg-Sørensen & Flyvbjerg, Rev. Sci. Instrum. 75, 594 (2004) (levtrap.rates.liquid_block)",
+  },
+  "recoil-dipole": {
+    tex: tex`\frac{\Gamma_i}{\Omega_i} = \frac{\omega\, P_\mathrm{sca}}{5\, m c^2\, \Omega_i^2}`,
+    text: "Γ/Ω = ω P_sca / (5 m c² Ω²): a point dipole's scattered photons",
+    source: "Jain et al., Phys. Rev. Lett. 116, 243601 (2016); arXiv:2607.09896 (levtrap.derived.recoil_ratio)",
+  },
   recoil: {
     tex: tex`\begin{gathered} \frac{\Gamma_{\mathrm{recoil},i}}{\Omega_i} = \frac{1}{2 m \omega \Omega_i^2} \oint \Big| \frac{\partial \mathbf{F}}{\partial u_i} \Big|^2 d\Omega, \\ \frac{\partial \mathbf{F}}{\partial u_i} = \mathbf{G}_i - i k\, (\hat{u}_i \cdot \hat{n})\, \mathbf{F} \end{gathered}`,
     text: "Γ/Ω = ∮ |∂F/∂u|² dΩ / (2 m ω Ω²), ∂F/∂u = G_u − i k (u·n) F: the position information in the scattered far field F. |k (u·n) F|² gives the scattered photons, |G_u|² the beam photons (what the sphere scatters from the field's gradient), the rest their cross term. A plane wave gives ω P_sca n² / (2 m c² Ω²) · (⟨(u·n)²⟩ + (u·e_in)² − 2 (u·e_in)(u·⟨n⟩))",

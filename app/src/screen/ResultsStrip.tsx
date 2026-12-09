@@ -7,7 +7,7 @@ import type { Result, Setup } from "../engine/types.ts";
 import { formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
-import { DEPTH_MEANING, explainDepth, explainFrequency, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
+import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
@@ -73,7 +73,33 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
     <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
       {pinned && <CompareBar pinned={pinned} result={result} onUnpin={onUnpin} />}
       <div className={styles.numbers}>
-        {names.map((name, i) => {
+        {result?.liquid &&
+          // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
+          names.map((name, i) => {
+            const m = result.liquid!.modes[i];
+            const fc = siParts(m?.corner_frequency, "Hz");
+            return (
+              <Figure
+                key={name}
+                id={`stiffness-${name}`}
+                label={
+                  <>
+                    <span className={styles.key} data-axis={name} aria-hidden="true" />
+                    <i>κ</i>
+                    <sub>{name}</sub>
+                  </>
+                }
+                value={result.stable ? formatNumber(m?.stiffness_pN_per_nm, 3) : "—"}
+                unit="pN/nm"
+                also={result.stable && fc.value !== "—" ? `corner ${fc.value} ${fc.unit}` : undefined}
+                meaning={stiffnessMeaning(name)}
+                open={open === name}
+                onOpen={(o) => setOpen(o ? name : null)}
+                explain={result.stable && m?.stiffness ? () => explainLiquidStiffness(result, i) : null}
+              />
+            );
+          })}
+        {!result?.liquid && names.map((name, i) => {
           const mode = result?.modes[i];
           const f = siParts(result && mode ? shownFrequency(result, mode) : null, "Hz");
           return (

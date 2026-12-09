@@ -67,3 +67,10 @@ test("masses read in grams", () => {
   assert.equal(formatMass(9.215338e-18), "9.22 fg");
   assert.equal(formatMass(null), "—");
 });
+
+test("a position below a femtometre is round-off and shows as 0 (#138)", () => {
+  assert.equal(formatSI(-9.07e-22, "m"), "0.00 m");
+  assert.equal(formatSI(2e-15, "m"), "2.00 fm");
+  // only lengths: a tiny power is a real number
+  assert.equal(formatSI(4.3e-18, "W"), "4.30 aW");
+});

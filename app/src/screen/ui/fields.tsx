@@ -26,6 +26,12 @@ export interface NumberFieldProps {
    * the result) shows DERIVED_DIGITS, as the files keep full precision (#119).
    */
   digits?: number;
+  /**
+   * The typed value while it is not applied yet, or null when the text is not
+   * a valid value (or was put back): a form whose button runs it (the Sweep's
+   * Run) applies it then, not only on Enter or leaving the field (#138).
+   */
+  onDraft?(value: number | null): void;
 }
 
 /** Significant figures for a value worked out, not typed (#119). */
@@ -35,7 +41,7 @@ export const DERIVED_DIGITS = 4;
  * A number with its unit. Type a value, optionally with a unit ("200 mW");
  * Enter or leaving the field applies it, Esc puts the old value back.
  */
-export function NumberField({ id, label, name, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6 }: NumberFieldProps) {
+export function NumberField({ id, label, name, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6, onDraft }: NumberFieldProps) {
   const [unit, setUnit] = useState(firstUnit);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +81,10 @@ export function NumberField({ id, label, name, value, quantity, unit: firstUnit 
           onChange={(e) => {
             setDraft(e.target.value);
             setError(null);
+            if (onDraft) {
+              const parsed = parseQuantity(e.target.value, quantity, unit);
+              onDraft(parsed.ok && !check?.(parsed.value) ? parsed.value : null);
+            }
           }}
           onBlur={commit}
           onKeyDown={(e) => {
@@ -83,6 +93,7 @@ export function NumberField({ id, label, name, value, quantity, unit: firstUnit 
               e.stopPropagation();
               setDraft(null);
               setError(null);
+              onDraft?.(null);
             }
           }}
         />

@@ -84,7 +84,7 @@ export function fileActions({ setup, name, result, from, engine, open, say, show
       }
     },
     python: showPython,
-    exportCsv: result && from ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result, from)], { type: "text/csv" })) : null,
+    exportCsv: result && from ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result, from, setup)], { type: "text/csv" })) : null,
     exportJson: result && from ? () => download(`${base}-results.json`, new Blob([resultsJson(setup, result, from)], { type: "application/json" })) : null,
     reportUrl: report,
     report() {

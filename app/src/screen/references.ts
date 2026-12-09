@@ -299,5 +299,14 @@ export const REFERENCES: Reference[] = [
     "title": "Three-Dimensional and Selective Displacement Sensing of a Levitated Nanoparticle via Spatial Mode Decomposition",
     "journal": "arXiv:2409.08827 (2024)",
     "doi": null
+  },
+  {
+    "id": "viana2007_liquid_tweezer",
+    "slot": "liquid_tweezer",
+    "status": "wanted",
+    "authors": "N. B. Viana, M. S. Rocha, O. N. Mesquita, A. Mazolli, P. A. Maia Neto, H. M. Nussenzveig",
+    "title": "Towards absolute calibration of optical tweezers",
+    "journal": "Phys. Rev. E 75, 021914 (2007)",
+    "doi": "10.1103/PhysRevE.75.021914"
   }
 ];
