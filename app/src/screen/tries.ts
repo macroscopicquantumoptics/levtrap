@@ -157,7 +157,7 @@ export const TRIES: Record<PresetId, Try[]> = {
     {
       id: "power",
       label: "Double the power",
-      look: "The trap is twice as stiff, and the bead drifts back twice as fast: κ and the corner frequency double.",
+      look: "The trap is twice as stiff, and the bead drifts back twice as fast: the stiffness and the corner frequency double.",
       apply: (s) => scalePower(s, 2),
     },
     {
