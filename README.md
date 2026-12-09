@@ -15,9 +15,16 @@ closed-form force/torque expressions. The same package runs in the browser
 through [Pyodide](https://pyodide.org) and locally for research scripts.
 
 **Open it:** <https://macroscopicquantumoptics.github.io/levtrap/>. It runs
-in your browser; nothing to install. The [tutorials](docs/tutorials/README.md)
-are the place to start: they reproduce the dark trap of arXiv:2607.09896 and
+in your browser; nothing to install.
+
+**Tutorials, the place to start:** the dark trap of arXiv:2607.09896 and
 cavity cooling after Delić et al. (2020).
+
+* In the app: click **Tutorials** at the top right, or pick one at the top of
+  the **Start from a trap** window. The app walks you through it,
+  click by click.
+* Written, with a Python script that prints the same numbers:
+  [`docs/tutorials/`](docs/tutorials/README.md).
 
 ![levtrap: an optical tweezer holding a silica sphere of radius 100 nm, with its trap frequencies, depth and verdict](https://raw.githubusercontent.com/macroscopicquantumoptics/levtrap/main/docs/screenshot.png)
 

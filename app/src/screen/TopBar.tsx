@@ -71,7 +71,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
               <MenuItem
                 icon="plus"
                 title="Start from a preset"
-                note="One per trap type"
+                note="One per trap type, and the tutorials"
                 testId="open-presets"
                 onSelect={() => {
                   close();
@@ -245,7 +245,8 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>
-        <Help status={status} files={files} onTour={onTour} />
+        <Tutorials onTour={onTour} />
+        <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
           <Icon name={theme === "dark" ? "sun" : "moon"} />
         </button>
@@ -385,8 +386,64 @@ function Validation() {
   );
 }
 
+/**
+ * The tutorials, by name at the top right, where a newcomer looks for them:
+ * each one a guided tour (tour/tours.ts) and, for the two worked examples,
+ * the written page with its Python script (docs/tutorials).
+ */
+function Tutorials({ onTour }: { onTour(id: TourId): void }) {
+  const [open, setOpen] = useState(false);
+  const [node, setNode] = useState<HTMLElement | null>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(node, open, close);
+  return (
+    <span className={ui.anchor} ref={setNode}>
+      <button type="button" className={ui.button} aria-label="Tutorials" aria-expanded={open} aria-haspopup="dialog" data-testid="tutorials" onClick={() => setOpen((o) => !o)}>
+        <Icon name="book" />
+        <span className={styles.tutorialsText}>Tutorials</span>
+      </button>
+      {open && (
+        <div className={`${ui.island} ${styles.help}`} role="dialog" aria-label="Tutorials" data-testid="tutorials-panel">
+          <p className={styles.helpTitle} id="tutorials-title">
+            Tutorials
+          </p>
+          <p className={styles.about}>The app walks you through each one, click by click. A tutorial loads its preset; Undo goes back.</p>
+          <ul className={styles.tours} data-testid="tutorials-list" aria-labelledby="tutorials-title">
+            {TOURS.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  className={styles.tourButton}
+                  data-testid={`tutorials-tour-${t.id}`}
+                  onClick={() => {
+                    setOpen(false);
+                    onTour(t.id);
+                  }}
+                >
+                  <span className={styles.tourTitle}>{t.title}</span>
+                  <span className={styles.tourNote}>{t.summary}</span>
+                </button>
+                {t.page && (
+                  <a className={styles.tourPage} href={t.page} target="_blank" rel="noreferrer" data-testid={`tutorials-tour-${t.id}-page`}>
+                    Read it, with its Python script
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.about}>
+            <a href={TUTORIALS_URL} target="_blank" rel="noreferrer" data-testid="tutorials-all">
+              All tutorials, written out
+            </a>
+          </p>
+        </div>
+      )}
+    </span>
+  );
+}
+
 /** How the screen works in a few lines, and what levtrap is. No separate help page. */
-function Help({ status, files, onTour }: { status: EngineStatus | null; files: FileActions; onTour(id: TourId): void }) {
+function Help({ status, files }: { status: EngineStatus | null; files: FileActions }) {
   const [open, setOpen] = useState(false);
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -396,8 +453,9 @@ function Help({ status, files, onTour }: { status: EngineStatus | null; files: F
   const mod = useModifierKey();
   return (
     <span className={ui.anchor} ref={setNode}>
-      <button type="button" className={ui.iconButton} aria-label="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={ui.button} aria-label="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
         <Icon name="help" />
+        <span className={styles.helpText}>Help</span>
       </button>
       {open && (
         <div className={`${ui.island} ${styles.help}`} role="dialog" aria-label="Help">
@@ -407,30 +465,8 @@ function Help({ status, files, onTour }: { status: EngineStatus | null; files: F
             <li>Read the answer at the bottom. It follows every change.</li>
             <li>Click a number to see what it means and how it is computed.</li>
             <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
-            <li>New here? Take a guided tour below, or open the menu (≡) at the top left and Start from a preset. Each trap lists things to try.</li>
+            <li>New here? Open Tutorials, at the top right, or the menu (≡) at the top left and Start from a preset. Each trap lists things to try.</li>
           </ol>
-          <p className={styles.helpTitle}>Guided tours</p>
-          <ul className={styles.tours} data-testid="help-tours">
-            {TOURS.map((t) => (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  className={styles.tourButton}
-                  data-testid={`help-tour-${t.id}`}
-                  onClick={() => {
-                    setOpen(false);
-                    onTour(t.id);
-                  }}
-                >
-                  <span className={styles.tourTitle}>{t.title}</span>
-                  <span className={styles.tourNote}>
-                    {t.summary}
-                    {t.preset ? ". Loads its preset; Undo goes back." : ""}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
           <p className={styles.keys} data-testid="help-keys">
             <kbd>{mod}</kbd> <kbd>Z</kbd> undoes · <kbd>{mod}</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> redoes · <kbd>Esc</kbd> deselects
           </p>
