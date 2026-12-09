@@ -24,6 +24,25 @@ export const toWorld = (v: Vec3): Vec3 => [v[0] * WORLD, v[1] * WORLD, v[2] * WO
  */
 export const ROD_RATIO = 1.145;
 
+/** Rod radius over r0 of the sketch (not to scale): thin enough to show the four rods and the gap between them. */
+export const SKETCH_ROD_RATIO = 0.3;
+
+/**
+ * The radius a linear trap's rods are drawn at [m]. When the setup gives the
+ * rods' radius, always that. Otherwise the radial factor (η, 1 by default)
+ * stands for hyperbolic electrodes, whose round-rod equivalent is ROD_RATIO r0:
+ * so wide the rods all but close the gap. To scale they are drawn so; in the
+ * sketch, thin (see `sketchedRods`).
+ */
+export function rodRadius(paul: PaulField, toScale = true): number {
+  return paul.rod_radius ?? (toScale ? ROD_RATIO : SKETCH_ROD_RATIO) * paul.r0;
+}
+
+/** Whether the sketch draws a trap's rods thinner than to scale: a linear trap whose rods' radius is not given. */
+export function sketchedRods(paul: PaulField): boolean {
+  return paul.geometry === "linear" && paul.rod_radius == null;
+}
+
 export type ElectrodeRole = "rf" | "ground" | "endcap";
 
 export type Electrode =
@@ -41,8 +60,8 @@ export type Electrode =
  * along x or y the whole trap is turned by `paulToLab`, and the names say
  * the lab axes the electrodes then sit on.
  */
-export function electrodes(paul: PaulField): Electrode[] {
-  return trapFrameElectrodes(paul).map((e) => {
+export function electrodes(paul: PaulField, toScale = true): Electrode[] {
+  return trapFrameElectrodes(paul, toScale).map((e) => {
     const name = e.name.replace(/([+−])([xyz])/, (_, sign: string, axis: string) => labAxisName(paul, sign, axis));
     return e.shape === "rod"
       ? { ...e, name, from: paulToLab(paul, e.from), to: paulToLab(paul, e.to) }
@@ -60,10 +79,10 @@ function labAxisName(paul: PaulField, sign: string, axis: string): string {
 }
 
 /** The electrodes in the trap's own frame: its axis is z. */
-function trapFrameElectrodes(paul: PaulField): Electrode[] {
+function trapFrameElectrodes(paul: PaulField, toScale: boolean): Electrode[] {
   const { r0, z0 } = paul;
   if (paul.geometry === "linear") {
-    const a = ROD_RATIO * r0;
+    const a = rodRadius(paul, toScale);
     const rho = r0 + a;
     const half = z0 + 0.5 * r0;
     const rod = (name: string, role: ElectrodeRole, x: number, y: number): Electrode => ({ shape: "rod", role, name, from: [x, y, -half], to: [x, y, half], radius: a });
@@ -75,9 +94,9 @@ function trapFrameElectrodes(paul: PaulField): Electrode[] {
 }
 
 /** Half the size of the box that holds a Paul trap's electrodes, per lab axis [m]. */
-export function electrodeExtent(paul: PaulField): Vec3 {
+export function electrodeExtent(paul: PaulField, toScale = true): Vec3 {
   let e: Vec3 = [0, 0, 0];
-  for (const el of trapFrameElectrodes(paul)) {
+  for (const el of trapFrameElectrodes(paul, toScale)) {
     const r = el.shape === "rod" ? el.radius : el.outer;
     const ends = el.shape === "rod" ? [el.from, el.to] : [el.centre];
     const along = el.shape === "rod" ? 0 : el.thickness / 2;
@@ -169,7 +188,8 @@ export function fitScene(setup: Setup, room: Room): Fit {
   const n = environmentOf(setup).medium_index;
   const pauls = setup.trap.fields.filter((f): f is PaulField => f.kind === "paul");
   if (pauls.length) {
-    const ext = pauls.map(electrodeExtent).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])]);
+    // framed for the electrodes to scale, so the view stays put when the sketch is switched to scale
+    const ext = pauls.map((p) => electrodeExtent(p)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2])]);
     // the oblique view shows z across and x, y up: fit the larger of each
     const across = ext[2] + 0.4 * ext[0];
     const up = Math.max(ext[1], ext[0]) * 1.1;

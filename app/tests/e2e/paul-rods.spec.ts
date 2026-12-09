@@ -47,3 +47,21 @@ test("rods of 0.3 r0 give η = 0.858, and q shrinks by it", async ({ page }) => 
   await expect(page.getByTestId("explain")).toContainText("0.317");
   await expect(page.getByTestId("explain")).toContainText("radial geometry factor, as entered");
 });
+
+test("the sketch draws the rods thin and says so; to scale they are as wide as hyperbolic electrodes", async ({ page }) => {
+  await open(page, "preset=paul-linear");
+  const toggle = page.getByTestId("scale-toggle");
+  await expect(toggle).toHaveText("Not to scale");
+  await expect(toggle).toHaveAttribute("title", /the rods are drawn thin/);
+  await shot(page, "paul-rods-sketch");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await shot(page, "paul-rods-to-scale");
+  await toggle.click();
+
+  // rods of a given size are drawn at that size: nothing about them is off scale
+  await paulAdvanced(page);
+  await page.getByTestId("field-paul0-radial-from").selectOption("rods");
+  await settled(page);
+  await expect(toggle).not.toHaveAttribute("title", /the rods are drawn thin/);
+});
