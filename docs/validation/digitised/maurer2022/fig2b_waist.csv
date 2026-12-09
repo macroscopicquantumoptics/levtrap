@@ -1,4 +1,4 @@
-# Fig. 2(b) of arXiv:2212.04838v3: waist w/lambda0 of the focused beam (radius of the focal-plane aperture passing 1 - e^-2 of the power, App. C) against the NA of the overfilled lens (f0 = 10), single beam; the black line
+# Fig. 2(b) of arXiv:2212.04838v3: waist w/lambda0 of the focused beam (radius of the focal-plane aperture passing 1 - e^-2 of the power, App. B 1, Eq. (B14)) against the NA of the overfilled lens (f0 = 10), single beam; the black line
 # tool: a colour-mask raster digitiser written for this entry (Python 3.13.18, Pillow 12.3.0, numpy 2.5.3) run on the figure PNG of the arXiv source (2212.04838v3); per pixel column the centre of the single run of dark (black) pixels, columns where another curve touches it rejected
 # calibration: x (linear) NA grid lines 0.05, 0.2, 0.4, 0.6, 0.8 at columns 152, 315.5, 533, 750, 967.5 (1087 px per unit); y (linear) w/lambda0 grid lines 4, 3, 2, 1 at rows 736.5, 871, 1006, 1140.5 (134.7 px per unit)
 # third column: the vertical run of the line in that column [px] (longer where it is steep)

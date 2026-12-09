@@ -4,6 +4,7 @@
 # points: in each 0.05-wide bin of R/lambda0 the clean column of smallest local slope (<= 0.6 px/px), so extrema and flat parts; points less than 50 px above zero and points within 8 px of the frame top (clipped peaks) left out; no point edited after reading
 # third column: the point's height above the zero line in px (sets the tolerance: 3 px / smallest height = 0.06)
 # read by a Claude Code session, 2026-12-09
+# audit (before any levtrap run): the point 2.2433, 296.1 (55 px above zero) removed: it is the tip of a V-shaped trough where the blue line is partly covered by the pink and orange ones; one column either side moves the line by 5-7 px (the slope <= 0.6 px/px rule holds only for the centred difference), so a 0.6 px x error alone is ~6 % of its height
 R_over_lambda0,Lambda_over_2pi_kHz_per_pm2,height_px
 0.2487,598.1,111.9
 0.2513,598.1,111.9
@@ -14,4 +15,3 @@ R_over_lambda0,Lambda_over_2pi_kHz_per_pm2,height_px
 0.746,2308.6,431.9
 0.832,697,130.4
 1.0121,766.5,143.4
-2.2433,296.1,55.4
