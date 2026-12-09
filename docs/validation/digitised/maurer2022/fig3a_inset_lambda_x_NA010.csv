@@ -1,0 +1,17 @@
+# Fig. 3(a) inset of arXiv:2212.04838v3: Lambda_mu/(2 pi) [kHz/pm^2] against R/lambda0, log-log, single beam, NA = 0.10, mu = x: the dash-dotted (bottom) line (the legend gives x dash-dot, y dashed, z solid)
+# tool: a colour-mask raster digitiser written for this entry (Python 3.13.18, Pillow 12.3.0, numpy 2.5.3) run on the figure PNG of the arXiv source (2212.04838v3); per pixel column the centre of the single run of the curve colour, columns where another curve touches it rejected; columns where all three lines are separate runs, the three runs assigned top to bottom z, y, x
+# calibration: x (log) from the grid lines 0.03..0.10 every 0.01 and 0.20 at columns 706, 749, 783, 811, 834, 854, 872, 888, 993 (348.5 px/decade, frame 644..1027 = 0.02..0.25); y (log) labels 1, 1e-2, 1e-4 at rows 54, 125, 196 (35.5 px/decade; the minor log grid lines 2..9 between them confirm the decades)
+# read by a Claude Code session, 2026-12-09
+R_over_lambda0,Lambda_over_2pi_kHz_per_pm2
+0.0205,1.74e-06
+0.025,5.58e-06
+0.03,1.68e-05
+0.0397,8.23e-05
+0.05,0.000354
+0.0609,0.00125
+0.0799,0.00595
+0.1007,0.024
+0.1203,0.0678
+0.1496,0.232
+0.1777,0.576
+0.2096,1.38
