@@ -88,12 +88,9 @@ Every comparison:
 | illetschek2026_ws2_dark_trap | equilibrium.z | 7.6e-08 m | 9.2e-08 m | 1.21 | ±25 % | yes | mie |
 | illetschek2026_ws2_dark_trap | depth.kT | 500 k_BT | 476 k_BT | 0.952 | ±15 % | yes | mie |
 
-## Theory and simulation papers: where each stands
+## Theory and simulation papers
 
-Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the
-method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into
-[`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it point by
-point. Each tolerance is set before computing.
+Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into [`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it point by point. Each tolerance is set before computing.
 
 | Paper | Compares | Tolerance | Script | Status |
 |---|---|---|---|---|

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { REPO_URL, SITE_NAME } from "@/lib/site";
-import { g, paperTone, pieces, REPORT, subscripts, type Paper } from "@/validation/report";
+import { g, paperTone, pieces, REPORT, subscripts, theoryTone, type Paper } from "@/validation/report";
 import styles from "@/validation/Validation.module.css";
 
 /**
@@ -85,7 +85,7 @@ function Status({ paper }: { paper: Paper }) {
 const unitOf = (u: string) => (u === "kT" ? "k_BT" : u);
 
 export default function ValidationPage() {
-  const { groups, papers, comparisons } = REPORT;
+  const { groups, papers, comparisons, theory } = REPORT;
   const tested = papers.filter((p) => p.tested);
   const agreeing = tested.filter((p) => p.agrees);
   const checks = groups.flatMap((x) => x.checks).length;
@@ -126,6 +126,15 @@ export default function ValidationPage() {
                 {agreeing.length} of {tested.length} agree
               </a>
               <span className={styles.statNote}>{papers.length - tested.length} more papers to compare</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Theory and simulation papers</dt>
+            <dd>
+              <a href="#theory">
+                {theory.filter((t) => t.status === "agrees").length} of {theory.length} agree
+              </a>
+              <span className={styles.statNote}>{theory.filter((t) => t.status === "not read").length} not read yet</span>
             </dd>
           </div>
         </dl>
@@ -203,6 +212,49 @@ export default function ValidationPage() {
                     <td>{g(c.ratio)}</td>
                     <td>±{g(100 * c.tolerance, 2)} %</td>
                     <td>{c.agrees ? "yes" : "no"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="theory" className={styles.section} aria-labelledby="theory-title">
+          <h2 id="theory-title">Theory and simulation papers</h2>
+          <p className={styles.intro}>
+            <Prose text={REPORT.theory_intro} />
+          </p>
+          <div className={styles.scroll}>
+            <table className={styles.table} data-testid="validation-theory">
+              <thead>
+                <tr>
+                  <th>Paper</th>
+                  <th>Compares</th>
+                  <th>Tolerance</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {theory.map((t) => (
+                  <tr key={t.id}>
+                    <td className={styles.paper}>
+                      {t.url ? <a href={t.url}>{t.paper}</a> : t.paper} (<a href={issueUrl(t.issue)}>#{t.issue}</a>)
+                    </td>
+                    <td>
+                      <Sub text={t.compares} />
+                    </td>
+                    <td>{t.tolerance}</td>
+                    <td>
+                      <span className={styles.badge} data-tone={theoryTone(t)}>
+                        {t.status}
+                      </span>{" "}
+                      <span className={styles.status}>
+                        {t.why}{" "}
+                        <a href={`${REPO_URL}/blob/main/${t.script_path}`} className={styles.code}>
+                          {t.script}
+                        </a>
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>

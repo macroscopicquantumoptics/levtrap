@@ -454,6 +454,15 @@ PSEUDO_VS_EXACT_INTRO = (
 )
 
 
+THEORY_INTRO = ("Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives "
+                "the method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into "
+                "[`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it "
+                "point by point. Each tolerance is set before computing.")
+
+#: A theory entry's status in references.json, in words.
+THEORY_STATUS = {"pass": "agrees", "partly": "partly agrees", "fail": "disagrees", "not read": "not read"}
+
+
 def _num(v: Any) -> Any:
     """A number for the JSON, unrounded so each page rounds it once; None and the rest as they are."""
     if isinstance(v, bool) or v is None or not isinstance(v, (int, float, np.floating)):
@@ -515,6 +524,7 @@ def report() -> dict:
         "references_intro": REFERENCES_INTRO,
         "papers": papers,
         "comparisons": comparisons,
+        "theory_intro": THEORY_INTRO,
         "theory": theory_rows(refs),
         "mie_vs_dipole_intro": MIE_VS_DIPOLE_INTRO,
         "mie_vs_dipole": mie,
@@ -557,7 +567,7 @@ def readme(data: dict | None = None) -> str:
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
-    lines += theory_section(data["theory"])
+    lines += theory_section(data)
     lines += ["## Mie theory against the dipole approximation", "", data["mie_vs_dipole_intro"], "",
               "| Radius | k a | x | y | z |", "|---|---|---|---|---|"]
     for row in data["mie_vs_dipole"]:
@@ -575,37 +585,26 @@ def readme(data: dict | None = None) -> str:
     return "\n".join(lines)
 
 
-THEORY_STATUS = {"pass": "agrees", "partly": "partly agrees", "fail": "disagrees", "not read": "not read"}
-
-
 def theory_rows(refs: dict) -> list[dict]:
-    """references.json's ``theory`` entries (#151) as the report shows them."""
+    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and script."""
     rows = []
     for e in refs.get("theory", []):
-        rows.append({"id": e["id"], "issue": e["issue"], "citation": e.get("short") or short_citation(e),
-                     "compares": e["compares"], "tolerance": e["tolerance"], "script": e["script"],
-                     "status": e["status"], "why": e["why"]})
+        rows.append({
+            "id": e["id"], "paper": e.get("short") or short_citation(e), "url": _paper_url(e["citation"]),
+            "issue": e["issue"], "compares": e["compares"], "tolerance": e["tolerance"],
+            "script": e["script"], "script_path": e["script"].split(" ")[0],
+            "status": THEORY_STATUS[e["status"]], "why": e["why"],
+        })
     return rows
 
 
-def theory_section(theory: list[dict]) -> list[str]:
-    """The theory and simulation papers (#151): each entry's status, tolerance and script."""
-    lines = [
-        "## Theory and simulation papers: where each stands",
-        "",
-        "Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the",
-        "method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into",
-        "[`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it point by",
-        "point. Each tolerance is set before computing.",
-        "",
-        "| Paper | Compares | Tolerance | Script | Status |",
-        "|---|---|---|---|---|",
-    ]
-    for e in theory:
-        script = e["script"].split(" ")[0]
-        link = f"[`{e['script']}`](../../{script})"
-        status = THEORY_STATUS[e["status"]]
-        lines.append(f"| {e['citation']} (#{e['issue']}) | {e['compares']} | {e['tolerance']} | {link} | **{status}**: {e['why']} |")
+def theory_section(data: dict) -> list[str]:
+    """The README's table of the theory and simulation papers, from :func:`report`'s ``theory``."""
+    lines = ["## Theory and simulation papers", "", data["theory_intro"], "",
+             "| Paper | Compares | Tolerance | Script | Status |", "|---|---|---|---|---|"]
+    for t in data["theory"]:
+        link = f"[`{t['script']}`](../../{t['script_path']})"
+        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {link} | **{t['status']}**: {t['why']} |")
     lines.append("")
     return lines
 

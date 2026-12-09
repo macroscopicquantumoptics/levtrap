@@ -45,6 +45,21 @@ export interface Comparison {
   model: string;
 }
 
+/** A theory or simulation paper (#151) and where levtrap stands against it. */
+export interface TheoryRow {
+  id: string;
+  paper: string;
+  url: string | null;
+  issue: number;
+  compares: string;
+  tolerance: string;
+  /** the command that runs the comparison, and the file it names */
+  script: string;
+  script_path: string;
+  status: "agrees" | "partly agrees" | "disagrees" | "not read";
+  why: string;
+}
+
 export interface MieRow {
   radius: number;
   ka: number;
@@ -68,6 +83,8 @@ export interface Report {
   references_intro: string;
   papers: Paper[];
   comparisons: Comparison[];
+  theory_intro: string;
+  theory: TheoryRow[];
   mie_vs_dipole_intro: string;
   mie_vs_dipole: MieRow[];
   pseudo_vs_exact_intro: string;
@@ -96,6 +113,11 @@ export function paperTone(p: Paper): "agrees" | "partly" | "disagrees" | "untest
   if (!p.tested) return "untested";
   if (p.agrees) return "agrees";
   return p.status.startsWith("agrees") ? "partly" : "disagrees";
+}
+
+/** A theory paper's standing, for its badge: "not read" is a paper not yet compared. */
+export function theoryTone(t: TheoryRow): "agrees" | "partly" | "disagrees" | "untested" {
+  return t.status === "not read" ? "untested" : t.status === "partly agrees" ? "partly" : t.status;
 }
 
 export interface Piece {
