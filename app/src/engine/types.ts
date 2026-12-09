@@ -147,6 +147,11 @@ export interface PaulField extends FieldBase {
   r0: number;
   /** m */
   z0: number;
+  /**
+   * m, a linear trap's round rods: the engine computes the radial geometry
+   * factor from them (levtrap.fields.rods), in place of geometry_factors.radial
+   */
+  rod_radius?: number | null;
   geometry_factors?: { radial?: number; axial?: number };
 }
 
@@ -381,6 +386,8 @@ export interface PaulResult {
   a_effective?: Partial<PerAxis<number>>;
   /** micromotion amplitude at the equilibrium [m]; null without an equilibrium */
   micromotion: Vec3 | null;
+  /** the radial geometry factor used: computed from the rods (`rod_radius`) or as entered */
+  radial_factor?: { value: number; source: "rods" | "input" };
 }
 
 /** What a real lens does to its beam (solve._lens_block). */

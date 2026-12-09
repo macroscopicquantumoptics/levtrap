@@ -886,6 +886,12 @@ def _curves(fields, centre, ranges, points, modes=(), dipole=None) -> dict:
     return out
 
 
+def _radial_factor(paul) -> dict:
+    """The Paul trap's radial geometry factor in the result: its value and whether it was
+    computed from the rods (``rod_radius``, levtrap.fields.rods) or given."""
+    return dict(value=float(paul.radial_factor), source=paul.radial_source)
+
+
 def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
     """Paul trap (plus gravity): see :mod:`levtrap.fields.paul`."""
     from .fields.paul import E_CHARGE, PaulField
@@ -922,7 +928,7 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
         depth=depth_block(trap, modes, stable, temp),
         particle=dict(n=p["n"], k=p["k"], density=p["density"], mass=mass, charge=p["charge"]),
         optical=None,
-        paul=dict(a=sec["a"], q=sec["q"], stable=sec["all_stable"],
+        paul=dict(a=sec["a"], q=sec["q"], stable=sec["all_stable"], radial_factor=_radial_factor(paul),
                   secular=dict(pseudopotential=sec["pseudopotential"], exact=sec["exact"]),
                   micromotion=paul.micromotion(r_eq) if r_eq is not None else None),
         rates=None,
@@ -1057,7 +1063,7 @@ def _hybrid_paul(paul, fields, trap, modes, mass, temp, warnings):
                         + ", ".join(unstable) + ", even with the light's restoring force.")
     r_eq = trap.equilibrium
     sec = paul.secular()
-    block = dict(a=sec["a"], q=sec["q"], stable=not unstable, a_effective=a_eff,
+    block = dict(a=sec["a"], q=sec["q"], stable=not unstable, a_effective=a_eff, radial_factor=_radial_factor(paul),
                  secular=dict(pseudopotential=sec["pseudopotential"], exact=sec["exact"], with_light=exact),
                  micromotion=paul.micromotion(r_eq) if r_eq is not None else None)
     # a focus away from the Paul trap's centre holds the particle where the RF field is not zero

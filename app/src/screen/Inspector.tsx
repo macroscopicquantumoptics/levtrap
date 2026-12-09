@@ -7,7 +7,7 @@ import { darkened, darkFocus, type DarkFocus } from "./darken.ts";
 import { coherentGroups, groupPower, withGroupPower } from "./plots/sweep.ts";
 import { useAnswer } from "./hooks.ts";
 import type { Aberration, AsphereFocus, BeamField, CavityField, MirrorFocus, Field, Gas, GravityField, PaulField, Polarisation, Result, Setup, Vec3 } from "../engine/types.ts";
-import { ABERRATION_MAX } from "../engine/validate.ts";
+import { ABERRATION_MAX, MAX_ROD_RATIO } from "../engine/validate.ts";
 import { asphereHalfAngle, LENSES } from "../engine/lenses.ts";
 import { mirrorAngles, mirrorHalfAngle, mirrorReflected } from "../engine/mirrors.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
@@ -849,10 +849,12 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
   const edit = (patch: Partial<PaulField>) => onEdit(withField<PaulField>(setup, index, patch));
   const factors = { radial: 1, axial: 1, ...paul.geometry_factors };
   const linear = paul.geometry === "linear";
+  // a linear trap's radial factor: worked out by the engine from its rods, or entered
+  const rods = linear && paul.rod_radius != null;
   const changed = [
     ...(paulAxisOf(paul) !== "z" ? [`along ${paulAxisOf(paul)}`] : []),
     ...(paul.dc_voltage ? [`DC ${formatSI(paul.dc_voltage, "V", 3, true)}`] : []),
-    ...(factors.radial !== 1 ? [`radial factor ${formatNumber(factors.radial, 3, true)}`] : []),
+    ...(rods ? [`rods ${formatSI(paul.rod_radius!, "m", 3, true)}`] : factors.radial !== 1 ? [`radial factor ${formatNumber(factors.radial, 3, true)}`] : []),
     ...(linear && factors.axial !== 1 ? [`axial factor ${formatNumber(factors.axial, 3, true)}`] : []),
   ];
   return (
@@ -888,14 +890,43 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
           note={linear ? "The rods and end caps lie along this axis; the RF pair is on x, or on z when the axis is x." : "The ring's axis and its end caps lie along this axis."}
         />
         <NumberField id={`${prefix}-dc_voltage`} label="DC voltage" value={paul.dc_voltage ?? 0} quantity="voltage" unit="V" onCommit={(v) => edit({ dc_voltage: v })} />
-        <NumberField
-          id={`${prefix}-factor-radial`}
-          label="Geometry factor, radial"
-          value={factors.radial}
-          quantity="number"
-          check={positive}
-          onCommit={(v) => edit({ geometry_factors: { ...factors, radial: v } })}
-        />
+        {linear && (
+          <SelectField
+            id={`${prefix}-radial-from`}
+            label="Radial factor"
+            value={rods ? "rods" : "input"}
+            options={[
+              { value: "rods", label: "From the rods' radius" },
+              { value: "input", label: "A number" },
+            ]}
+            // rods the size the drawing shows (0.3 r0) to start with
+            onChange={(from) => edit({ rod_radius: from === "rods" ? 0.3 * paul.r0 : null })}
+          />
+        )}
+        {rods ? (
+          // keyed: the two fields share a place, and each keeps its own unit
+          <NumberField
+            key="rod_radius"
+            id={`${prefix}-rod_radius`}
+            label="Rod radius"
+            value={paul.rod_radius!}
+            quantity="length"
+            unit="mm"
+            check={(v) => (v <= 0 ? "Must be greater than 0." : v > MAX_ROD_RATIO * paul.r0 ? `At most ${MAX_ROD_RATIO} r₀: larger rods all but touch.` : null)}
+            onCommit={(v) => edit({ rod_radius: v })}
+            note="Round rods, their surfaces r₀ from the axis. The engine works out the radial factor η from them: 1 for ideal hyperbolic electrodes, less for thin rods. Mathieu q shows it."
+          />
+        ) : (
+          <NumberField
+            key="factor-radial"
+            id={`${prefix}-factor-radial`}
+            label="Geometry factor, radial"
+            value={factors.radial}
+            quantity="number"
+            check={positive}
+            onCommit={(v) => edit({ geometry_factors: { ...factors, radial: v } })}
+          />
+        )}
         {linear && (
           <NumberField
             id={`${prefix}-factor-axial`}

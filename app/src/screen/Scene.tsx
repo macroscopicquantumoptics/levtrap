@@ -368,7 +368,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
       );
     };
     if (paul.geometry === "linear") {
-      const a = 0.3 * r0;
+      // the rods at their size when it is given, else at a typical 0.3 r0
+      const a = paul.rod_radius ?? 0.3 * r0;
       const rho = r0 + a;
       const half = z0 + r0;
       const cap = 0.3 * r0;

@@ -416,7 +416,19 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
           m,
           rf,
           { symbol: "V", value: `${formatNumber(paul.rf_voltage, 3, true)} V`, note: "RF amplitude" },
-          { symbol: "r_0", value: formatSI(paul.r0, "m", 3, true), note: "electrode distance: the curvature c′ goes as V / r₀²" },
+          { symbol: "r_0", value: formatSI(paul.r0, "m", 3, true), note: "electrode distance: the curvature c′ goes as η V / r₀²" },
+          ...(pb.radial_factor
+            ? [
+                {
+                  symbol: String.raw`\eta`,
+                  value: formatNumber(pb.radial_factor.value, 4),
+                  note:
+                    pb.radial_factor.source === "rods"
+                      ? `radial geometry factor, worked out from the rods (radius ${formatSI(paul.rod_radius ?? 0, "m", 3, true)}, ${formatNumber((paul.rod_radius ?? 0) / paul.r0, 3, true)} r₀): 1 for hyperbolic electrodes`
+                      : "radial geometry factor, as entered: 1 for hyperbolic electrodes",
+                },
+              ]
+            : []),
         ],
         model: model(result, "modes"),
       }),

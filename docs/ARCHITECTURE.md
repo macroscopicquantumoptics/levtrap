@@ -161,6 +161,8 @@ reached, so it never goes back when a later file joins a stage's total.
      "rf_voltage": 300, "rf_frequency": 5e3,          // V (amplitude), Hz
      "dc_voltage": 0, "endcap_voltage": 5,
      "r0": 1e-3, "z0": 2e-3,                          // m
+     "rod_radius": null,                              // m, a linear trap's round rods: the radial factor
+                                                      //  is then computed from them (levtrap.fields.rods)
      "geometry_factors": {"radial": 1.0, "axial": 0.3}},
     {"kind": "gravity", "g": [0, -9.81, 0]},
     {"kind": "cavity", "driven_by": "beam1",          // id of the beam whose scattered light drives it (#120)
