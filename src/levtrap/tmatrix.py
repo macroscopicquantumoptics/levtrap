@@ -120,11 +120,40 @@ def mie_coefficients(radius: float, k_medium: complex, k_particle: complex, nmax
     j0d = sbesselj(n - 1, r0)[0] - n * sbesselj(n, r0)[0] / r0
     j1d = sbesselj(n - 1, r1)[0] - n * sbesselj(n, r1)[0] / r1
     h0d = sbesselh1(n - 1, r0)[0] - n * sbesselh1(n, r0)[0] / r0
-    b = -(mu * j1d * j0 - m * j0d * j1) / (mu * j1d * h0 - m * h0d * j1)
-    a = -(mu * j0d * j1 - m * j1d * j0) / (mu * h0d * j1 - m * j1d * h0)
-    d = (h0d * j0 - j0d * h0) / (m * j1 * h0d - j1d * h0)
-    c = (j0d * h0 - h0d * j0) / (m * j1d * h0 - h0d * j1)
+    with np.errstate(all="ignore"):
+        b = -(mu * j1d * j0 - m * j0d * j1) / (mu * j1d * h0 - m * h0d * j1)
+        a = -(mu * j0d * j1 - m * j1d * j0) / (mu * h0d * j1 - m * j1d * h0)
+        d = (h0d * j0 - j0d * h0) / (m * j1 * h0d - j1d * h0)
+        c = (j0d * h0 - h0d * j0) / (m * j1d * h0 - h0d * j1)
+    if mu == 1 and not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
+        # j_n(m x) overflows for a strongly absorbing large sphere (Im(m) x of hundreds; Wiscombe's case 18,
+        # m = 10 + 10i, x = 100): the scattered coefficients from the logarithmic derivative instead (#145)
+        a_bh, b_bh = _mie_ab_logderivative(complex(m), complex(r0), nmax)
+        a, b = -b_bh, -a_bh
     return a, b, c, d
+
+
+def _mie_ab_logderivative(m: complex, x: complex, nmax: int):
+    """Bohren & Huffman's a_n, b_n (n = 1..nmax) from D_n(m x) = psi_n'/psi_n by downward
+    recurrence (Bohren & Huffman, Absorption and Scattering of Light by Small Particles, eqs. 4.88-4.89 and
+    the BHMIE code, with a higher start), stable where j_n(m x) itself overflows. A real x (a lossless
+    medium)."""
+    z = m * x
+    # Bohren & Huffman start at max(nmax, |m x|) + 15; that leaves 3e-5 in D_107 at m = 1.33, x = 100
+    nstart = int(1.1 * max(nmax, abs(z))) + 50
+    D = np.zeros(nstart + 1, dtype=complex)
+    for k in range(nstart, 0, -1):
+        D[k - 1] = k / z - 1 / (D[k] + k / z)
+    n = np.arange(1, nmax + 1)
+    xr = float(np.real(x))
+    psi = xr * sbesselj(n, xr)[0]
+    psi1 = xr * sbesselj(n - 1, xr)[0]
+    xi = xr * sbesselh1(n, xr)[0]
+    xi1 = xr * sbesselh1(n - 1, xr)[0]
+    Dn = D[1:nmax + 1]
+    ta = Dn / m + n / xr
+    tb = Dn * m + n / xr
+    return (ta * psi - psi1) / (ta * xi - xi1), (tb * psi - psi1) / (tb * xi - xi1)
 
 
 def TmatrixMie(radius: float, *, k_medium=None, k_particle=None, index_relative=None,

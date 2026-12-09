@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { explainDepth, explainFrequency, multipoleShares, secondaryNumbers } from "./explain.ts";
+import { explainDepth, explainFrequency, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { formatSci } from "../lib/format.ts";
@@ -214,4 +214,10 @@ test("a parabolic mirror adds how much light it reflects and from how far round"
   assert.equal(row("mirror0-reflected").explain().formula, "mirror-reflected");
   assert.equal(row("mirror0-rim").value, "112.6°");
   assert.match(row("mirror0-rim").explain().title, /deep mirror/);
+});
+
+test("a lossless sphere's absorption reads 0, not round-off (#145)", () => {
+  assert.equal(noRoundOff(-1.2e-16, 1.4), 0);
+  assert.equal(noRoundOff(4.3e-18, 0.2), 4.3e-18); // silica's real absorption stays, however small
+  assert.equal(noRoundOff(-0.1, 0.2), -0.1); // a real negative is no round-off: left for a test to catch
 });

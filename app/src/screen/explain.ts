@@ -518,21 +518,24 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         }),
       });
     }
-    const abs = formatSI(o.P_abs, "W");
+    // absorption is Q_ext - Q_sca: a lossless sphere's comes out as negative round-off (-1e-16), shown as 0 (#145);
+    // a positive value can be real even at that size (silica, k = 2.5e-16, absorbs attowatts)
+    const pAbs = noRoundOff(o.P_abs, o.power);
+    const abs = formatSI(pAbs, "W");
     out.push({
       id: "absorbed",
       label: "Absorbed power",
       value: abs,
-      quantity: ratio([o.P_abs], (v) => formatSI(v, "W")),
+      quantity: ratio([pAbs], (v) => formatSI(v, "W")),
       explain: () => ({
         title: "Absorbed power",
         meaning: "How much of the light the particle soaks up and turns into heat, as power.",
         value: abs,
-        copy: `${o.P_abs} W`,
+        copy: `${pAbs} W`,
         formula: "absorbed-power",
         inputs: [
           { symbol: "P", value: formatSI(o.power, "W"), note: "the beams' power" },
-          { symbol: String.raw`Q_\mathrm{abs}`, value: formatSci(o.Qabs, 3), note: "plane-wave absorption efficiency, for scale" },
+          { symbol: String.raw`Q_\mathrm{abs}`, value: formatSci(noRoundOff(o.Qabs, o.Qext), 3), note: "plane-wave absorption efficiency, for scale" },
           { symbol: "k", value: formatSci(result.particle.k, 3), note: "absorption index of the particle" },
         ],
         model: model(result, "optical"),
@@ -875,4 +878,10 @@ function cavityNumbers(result: Result, c: NonNullable<Result["cavity"]>, modeNam
     }),
   });
   return out;
+}
+
+/** An absorption (Q_ext - Q_sca, which cannot be negative) as 0 when it is negative round-off of `scale`:
+ *  above -1e-12 of it (#145). Exports keep the engine's number. */
+export function noRoundOff(value: number, scale: number): number {
+  return value < 0 && value >= -1e-12 * Math.abs(scale) ? 0 : value;
 }
