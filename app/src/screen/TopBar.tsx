@@ -96,6 +96,17 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                   }}
                 />
               )}
+              {onSearch && (
+                <MenuItem
+                  title="Search"
+                  note={`Find an input, a result, a plot or an action (${mod} K)`}
+                  testId="open-search"
+                  onSelect={() => {
+                    close();
+                    onSearch();
+                  }}
+                />
+              )}
               {onLearn && (
                 <MenuItem
                   title="Learn: guess, then see"
@@ -275,7 +286,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
 
       <div className={`${ui.island} ${styles.island}`}>
         {onSearch && (
-          <button type="button" className={ui.iconButton} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
+          <button type="button" className={`${ui.iconButton} ${styles.searchButton}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
             <Icon name="search" />
           </button>
         )}

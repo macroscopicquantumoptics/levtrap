@@ -89,7 +89,7 @@ for (const v of VARIANTS) {
 
       // the scattering forces cancel: the particle moves back to the focus, and the trap is stiffer
       const verdict = page.getByTestId("verdict");
-      await expect(verdict).toContainText("Stable trap. The particle rests at the focus.");
+      await expect(verdict).toContainText(/Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\. The particle rests at the focus\./);
       expect(await frequencies(page)).toEqual(COUNTER);
       await expectNoSidewaysScroll(page);
       await frame(page, "w2-2-beam-added", true);
@@ -98,7 +98,7 @@ for (const v of VARIANTS) {
       await page.getByTestId("field-beam1-coherent").selectOption("0");
       await settled(page);
       await expect(page.getByTestId("engine-status")).toContainText("Computed in");
-      await expect(verdict).toContainText("Stable trap. The particle rests at the focus.");
+      await expect(verdict).toContainText(/Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\. The particle rests at the focus\./);
       // along the beams 1.06 MHz, against 139 kHz without interference
       expect(await frequencies(page)).toEqual(["519 kHz", "568 kHz", "1.06 MHz"]);
       await frame(page, "w2-3-standing-wave");

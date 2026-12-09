@@ -122,6 +122,7 @@ test("one beam: the verdict stays \"Stable trap\" (#139)", () => {
   assert.equal(lightPercent(0.0134), "1.3 %");
   assert.equal(lightPercent(0.004), "0.4 %");
   assert.equal(lightPercent(0.5), "50 %");
+  assert.equal(lightPercent(1.2e-30), "less than 0.01 %");
 });
 
 test("an unstable trap says along which axis, the usual cause, and the other warnings with their advice", () => {
