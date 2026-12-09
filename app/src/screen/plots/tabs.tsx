@@ -34,6 +34,7 @@ import {
   infoCollector,
   informationOutput,
   isSideLens,
+  darkAt,
   jumpsAt,
   logByDefault,
   naLadder,
@@ -752,6 +753,7 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         <span className={styles.progress} data-testid="sweep-progress" role="status">
           {running ? `${run.results.length} of ${run.xs.length}` : run.results.length < run.xs.length ? `Stopped at ${run.results.length} of ${run.xs.length}` : `${run.xs.length} solves`}
           {jumpsAt(run.xs, run.results).length > 0 && ` · the trap jumped ${jumpsAt(run.xs, run.results).length}× (the followed trap vanished; marked)`}
+          {darkAt(run.xs, run.results).length > 0 && ` · dark at ${darkAt(run.xs, run.results).length} of ${run.results.length} (dots)`}
           <progress max={run.xs.length} value={run.results.length} />
         </span>
       )}
@@ -802,6 +804,8 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         series={[...names].map(([name, points]) => ({ id: name, label: names.size > 1 || output.id === INFORMATION.id ? `along ${name}` : output.label, tone: tone(name), points }))}
         bands={unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" }))}
         markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}
+        // each value where the trap is dark: a dot on each line (#139)
+        dots={darkDots(names, darkAt(done, run.results))}
         source={sweepSource}
       />
     );
@@ -827,6 +831,12 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
 }
 
 const isLogRun = (run: SweepRun) => run.key.endsWith("|true");
+
+/** A dot on each line at each value where the trap is dark (#139). */
+function darkDots(names: Map<string, [number, number][]>, dark: number[]): { x: number; y: number; tone: Tone; label: string }[] {
+  const at = new Set(dark);
+  return [...names].flatMap(([name, points]) => points.filter(([x]) => at.has(x)).map(([x, y]) => ({ x, y, tone: tone(name), label: "dark trap" })));
+}
 
 function siUnit(q: string): string {
   return { length: "m", power: "W", frequency: "Hz", voltage: "V", pressure: "Pa" }[q] ?? "";

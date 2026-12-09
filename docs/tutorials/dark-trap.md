@@ -119,7 +119,9 @@ $$\frac{\Gamma}{\Omega} = \frac{\omega P_\mathrm{sca}}{5 m c^2 \Omega^2},$$
 
 where $\omega$ is the angular frequency of the light, $m$ is the particle's mass,
 $c$ is the speed of light and $\Omega$ is the angular trap frequency. levtrap
-computes it with `levtrap.derived.recoil_ratio`.
+computes it with `levtrap.derived.recoil_ratio`. Every solve gives it per mode in both
+conventions, `result["rates"]["modes"][i]["recoil_ratio_paper"]` and `["recoil_ratio_dipole"]`,
+and the app shows both under More, as "Γ/Ω by the dipole formula".
 
 ## What the app adds
 

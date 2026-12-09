@@ -570,7 +570,45 @@ export const OUTPUTS: SweepOutput[] = [
     read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? m.recoil_heating : null })),
     python: [`return [(m["name"], m["recoil_heating"] if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
   },
+  // Γ/Ω three ways (#139): levtrap's own recoil, and the dipole formula in the paper's convention and the physical one
+  {
+    id: "recoil-ratio",
+    label: "Photon recoil Γ/Ω",
+    unit: "",
+    read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? (m.recoil_ratio ?? null) : null })),
+    python: [`return [(m["name"], m.get("recoil_ratio") if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
+  },
+  {
+    id: "recoil-ratio-paper",
+    label: "Γ/Ω, dipole formula (paper's convention)",
+    unit: "",
+    read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? (m.recoil_ratio_paper ?? null) : null })),
+    python: [`return [(m["name"], m.get("recoil_ratio_paper") if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
+  },
+  {
+    id: "recoil-ratio-dipole",
+    label: "Γ/Ω, dipole formula (physical)",
+    unit: "",
+    read: (r) => (r.rates?.modes ?? []).map((m) => ({ name: m.name, value: r.stable ? (m.recoil_ratio_dipole ?? null) : null })),
+    python: [`return [(m["name"], m.get("recoil_ratio_dipole") if result["stable"] else None) for m in (result.get("rates") or {}).get("modes", [])]`],
+  },
+  {
+    // a dark trap or a bright one (#139): below the threshold the particle sits in the dark
+    id: "illumination",
+    label: "Light at the particle, of its peak",
+    unit: "",
+    read: (r) => [{ name: "light", value: r.stable ? (r.illumination?.fraction ?? null) : null }],
+    python: [`light = result.get("illumination")`, `return [("light", light["fraction"] if result["stable"] and light else None)]`],
+  },
 ];
+
+/**
+ * The swept values where the trap is dark (#139): the particle sits where the
+ * light is below its threshold of the peak (levtrap.solve.illumination_block).
+ */
+export function darkAt(xs: readonly number[], results: readonly (Result | null)[]): number[] {
+  return results.flatMap((r, i) => (r?.stable && r.illumination?.verdict === "dark" ? [xs[i]] : []));
+}
 
 /** Where the next solve of a sweep starts (continuation): the last stable equilibrium so far, or null. */
 export function followFrom(results: readonly (Result | null)[]): Vec3 | null {

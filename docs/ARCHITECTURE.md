@@ -322,8 +322,15 @@ A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
               "P_sca_multipoles": {"ED": …, …}},   // W: the beams' own split of P_sca at the equilibrium (#80)
   "paul": {"q": {...}, "a": {...}, "stable": true, "secular": {...}, "micromotion": [...]},
   "rates": {"gas_damping": …, "recoil_heating": [...], "reheating_phonons_per_s": [...],
-            "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78, #95)
+            "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …,  // recoil split (#78, #95)
+                       "recoil_ratio": 0.49,          // Γ/Ω: levtrap's recoil_heating over Ω (#139)
+                       "recoil_ratio_dipole": 0.104,  // ωP_sca/(5mc²Ω²) with the physical P_sca
+                       "recoil_ratio_paper": 0.026,   // the same with arXiv:2607.09896's P_sca: ED..MQ, no factor 4
+                       …}],
             "scattered_moments": {"mean": [...], "second": [[...]]}},  // <n>, <n n> of the Mie pattern (#78)
+  "illumination": {"intensity": 1.3e9, "peak": 9.7e10,  // W/m²: the light at the equilibrium, and its peak (#139)
+                   "peak_at": [0, 0, 3e-6],             // m, in the box the trap is searched in
+                   "fraction": 0.014, "threshold": 0.1, "verdict": "dark"},  // "bright" at or above it; null without one
   "dynamics": {"growth_rate": [9.7e3, 9.7e3, -1.7e-4],  // 1/s per mode, with the curl and the gas damping (#101)
                "unstable": true,                        // some motion grows at this pressure
                "damping_needed": 1.95e4, "gas_damping": 3.3e-4,  // 1/s

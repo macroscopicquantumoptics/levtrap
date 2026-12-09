@@ -6,7 +6,7 @@
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
 import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
-import { shownFrequency } from "./answer.ts";
+import { lightPercent, shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
 import type { FormulaId } from "./formulas.ts";
 import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
@@ -491,6 +491,34 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         model: model(result, "optical"),
       }),
     });
+    const ill = result.illumination;
+    if (ill) {
+      // a dark trap or a bright one (#139)
+      const value = `${ill.verdict} · ${lightPercent(ill.fraction)} of the peak`;
+      out.push({
+        id: "illumination",
+        label: "Light at the particle",
+        value,
+        quantity: ratio([ill.fraction], (v) => lightPercent(v)),
+        explain: () => ({
+          title: ill.verdict === "dark" ? "A dark trap" : "A bright trap",
+          meaning: "How bright the light is where the particle rests, next to the brightest spot near the focus: a dark trap holds it where there is little light.",
+          value,
+          copy: String(ill.fraction),
+          formula: "illumination",
+          inputs: [
+            { symbol: String.raw`I(\mathbf{r}_0)`, value: `${formatSci(ill.intensity, 3)} W/m²`, note: "the light at the equilibrium, without the particle" },
+            { symbol: String.raw`I_\mathrm{peak}`, value: `${formatSci(ill.peak, 3)} W/m²`, note: `the brightest light in the box the trap is searched in, at (${ill.peak_at.map((c) => (Math.abs(c) < 1e-15 ? "0" : formatSI(c, "m"))).join(", ")})` },
+            { symbol: "", value: `${formatNumber(100 * ill.threshold, 2)} %`, note: "below this the trap is called dark" },
+          ],
+          model: {
+            name: "The incident light's intensity",
+            validity: "Valid",
+            notes: ["Beams that do not interfere add their intensities; a coherent group is one field.", "A dark focus can be brighter farther along the beams, past the box."],
+          },
+        }),
+      });
+    }
     const shares = multipoleShares(result);
     if (shares.length) {
       const value = shares
@@ -750,6 +778,33 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
             ...(mean ? [{ symbol: String.raw`\langle \hat{n} \rangle`, value: mean.map((v) => formatNumber(Math.abs(v) < 1e-9 ? 0 : v, 3)).join(" · "), note: "mean direction of the scattered photons (x · y · z)" }] : []),
           ],
           model: model(result, "recoil_heating"),
+        }),
+      });
+    }
+    // Γ/Ω by the dipole formula of the papers, in the paper's convention and the physical one (#139)
+    const dipole = r.modes.map((m) => m.recoil_ratio_dipole ?? null);
+    const paper = r.modes.map((m) => m.recoil_ratio_paper ?? null);
+    if (dipole.some((v) => v != null)) {
+      const value = `${triple(paper, (v) => formatSci(v, 3))} (paper) · ${triple(dipole, (v) => formatSci(v, 3))} (physical)`;
+      out.push({
+        id: "recoil-formula",
+        label: `Γ/Ω by the dipole formula (${modeNames})`,
+        value,
+        quantity: ratio(paper, (v) => formatSci(v, 3)),
+        explain: () => ({
+          title: "Γ/Ω by the dipole formula",
+          meaning: "The number papers quote: how much the scattered light alone heats the motion per radian of swing, leaving out the photons taken from the beam, which matter in a dark focus.",
+          value,
+          copy: `paper: ${paper.map((v) => (v == null ? "" : String(v))).join(", ")}; physical: ${dipole.map((v) => (v == null ? "" : String(v))).join(", ")}`,
+          formula: "recoil-formula",
+          inputs: [
+            ...r.modes.flatMap((m, i) => [
+              { symbol: String.raw`\Gamma_{${m.name}}/\Omega_{${m.name}}`, value: formatSci(paper[i], 3), note: `along ${m.name}, the paper's convention: P_sca over ED, MD, EQ and MQ without the factor 4 (arXiv:2607.09896)` },
+              { symbol: String.raw`\Gamma_{${m.name}}/\Omega_{${m.name}}`, value: formatSci(dipole[i], 3), note: `along ${m.name}, physical: the whole scattered power` },
+            ]),
+            { symbol: String.raw`P_\mathrm{sca}`, value: formatSI(r.P_sca, "W"), note: "the physical scattered power" },
+          ],
+          model: { name: "Dipole formula", validity: "For comparison with the literature", notes: ["The Photon recoil row is levtrap's own recoil, from the position information of the light."] },
         }),
       });
     }

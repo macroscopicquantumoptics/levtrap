@@ -11,6 +11,13 @@ Everything is SI.  Rates are angular rates [1/s] unless they are phonon rates
 * reheating [phonons/s]: their sum; ``coherence_time = 1 / reheating``,
   ``coherent_oscillations = Omega / reheating``, ``Q = Omega / gamma``.
 * ``crossover_pressure`` [Pa]: where gas heating equals recoil heating.
+* recoil per radian of motion, Gamma / Omega (#139), three ways: levtrap's
+  own recoil (below) over Omega, ``recoil_ratio``; and the dipole formula
+  omega P_sca / (5 m c^2 Omega^2) of Jain et al. 2016 and arXiv:2607.09896
+  (:func:`levtrap.derived.recoil_ratio`) with the physical scattered power,
+  ``recoil_ratio_dipole``, and with the paper's, ``recoil_ratio_paper``:
+  P sum(|p|^2 + |q|^2) over ED, MD, EQ and MQ, without the factor 4 of the
+  outgoing amplitudes 2p, 2q (docs/paper/CHECKLIST.md, 3.9).
 
 Recoil from the position information (#95)
 ------------------------------------------
@@ -56,7 +63,7 @@ from typing import Any, Iterable, Sequence
 
 import numpy as np
 
-from .derived import C, KB
+from .derived import C, KB, recoil_ratio
 
 __all__ = [
     "HBAR", "AMU", "GASES", "gas_properties", "mean_speed", "mean_free_path", "knudsen",
@@ -410,16 +417,21 @@ def damping_pressure(gamma: float, radius: float, mass: float, gas: str, tempera
 def mode_rates(*, Omega: float | None, axis: Sequence[float], gamma: float, temperature: float,
                P_sca: float, wavelength0: float, mass: float, radius: float, gas: str,
                scattered_moment: np.ndarray, beam_direction=(0, 0, 1), n_medium: float = 1.0,
-               scattered_mean=None, beam_moment=None, cross_moment=None, information=None) -> dict:
+               scattered_mean=None, beam_moment=None, cross_moment=None, information=None,
+               P_sca_paper: float | None = None) -> dict:
     """All rates of one mode; values are ``None`` when the mode is not trapped.
 
     ``recoil_scattered``, ``recoil_incident`` (the beam photons) and
     ``recoil_cross`` add up to ``recoil_heating``: from the position
     information (:func:`information_heating`) when ``information`` (from
     :func:`information_tensors`) is given, else from the plane-wave photon
-    picture (:func:`recoil_heating`).
+    picture (:func:`recoil_heating`). ``recoil_ratio`` is ``recoil_heating``
+    over Omega; ``recoil_ratio_dipole`` and ``recoil_ratio_paper`` are the
+    dipole formula's (:func:`levtrap.derived.recoil_ratio`) with ``P_sca`` and
+    with ``P_sca_paper``, the paper's convention (``None`` when not given).
     """
     keys = ("gas_heating", "recoil_heating", "recoil_scattered", "recoil_incident", "recoil_cross",
+            "recoil_ratio", "recoil_ratio_dipole", "recoil_ratio_paper",
             "reheating", "Q", "coherence_time", "coherent_oscillations", "crossover_pressure")
     if Omega is None or not np.isfinite(Omega) or Omega <= 0:
         return dict.fromkeys(keys)
@@ -434,6 +446,9 @@ def mode_rates(*, Omega: float | None, axis: Sequence[float], gamma: float, temp
         gas_heating=gh,
         recoil_heating=rec["total"], recoil_scattered=rec["scattered"], recoil_incident=rec["incident"],
         recoil_cross=rec["cross"],
+        recoil_ratio=rec["total"] / Omega,
+        recoil_ratio_dipole=recoil_ratio(P_sca, wavelength0, mass, Omega),
+        recoil_ratio_paper=None if P_sca_paper is None else recoil_ratio(P_sca_paper, wavelength0, mass, Omega),
         reheating=tot,
         Q=(Omega / gamma) if gamma > 0 else None,
         coherence_time=(1 / tot) if tot > 0 else None,
@@ -479,8 +494,8 @@ def _same_way(directions) -> bool:
 
 
 def rates_block(s: dict, *, modes: list[dict], mass: float, P_sca: float, P_abs: float,
-                ed_fraction: float | None = None, scattering: Sequence[dict] | None = None
-                ) -> tuple[dict, list[dict]]:
+                ed_fraction: float | None = None, scattering: Sequence[dict] | None = None,
+                P_sca_paper: float | None = None) -> tuple[dict, list[dict]]:
     """The Result's ``rates`` block for a parsed setup ``s``.
 
     ``modes``: the Result's modes (``axis``, ``frequency`` [Hz]).
@@ -496,6 +511,8 @@ def rates_block(s: dict, *, modes: list[dict], mass: float, P_sca: float, P_abs:
     either the electric-dipole pattern of the beams' polarisation
     (``dipole-pattern``), whose validity ``ed_fraction``, the
     electric-dipole share of the scattered power, sets.
+    ``P_sca_paper``: the scattered power in the convention of arXiv:2607.09896,
+    for ``recoil_ratio_paper`` (see :func:`mode_rates`).
     Returns ``(block, models)``.
     """
     env = s["environment"]
@@ -513,7 +530,7 @@ def rates_block(s: dict, *, modes: list[dict], mass: float, P_sca: float, P_abs:
         Om = 2 * math.pi * f if f else None
         r = mode_rates(Omega=Om, axis=m["axis"], gamma=gamma, temperature=T, P_sca=P_sca,
                        wavelength0=beams[0]["wavelength"], mass=mass, radius=radius, gas=gas, n_medium=n_medium,
-                       **recoil["pattern"])
+                       P_sca_paper=P_sca_paper, **recoil["pattern"])
         per_mode.append(dict(name=m.get("name"), axis=m["axis"], **r))
     _recoil_caveats(recoil, n_medium, P_sca, P_abs)
 

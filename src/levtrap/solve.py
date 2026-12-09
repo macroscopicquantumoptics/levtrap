@@ -32,6 +32,10 @@ RESULT_VERSION = 1
 WANTS = ("curves", "dipole", "pattern", "field", "lens")
 SCAN_RANGES = (1.5e-6, 1.5e-6, 3e-6)  # half-widths [m] searched for the equilibrium (x, y, z)
 SCAN_POINTS = 61
+#: Below this fraction of the light's peak intensity the particle sits in a dark trap (#139).
+DARK_THRESHOLD = 0.1
+#: Points per side of the three planes the light's peak is first looked for on (#139).
+PEAK_POINTS = 21
 
 
 class UnsupportedSetup(NotImplementedError):
@@ -172,6 +176,13 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     * ``rates`` — gas damping [1/s], and per mode the gas, recoil and total
       reheating [phonons/s], Q, coherence time [s], coherent oscillations and
       the pressure [Pa] where recoil equals gas heating (:mod:`levtrap.rates`).
+    * ``illumination`` — how bright the light is where the particle rests
+      (:func:`illumination_block`, #139): the ``intensity`` [W/m^2] at the
+      equilibrium, the ``peak`` intensity of the light in the box the trap
+      is searched in and where it is (``peak_at`` [m]), their ratio
+      ``fraction``, and the ``verdict``: "dark" below ``threshold``
+      (:data:`DARK_THRESHOLD`), "bright" otherwise. ``None`` without an
+      equilibrium or without light.
     * ``coherent`` — for each coherent pair of beams (only when there is
       one): its ``fields``, the ``dark_split`` (fraction of the pair's power
       in the second beam that darkens the first beam's focus) and the
@@ -206,6 +217,8 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     at = trap.equilibrium if trap.equilibrium is not None else centre
     optics = optics_at(s, light, at)
     result = _result_core(s, stable, trap, modes, mass, optics, paul_model, warnings, light.beams)
+    result["illumination"] = (illumination_block(light.optical, trap.equilibrium, centre, ranges)
+                              if trap.equilibrium is not None else None)
     if paul_block is not None:
         result["paul"] = paul_block
     pairs = _coherent_pairs(s, light.unit_beam)
@@ -504,6 +517,66 @@ def cavity_trap(trap, light: Light, rest: list, mass: float, ranges) -> None:
     trap.cavity = dict(loose=loose, static=static, extra=extra)
 
 
+def _intensity(optical, pts) -> np.ndarray:
+    """The light's intensity [W/m^2] at lab points (N, 3), as :func:`_field_block` has it:
+    beams that do not interfere add their intensities, a coherent group is one field."""
+    out = np.zeros(len(pts))
+    for f in optical:
+        E = f.beam.em_field_xyz(f._own(pts))
+        out += 4 * f.beam.k_medium ** 2 * np.sum(np.abs(E) ** 2, axis=1)
+    return out
+
+
+def light_peak(optical, centre, ranges, points: int = PEAK_POINTS) -> tuple[float, np.ndarray]:
+    """The light's peak intensity [W/m^2] in the box ``centre`` ± ``ranges`` [m], and where it is.
+
+    The brightest point on the three lab planes through ``centre`` (``points``
+    per side) is refined by a pattern search (the 26 neighbours at a step that
+    halves whenever none is brighter) down to a nanometre, kept inside the box.
+    The peak of a dark focus can lie farther out along the beams, where they no
+    longer cancel; the box is the region the trap is searched in, and the one
+    the ``field`` block shows."""
+    centre, ranges = np.asarray(centre, dtype=float), np.asarray(ranges, dtype=float)
+    best, where = -1.0, centre
+    grid = np.linspace(-1.0, 1.0, points)
+    U, V = np.meshgrid(grid, grid)
+    for a, b in ((0, 2), (1, 2), (0, 1)):
+        pts = np.tile(centre, (U.size, 1))
+        pts[:, a] += U.ravel() * ranges[a]
+        pts[:, b] += V.ravel() * ranges[b]
+        I = _intensity(optical, pts)
+        j = int(np.argmax(I))
+        if I[j] > best:
+            best, where = float(I[j]), pts[j]
+    lo, hi = centre - ranges, centre + ranges
+    step = 2 * ranges / (points - 1)
+    near = np.array([[i, j, k] for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1) if i or j or k], float)
+    while step.max() > 1e-9:
+        pts = np.clip(where + near * step, lo, hi)
+        I = _intensity(optical, pts)
+        j = int(np.argmax(I))
+        if I[j] > best * (1 + 1e-12):
+            best, where = float(I[j]), pts[j]
+        else:
+            step = step / 2
+    return best, where
+
+
+def illumination_block(optical, r_eq, centre, ranges) -> dict:
+    """The Result's ``illumination`` (#139): is it a dark trap or a bright one?
+
+    The intensity of the incident light (no particle) at the equilibrium over
+    its peak in the box the trap is searched in (:func:`light_peak`); below
+    :data:`DARK_THRESHOLD` the particle sits in the dark."""
+    r_eq = np.asarray(r_eq, dtype=float)
+    I_eq = float(_intensity(optical, r_eq[None])[0])
+    peak, where = light_peak(optical, centre, ranges)
+    peak = max(peak, I_eq)  # an equilibrium the search followed out of the box: no brighter than the peak
+    fraction = I_eq / peak if peak > 0 else 0.0
+    return dict(intensity=I_eq, peak=peak, peak_at=[float(v) for v in where], fraction=fraction,
+                threshold=DARK_THRESHOLD, verdict="dark" if fraction < DARK_THRESHOLD else "bright")
+
+
 def mode_list(trap) -> list[dict]:
     """The trap's modes as the Result has them."""
     return [dict(name=m["name"], axis=[float(v) for v in m["axis"]], frequency=m["frequency"],
@@ -621,7 +694,20 @@ def rates_at(s: dict, modes: list[dict], mass: float, optics: dict, beams: list[
     eff = optics["eff"]
     return rates_block(s, modes=modes, mass=mass, P_sca=optics["P_sca"], P_abs=optics["P_abs"],
                        ed_fraction=_ed_fraction(eff),
-                       scattering=_recoil_parts(beams, optics["parts"]))
+                       scattering=_recoil_parts(beams, optics["parts"]),
+                       P_sca_paper=paper_scattered_power(optics["split"]))
+
+
+#: The multipoles the scattered power of arXiv:2607.09896 sums (#139).
+PAPER_MULTIPOLES = ("ED", "MD", "EQ", "MQ")
+
+
+def paper_scattered_power(split: dict) -> float:
+    """The scattered power [W] as arXiv:2607.09896 defines it (#139): P sum(|p|^2 + |q|^2)
+    over the electric and magnetic dipoles and quadrupoles, without the factor 4 of the
+    physical outgoing amplitudes 2p, 2q, so a quarter of their share of the physical
+    P_sca (docs/paper/CHECKLIST.md, 3.9)."""
+    return sum(split[k] for k in PAPER_MULTIPOLES) / 4
 
 
 def _ed_fraction(eff: dict) -> float | None:
@@ -843,11 +929,7 @@ def _field_block(optical, centre, ranges, points: int | None = None) -> dict:
         U, V = np.meshgrid(u, v)  # rows: v
         pts = np.tile(centre, (U.size, 1))
         pts[:, a], pts[:, b] = U.ravel(), V.ravel()
-        I = np.zeros(U.size)
-        for f in optical:
-            E = f.beam.em_field_xyz(f._own(pts))
-            I += 4 * f.beam.k_medium ** 2 * np.sum(np.abs(E) ** 2, axis=1)
-        I = I.reshape(U.shape)
+        I = _intensity(optical, pts).reshape(U.shape)
         peak = max(peak, float(I.max()))
         out["planes"][name] = dict(u=u.tolist(), v=v.tolist(), I=I.tolist())
     out["max"] = peak
@@ -926,6 +1008,7 @@ def _solve_paul(s, f, gravity, mass, p, warnings, want, t0) -> dict:
                   secular=dict(pseudopotential=sec["pseudopotential"], exact=sec["exact"]),
                   micromotion=paul.micromotion(r_eq) if r_eq is not None else None),
         rates=None,
+        illumination=None,  # no light (#139)
         dynamics=None,  # the pseudopotential and gravity have no curl: nothing to spiral out (#101)
         models=[dict(quantity="modes", **model.as_dict())],
         warnings=warnings,

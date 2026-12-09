@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "damping", "reheating", "recoil", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "illumination", "multipoles", "absorbed", "damping", "reheating", "recoil", "recoil-formula", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -98,6 +98,27 @@ test("the second row: every number of a tweezer and of a Paul trap, explained", 
   const r = RECORDED["paul-linear"]!;
   const A = Math.abs(r.paul!.q.y * r.equilibrium![1]) / 2;
   assert.ok(Math.abs(A - r.paul!.micromotion![1]) < 1e-6 * A);
+});
+
+test("More says whether the trap is dark, and Γ/Ω by the dipole formula in the paper's convention and the physical one (#139)", () => {
+  const ws2 = PRESETS.find((p) => p.id === "ws2-bottle")!;
+  const rows = secondaryNumbers(RECORDED["ws2-bottle"]!, ws2.setup);
+  const light = rows.find((r) => r.id === "illumination")!;
+  assert.equal(light.label, "Light at the particle");
+  assert.equal(light.value, "dark · 1.4 % of the peak");
+  assert.equal(light.explain().formula, "illumination");
+  assert.equal(light.explain().title, "A dark trap");
+  const formula = rows.find((r) => r.id === "recoil-formula")!;
+  assert.match(formula.label, /^Γ\/Ω by the dipole formula \(x, y, z\)$/);
+  assert.match(formula.value, /\(paper\) · .* \(physical\)$/);
+  const e = formula.explain();
+  assert.equal(e.formula, "recoil-formula");
+  // both conventions named, per mode
+  assert.ok(e.inputs.some((i) => /the paper's convention/.test(i.note)));
+  assert.ok(e.inputs.some((i) => /physical/.test(i.note)));
+  // the tweezer is bright
+  const tw = secondaryNumbers(RECORDED.tweezer!, tweezer.setup).find((r) => r.id === "illumination")!;
+  assert.match(tw.value, /^bright · 9\d % of the peak$/);
 });
 
 test("the stiffness shows the curl per block, and a trap with a curl explains its motion (#101)", () => {

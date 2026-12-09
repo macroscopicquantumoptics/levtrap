@@ -51,6 +51,14 @@ export function resultRows(result: Result): Row[] {
     if (split) for (const [key, value] of Object.entries(split)) add("scattered power by multipole", key, value, "W", optical);
     add("absorbed power", "", result.optical.P_abs, "W", optical);
   }
+  if (result.illumination) {
+    // a dark trap or a bright one (#139)
+    const ill = result.illumination;
+    add("light at the particle", "", ill.intensity, "W/m^2", "");
+    add("peak of the light", "", ill.peak, "W/m^2", "");
+    add("light at the particle, of its peak", "", ill.fraction, "", "");
+    add("trap", "", ill.verdict, "", "");
+  }
   if (result.paul) {
     for (const axis of ["x", "y", "z"] as const) add("Mathieu a", axis, result.paul.a[axis], "");
     for (const axis of ["x", "y", "z"] as const) add("Mathieu q", axis, result.paul.q[axis], "");
@@ -78,6 +86,10 @@ export function resultRows(result: Result): Row[] {
     for (const m of result.rates.modes) add("recoil heating by beam photons", m.name, m.recoil_incident, "phonons/s", recoil);
     for (const m of result.rates.modes) add("recoil heating cross term", m.name, m.recoil_cross, "phonons/s", recoil);
     for (const m of result.rates.modes) add("recoil exceeds gas heating below", m.name, m.crossover_pressure, "Pa", recoil);
+    // Γ/Ω three ways (#139): levtrap's recoil, and the dipole formula in the paper's convention and the physical one
+    for (const m of result.rates.modes) if (m.recoil_ratio !== undefined) add("recoil per radian, Gamma/Omega", m.name, m.recoil_ratio, "", recoil);
+    for (const m of result.rates.modes) if (m.recoil_ratio_paper !== undefined) add("Gamma/Omega by the dipole formula, paper's convention", m.name, m.recoil_ratio_paper, "", "");
+    for (const m of result.rates.modes) if (m.recoil_ratio_dipole !== undefined) add("Gamma/Omega by the dipole formula, physical", m.name, m.recoil_ratio_dipole, "", "");
   }
   const dyn = result.dynamics;
   if (dyn) {

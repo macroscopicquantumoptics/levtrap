@@ -173,6 +173,8 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
       details.push(`The particle rests ${formatSI(offset, "m")} ${where} the trap centre.`);
     }
   }
+  // with several beams, whether the particle sits in the dark or in the light (#139)
+  const light = setup.trap.fields.filter((f) => f.kind === "beam").length > 1 ? illuminationSentence(result) : null;
   const dyn = result.dynamics;
   if (dyn?.unstable) {
     // #101: the symmetric part holds the particle, but the curl grows its motion faster than the gas damps it
@@ -184,8 +186,24 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
       tone: "bad",
       text: `Stable without the curl, but at this pressure the particle spirals out: its motion along ${listAxes(growing.length ? growing : result.modes.map((m) => m.name))} grows by a factor e every ${formatSI(1 / rate, "s")}.`,
       hint: `${p != null ? `The gas damps it enough above ${pressureText(p)}.` : "No gas pressure damps it enough."} ${SPIRAL_CAUSE}`,
-      more: [...details, ...others],
+      more: [...(light ? [`A ${light.word} trap: ${light.where}`] : []), ...details, ...others],
     };
   }
-  return { tone: "ok", text: ["Stable trap.", ...details].join(" "), more: warnings };
+  const head = light ? `Stable ${light.word} trap: ${light.where}` : "Stable trap.";
+  return { tone: "ok", text: [head, ...details].join(" "), more: warnings };
+}
+
+/** The light at the particle as a percentage of its peak (#139): "1.4 %"; a dark spot's round-off is "under 0.1 %". */
+export const lightPercent = (fraction: number) => (fraction < 1e-3 ? "under 0.1 %" : `${formatNumber(100 * fraction, 2)} %`);
+
+/**
+ * Whether the particle sits in the dark or in the light (#139), as the
+ * verdict says it: "dark" and "the particle sits where the light is 1.4 % of
+ * its peak." null when the engine did not say (no equilibrium, a result from
+ * before #139).
+ */
+export function illuminationSentence(result: Result): { word: "dark" | "bright"; where: string } | null {
+  const ill = result.illumination;
+  if (!ill) return null;
+  return { word: ill.verdict, where: `the particle sits where the light is ${lightPercent(ill.fraction)} of its peak.` };
 }

@@ -96,6 +96,15 @@ export const FORMULAS = {
     text: "Γ/Ω = ∮ |∂F/∂u|² dΩ / (2 m ω Ω²), ∂F/∂u = G_u − i k (u·n) F: the position information in the scattered far field F. |k (u·n) F|² gives the scattered photons, |G_u|² the beam photons (what the sphere scatters from the field's gradient), the rest their cross term. A plane wave gives ω P_sca n² / (2 m c² Ω²) · (⟨(u·n)²⟩ + (u·e_in)² − 2 (u·e_in)(u·⟨n⟩))",
     source: "Tebbenjohanns, Frimmer & Novotny, PRA 100, 043821 (2019) (backaction = information); plane-wave limit: Jain et al., PRL 116, 243601 (2016), Seberson & Robicheaux, PRA 102, 033505 (2020) (levtrap.rates)",
   },
+  "recoil-formula": {
+    tex: tex`\frac{\Gamma_i}{\Omega_i} = \frac{\omega P_\mathrm{sca}}{5 m c^2 \Omega_i^2}`,
+    text: "Γ/Ω = ω P_sca / (5 m c² Ω²): the scattered photons of an electric dipole in a plane wave. The paper's P_sca is P Σ(|p|² + |q|²) over ED, MD, EQ and MQ, without the factor 4 of the outgoing amplitudes 2p, 2q: a quarter of their share of the physical P_sca",
+    source: "Jain et al., PRL 116, 243601 (2016); arXiv:2607.09896 (levtrap.derived.recoil_ratio)",
+  },
+  illumination: {
+    tex: tex`\frac{I(\mathbf{r}_0)}{\max_\mathrm{box} I}, \qquad I = 4 k^2 \sum |\mathbf{E}|^2`,
+    text: "I(r₀) / max I over the box the trap is searched in: the light at the equilibrium over its peak; below 10 % the trap is dark",
+  },
   crossover: {
     tex: tex`\frac{\gamma(p)\, k_\mathrm{B} T}{\hbar \Omega_i} = \Gamma_{\mathrm{recoil},i}`,
     text: "the pressure p where gas heating γ(p) k_B T / (ħ Ω) equals recoil heating",

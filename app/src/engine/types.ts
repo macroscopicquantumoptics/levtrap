@@ -288,6 +288,14 @@ export interface ModeRates {
   /** their cross term (the interference of the two): negative for forward scattering (#78);
    * -2 (u·e_in)(u·<n>) in a plane wave */
   recoil_cross: number | null;
+  /**
+   * Γ/Ω (#139): levtrap's recoil_heating over Ω; and the dipole formula ωP_sca/(5mc²Ω²) with the
+   * physical P_sca (`_dipole`) and with the paper's (`_paper`: ED, MD, EQ and MQ without the factor 4,
+   * arXiv:2607.09896). Absent in results from before #139.
+   */
+  recoil_ratio?: number | null;
+  recoil_ratio_dipole?: number | null;
+  recoil_ratio_paper?: number | null;
   /** gas + recoil */
   reheating: number | null;
   Q: number | null;
@@ -543,6 +551,20 @@ export interface OpticalAtWavelength {
   Qsca_multipoles: Multipoles;
 }
 
+/** levtrap.solve.illumination_block (#139): a dark trap or a bright one. */
+export interface Illumination {
+  /** W/m²: the incident light at the equilibrium */
+  intensity: number;
+  /** W/m²: the light's peak in the box the trap is searched in, and where it is [m] */
+  peak: number;
+  peak_at: Vec3;
+  /** intensity / peak */
+  fraction: number;
+  /** below it the trap is dark */
+  threshold: number;
+  verdict: "dark" | "bright";
+}
+
 export interface Result {
   version: 1;
   /** with a start (continuation): where the search began, and whether the followed trap vanished */
@@ -598,6 +620,8 @@ export interface Result {
   coherent?: CoherentPair[];
   /** null when the trap has no beam */
   rates?: Rates | null;
+  /** how bright the light is where the particle rests (#139); null without an equilibrium or light, absent before #139 */
+  illumination?: Illumination | null;
   /** with a cavity field (#120); null without an equilibrium */
   cavity?: CavityResult | null;
   /**

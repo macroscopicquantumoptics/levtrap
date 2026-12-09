@@ -55,7 +55,7 @@ test("above the threshold pressure the gas holds it: a stable trap again", async
   await selectPart(page, "environment");
   await setField(page, "environment-pressure", "100");
   await settled(page);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap. The particle rests 92.0 nm downstream of the focus.");
+  await expect(page.getByTestId("verdict")).toContainText("Stable dark trap: the particle sits where the light is 1.4 % of its peak. The particle rests 92.0 nm downstream of the focus.");
   await heating(page);
   // the threshold is still marked: the curl does not depend on the gas
   await expect(page.getByTestId("plot-heating-marker").filter({ hasText: "spirals out below 5.01 mbar" })).toHaveCount(1);
@@ -70,7 +70,7 @@ test("linear polarisation has no curl: a stable trap, nothing shaded", async ({ 
     await page.getByTestId(`field-beam${i}-polarisation`).selectOption("x");
   }
   await settled(page);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toContainText("Stable dark trap: ");
   await heating(page);
   await expect(page.getByTestId("plot-heating-marker")).toHaveCount(1);
   await expect(page.getByTestId("plot-heating-band")).toHaveCount(0);

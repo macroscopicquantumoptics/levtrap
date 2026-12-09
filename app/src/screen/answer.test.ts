@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EngineError } from "../engine/client.ts";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField, Result } from "../engine/types.ts";
-import { answerFromError, firstSentence, instantAnswer, pending, shownFrequency, verdict } from "./answer.ts";
+import { answerFromError, firstSentence, instantAnswer, lightPercent, pending, shownFrequency, verdict } from "./answer.ts";
 import { addField, newBeam, newPaulTrap, withField, withParticle } from "./model.ts";
 import { PRESETS } from "./presets.ts";
 
@@ -89,9 +89,24 @@ test("the verdict is a sentence", () => {
   });
   assert.deepEqual(verdict(instantAnswer(preset("counter"))!, preset("counter")), {
     tone: "ok",
-    text: "Stable trap. The particle rests at the focus.",
+    // two beams: a bright trap, at the standing wave's antinode (#139)
+    text: "Stable bright trap: the particle sits where the light is 100 % of its peak. The particle rests at the focus.",
     more: [],
   });
+});
+
+test("with several beams the verdict says whether the particle sits in the dark (#139)", () => {
+  const ws2 = preset("ws2-counter-bottle");
+  const a = instantAnswer(ws2)!;
+  assert.equal(a.result!.illumination!.verdict, "dark");
+  // the counter-propagating bottle is dark to round-off at its centre
+  assert.equal(verdict(a, ws2).more[0], "A dark trap: the particle sits where the light is under 0.1 % of its peak.");
+  const calm = { ...a.result!, warnings: [], dynamics: null };
+  assert.match(verdict({ ...a, result: calm }, ws2).text, /^Stable dark trap: the particle sits where the light is under 0\.1 % of its peak\. /);
+  // one beam: the verdict says nothing of it
+  assert.match(verdict(instantAnswer(DEFAULT_SETUP)!, DEFAULT_SETUP).text, /^Stable trap\. /);
+  assert.equal(lightPercent(0.01402), "1.4 %");
+  assert.equal(lightPercent(0.9934), "99 %");
 });
 
 test("a trap whose curl outgrows the gas damping is not called stable (#101)", () => {
@@ -103,12 +118,13 @@ test("a trap whose curl outgrows the gas damping is not called stable (#101)", (
   assert.equal(v.tone, "bad");
   assert.match(v.text, /^Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 1\.21 ms\.$/);
   assert.match(v.hint!, /^The gas damps it enough above 5\.01 mbar\. Usually the spin of circularly polarised light/);
-  // where it rests still follows; the engine's spiral warning does not repeat
-  assert.equal(v.more[0], "The particle rests 92.0 nm downstream of the focus.");
+  // whether it sits in the dark (#139) and where it rests still follow; the engine's spiral warning does not repeat
+  assert.equal(v.more[0], "A dark trap: the particle sits where the light is 1.4 % of its peak.");
+  assert.equal(v.more[1], "The particle rests 92.0 nm downstream of the focus.");
   assert.ok(!v.more.some((s) => s.includes("spirals out")));
   // with linear polarisation there is no curl: a stable trap
   const linear = { ...a.result!, warnings: [], dynamics: { ...a.result!.dynamics!, unstable: false, damping_needed: 0, pressure_threshold: null } };
-  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable trap\./);
+  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable dark trap: /);
 });
 
 test("an unstable trap says along which axis, the usual cause, and the other warnings with their advice", () => {

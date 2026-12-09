@@ -161,7 +161,7 @@ for (const id of ["ws2-bottle", "ws2-counter-bottle"]) {
     assert.ok(b.dynamics?.unstable, "the preset spirals out");
     assert.equal(a.dynamics?.unstable, false, "the gas holds it");
     assert.equal(v.tone, "ok");
-    assert.match(v.text, /^Stable trap\./);
+    assert.match(v.text, /^Stable dark trap: /);
     freqs(a).forEach((f, i) => near(f, freqs(b)[i], 1e-3, "frequency"));
     near(a.depth.kT, b.depth.kT, 1e-3, "depth");
   };
