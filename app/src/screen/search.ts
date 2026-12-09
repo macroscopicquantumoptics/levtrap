@@ -132,7 +132,7 @@ const ACTIONS: [Action, string, string, string[], string[]][] = [
   ["png", "The scene as PNG", "File menu", ["picture", "image", "screenshot"], [id("file-menu")]],
   ["mytrap", "My trap", "File menu", ["calibrate", "my setup", "type in", "measured frequency", "fit the power", "real objective"], [id("mytrap")]],
   ["learn", "Learn: guess, then see", "File menu", ["lessons", "teach", "quiz", "predict", "learning mode", "school"], [id("lessons")]],
-  ["tour", "Tour the screen", "Help menu", ["help", "tutorial", "guide", "how to"], [id("help")]],
+  ["tour", "Tour the screen", "Tutorials", ["help", "tutorial", "guide", "how to"], [id("tutorials")]],
   ["report", "Report a problem", "File menu", ["bug", "issue", "feedback"], [id("file-menu")]],
 ];
 

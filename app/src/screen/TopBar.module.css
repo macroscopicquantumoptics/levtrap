@@ -117,6 +117,14 @@
   font-size: 12px;
 }
 
+/* a tutorial's written page, under its button */
+.tourPage {
+  display: inline-block;
+  margin: 0 8px 4px;
+  color: var(--focus-ring);
+  font-size: 12px;
+}
+
 .keys {
   margin: 0 0 12px;
   color: var(--text-muted);
@@ -205,7 +213,8 @@
   }
 
   .name,
-  .showText {
+  .showText,
+  .helpText {
     display: none;
   }
 
@@ -250,5 +259,23 @@
   /* no room for a fifth button (#141): search is in the File menu too */
   .searchButton {
     display: none;
+  }
+
+  .tutorialsText {
+    display: none;
+  }
+}
+
+/* 320 px with a touch screen's 38 px buttons: the Tutorials button took the room the wordmark had,
+   so the narrowest phones keep the menu and drop the name (the tab and the menu still carry it) */
+@media (max-width: 340px) {
+  .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

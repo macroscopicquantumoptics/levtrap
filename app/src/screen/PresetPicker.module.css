@@ -50,6 +50,73 @@
   font-size: var(--text-sm);
 }
 
+/* the guided tutorials, above the traps: where a newcomer looks first */
+.tutorials {
+  margin: 0 0 12px;
+}
+
+.tutorialsHead {
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tutorialsNote {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.tutorialList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorialList > li {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+.tutorial {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tutorial:hover {
+  border-color: var(--select);
+  box-shadow: 0 0 0 1px var(--select);
+}
+
+.tutorialTitle {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tutorialSummary {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.tutorialPage {
+  padding: 0 10px;
+  color: var(--focus-ring);
+  font-size: 12px;
+}
+
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -219,17 +286,12 @@
   color: var(--focus-ring);
 }
 
-.tourLink {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--focus-ring);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
 
 @media (max-width: 560px) {
+  .tutorialList {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }

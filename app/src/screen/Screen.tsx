@@ -454,9 +454,9 @@ function ScreenBody({ engine }: ScreenProps) {
           closePicker();
           setAsked(q);
         }}
-        onTour={() => {
+        onTour={(id) => {
           closePicker();
-          startTour("screen");
+          startTour(id);
         }}
       />
 
