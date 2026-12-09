@@ -260,3 +260,17 @@
     display: none;
   }
 }
+
+/* 320 px with a touch screen's 38 px buttons: the Tutorials button took the room the wordmark had,
+   so the narrowest phones keep the menu and drop the name (the tab and the menu still carry it) */
+@media (max-width: 340px) {
+  .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
