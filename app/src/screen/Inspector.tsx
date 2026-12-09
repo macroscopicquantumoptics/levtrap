@@ -34,7 +34,7 @@ import {
   type Part,
   type PartId,
 } from "./model.ts";
-import { getMaterial, MATERIAL_NAMES } from "../engine/materials.ts";
+import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon } from "./ui/Icon.tsx";
@@ -156,6 +156,11 @@ const whole = (v: number) => (Number.isInteger(v) ? null : "Must be a whole numb
 
 // ---- particle -----------------------------------------------------------------
 
+/** Where a material preset has n and k, in words: "1550 nm only", "0.21–3.71 µm" (#162). */
+export function rangeWords(name: string): string {
+  return (MATERIALS[name]?.range_text ?? "").replaceAll(" um", " µm").replace(/(\d)-(\d)/g, "$1–$2");
+}
+
 function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Result | null }) {
   const p = setup.particle;
   const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
@@ -174,13 +179,16 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
   const note = !mat ? null : mat.valid ? (
     <>
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
-      <span className={styles.source}>Source: {mat.source}.</span>
+      <span className={styles.source}>
+        Data: {rangeWords(p.material!)}. Source: {mat.source}.
+      </span>
     </>
   ) : (
-    <>
-      No data for {subscript(p.material!)} at {wavelengthText(wavelength)}: choose Custom and type n and k.{" "}
+    <span data-testid="material-out-of-range">
+      {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
+      wavelength.{" "}
       <span className={styles.source}>Source: {mat.source}.</span>
-    </>
+    </span>
   );
   return (
     <>
