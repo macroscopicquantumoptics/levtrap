@@ -45,6 +45,8 @@ jobs:
           npm run build
           # the old site's addresses lead to the app: next/, classic/ and lens.html (E2, docs/PARITY.md)
           node scripts/redirects.ts out "$BASE_PATH"
+          # the setup's JSON Schema beside the site, at its $id (#166)
+          cp ../docs/setup.schema.json out/setup.schema.json
       - name: Browser check of the app (Pyodide worker)
         working-directory: app
         env:

@@ -214,7 +214,17 @@ setup = {
 }
 r = solve(setup)                               # SI in, SI out
 print(r["stable"], r["equilibrium"], [m["frequency"] for m in r["modes"]], r["depth"]["kT"])
+
+# how sure is each number: each uncertain input moved alone (#159)
+r = solve(setup, spread=True)                  # radius ±5 %, density ±3 %, n ±0.01, power ±10 %
+for key, row in r["spread"]["outputs"].items():
+    print(key, row["low"], row["high"], [b["input"] for b in row["by"]][:2])
 ```
+
+The setup is described by a JSON Schema,
+[`docs/setup.schema.json`](docs/setup.schema.json) (served beside the site as
+`setup.schema.json`), for validating setups in other tools and autocompleting
+them in an editor; `levtrap.setup.parse` stays the authority.
 
 The setup file is described in `docs/ARCHITECTURE.md` §4 and checked by
 `levtrap.setup`. The screen sends the same setup to `levtrap.solve.solve_json`
