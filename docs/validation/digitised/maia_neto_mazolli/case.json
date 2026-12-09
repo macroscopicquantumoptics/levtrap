@@ -1,0 +1,187 @@
+{
+  "paper": "P. A. Maia Neto and H. M. Nussenzveig, Theory of optical tweezers, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1 (read from its LaTeX source and PDF)",
+  "not_read": "A. Mazolli, P. A. Maia Neto and H. M. Nussenzveig, Proc. R. Soc. A 459, 3021 (2003), doi:10.1098/rspa.2003.1164: no open copy was found (no arXiv version; the publisher's site is blocked by this session's proxy), so its transverse-stiffness figures are not read and nothing here comes from it.",
+  "setup": {
+    "version": 1,
+    "particle": {
+      "radius": 2.15057e-06,
+      "n": 1.57,
+      "k": 0.0,
+      "density": 1050.0
+    },
+    "environment": {
+      "liquid": "water",
+      "medium_index": 1.33,
+      "temperature": 298.0
+    },
+    "trap": {
+      "fields": [
+        {
+          "kind": "beam",
+          "id": "objective",
+          "wavelength": 6.328e-07,
+          "power": 0.003,
+          "focus": {
+            "kind": "lens",
+            "NA": 1.30094,
+            "filling": 1.02749
+          },
+          "mode": {
+            "type": "lg",
+            "indices": [
+              0,
+              0
+            ]
+          },
+          "polarisation": "circular+"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "environment.medium_index": {
+      "value": 1.33,
+      "source": "p. 2, the paragraph after Eq. (9): n1 = 1.33 (water, the experiment of Friese et al., Ref. [11])",
+      "flag": "stated"
+    },
+    "environment.liquid": {
+      "value": "water",
+      "source": "p. 1: the sphere 'immersed in a homogeneous medium with refractive index n1'; n1 = 1.33 and Ref. [11] (Friese et al. 1996) make it water",
+      "flag": "inferred"
+    },
+    "environment.temperature": {
+      "value": 298.0,
+      "source": "the paper is silent; it does not enter the force or the stiffness (only the liquid's viscosity, which no curve uses)",
+      "flag": "assumed"
+    },
+    "particle.n": {
+      "value": 1.57,
+      "source": "p. 2: n2 = 1.57 (polystyrene); real, absorption neglected (p. 1)",
+      "flag": "stated"
+    },
+    "particle.k": {
+      "value": 0.0,
+      "source": "p. 1: 'with real refractive index n2 (we neglect absorption)'",
+      "flag": "stated"
+    },
+    "particle.density": {
+      "value": 1050.0,
+      "source": "the paper is silent (polystyrene's usual 1050 kg/m^3); it enters no compared quantity (forces and stiffness do not depend on the mass; no gravity field is set, as the paper has none)",
+      "flag": "assumed"
+    },
+    "particle.radius": {
+      "value": 2.15057e-06,
+      "source": "set from the size parameter beta = k a = 28.4 of Fig. 1's solid line (p. 2), with k = n1 omega / c = 2 pi n1 / lambda0: a = 28.4 lambda0 / (2 pi n1) = 2.1506 um. The paper also states the radius 2.16 um (p. 2), which with lambda0 = 632.8 nm gives beta = 28.52: beta is what the figure is computed at, so beta is used. Swept in Fig. 3 (x = beta, x_scale = 1/k)",
+      "flag": "inferred"
+    },
+    "trap.fields.0.wavelength": {
+      "value": 6.328e-07,
+      "source": "not stated. Inferred from the stated pairs beta = 18.8 at a = 1.42 um and beta = 28.4 at a = 2.16 um (p. 2) with beta = 2 pi n1 a / lambda0: lambda0 = 631.2 nm and 635.6 nm, i.e. a He-Ne laser, 632.8 nm (+-0.4 %). Q against q/a and against beta does not depend on it; the stiffness in pN/um at fixed beta scales as k, so +-0.4 %",
+      "flag": "inferred"
+    },
+    "trap.fields.0.power": {
+      "value": 0.003,
+      "source": "p. 3, after Eq. (13): 'power P = 3 mW'. P is the power of the focused beam, the power that enters the objective's aperture: Eq. (3) F = (n1/c) P Q, and the 4 gamma^2 / A in Eqs. (4), (5), (9) normalises the intensity over the aperture to 1. levtrap's filled objective's power is also what passes the aperture",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus.NA": {
+      "value": 1.30094,
+      "source": "p. 2: theta0 = 78 deg, the half-angle of the focused beam in the medium (Eq. (2)); NA = n1 sin(theta0) = 1.33 sin 78 deg = 1.3009",
+      "flag": "inferred"
+    },
+    "trap.fields.0.focus.filling": {
+      "value": 1.02749,
+      "source": "p. 2: A = 0.85 and gamma^2 = 0.99 (Eq. (1), A = 1 - exp(-2 gamma^2 sin^2 theta0), gamma = f / w0). The field at the back aperture is exp(-gamma^2 sin^2 theta) (Eq. (2)), i.e. exp(-rho^2 / w0^2) at rho = f sin theta: w0 is the 1/e^2 intensity radius, and the aperture radius is f sin theta0. levtrap's filling = 1/e^2 radius / aperture radius = 1 / (gamma sin theta0) = 1 / (0.99499 x 0.97815) = 1.0275 (its field exp(-(sin theta / (filling sin theta0))^2), the same function)",
+      "flag": "inferred"
+    },
+    "trap.fields.0.focus.kind": {
+      "value": "lens",
+      "source": "p. 1: Richards-Wolf / Debye integral of an aplanatic objective obeying the Abbe sine condition, the sqrt(cos theta) apodisation of Eq. (2): levtrap's filled objective (filling set) maps by the sine condition with the same sqrt(cos theta) apodisation and a hard aperture at theta0",
+      "flag": "stated"
+    },
+    "trap.fields.0.mode": {
+      "value": "LG00",
+      "source": "p. 1: the TEM00 Gaussian laser mode before the objective",
+      "flag": "stated"
+    },
+    "trap.fields.0.polarisation": {
+      "value": "circular+",
+      "source": "p. 1, before Eq. (2): circular polarisation, eps = x' + i y' with time factor exp(-i omega t). The axial force on the axis does not depend on the polarisation (stated, by axial symmetry); the handedness is levtrap's choice",
+      "flag": "stated"
+    }
+  },
+  "conventions": {
+    "Q": "the axial trapping efficiency, F = (n1 / c) P Q (Eq. (3)), with P the power of the focused beam (after the aperture), n1 the medium's index; Q > 0 pushes along the beam's propagation (+z)",
+    "q": "the focus sits at r = -q z from the sphere centre (p. 1), so q = z_sphere - z_focus: q > 0 is the sphere downstream of the focus. Fig. 1's x is q/a; levtrap's force.z curve position is the sphere's z with the focus at 0, the same q",
+    "beta": "beta = k a with k = n1 omega / c, the wavenumber in the medium (p. 1); no extra 2 pi",
+    "stiffness": "kappa = -(n1 P / c) dQ/dq at q_eq, where Q(q_eq) = 0 (Eq. (12)), in pN/um at P = 3 mW: levtrap's stiffness.z (N/m), y_scale 1e-6",
+    "gamma": "gamma = f / w0, w0 the input beam's waist (1/e field radius = 1/e^2 intensity radius) at the objective's aperture",
+    "P_sca, photons/phonons, rates, depth": "not used: the paper gives no scattered power, heating rate or trap depth"
+  },
+  "curves": [
+    {
+      "source": "Fig. 1, solid line Q(28.4), p. 4",
+      "file": "fig1_beta28.4.csv",
+      "quantity": "force.z",
+      "sweep": "position",
+      "x_scale": 2.15057e-06,
+      "y_scale": 1.33092e-11,
+      "tolerance_rel": 0.05,
+      "tolerance_why": "vector path read directly: quantised at 1 EPS unit (0.0012 in Q), axis ticks within 0.25 pt (0.0007 in Q), x within 0.004 q/a times the slope (<=0.0012): about +-0.002 in Q; points kept only where |Q| >= 0.045, so <= 4.5 %, rounded up to 5 %. x_scale = a = beta/k (q/a to m), y_scale = n1 P / c (Q to N). The z cut of run.py spans the equilibrium +-3 um, so the points stay within q/a in [-0.9, 1.3]"
+    },
+    {
+      "source": "Fig. 3, solid line kappa_0.99, beta < 10.5 (extrema), p. 4",
+      "file": "fig3_kappa0.99_low.csv",
+      "quantity": "stiffness.z",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1e-06,
+      "tolerance_rel": 0.04,
+      "tolerance_why": "vector staircase of 0.061 pN/um steps; y ticks quantised to ~0.6 pt: the plateau value is good to about +-0.045 pN/um, <= 1.9 % at kappa >= 2.4; extrema only (zero slope, so the 0.04 half-step in beta costs < 0.1 %); the wavelength is inferred to +-0.4 % and kappa scales as k at fixed beta: 2.3 % in all, rounded up to 4 % for the 1-step-wide extrema whose plotted value depends on the paper's beta grid"
+    },
+    {
+      "source": "Fig. 3, solid line kappa_0.99, beta > 10.5 (maxima), p. 4",
+      "file": "fig3_kappa0.99_high.csv",
+      "quantity": "stiffness.z",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1e-06,
+      "tolerance_rel": 0.05,
+      "tolerance_why": "as the beta < 10.5 curve, +-0.045 pN/um on maxima of 1.1-2.3 pN/um: <= 4.1 %, plus 0.4 % from the inferred wavelength: 5 %"
+    }
+  ],
+  "pending_curves": [
+    {
+      "source": "Fig. 1, dashed line Q(18.8), p. 4",
+      "file": "fig1_beta18.8.csv",
+      "quantity": "force.z",
+      "sweep": "position",
+      "needs": "a per-curve setup change (particle.radius = 18.8 / k = 1.42362e-6 m; x_scale the same radius), which run.py does not have: the case has one setup",
+      "x_scale": 1.42362e-06,
+      "y_scale": 1.33092e-11,
+      "tolerance_rel": 0.08,
+      "tolerance_why": "dash centres: x is the centre of a 4-6 pt dash (+-0.03 q/a times slopes up to 0.25 = 0.0075) plus the 0.002 reading of the solid line: <= 0.0095 / 0.0584 = 16 % at worst on the steep part, but the kept dashes are near flat parts (slope <= 0.1): <= 7.5 %, so 8 %"
+    },
+    {
+      "source": "Fig. 2, full line, Q at q = 0 against beta (maxima), p. 4",
+      "file": "fig2_peaks.csv",
+      "quantity": "(not in quantity(): the axial force at the focus, F_z(q = 0) / (n1 P / c), at each radius)",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "vector path: 1 EPS unit = 0.0003 in Q, ticks within 0.3 pt (0.00015): +-0.0005 on 0.042 = 1.2 %; the maxima are sharp (Q ~ sin^2(Delta/2), Delta = 4 n beta): the plotted vertex may sit half a grid step (0.042 in beta) off the true maximum, 1 % low: 3 %"
+    },
+    {
+      "source": "p. 2, printed Q_m (maximum backward trapping efficiency)",
+      "file": "printed.csv",
+      "quantity": "(not in quantity(): -min over q of F_z(q) / (n1 P / c) along the axis)",
+      "sweep": "particle.radius",
+      "x_scale": 7.57242e-08,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.006,
+      "tolerance_why": "printed to 3 decimals: +-0.0005 on 0.086-0.088, 0.6 %"
+    }
+  ],
+  "not_compared": "Fig. 1 and Fig. 3 dotted lines (geometrical optics, Eq. (9)) and Fig. 2 dashed and dotted lines (geometrical optics, Eq. (10); interferometer model, Eq. (11)): approximations, not what levtrap computes. Fig. 3 dot-dashed line (Tlusty et al.'s electrostatic model) and the experimental points of Friese et al. (Ref. [11]): not a calculation of this case. Fig. 3 dashed line kappa_0.3 (gamma^2 = 0.3, filling 1.8665): its dashes cross the other lines everywhere and the case has one setup; not digitised. Fig. 3 inset (<kappa> - kappa_GO)/kappa_GO for beta 40-100: an average over beta against geometrical optics. Printed GO numbers (Q_m,GO = 0.095, (q_eq/a)_GO = 0.217, kappa_GO = 18/beta pN/um): geometrical optics. The transverse stiffness and the trapping threshold (Mazolli et al. 2003): paper not reachable."
+}
