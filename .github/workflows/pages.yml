@@ -26,6 +26,11 @@ jobs:
         run: |
           pip install -e ".[test]" build
           pytest -q
+      - name: Build the Python docs (notebooks run as they build, #166)
+        run: |
+          pip install -r pydocs/requirements.txt ipykernel
+          python scripts/notebooks.py --check
+          mkdocs build --strict
       - name: Build the wheel
         run: python -m build --wheel --outdir dist
       - uses: actions/setup-node@v4
@@ -47,6 +52,8 @@ jobs:
           node scripts/redirects.ts out "$BASE_PATH"
           # the setup's JSON Schema beside the site, at its $id (#166)
           cp ../docs/setup.schema.json out/setup.schema.json
+          # the Python docs at /levtrap/docs/ (#166)
+          cp -r ../site out/docs
       - name: Browser check of the app (Pyodide worker)
         working-directory: app
         env:

@@ -181,6 +181,11 @@ Python engine) and `npm run test:e2e` (builds, then drives a browser).
 
 ## Quick start — Python
 
+The Python docs, with the API reference, every key of the setup and notebooks
+that open in Colab, are at
+[macroscopicquantumoptics.github.io/levtrap/docs](https://macroscopicquantumoptics.github.io/levtrap/docs/)
+(built from `pydocs/` and `examples/notebooks/` by `mkdocs build`).
+
 Each release is published on PyPI (the first with the release workflow
 of #120 onwards):
 

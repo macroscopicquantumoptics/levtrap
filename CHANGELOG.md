@@ -35,7 +35,9 @@ here.
   sure?" tab and the ranges in the results strip) (#159).
 - Materials: Si over 0.25-1.45 um, rutile TiO2, PMMA, gold and silver, each
   with the range its data cover (`docs/materials.md`) (#162).
-- The setup as a JSON Schema, `docs/setup.schema.json` (#166).
+- The setup as a JSON Schema, `docs/setup.schema.json`, and the Python docs
+  site: API reference, every setup key, the materials, and notebooks that
+  run as the site builds and open in Colab (#166).
 - A slow solve says how long it will take and why ("Computing, about 45 s: a
   large sphere, ka ≈ 35"), calibrated against the page's own last solve; the
   presets' native solve times in `docs/timings.md` (#165).

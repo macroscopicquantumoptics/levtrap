@@ -6,3 +6,8 @@ build/
 .pytest_cache/
 web/wheels/
 node_modules/
+
+# the Python docs, built by mkdocs (#166)
+site/
+# mkdocs-jupyter keeps the executed notebooks here
+.cache/

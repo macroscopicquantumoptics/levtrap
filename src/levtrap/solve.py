@@ -150,44 +150,44 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None, spread=None) 
     dict (``json.dumps``-able):
 
     * ``stable`` — a restoring force along all three axes (static: the
-      symmetric part of the stiffness matrix; see ``dynamics`` for the curl).
+        symmetric part of the stiffness matrix; see ``dynamics`` for the curl).
     * ``dynamics`` — for a stable trap with light, its linear stability with
-      the curl of the force and the gas damping (:func:`_dynamics`, #101):
-      ``growth_rate`` [1/s] per mode, ``unstable``, ``damping_needed`` and
-      ``gas_damping`` [1/s], ``pressure_threshold`` [Pa] (dynamically
-      unstable below it), ``curl`` (K's antisymmetric part per block, N/m;
-      0 within the finite-difference error of K), ``curl_ratio``, the full
-      ``K`` [N/m] (with that noise dropped) and ``notes``. ``None`` when not
-      stable, and for a Paul trap alone (no curl).
+        the curl of the force and the gas damping (:func:`_dynamics`, #101):
+        ``growth_rate`` [1/s] per mode, ``unstable``, ``damping_needed`` and
+        ``gas_damping`` [1/s], ``pressure_threshold`` [Pa] (dynamically
+        unstable below it), ``curl`` (K's antisymmetric part per block, N/m;
+        0 within the finite-difference error of K), ``curl_ratio``, the full
+        ``K`` [N/m] (with that noise dropped) and ``notes``. ``None`` when not
+        stable, and for a Paul trap alone (no curl).
     * ``equilibrium`` — [x, y, z] in m, or ``None``.
     * ``modes`` — the three eigen-modes of the stiffness matrix: ``name``
-      (the lab axis each is closest to), ``axis`` (unit vector),
-      ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis
-      and ``depth_lower_bound`` (the barrier lies past the end of the line,
-      where the potential still rises: the true depth along it is higher).
-      ``frequency`` is ``None`` where the stiffness is not positive.
+        (the lab axis each is closest to), ``axis`` (unit vector),
+        ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis
+        and ``depth_lower_bound`` (the barrier lies past the end of the line,
+        where the potential still rises: the true depth along it is higher).
+        ``frequency`` is ``None`` where the stiffness is not positive.
     * ``depth`` — the lowest barrier over the three axes and the two
-      diagonals between the axes of the two lowest, as ``J``, ``K`` and
-      ``kT`` (at the environment temperature); ``lower_bound`` (as a mode's),
-      ``along`` (a mode's name, or "between z and x") and ``axis`` (unit
-      vector) say where (#121). Zero, with ``along`` and ``axis`` None,
-      when not stable. A way out in another direction can be lower still.
+        diagonals between the axes of the two lowest, as ``J``, ``K`` and
+        ``kT`` (at the environment temperature); ``lower_bound`` (as a mode's),
+        ``along`` (a mode's name, or "between z and x") and ``axis`` (unit
+        vector) say where (#121). Zero, with ``along`` and ``axis`` None,
+        when not stable. A way out in another direction can be lower still.
     * ``particle`` — resolved ``n``, ``k``, ``density`` and ``mass`` [kg].
     * ``optical`` — scattered and absorbed power [W] at the equilibrium, and
-      the plane-wave Mie efficiencies.
+        the plane-wave Mie efficiencies.
     * ``paul`` — for a Paul trap: Mathieu ``a`` and ``q`` per axis, the
-      ``secular`` frequencies [Hz] (``pseudopotential`` and ``exact``),
-      ``stable`` (every axis in the first stability region, or, with no RF
-      along it, a > 0) and the
-      ``micromotion`` amplitude [m] per axis at the equilibrium.  ``optical``
-      and ``rates`` are ``None`` for a trap without light.
+        ``secular`` frequencies [Hz] (``pseudopotential`` and ``exact``),
+        ``stable`` (every axis in the first stability region, or, with no RF
+        along it, a > 0) and the
+        ``micromotion`` amplitude [m] per axis at the equilibrium.  ``optical``
+        and ``rates`` are ``None`` for a trap without light.
     * ``rates`` — gas damping [1/s], and per mode the gas, recoil and total
-      reheating [phonons/s], Q, coherence time [s], coherent oscillations and
-      the pressure [Pa] where recoil equals gas heating (:mod:`levtrap.rates`).
+        reheating [phonons/s], Q, coherence time [s], coherent oscillations and
+        the pressure [Pa] where recoil equals gas heating (:mod:`levtrap.rates`).
     * ``coherent`` — for each coherent pair of beams (only when there is
-      one): its ``fields``, the ``dark_split`` (fraction of the pair's power
-      in the second beam that darkens the first beam's focus) and the
-      ``residual`` brightness there (:func:`_coherent_pairs`, #79).
+        one): its ``fields``, the ``dark_split`` (fraction of the pair's power
+        in the second beam that darkens the first beam's focus) and the
+        ``residual`` brightness there (:func:`_coherent_pairs`, #79).
     * ``models``, ``warnings`` — what was used and what to be careful about.
     """
     if spread is not None and spread is not False:
