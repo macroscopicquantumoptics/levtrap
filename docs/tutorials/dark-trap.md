@@ -186,8 +186,10 @@ silica values below span those two lenses.
 | All photons, as the app shows | 0.494 | 0.141–0.314 |
 | Measured (Magrini *et al.*) | — | 0.18 |
 
-The measured 0.18 falls inside levtrap's range for the silica tweezer, so levtrap's
-full model describes that experiment. With every photon counted, the dark trap's
+The measured 0.18 falls inside levtrap's range for the silica tweezer. That range
+is wide, a factor of 2.2, because the lens is uncertain: the full model is
+consistent with the measurement, but does not predict it. The formula's range,
+0.066–0.119, stays below the measurement. With every photon counted, the dark trap's
 0.494 is 1.6–3.5× the silica tweezer's, and 2.7× the measured 0.18. With the
 paper's formula applied to both traps, the two are about equal: 0.104 against
 0.066–0.119. Thus, at R = 298 nm, levtrap does not reproduce the paper's claim
