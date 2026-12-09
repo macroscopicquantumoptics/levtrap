@@ -142,8 +142,8 @@ The `ws2-bottle` and `ws2-counter-bottle` presets of the app use the authors' be
 | 3.2 | **Γ/Ω_z = 0.025 at R = 298 nm** (also abstract "≃ 0.02", conclusion "≃ 0.025") | stated | 0.237 | EYE (JSON) | **9.5× higher.** The power cancels in Γ/Ω, so the 0.8 W ambiguity cannot cause this |
 | 3.3 | Compensated trap (red dashed), minimum **Γ/Ω_z = 0.0092**; wider stable range | stated; dashed curve spans ≈ 288–310+ nm | Not in the repo. Estimate with the particle held at z = 0 (stiffness and P_sca at the focus)†: minimum 0.154 at ≈ 300 nm (0.038 if P_sca is divided by 4); k_z > 0 from 286 to ≥ 314 nm | NOT DONE (README: "out of scope") | **≈ 17× higher** (4× under the Q/4 convention). *Still valid?* No. A constant force needs no electrostatics model: evaluate at z = 0, or add a uniform force to the Setup |
 | 3.4 | SiO₂ at the same radius, bright trap (black solid) | ≈ 4.4 at 285 nm to ≈ 5.65 at 310, ∝ R³ | not computed | NOT DONE | The trap parameters (λ, NA, P) are not stated |
-| 3.5 | SiO₂ R = 71.5 nm reference, Γ/Ω_z = 0.18 (Ref. [2], Magrini 2021) | stated | `derived.recoil_ratio` docstring and PLAN note 5 say it is reproduced. No test, no recorded setup | NOT DONE (claimed, not pinned) | — |
-| 3.6 | "Nearly an order of magnitude" below Ref. [2] (0.18/0.025 = 7.2); "> two orders" vs SiO₂ of the same radius (≈ 5/0.025 = 200); "≈ 300× lighter" (294) | stated | With levtrap's 0.237, WS₂ is **above** the 0.18 reference | — | **The headline claim does not reproduce** |
+| 3.5 | SiO₂ R = 71.5 nm reference, Γ/Ω_z = 0.18 (Ref. [2], Magrini 2021) | Magrini et al., arXiv:2012.15188, main text: R = 71.5 nm, 1064 nm, NA 0.95, ≈ 300 mW, Ω_z/2π = 104 kHz, measured Γ_ba/2π = 18.8 kHz | Full (information) recoil: 0.141 with an ideal lens, 0.314 filled to 0.6 (Ω_z/2π = 191 and 109 kHz at 300 mW). The paper's formula: 0.066–0.119 (`examples/tutorial_dark_trap.py`, `tests/test_tutorials.py`) | EYE | **ok**: the measurement lies inside the full model's range. It is a measured rate, so it counts every photon; the paper's formula does not |
+| 3.6 | "Nearly an order of magnitude" below Ref. [2] (0.18/0.025 = 7.2); "> two orders" vs SiO₂ of the same radius (≈ 5/0.025 = 200); "≈ 300× lighter" (294) | stated | With the authors' beam (#108), WS₂ at 298 nm: 0.494 full, **above** the silica tweezer computed the same way (0.141–0.314) and 2.7× the measured 0.18. By the formula, 0.104 against silica's 0.066–0.119: about equal | EYE | **The headline claim does not reproduce.** The paper compares its formula value (scattered photons, P_sca 4× low) with a measured total |
 | 3.7 | Conclusion: SiO₂ of the same mass has Γ/Ω_z = 20.4, so "3 orders of magnitude" (816×) | stated | not computed. Extrapolating the paper's own SiO₂ line (∝ R³) to the same mass gives 20.4 with ρ = 1.85 g/cm³ (R = 475 nm), or 17.1 with ρ = 2.20 | NOT DONE | Paper consistent only with ρ_SiO₂ ≈ 1.85 (T.3). Its SiO₂ line gives 0.069 at 71.5 nm, not 0.18, so it is a different trap from Ref. [2] |
 | 3.8 | Far-field scattering patterns overlaid at R = 290, 295, 300, 305 nm | figure | not computed. The engine has the Mie far field (`pattern`, C2) | NOT DONE | — |
 | 3.9 | Γ = ωP_sca/(5mc²Ω₀), with Γ/Ω plotted | formula | `derived.recoil_rate`, `recoil_ratio` = ωP_sca/(5mc²Ω²) | EYE | The convention is confirmed by the paper's own numbers: 0.025 at Ω_z/2π ≈ 16 kHz implies P_sca ≈ 7.8e-5 W = 0.8 W × 0.97e-4, which matches Σ Q in Fig. 2c. So the paper takes **P_sca = P₀·Σ(\|p\|²+\|q\|²) with no factor 4** |
@@ -171,14 +171,14 @@ The `ws2-bottle` and `ws2-counter-bottle` presets of the app use the authors' be
 
 ## Counts
 
-38 rows. Two (T.4 and 3.6) are the paper's arithmetic with no levtrap computation, so they have no status.
+38 rows. One (T.4) is the paper's arithmetic with no levtrap computation, so it has no status.
 
 | Status | Rows | Which |
 |---|---|---|
 | PINNED | **1** | T.1, and only for WS₂ n and SiO₂ n at 1550 nm. **No figure value from the paper is asserted anywhere** |
-| EYE | 19 | 3 agree (T.2, 2c.2, 3.9). 2 are mixed: 2a.1, where the window is 3 nm narrower at each end, and S1a, where the unstable point is ok and the stable point is off. **14 disagree** beyond reading tolerance: 1a.2, 2a.2, 2b.1, 2b.2, 2b.3, 2c.1, 2d.1, 2d.2, 3.1, 3.2, 4b, S1b, S2a (z_eq), S2b |
+| EYE | 21 | 4 agree (T.2, 2c.2, 3.5, 3.9). 2 are mixed: 2a.1, where the window is 3 nm narrower at each end, and S1a, where the unstable point is ok and the stable point is off. **15 disagree** beyond reading tolerance: 1a.2, 2a.2, 2b.1, 2b.2, 2b.3, 2c.1, 2d.1, 2d.2, 3.1, 3.2, 3.6, 4b, S1b, S2a (z_eq), S2b |
 | PARTLY | 4 | 1a.1, 1b.1, 1b.2, S3 |
-| NOT DONE | 9 | 1a.3, 1b.3, T.3, 2.t1, 3.3, 3.4, 3.5, 3.7, 3.8 |
+| NOT DONE | 8 | 1a.3, 1b.3, T.3, 2.t1, 3.3, 3.4, 3.7, 3.8 |
 | OUT | 3 | 4a, S4, S5 |
 
 What agrees: the qualitative picture and the stable windows (within 1–4 nm at each end, for all five TMDs):
@@ -260,7 +260,7 @@ by `tests/test_ott_dark_trap.py` against `tests/fixtures/ott_dark_trap.json`, wh
    - the Fig. S3 plot;
    - signed Im amplitudes at z = 0 for Fig. 1b, to match the paper's quantity;
    - Re(α_MQ) < 0 against the window, 2.t1.
-5. **SiO₂ bright-trap comparisons (3.4, 3.5, 3.7).** Needs Magrini 2021's trap parameters from that paper (C3-style read), then a verified `references.json` entry for the 0.18. The 20.4 then follows from the same-mass radius, provided the density question (T.3) is settled.
+5. **SiO₂ bright-trap comparisons (3.4, 3.7).** 3.5 is done (Magrini 2021's trap, `docs/tutorials/dark-trap.md`); a verified `references.json` entry for it is still to add. 3.4 needs the paper's SiO₂ trap (λ, NA), which it does not state. The 20.4 of 3.7 then follows from the same-mass radius, provided the density question (T.3) is settled.
 6. **Decide on scope for internal temperature (4a, S4, S5).** It needs:
    - dispersive n,k(λ) for each TMD over ≈ 0.4–20 µm (refs [46, 48] in the paper);
    - C_abs(λ) from Mie at each λ;

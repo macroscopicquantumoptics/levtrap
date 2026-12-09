@@ -51,6 +51,38 @@ def test_dark_trap_tutorial_at_298_nm():
     assert x["recoil_heating"] / (2 * 3.141592653589793 * f_x) == pytest.approx(0.277, abs=0.002)
 
 
+def test_dark_trap_against_silica_tweezer():
+    """docs/tutorials/dark-trap.md, "Against a silica tweezer": Magrini et al., Nature 595, 373 (2021).
+
+    Their measured Gamma_ba / Omega_z = 18.8 / 104 = 0.18 lies inside levtrap's full recoil for their
+    trap (ideal lens to filling 0.6). With every photon counted the WS2 dark trap is above every
+    silica value; by the paper's formula the two are about equal.
+    """
+    t = _load("tutorial_dark_trap")
+    ws2 = t.recoil_z(solve(t.dark_trap(298e-9)), t.WAVELENGTH)
+    ideal = t.recoil_z(solve(t.silica_tweezer()), 1.064e-6)
+    filled = t.recoil_z(solve(t.silica_tweezer(0.6)), 1.064e-6)
+    # the page's own numbers
+    assert ideal["f_z"] / 1e3 == pytest.approx(191.4, abs=0.5)
+    assert filled["f_z"] / 1e3 == pytest.approx(109.0, abs=0.5)
+    assert ideal["formula"] == pytest.approx(0.066, abs=0.001)
+    assert filled["formula"] == pytest.approx(0.119, abs=0.001)
+    assert ideal["app"] == pytest.approx(0.141, abs=0.001)
+    assert filled["app"] == pytest.approx(0.314, abs=0.002)
+    # the measurement lies inside the full model's range; the formula stays below it
+    assert ideal["app"] < t.MAGRINI_GAMMA_OVER_OMEGA_Z < filled["app"]
+    assert filled["formula"] < t.MAGRINI_GAMMA_OVER_OMEGA_Z
+    # with every photon counted the dark trap is above the silica tweezer; by the formula, about equal
+    assert ws2["app"] > filled["app"]
+    assert ideal["formula"] < ws2["formula"] < filled["formula"]
+    assert ws2["app"] / t.MAGRINI_GAMMA_OVER_OMEGA_Z == pytest.approx(2.7, abs=0.05)
+    # Gamma / Omega depends on neither the power nor the density
+    s = t.silica_tweezer()
+    s["trap"]["fields"][0]["power"] = 0.15
+    s["particle"]["density"] = 1850.0
+    assert t.recoil_z(solve(s), 1.064e-6)["app"] == pytest.approx(ideal["app"], rel=1e-6)
+
+
 def test_cavity_tutorial_defaults():
     """docs/tutorials/cavity-cooling.md: the app's default tweezer with its default cavity."""
     t = _load("tutorial_cavity_cooling")
