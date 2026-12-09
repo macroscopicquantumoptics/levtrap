@@ -8,6 +8,7 @@ import { formatSI } from "../lib/format.ts";
 import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
+import { SpreadTab } from "./plots/SpreadTab.tsx";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
@@ -17,12 +18,14 @@ import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
+export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "forces", label: "Forces" },
   { id: "potential", label: "Potential" },
   { id: "sweep", label: "Sweep" },
+  // each number's range as each uncertain input moves (#159)
+  { id: "spread", label: "How sure?" },
   { id: "design", label: "Design" },
   { id: "radiation", label: "Radiation" },
   { id: "heating", label: "Heating" },
@@ -198,6 +201,7 @@ function Panel({
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
+  if (tab === "spread") return <SpreadTab setup={setup} engine={engine} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;

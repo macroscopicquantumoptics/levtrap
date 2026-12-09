@@ -28,6 +28,14 @@ here.
 - Share links keep the defaults they were made with, the build and the
   headline numbers; setup files name the build that wrote them (`made_with`)
   (#161).
+- "How sure?": each headline number's range as each uncertain input (radius,
+  density, n, k where it is an upper bound, each beam's power, an
+  objective's filling) moves alone, the input that moves it most, and the
+  inputs at which the verdict flips (`solve(setup, spread=True)`; the "How
+  sure?" tab and the ranges in the results strip) (#159).
+- Materials: Si over 0.25-1.45 um, rutile TiO2, PMMA, gold and silver, each
+  with the range its data cover (`docs/materials.md`) (#162).
+- The setup as a JSON Schema, `docs/setup.schema.json` (#166).
 
 ## 0.1.0
 
