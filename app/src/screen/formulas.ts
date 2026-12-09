@@ -63,6 +63,15 @@ export const FORMULAS = {
     text: "P_sca = Σ (P_E,n + P_M,n): each multipole's outgoing wave carries its own power, with no cross terms",
     source: "the scattered beam's coefficients, q on the electric (N) waves and p on the magnetic (M) waves, in OTT's convention (levtrap.derived.multipole_power)",
   },
+  "particle-temperature": {
+    tex: tex`P_\mathrm{abs} = G_\mathrm{gas}\,(T - T_\mathrm{gas}) + \varepsilon\sigma\, 4\pi R^2 \left(T^4 - T_\mathrm{gas}^4\right), \quad G_\mathrm{gas}^{-1} = \Big(\alpha\, \pi R^2 p\, \bar{c}\, \tfrac{\gamma + 1}{2(\gamma - 1)\,T_\mathrm{gas}}\Big)^{-1} + \big(4\pi R \kappa\big)^{-1}`,
+    text: "P_abs = G_gas (T − T_gas) + εσ 4πR² (T⁴ − T_gas⁴), the gas conductance free-molecular and continuum in series",
+    source: "free-molecular conduction as Millen et al., Nat. Nanotechnol. 9, 425 (2014); levtrap.thermal",
+  },
+  "liquid-heating": {
+    tex: tex`\Delta T = \frac{P_\mathrm{abs}}{4\pi R \kappa}`,
+    text: "ΔT = P_abs / (4πRκ), κ the liquid's thermal conductivity",
+  },
   "absorbed-power": {
     tex: tex`P_\mathrm{abs} = -\oint \mathbf{S} \cdot d\mathbf{A}`,
     text: "P_abs = −∮ S · dA (the total field's net inflow)",

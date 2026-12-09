@@ -21,8 +21,10 @@ from typing import Any, Callable, Iterable
 import numpy as np
 
 from . import __version__
+from .materials import MATERIALS, get_material
 from .particle import particle_at, particle_tmatrix, resolve_particle
 from .rates import liquid_block, rates_block
+from .thermal import liquid_heating, thermal_block
 from .setup import SetupError, parse, size_warnings, unknown_keys
 
 __all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
@@ -227,10 +229,15 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         # Γ/Ω, but the stiffness, corner frequency and position variance a tweezer is read by (#144)
         result["rates"] = None
         result["liquid"], rate_models = liquid_block(s, modes=modes, mass=mass)
+        result["liquid"]["heating"] = liquid_heating(optics["P_abs"], float(s["particle"]["radius"]),
+                                                     s["environment"]["liquid"])
         if stable:
             warnings.append(liquid_note(result["liquid"]))
     else:
         result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
+        result["thermal"], thermal_model = particle_thermal(s, optics["P_abs"])
+        rate_models = rate_models + [thermal_model]
+        warnings += thermal_warnings(result["thermal"])
     result["models"] += rate_models
     if light.optical and trap.equilibrium is not None:
         result["light"] = light_at_particle(light.optical, trap.equilibrium, ranges)
@@ -637,6 +644,45 @@ def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, op
                 dict(quantity="optical", model="mie", validity="ok", notes=optical_notes(eff, wl))],
         warnings=warnings,
     )
+
+
+def particle_thermal(s: dict, P_abs: float) -> tuple[dict, dict]:
+    """The ``thermal`` block (#160): the particle's temperature from the light it absorbs."""
+    p = s["particle"]
+    material = p.get("material")
+    # the material's k is only an upper bound, and it is the k used (not one typed over it)
+    bound = False
+    if material and "upper bound" in MATERIALS[material].source:
+        m = get_material(material, float(p.get("wavelength") or _first_wavelength(s)))
+        bound = m["valid"] and math.isclose(float(p["k"]), m["k"], rel_tol=1e-9)
+    return thermal_block(P_abs, float(s["particle"]["radius"]), s["environment"], material, bound)
+
+
+def _first_wavelength(s: dict) -> float:
+    return float(next(f for f in s["trap"]["fields"] if f["kind"] == "beam")["wavelength"])
+
+
+def thermal_warnings(th: dict) -> list[str]:
+    """A warning in words when the particle gets hot enough to melt or decompose (#160)."""
+    lim = th.get("limit")
+    if not lim or lim["below_pressure"] is None:
+        return []
+    T, lt = th["temperature"], lim["temperature"]
+    if lim["exceeds"]:
+        head = (f"the absorbed light heats the particle to at least {T:.0f} K at this pressure: "
+                f"above {lt:.0f} K, where it {lim['what']}")
+    else:
+        head = (f"below about {_pressure_words(lim['below_pressure'])} the absorbed light heats the particle "
+                f"past {lt:.0f} K, where it {lim['what']} (at least {T:.0f} K at this pressure)")
+    tail = f" ({lim['source']}); see thermal"
+    if "k_over_10" in th:
+        tail += f"; k is only an upper bound, and with k / 10 it reaches {th['k_over_10']:.0f} K"
+    return [head + tail]
+
+
+def _pressure_words(p: float) -> str:
+    """A pressure in Pa as words with mbar, the unit labs quote: 1e-3 Pa -> '1e-05 mbar'."""
+    return f"{p / 100:.1g} mbar"
 
 
 def rates_at(s: dict, modes: list[dict], mass: float, optics: dict, beams: list[dict]):
