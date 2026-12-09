@@ -12,12 +12,24 @@ import copy
 import math
 import pathlib
 
-import matplotlib
+from levtrap.solve import solve
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
-from levtrap.solve import solve  # noqa: E402
+class _Pyplot:
+    """matplotlib.pyplot, imported when a slide is drawn: tests/test_teaching.py
+    imports the setups here without matplotlib, which the tests do not install."""
+
+    def __getattr__(self, name):
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as pyplot
+
+        pyplot.rcParams.update({"font.size": 18, "axes.spines.top": False, "axes.spines.right": False, "svg.hashsalt": "levtrap"})
+        return getattr(pyplot, name)
+
+
+plt = _Pyplot()
 
 OUT = pathlib.Path(__file__).resolve().parent.parent / "docs" / "teaching"
 
@@ -54,7 +66,6 @@ BOTTLE = {
 }
 
 SLIDE = dict(figsize=(12.8, 7.2), dpi=100)
-plt.rcParams.update({"font.size": 18, "axes.spines.top": False, "axes.spines.right": False, "svg.hashsalt": "levtrap"})
 
 
 def changed(setup, edit):
