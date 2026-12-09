@@ -31,7 +31,7 @@ test("a check's links lead to their file on main", () => {
 test("the report has every group, a link behind every check, and a tone for every paper", () => {
   assert.deepEqual(
     REPORT.groups.map((x) => x.id),
-    ["codes", "theory", "paper"],
+    ["codes", "theory", "paper", "papers"],
   );
   for (const c of REPORT.groups.flatMap((x) => x.checks)) {
     assert.ok(pieces(c.text, REPO).some((x) => x.kind === "link"), c.title);
