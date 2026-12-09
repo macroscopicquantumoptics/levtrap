@@ -135,7 +135,24 @@ def _environment(e: dict, path: str) -> dict:
     out["pressure"] = _num(_get(e, "pressure", path, 1e-4), f"{path}.pressure", min=0)
     out["temperature"] = _num(_get(e, "temperature", path, 300.0), f"{path}.temperature", exclusive_min=0)
     out["gas"] = _choice(_get(e, "gas", path, "N2"), f"{path}.gas", GASES)
-    out["medium_index"] = _num(_get(e, "medium_index", path, 1.0), f"{path}.medium_index", min=1)
+    # a liquid (#144): its drag replaces the gas's, and its index is the medium's unless one is given
+    from .rates import LIQUIDS  # rates imports nothing of setup's; here to keep setup's imports light
+
+    liquid = e.get("liquid")
+    if liquid is not None:
+        liquid = _choice(liquid, f"{path}.liquid", [*LIQUIDS, "other"])
+    default_index = LIQUIDS[liquid]["index"] if liquid in LIQUIDS else 1.0
+    out["medium_index"] = _num(_get(e, "medium_index", path, default_index), f"{path}.medium_index", min=1)
+    if e.get("viscosity") is not None and liquid is None:
+        raise SetupError(f"{path}.viscosity", "is for a liquid: set environment.liquid")
+    if liquid == "other" and e.get("viscosity") is None:
+        raise SetupError(f"{path}.viscosity", "is required for liquid \"other\"")
+    if liquid is not None:
+        # only a liquid's setup carries the keys: a gas's stays as it was before #144
+        out["liquid"] = liquid
+        out["viscosity"] = None if e.get("viscosity") is None else _num(e["viscosity"], f"{path}.viscosity", exclusive_min=0)
+        if out["medium_index"] == 1:
+            raise SetupError(f"{path}.medium_index", "a liquid's index is above 1")
     return out
 
 
@@ -453,7 +470,7 @@ def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float
 _KNOWN = {
     "": {"version", "particle", "environment", "trap"},
     "particle": {"radius", "material", "n", "k", "density", "charge"},
-    "environment": {"pressure", "temperature", "gas", "medium_index"},
+    "environment": {"pressure", "temperature", "gas", "medium_index", "liquid", "viscosity"},
     "trap": {"fields"},
     "beam": {"kind", "id", "wavelength", "power", "focus", "mode", "polarisation", "direction",
              "position", "phase", "coherent_with"},

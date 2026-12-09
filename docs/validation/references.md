@@ -26,6 +26,7 @@ journal version may differ, the entry says so.
 | Linear Paul trap, nanoparticle | Bykov 2019 | read (C4); not verifiable: charge from the radial frequencies; a factor of two in the end-cap term |
 | Parabolic mirror | Dinter 2024 | read (C4); not verifiable: beam diameter only as an undefined filling factor |
 | Dark trap (WS₂, two LG beams) | Illetschek 2026 | **verified** at R = 300 nm with the beam from the authors' code (#108): frequencies, z_eq and depth agree |
+| Tweezer in water (liquid) | Viana 2007 | wanted (#144): not read yet; levtrap has no glass-water interface, which the paper's stiffness depends on |
 
 **What "verified" means.** Every parameter of the Setup and every expected
 value was read from the paper, with its page, figure or table. Each one is
@@ -484,6 +485,17 @@ inputs, and compares levtrap with Fig. 2 at R = 300 nm: Ω_z/2π 14.6 kHz
 of reading the flat minimum) and the axial depth 500 k_BT (476). The
 paper's text alone does not fix the trap: with its waists levtrap's z_eq
 was three times the paper's. The WS₂ bottle-beam preset is this setup.
+
+### Viana *et al.* 2007: tweezer in water (wanted, #144)
+
+N. B. Viana, M. S. Rocha, O. N. Mesquita, A. Mazolli, P. A. Maia Neto and
+H. M. Nussenzveig, "Towards absolute calibration of optical tweezers",
+Phys. Rev. E 75, 021914 (2007), arXiv:physics/0612252. Not read yet: arXiv
+was not reachable from the session that added the water preset. The paper
+compares measured transverse stiffness of polystyrene beads in water with
+Mie-Debye theory that includes the spherical aberration of the glass-water
+interface. levtrap's ideal lens has no interface, so it can at best match
+that theory at zero depth; deeper in, it overestimates the stiffness.
 
 ## Candidates for the open slots
 

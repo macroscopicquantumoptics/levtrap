@@ -33,7 +33,7 @@ export const subscript = (text: string) => text.replace(/\d/g, (d) => SUBSCRIPT[
 
 export const DEFAULT_DIRECTION: Vec3 = [0, 0, 1];
 export const DEFAULT_G: Vec3 = [0, -9.81, 0];
-export const DEFAULT_ENVIRONMENT: Required<Environment> = { pressure: 1e-4, temperature: 300, gas: "N2", medium_index: 1 };
+export const DEFAULT_ENVIRONMENT: Required<Environment> = { pressure: 1e-4, temperature: 300, gas: "N2", medium_index: 1, liquid: null, viscosity: null };
 
 export const directionOf = (b: BeamField): Vec3 => b.direction ?? DEFAULT_DIRECTION;
 export const positionOf = (b: BeamField): Vec3 => b.position ?? [0, 0, 0];
@@ -169,7 +169,10 @@ export function partsOf(setup: Setup): Part[] {
     id: "environment",
     kind: "environment",
     name: "Environment",
-    summary: `${pressureText(env.pressure)} · ${subscript(env.gas)} · ${formatNumber(env.temperature, 3, true)} K`,
+    // a liquid has no gas pressure (#144)
+    summary: env.liquid
+      ? `${env.liquid === "water" ? "Water" : "Liquid"} · n ${formatNumber(env.medium_index, 4, true)} · ${formatNumber(env.temperature, 3, true)} K`
+      : `${pressureText(env.pressure)} · ${subscript(env.gas)} · ${formatNumber(env.temperature, 3, true)} K`,
   });
   return parts;
 }
@@ -194,6 +197,16 @@ export function partForPath(path: string | undefined): PartId | null {
 
 export function withParticle(setup: Setup, patch: Partial<Particle>): Setup {
   return { ...setup, particle: { ...setup.particle, ...patch } };
+}
+
+/** What surrounds the particle (#144): a gas, or a liquid whose drag replaces the gas's. */
+export type Medium = "gas" | "water" | "other";
+
+/** The environment for a medium chosen: its index (water's 1.33) and, for another liquid, a viscosity to start from (#144). */
+export function mediumPatch(medium: Medium, env: Required<Environment>): Partial<Environment> {
+  if (medium === "gas") return { liquid: null, viscosity: null, medium_index: 1 };
+  if (medium === "water") return { liquid: "water", viscosity: null, medium_index: 1.33 };
+  return { liquid: "other", viscosity: env.viscosity ?? 1e-3, medium_index: env.medium_index > 1 ? env.medium_index : 1.33 };
 }
 
 export function withEnvironment(setup: Setup, patch: Partial<Environment>): Setup {

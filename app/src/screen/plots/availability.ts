@@ -23,13 +23,22 @@ export function radiationUnavailable(setup: Setup): string | null {
   return null;
 }
 
+/** Why the Heating and Spectrum tabs are empty in a liquid (#144). */
+export const LIQUID_HEATING = "In a liquid the motion is overdamped: there is no gas heating or phonon number to show. The stiffness, the corner frequencies and the position spread are in the strip and under More.";
+export const LIQUID_SPECTRUM =
+  "In a liquid the bead does not oscillate: its position spectrum is a Lorentzian k_BT / (π² γ_s (f_c² + f²)) that falls off above the corner frequency f_c, which the strip shows.";
+
 /** The tabs that cannot compute for this setup, each with the reason in a sentence. */
 export function unavailableTabs(setup: Setup): Partial<Record<TabId, string>> {
   const out: Partial<Record<TabId, string>> = {};
   const light = setup.trap.fields.some((f) => f.kind === "beam");
   const radiation = radiationUnavailable(setup);
   if (radiation) out.radiation = radiation;
-  if (!light) {
+  if (setup.environment?.liquid) {
+    // overdamped in a liquid (#144): no gas heating, no phonon occupation, no resonance in the spectrum
+    out.heating = LIQUID_HEATING;
+    out.spectrum = LIQUID_SPECTRUM;
+  } else if (!light) {
     out.heating = "Heating rates are computed for traps with a beam. This trap has no light.";
     out.spectrum = "The spectrum needs the heating rates, which are computed for traps with a beam. This trap has no light.";
   }

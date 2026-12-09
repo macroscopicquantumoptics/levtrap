@@ -153,4 +153,18 @@ export const TRIES: Record<PresetId, Try[]> = {
       apply: (s) => withField<BeamField>(s, 1, { phase: 0 }),
     },
   ],
+  "water-bead": [
+    {
+      id: "power",
+      label: "Double the power",
+      look: "The trap is twice as stiff, and the bead drifts back twice as fast: the stiffness and the corner frequency double.",
+      apply: (s) => scalePower(s, 2),
+    },
+    {
+      id: "temperature",
+      label: "Warm the water to 37 °C",
+      look: "Warm water is thinner: the stiffness stays the same, but the corner frequencies rise about 1.45 times.",
+      apply: (s) => withEnvironment(s, { temperature: 310.15 }),
+    },
+  ],
 };

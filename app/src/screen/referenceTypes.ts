@@ -1,7 +1,7 @@
 import type { Setup } from "../engine/types.ts";
 
 /** The trap types of docs/validation/references.json. */
-export type Slot = "single_beam_tweezer" | "counter_propagating_or_standing_wave" | "linear_paul" | "ring_paul" | "hybrid_paul_optical" | "parabolic_mirror" | "dark_trap";
+export type Slot = "single_beam_tweezer" | "counter_propagating_or_standing_wave" | "linear_paul" | "ring_paul" | "hybrid_paul_optical" | "parabolic_mirror" | "dark_trap" | "liquid_tweezer";
 
 /** One literature setup (C3): checked against the paper ("verified", with its setup) or still to check ("wanted"). */
 export interface Reference {
@@ -38,4 +38,18 @@ export function shortCitation(r: Reference): string {
   const etal = authors[0].endsWith(" et al.");
   const first = authors[0].replace(/ et al\.$/, "").split(" ").pop();
   return `${first}${etal || authors.length > 2 ? " et al." : authors.length === 2 ? ` and ${authors[1].split(" ").pop()}` : ""}, ${r.journal}`;
+}
+
+/** A theory or simulation paper levtrap is compared with (#151), as references.json's `theory` gives it. */
+export interface TheoryCheck {
+  id: string;
+  issue: number;
+  /** the citation as the table shows it */
+  cite: string;
+  compares: string;
+  tolerance: string;
+  /** "examples/validation/run.py <id>" or a test file */
+  script: string;
+  status: "pass" | "fail" | "not read";
+  why: string;
 }

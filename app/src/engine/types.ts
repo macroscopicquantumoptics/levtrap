@@ -14,6 +14,8 @@ export type Vec3 = [number, number, number];
 // ---------------------------------------------------------------------------
 
 export type Gas = "N2" | "He" | "air";
+/** A liquid around the particle (#144): its Stokes drag replaces the gas's. "other" takes `viscosity`. */
+export type Liquid = "water" | "other";
 
 export interface Particle {
   /** m */
@@ -34,8 +36,12 @@ export interface Environment {
   /** K, default 300 */
   temperature?: number;
   gas?: Gas;
-  /** default 1 */
+  /** default 1; 1.33 for water when not given */
   medium_index?: number;
+  /** a liquid instead of a gas (#144); null or absent: a gas */
+  liquid?: Liquid | null;
+  /** Pa s: the liquid's viscosity; water's follows the temperature when null, "other" needs it */
+  viscosity?: number | null;
 }
 
 /**
@@ -598,8 +604,14 @@ export interface Result {
   coherent?: CoherentPair[];
   /** null when the trap has no beam */
   rates?: Rates | null;
+  /** in a liquid (#144), in place of `rates`: what a tweezer is read by */
+  liquid?: LiquidBlock;
   /** with a cavity field (#120); null without an equilibrium */
   cavity?: CavityResult | null;
+  /** with light and an equilibrium (#139): whether the particle sits in the dark */
+  light?: LightAtParticle;
+  /** with light and an equilibrium (#139): Γ/Ω per mode, three ways */
+  recoil_ratio?: RecoilRatios;
   /**
    * The motion with the curl of the force and the gas damping (#101).
    * `stable` is static: the symmetric part of the stiffness matrix. This
@@ -638,3 +650,56 @@ export type SolveResponse =
   | { ok: true; result: Result }
   | { ok: false; kind: "setup"; path: string; error: string }
   | { ok: false; kind: "unsupported" | "internal"; error: string };
+
+/** levtrap.solve.light_at_particle (#139). */
+export interface LightAtParticle {
+  /** W/m², the light's intensity at the equilibrium */
+  intensity: number;
+  /** W/m², the largest on the three lab planes through it, over the searched box */
+  peak: number;
+  /** intensity / peak */
+  fraction: number | null;
+  /** fraction below 0.1: the particle sits where the light is weak */
+  dark: boolean;
+}
+
+/** levtrap.rates.liquid_block (#144): the overdamped motion in a liquid. */
+export interface LiquidBlock {
+  liquid: Liquid;
+  /** Pa s */
+  viscosity: number;
+  /** kg/s: 6πηR */
+  drag: number;
+  /** 1/s: drag / m */
+  damping: number;
+  modes: {
+    name: string;
+    axis: Vec3;
+    /** N/m */
+    stiffness: number | null;
+    stiffness_pN_per_nm: number | null;
+    /** Hz: κ / (2π · 6πηR) */
+    corner_frequency: number | null;
+    /** m²: k_BT / κ */
+    variance: number | null;
+    /** m */
+    rms: number | null;
+    /** √(κm) / 6πηR: below 1/2 the motion does not oscillate */
+    quality: number | null;
+  }[];
+}
+
+/** levtrap.solve.recoil_ratios (#139): the recoil heating rate over the trap frequency. */
+export interface RecoilRatios {
+  modes: {
+    name: string;
+    /** ω P_sca / (5 m c² Ω²) with arXiv:2607.09896's P_sca (ED + MD + EQ + MQ, without the factor 4) */
+    paper: number | null;
+    /** the same formula with the physical P_sca */
+    physical: number | null;
+    /** levtrap's own recoil (the light's position information, beyond the dipole) over Ω */
+    levtrap: number | null;
+  }[];
+  /** m, the first beam's */
+  wavelength: number;
+}

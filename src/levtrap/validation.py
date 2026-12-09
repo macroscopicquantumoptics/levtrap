@@ -68,6 +68,11 @@ def quantity(result: dict, name: str) -> float | None:
     * ``recoil_heating.<axis>``: [phonons/s], photon recoil alone;
     * ``reheating.<axis>``: [phonons/s], recoil plus gas, what a reheating
       measurement with the feedback off sees;
+    * ``stiffness.<axis>``: a mode's stiffness [N/m] (#151);
+    * ``recoil_ratio.<axis>``: levtrap's own recoil over the trap frequency,
+      ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
+    * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
+      ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -94,6 +99,16 @@ def quantity(result: dict, name: str) -> float | None:
     if head == "secular":
         kind, _, axis = tail.partition(".")
         return ((result.get("paul") or {}).get("secular") or {}).get(kind, {}).get(axis)
+    if head == "stiffness":
+        return next((m["stiffness"] for m in result["modes"] if m["name"] == tail), None)
+    if head in ("recoil_ratio", "recoil_ratio_dipole"):
+        modes = (result.get("recoil_ratio") or {}).get("modes", [])
+        key = "levtrap" if head == "recoil_ratio" else "physical"
+        return next((m[key] for m in modes if m["name"] == tail), None)
+    if head == "cavity":
+        key, _, axis = tail.partition(".")
+        modes = (result.get("cavity") or {}).get("modes", [])
+        return next((m.get(key) for m in modes if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
@@ -102,7 +117,8 @@ def quantity(result: dict, name: str) -> float | None:
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
+_MODELS_OF = {"stiffness": ("modes",), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+              "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
 
@@ -316,6 +332,7 @@ def readme() -> str:
         lines.append("")
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
+    lines += theory_section(refs)
     lines += [
         "## 2. Mie theory against the dipole approximation",
         "",
@@ -353,6 +370,27 @@ def readme() -> str:
         lines.append(f"| {_fmt(row['q_radial'])} | {_fmt(row['q_z'])} | {hz(p)} | {hz(x)} | {_fmt(ratio, 4)} | {row['model']} |")
     lines.append("")
     return "\n".join(lines)
+
+
+def theory_section(refs: dict) -> list[str]:
+    """The theory and simulation papers (#151): each entry's status, tolerance and script."""
+    lines = [
+        "## 1b. Theory and simulation papers",
+        "",
+        "Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the",
+        "method, issue #151). Each figure is digitised into [`digitised/`](digitised/README.md), its tolerance set",
+        "before computing, and [`run.py`](../../examples/validation/run.py) compares levtrap point by point.",
+        "",
+        "| Paper | Compares | Tolerance | Script | Status |",
+        "|---|---|---|---|---|",
+    ]
+    for e in refs.get("theory", []):
+        script = e["script"].split(" ")[0]
+        link = f"[`{e['script']}`](../../{script})"
+        status = {"pass": "agrees", "fail": "disagrees", "not read": "not read"}[e["status"]]
+        lines.append(f"| {e.get('short') or short_citation(e)} (#{e['issue']}) | {e['compares']} | {e['tolerance']} | {link} | **{status}**: {e['why']} |")
+    lines.append("")
+    return lines
 
 
 def untested_reason(entry: dict) -> str:

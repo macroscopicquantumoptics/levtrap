@@ -26,7 +26,9 @@ import {
   removeField,
   subscript,
   wavelengthText,
+  mediumPatch,
   withEnvironment,
+  type Medium,
   withField,
   withParticle,
   type Part,
@@ -48,7 +50,7 @@ const KIND_NOTE: Record<Part["kind"], string> = {
   paul: "RF electrodes for a charged particle",
   gravity: "The particle's weight",
   cavity: "An optical cavity the particle scatters light into",
-  environment: "The gas around the particle",
+  environment: "The gas or liquid around the particle",
 };
 
 export interface InspectorProps {
@@ -252,12 +254,63 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
 
 // ---- environment ----------------------------------------------------------------
 
+const MEDIA: { value: Medium; label: string }[] = [
+  { value: "gas", label: "Gas or vacuum" },
+  { value: "water", label: "Water" },
+  { value: "other", label: "Another liquid" },
+];
+
 function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
   const env = environmentOf(setup);
   const edit = (patch: Partial<typeof env>) => onEdit(withEnvironment(setup, patch));
+  const medium: Medium = env.liquid ?? "gas";
+  // lenses and mirrors computed in a gas only, Paul traps and cavities too: a liquid is not offered with them
+  const noLiquid = setup.trap.fields.some((f) => f.kind === "paul" || f.kind === "cavity" || (f.kind === "beam" && f.focus.kind !== "lens"));
+  if (env.liquid)
+    return (
+      <Fields>
+        <SelectField<Medium>
+          id={`${prefix}-medium`}
+          label="Medium"
+          value={medium}
+          options={MEDIA}
+          onChange={(m) => edit(mediumPatch(m, env))}
+          note="In a liquid the motion is overdamped: the stiffness and the corner frequency, not the trap frequency, are what is measured."
+        />
+        {env.liquid === "other" && (
+          <NumberField
+            id={`${prefix}-viscosity`}
+            label="Viscosity"
+            value={(env.viscosity ?? 1e-3) * 1e3}
+            quantity="number"
+            unit=""
+            check={positive}
+            onCommit={(v) => edit({ viscosity: v / 1e3 })}
+            note="In mPa s (water: 1.00 at 20 °C)."
+          />
+        )}
+        <NumberField
+          id={`${prefix}-medium_index`}
+          label="Medium index"
+          value={env.medium_index}
+          quantity="number"
+          check={(v) => (v > 1 ? null : "A liquid's index is above 1.")}
+          onCommit={(v) => edit({ medium_index: v })}
+        />
+        <NumberField id={`${prefix}-temperature`} label="Temperature" value={env.temperature} quantity="temperature" unit="K" check={positive} onCommit={(v) => edit({ temperature: v })} />
+      </Fields>
+    );
   return (
     <>
       <Fields>
+        <SelectField<Medium>
+          id={`${prefix}-medium`}
+          label="Medium"
+          value={medium}
+          options={MEDIA.map((m) => ({ ...m, disabled: m.value !== "gas" && noLiquid }))}
+          onChange={(m) => edit(mediumPatch(m, env))}
+          note={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+        />
         <NumberField id={`${prefix}-pressure`} label="Pressure" value={env.pressure} quantity="pressure" unit="mbar" check={notNegative} onCommit={(v) => edit({ pressure: v })} />
         <SelectField
           id={`${prefix}-gas`}
@@ -276,7 +329,7 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           quantity="number"
           check={(v) => (v >= 1 ? null : "Must be at least 1.")}
           onCommit={(v) => edit({ medium_index: v })}
-          note="1 for vacuum or a dilute gas."
+          note="1 for vacuum or a dilute gas. For a liquid, choose it as the medium: its drag replaces the gas's."
         />
       </Advanced>
     </>
