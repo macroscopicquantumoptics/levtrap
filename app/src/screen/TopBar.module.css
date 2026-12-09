@@ -117,6 +117,14 @@
   font-size: 12px;
 }
 
+/* a tutorial's written page, under its button */
+.tourPage {
+  display: inline-block;
+  margin: 0 8px 4px;
+  color: var(--focus-ring);
+  font-size: 12px;
+}
+
 .keys {
   margin: 0 0 12px;
   color: var(--text-muted);

@@ -131,3 +131,24 @@ test("on a phone the tour finds the particle in the parts row and keeps its card
   await expect(page.getByTestId("tour-title")).toHaveText("Settings");
   await shot(page, "tour-screen-phone");
 });
+
+test("the start window and Help list the tutorials, each with its written page", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await page.getByTestId("file-menu").click();
+  await page.getByTestId("open-presets").click();
+  const tutorials = page.getByTestId("presets-tutorials");
+  await expect(tutorials).toContainText("Tutorials");
+  await expect(page.getByTestId("presets-tour-dark-trap-page")).toHaveAttribute("href", /docs\/tutorials\/dark-trap\.md$/);
+  await expect(page.getByTestId("presets-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
+  await shot(page, "presets-tutorials");
+  // a tutorial starts from the start window, on its preset
+  await page.getByTestId("presets-tour-dark-trap").click();
+  await expect(page.getByTestId("presets")).not.toBeVisible();
+  await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
+  await page.getByTestId("tour-end").click();
+  await page.getByTestId("help").click();
+  const help = page.getByRole("dialog", { name: "Help" });
+  await expect(help.getByText("Tutorials", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("help-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
+  await expect(page.getByTestId("help-tour-screen-page")).toHaveCount(0);
+});

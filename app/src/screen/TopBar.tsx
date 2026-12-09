@@ -71,7 +71,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
               <MenuItem
                 icon="plus"
                 title="Start from a preset"
-                note="One per trap type"
+                note="One per trap type, and the tutorials"
                 testId="open-presets"
                 onSelect={() => {
                   close();
@@ -407,10 +407,12 @@ function Help({ status, files, onTour }: { status: EngineStatus | null; files: F
             <li>Read the answer at the bottom. It follows every change.</li>
             <li>Click a number to see what it means and how it is computed.</li>
             <li>Press Play, at the lower left of the drawing, to watch the particle move.</li>
-            <li>New here? Take a guided tour below, or open the menu (≡) at the top left and Start from a preset. Each trap lists things to try.</li>
+            <li>New here? Take the tour of the screen or a tutorial below, or open the menu (≡) at the top left and Start from a preset. Each trap lists things to try.</li>
           </ol>
-          <p className={styles.helpTitle}>Guided tours</p>
-          <ul className={styles.tours} data-testid="help-tours">
+          <p className={styles.helpTitle} id="help-tutorials-title">
+            Tutorials
+          </p>
+          <ul className={styles.tours} data-testid="help-tours" aria-labelledby="help-tutorials-title">
             {TOURS.map((t) => (
               <li key={t.id}>
                 <button
@@ -428,6 +430,11 @@ function Help({ status, files, onTour }: { status: EngineStatus | null; files: F
                     {t.preset ? ". Loads its preset; Undo goes back." : ""}
                   </span>
                 </button>
+                {t.page && (
+                  <a className={styles.tourPage} href={t.page} target="_blank" rel="noreferrer" data-testid={`help-tour-${t.id}-page`}>
+                    Read it, with its Python script
+                  </a>
+                )}
               </li>
             ))}
           </ul>

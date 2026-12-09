@@ -16,7 +16,7 @@ ground state.
 
 To be guided through these steps on the screen, open
 <https://macroscopicquantumoptics.github.io/levtrap/?tour=cavity>, or pick the
-tutorial under **Help → Guided tours**.
+tutorial under **Tutorials** in the window that opens on your first visit (or **≡ → Start from a preset**), or under **Help (?) → Tutorials**.
 
 1. Open the default tweezer at <https://macroscopicquantumoptics.github.io/levtrap/?preset=tweezer>.
 2. Click **Add field → Cavity**. The cavity's inspector opens with the cavity of
