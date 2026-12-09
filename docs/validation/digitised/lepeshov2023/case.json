@@ -157,11 +157,16 @@
       "flag": "inferred"
     },
     "trap.fields.1.focus": {
-      "value": "lens, NA 0.8",
-      "source": "SM Sec. S1 (p. 8): \"Each beam is focused along the optical axis z by a high numerical aperture lens (NA=0.8) such that their two foci coincide\"",
-      "flag": "stated"
+      "value": "lens, NA 0.8, levtrap's default (OTT) mapping, as beam 0",
+      "source": "SM Sec. S1 (p. 8): \"Each beam is focused along the optical axis z by a high numerical aperture lens (NA=0.8) such that their two foci coincide\" (NA stated); the lens model (OTT's paraxial Gaussian, no filling) is inferred as for beam 0",
+      "flag": "inferred"
     },
     "trap.fields.0.mode": {
+      "value": "LG00",
+      "source": "SM Sec. S1 (p. 8): \"two coherent, counter-propagating Gaussian beams\"",
+      "flag": "stated"
+    },
+    "trap.fields.1.mode": {
       "value": "LG00",
       "source": "SM Sec. S1 (p. 8): \"two coherent, counter-propagating Gaussian beams\"",
       "flag": "stated"
@@ -203,10 +208,24 @@
       "source": "p. 2: \"We set the focal point of the standing wave at z=0\"; SM S1: the two foci coincide",
       "flag": "stated"
     },
+    "trap.fields.1.position": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "source": "SM Sec. S1 (p. 8): the two beams are focused \"such that their two foci coincide\"; p. 2: focal point at z=0",
+      "flag": "stated"
+    },
     "trap.fields.1.coherent_with": {
       "value": "b1",
       "source": "SM Sec. S1: \"two coherent, counter-propagating Gaussian beams\" with a relative phase",
       "flag": "stated"
+    },
+    "trap.fields.0.phase": {
+      "value": 0.0,
+      "source": "the reference phase: only the relative phase Delta phi enters (pp. 1-2), carried by beam 1",
+      "flag": "inferred"
     },
     "trap.fields.1.phase": {
       "value": "0 for the bright trap (this setup and SiO2 everywhere); pi for the dark trap (Si in the shaded bands of Fig. 3)",
