@@ -1,5 +1,5 @@
 /**
- * The guided tours (src/screen/tour): Help starts one, the screen dims around
+ * The guided tours (src/screen/tour): the Tutorials button starts one, the screen dims around
  * one control at a time, and a step that asks for a click moves on once the
  * click is made. The two tutorials load their presets and follow
  * docs/tutorials.
@@ -30,11 +30,11 @@ async function still(page: Page) {
     .toBe(true);
 }
 
-test("Help starts the tour of the screen; clicking the particle moves it on; Back and End work", async ({ page }) => {
+test("Tutorials starts the tour of the screen; clicking the particle moves it on; Back and End work", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await page.getByTestId("help").click();
-  await page.getByTestId("help-tour-screen").click();
-  await expect(page.getByRole("dialog", { name: "Help" })).toHaveCount(0);
+  await page.getByTestId("tutorials").click();
+  await page.getByTestId("tutorials-tour-screen").click();
+  await expect(page.getByRole("dialog", { name: "Tutorials" })).toHaveCount(0);
   const card = page.getByTestId("tour-card");
   await expect(card).toBeVisible();
   await expect(page.getByTestId("tour-title")).toHaveText("The drawing");
@@ -89,8 +89,8 @@ test("the dark-trap tutorial loads its preset, waits for the radius, and opens t
 
 test("the cavity tutorial follows Add field → Cavity to the cooling rate's formula", async ({ page }) => {
   await open(page, "preset=counter");
-  await page.getByTestId("help").click();
-  await page.getByTestId("help-tour-cavity").click();
+  await page.getByTestId("tutorials").click();
+  await page.getByTestId("tutorials-tour-cavity").click();
   await expect(page.getByTestId("setup-name")).toHaveText("Optical tweezer");
   await page.getByTestId("tour-next").click();
   await page.getByTestId("add-field").click();
@@ -132,7 +132,7 @@ test("on a phone the tour finds the particle in the parts row and keeps its card
   await shot(page, "tour-screen-phone");
 });
 
-test("the start window and Help list the tutorials, each with its written page", async ({ page }) => {
+test("the start window and the Tutorials button list the tutorials, each with its written page", async ({ page }) => {
   await open(page, "preset=tweezer");
   await page.getByTestId("file-menu").click();
   await page.getByTestId("open-presets").click();
@@ -146,8 +146,12 @@ test("the start window and Help list the tutorials, each with its written page",
   await expect(page.getByTestId("presets")).not.toBeVisible();
   await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
   await page.getByTestId("tour-end").click();
-  await page.getByTestId("help").click();
+  // the top right names the tutorials in words
+  await expect(page.getByTestId("tutorials")).toHaveText("Tutorials");
+  await expect(page.getByTestId("help")).toHaveText("Help");
+  await page.getByTestId("tutorials").click();
   await expect(page.getByRole("list", { name: "Tutorials" })).toBeVisible();
-  await expect(page.getByTestId("help-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
-  await expect(page.getByTestId("help-tour-screen-page")).toHaveCount(0);
+  await expect(page.getByTestId("tutorials-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
+  await expect(page.getByTestId("tutorials-tour-screen-page")).toHaveCount(0);
+  await shot(page, "tutorials-panel");
 });

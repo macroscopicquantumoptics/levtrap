@@ -116,9 +116,14 @@ export const TOURS: Tour[] = [
         body: "Start from a preset, save or open a setup, copy a share link or the Python that computes these numbers, and export the results.",
       },
       {
+        target: [id("tutorials")],
+        title: "Tutorials",
+        body: "Guided tutorials that rebuild a paper's setup, each with its written page. Start this tour again from here.",
+      },
+      {
         target: [id("help")],
         title: "Help",
-        body: "The tutorials, conventions and validation. Start this tour again from here.",
+        body: "How the screen works, the conventions, the validation and how to cite.",
       },
     ],
   },
@@ -181,7 +186,7 @@ export const TOURS: Tour[] = [
       {
         target: [],
         title: "Done",
-        body: "You have the trap of the paper. The written tutorial, with the Python script that prints the same numbers, is under Help (?) → Tutorials.",
+        body: "You have the trap of the paper. The written tutorial, with the Python script that prints the same numbers, is under Tutorials, at the top right.",
       },
     ],
   },

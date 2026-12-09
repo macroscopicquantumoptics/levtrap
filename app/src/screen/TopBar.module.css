@@ -213,7 +213,8 @@
   }
 
   .name,
-  .showText {
+  .showText,
+  .helpText {
     display: none;
   }
 
@@ -253,5 +254,9 @@
   .wordmark {
     margin: 0 3px 0 0;
     font-size: 0.95rem;
+  }
+
+  .tutorialsText {
+    display: none;
   }
 }

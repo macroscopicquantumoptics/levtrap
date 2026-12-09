@@ -20,8 +20,8 @@ in your browser; nothing to install.
 **Tutorials, the place to start:** the dark trap of arXiv:2607.09896 and
 cavity cooling after Delić et al. (2020).
 
-* In the app: pick one at the top of the **Start from a trap** window, or under
-  **Help (?) → Tutorials** at the top right. The app walks you through it,
+* In the app: click **Tutorials** at the top right, or pick one at the top of
+  the **Start from a trap** window. The app walks you through it,
   click by click.
 * Written, with a Python script that prints the same numbers:
   [`docs/tutorials/`](docs/tutorials/README.md).

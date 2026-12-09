@@ -169,7 +169,7 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
           </ul>
           <p className={styles.foot} data-testid="presets-foot">
             What each trap is checked against, and the papers still to compare: Help (?) → Validation.
-            {" "}The tutorials are also under Help (?).
+            {" "}The tutorials are also under Tutorials, at the top right.
           </p>
         </div>
       )}

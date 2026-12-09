@@ -4,10 +4,9 @@ These tutorials are worked examples. Each one lists the clicks in the app, the
 numbers you should see and a Python script that prints the same numbers.
 
 The app can also walk you through each one. Open
-<https://macroscopicquantumoptics.github.io/levtrap/> and pick a tutorial at the
-top of the **Start from a trap** window, which opens on your first visit and
-under **≡ → Start from a preset**. The same list is under **Help (?) →
-Tutorials**, at the top right. The screen then highlights each control in turn
+<https://macroscopicquantumoptics.github.io/levtrap/> and click **Tutorials** at
+the top right. The same list is at the top of the **Start from a trap** window,
+which opens on your first visit and under **≡ → Start from a preset**. The screen then highlights each control in turn
 and moves on as you click it. If your
 numbers differ, first check the build under Help → About, since the numbers here
 come from `main`.
