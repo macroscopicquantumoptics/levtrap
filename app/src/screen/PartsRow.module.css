@@ -78,3 +78,18 @@
     --control: 38px;
   }
 }
+
+/* the compact environment chip, a prototype for review (#203, ?envchip=compact): the gas icon and its values,
+   the word "Environment" kept for a screen reader only */
+.chip[data-compact] .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chip[data-compact] .summary {
+  color: var(--text);
+}

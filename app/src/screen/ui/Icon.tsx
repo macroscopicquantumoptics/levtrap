@@ -23,6 +23,10 @@ export type IconName =
   | "maximize"
   | "restore"
   | "restart"
+  | "info"
+  | "pattern"
+  | "motion"
+  | "axes"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -50,8 +54,13 @@ const PATHS: Record<IconName, string> = {
   maximize: "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9",
   restore: "M13.5 6.5h-4v-4M9.5 6.5 14 2M2.5 9.5h4v4M6.5 9.5 2 14",
   restart: "M3.2 6.2A5 5 0 1 1 3 8.6M3 2.8v3.6h3.6",
+  info: "M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2ZM8 7.3v4M8 4.9v.1",
+  pattern: "M8 8C6 4.5 2 4.5 2 8s4 3.5 6 0c2 3.5 6 3.5 6 0s-4-3.5-6 0Z",
+  motion: "M1.5 11.5c1.5-4 4-5.5 6.5-3.5M11 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
+  axes: "M8 8.5V2.5M8 8.5l5 3M8 8.5l-5 3M6.5 4 8 2.5 9.5 4",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
-  beam: "M2 3.5c3 0 4.5 3 6 4.5 1.5-1.5 3-4.5 6-4.5M2 12.5c3 0 4.5-3 6-4.5 1.5 1.5 3 4.5 6 4.5",
+  // a light wave going right, not two crossing lines: those read as close or error (#203)
+  beam: "M1.5 8c1.1-2.4 2.2-2.4 3.3 0s2.2 2.4 3.3 0 2.2-2.4 3.3 0M11.2 5.2 14.5 8l-3.3 2.8",
   lens: "M8 2c2 2.2 2 9.8 0 12-2-2.200-2-9.800 0-12Z",
   paul: "M2 4h12M2 12h12M3.500 7.200h9M3.500 8.800h9",
   gravity: "M8 2.500v10M4.500 9 8 12.500 11.500 9",

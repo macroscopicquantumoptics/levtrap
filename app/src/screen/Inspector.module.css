@@ -205,33 +205,10 @@
   font-weight: 500;
 }
 
-.view {
+.toggles {
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.view input {
-  margin-top: 2px;
-  accent-color: var(--select);
-}
-
-.view[data-disabled] {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.viewTitle {
-  display: block;
-  color: var(--text);
-}
-
-.viewNote {
-  display: block;
-  color: var(--text-muted);
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .viewsLink {

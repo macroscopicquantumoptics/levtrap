@@ -37,7 +37,8 @@ import {
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
-import { Icon } from "./ui/Icon.tsx";
+import { Icon, type IconName } from "./ui/Icon.tsx";
+import { InfoTip } from "./ui/InfoTip.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
@@ -182,30 +183,34 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
+  // the values and their source behind an ⓘ (#203); a problem stays in sight
   const tableNote = table && (
     <span data-testid="particle-nk">
-      {fromTable ? (
-        <>
-          n = {formatNumber(fromTable.n, 4)}, k = {formatNumber(fromTable.k, 2)} at {wavelengthText(wavelength)}, from a table ({rangeText(table)}).{" "}
-        </>
-      ) : (
-        <span data-testid="particle-nk-out">The n, k table covers {rangeText(table)}, not {wavelengthText(wavelength)}: change it or remove it. </span>
-      )}
-      <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
+      {!fromTable && <span data-testid="particle-nk-out">The n, k table covers {rangeText(table)}, not {wavelengthText(wavelength)}: change it or remove it. </span>}
+      <InfoTip label="The table's n, k and its source" text={fromTable ? "n, k from a table" : undefined} testId="particle-source">
+        {fromTable && (
+          <>
+            n = {formatNumber(fromTable.n, 4)}, k = {formatNumber(fromTable.k, 2)} at {wavelengthText(wavelength)}, from a table ({rangeText(table)}).{" "}
+          </>
+        )}
+        <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
+      </InfoTip>
     </span>
   );
   const note = table ? tableNote : !mat ? null : mat.valid ? (
-    <>
+    <InfoTip label="The material's n, k, density and their sources" text="Values and sources" testId="particle-source">
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
       <span className={styles.source}>
         Data: {rangeWords(p.material!)}. Source: {mat.source}.
       </span>
-    </>
+    </InfoTip>
   ) : (
     <span data-testid="material-out-of-range">
       {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
       wavelength.{" "}
-      <span className={styles.source}>Source: {mat.source}.</span>
+      <InfoTip label="The material's sources" testId="particle-source">
+        <span className={styles.source}>Source: {mat.source}.</span>
+      </InfoTip>
     </span>
   );
   return (
@@ -278,23 +283,39 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
  * switches as the Show menu and the Play button.
  */
 function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; onShow(show: ShowOptions): void; movable: boolean; onTab?(tab: TabId): void }) {
-  const items: { key: "pattern" | "motion" | "axes"; title: string; note: string; disabled?: boolean }[] = [
-    { key: "pattern", title: "Radiation pattern", note: "Where it scatters the light, as a surface about it; follows every edit." },
-    { key: "motion", title: "Motion", note: movable ? "Its thermal motion in the trap, slowed down, with a trail." : "No stable trap: nothing to play.", disabled: !movable && !show.motion },
-    { key: "axes", title: "Trap axes", note: "The eigen-axes of the trap through it." },
+  // icon toggles with a short label; the sentence is the tooltip and the description (#203)
+  const items: { key: "pattern" | "motion" | "axes"; icon: IconName; title: string; note: string; disabled?: boolean }[] = [
+    { key: "pattern", icon: "pattern", title: "Pattern", note: "Radiation pattern: where it scatters the light, as a surface about it; follows every edit." },
+    {
+      key: "motion",
+      icon: "motion",
+      title: "Motion",
+      note: movable ? "Motion: its thermal motion in the trap, slowed down, with a trail." : "Motion: no stable trap, nothing to play.",
+      disabled: !movable && !show.motion,
+    },
+    { key: "axes", icon: "axes", title: "Axes", note: "Trap axes: the eigen-axes of the trap through it." },
   ];
   return (
     <section className={styles.views} aria-label="Show in the scene" data-testid="particle-views">
       <h3 className={styles.viewsTitle}>Show in the scene</h3>
-      {items.map((it) => (
-        <label key={it.key} className={styles.view} data-disabled={it.disabled || undefined}>
-          <input type="checkbox" checked={show[it.key]} disabled={it.disabled} onChange={() => onShow({ ...show, [it.key]: !show[it.key] })} data-testid={`particle-show-${it.key}`} />
-          <span>
-            <span className={styles.viewTitle}>{it.title}</span>
-            <span className={styles.viewNote}>{it.note}</span>
-          </span>
-        </label>
-      ))}
+      <div className={styles.toggles}>
+        {items.map((it) => (
+          <button
+            key={it.key}
+            type="button"
+            role="switch"
+            className={ui.toggle}
+            aria-checked={show[it.key]}
+            title={it.note}
+            disabled={it.disabled}
+            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+            data-testid={`particle-show-${it.key}`}
+          >
+            <Icon name={it.icon} />
+            {it.title}
+          </button>
+        ))}
+      </div>
       {onTab && (
         <button type="button" className={`${ui.button} ${styles.viewsLink}`} onClick={() => onTab("radiation")} data-testid="particle-radiation-tab">
           Radiation plots and collection efficiency
