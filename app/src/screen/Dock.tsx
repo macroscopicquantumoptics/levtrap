@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
@@ -15,6 +15,7 @@ import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, Stabili
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
+import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
@@ -140,16 +141,146 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
-        <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
+        <Drawer tab={tab} onClose={() => onTab(null)}>
           <div className={styles.panel} data-pending={pending || undefined}>
             <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} />
           </div>
-          <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
-            <Icon name="close" />
-          </button>
-        </div>
+        </Drawer>
       )}
     </section>
+  );
+}
+
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // storage blocked
+  }
+}
+
+/**
+ * The plots drawer (#199). Its top edge is a handle: drag it, or focus it and
+ * press Up or Down, to make the plots taller or shorter; double-click it, or
+ * the button beside Close, to give them all the room the scene can spare and
+ * back. The height is remembered in this browser. It mounts only once a tab
+ * is opened, so reading the saved height here cannot differ from the static
+ * page's HTML.
+ */
+function Drawer({ tab, onClose, children }: { tab: TabId; onClose(): void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // null: the stylesheet's default height
+  const [height, setHeight] = useState<number | null>(() => readDrawer(storage()));
+  // the height before maximising, to go back to
+  const [before, setBefore] = useState<number | null>(null);
+  const drag = useRef<{ y: number; h: number; max: number } | null>(null);
+
+  const measure = () => {
+    const el = ref.current;
+    const h = el?.getBoundingClientRect().height ?? DRAWER_MIN;
+    const top = el?.parentElement?.getBoundingClientRect().top ?? 0;
+    const max = drawerMax(h, top);
+    setMost(max);
+    return { h, max };
+  };
+  const apply = (h: number | null) => {
+    setHeight(h);
+    writeDrawer(storage(), h);
+  };
+  // the most it may grow, as last measured (on a drag, a key or maximising): the handle's aria-valuemax
+  const [most, setMost] = useState<number | null>(null);
+  const maximised = before !== null;
+  const toggle = () => {
+    if (maximised) {
+      apply(before);
+      setBefore(null);
+    } else {
+      const m = measure();
+      setBefore(height ?? m.h);
+      apply(m.max);
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const m = measure();
+    drag.current = { y: e.clientY, h: m.h, max: m.max };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    // up makes it taller
+    setHeight(clampDrawer(d.h + d.y - e.clientY, d.max));
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    const h = clampDrawer(d.h + d.y - e.clientY, d.max);
+    setBefore(null);
+    apply(h);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const m = measure();
+    const h = drawerKey(e.key, m.h, m.max);
+    if (h === null) return;
+    e.preventDefault();
+    setBefore(null);
+    apply(h);
+  };
+
+  return (
+    <div
+      ref={ref}
+      className={styles.drawer}
+      role="tabpanel"
+      id="drawer"
+      aria-labelledby={`tab-${tab}`}
+      data-testid="drawer"
+      data-tab={tab}
+      data-sized={height !== null ? "" : undefined}
+      style={height !== null ? { height } : undefined}
+    >
+      <div
+        className={styles.handle}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Plot height"
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={most ?? undefined}
+        // a focusable separator must say its value (axe aria-required-attr): the stylesheet's default until one is chosen.
+        // The drawer mounts only in the browser, after a tab is opened, so window is there.
+        aria-valuenow={height ?? Math.round(Math.min(270, 0.38 * window.innerHeight))}
+        tabIndex={0}
+        title="Drag to resize the plots; double-click to fit the window"
+        data-testid="drawer-handle"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (drag.current = null)}
+        onDoubleClick={toggle}
+        onKeyDown={onKeyDown}
+      />
+      {children}
+      <div className={styles.corner}>
+        <button
+          type="button"
+          className={ui.iconButton}
+          aria-label={maximised ? "Make the plots smaller again" : "Make the plots as tall as the window allows"}
+          title={maximised ? "Restore" : "Maximise"}
+          aria-pressed={maximised}
+          data-testid="drawer-maximise"
+          onClick={toggle}
+        >
+          <Icon name={maximised ? "restore" : "maximize"} />
+        </button>
+        <button type="button" className={ui.iconButton} aria-label="Close the plots" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+    </div>
   );
 }
 

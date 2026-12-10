@@ -20,6 +20,8 @@ export type IconName =
   | "pause"
   | "pin"
   | "search"
+  | "maximize"
+  | "restore"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -43,6 +45,9 @@ const PATHS: Record<IconName, string> = {
   pause: "M5.5 3.5v9M10.5 3.5v9",
   pin: "M5.5 2.5h5M6.6 2.5 6.2 6.6 4 9h8L9.8 6.6 9.4 2.5M8 9v4.5",
   search: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2",
+  // the plots drawer to the window's full height and back (#199)
+  maximize: "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9",
+  restore: "M13.5 6.5h-4v-4M9.5 6.5 14 2M2.5 9.5h4v4M6.5 9.5 2 14",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   beam: "M2 3.5c3 0 4.5 3 6 4.5 1.5-1.5 3-4.5 6-4.5M2 12.5c3 0 4.5-3 6-4.5 1.5 1.5 3 4.5 6 4.5",
   lens: "M8 2c2 2.2 2 9.8 0 12-2-2.200-2-9.800 0-12Z",

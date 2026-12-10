@@ -112,8 +112,11 @@ export function placeLineLabels(lines: LineLabel[], area: Area, avoid: Box[] = [
     else groups.push({ text: l.text, points: l.points });
   }
   const every = lines.flatMap((l) => densify(l.points));
+  const dense = groups.map((g) => densify(g.points));
   const placed: PlacedLabel[] = [];
-  for (const g of groups) {
+  for (const [gi, g] of groups.entries()) {
+    const own = dense[gi];
+    const others = dense.filter((_, j) => j !== gi).flat();
     let best: { label: PlacedLabel; score: number } | null = null;
     const n = g.points.length;
     const half = textWidth(g.text) / 2 + 2;
@@ -129,7 +132,14 @@ export function placeLineLabels(lines: LineLabel[], area: Area, avoid: Box[] = [
         for (const p of every) clear = Math.min(clear, distance(b, p));
         // clearance counts up to 10 px; beyond that, nearer its own line and further right is better
         const near = Math.abs(dy) / 100 + k / 50;
-        const score = Math.min(clear, 10) - near;
+        // a label nearer another line than its own reads as that line's (#199: "along z" sat on the
+        // orange x line in a short drawer): such a spot loses 8 px of clearance, so it is taken only when
+        // every spot of its own is cramped
+        let mine = Infinity;
+        for (const p of own) mine = Math.min(mine, distance(b, p));
+        let theirs = Infinity;
+        for (const p of others) theirs = Math.min(theirs, distance(b, p));
+        const score = Math.min(clear, 10) - near - (theirs < mine ? 8 : 0);
         if (!best || score > best.score) best = { label, score };
       }
     }
