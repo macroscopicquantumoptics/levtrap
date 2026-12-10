@@ -4,9 +4,11 @@
 
 Each record (scripts/timings.py --json, scripts/pyodide_check.mjs --json)
 holds solve times and the time of a fixed workload measured beside them
-(scripts/calibration.py). Times are compared divided by it, so a slower or
-faster CI machine does not count; a growth under 0.3 s (calibrated to the
-previous machine) is noise and passes. --summary appends a Markdown table
+(scripts/calibration.py). A solve fails when it grew by more than 20 % both
+as measured and scaled by that workload: the workload follows a machine's
+speed only roughly (between two CI runners it sped up 39 % where every solve
+sped up 28 %), so scaling alone would flag a faster machine as a slowdown,
+and the raw time alone a slower one. A growth under 0.3 s is noise and passes. --summary appends a Markdown table
 (the CI job's summary). With no previous record it only reports.
 """
 
@@ -31,21 +33,22 @@ def main(argv: list[str]) -> int:
         if prev and name in prev["times"]:
             # the previous time, as it would have taken on this machine
             was = prev["times"][name] * now["calibration"] / prev["calibration"]
-            change = t / was - 1
-            if change > GROWTH and t - was > FLOOR:
-                slower.append(f"{name}: {t:.2f} s, was {was:.2f} s on this machine ({change:+.0%})")
-            rows.append(f"| {name} | {t:.2f} | {was:.2f} | {change:+.0%} |")
+            change, raw = t / was - 1, t / prev["times"][name] - 1
+            if change > GROWTH and raw > GROWTH and t - was > FLOOR:
+                slower.append(f"{name}: {t:.2f} s, was {prev['times'][name]:.2f} s ({raw:+.0%}), "
+                              f"{was:.2f} s scaled to this machine ({change:+.0%})")
+            rows.append(f"| {name} | {t:.2f} | {prev['times'][name]:.2f} ({raw:+.0%}) | {was:.2f} ({change:+.0%}) |")
         else:
             rows.append(f"| {name} | {t:.2f} | | |")
     head = (f"### Solve times, {now['runtime']} (commit {now.get('commit', '?')})\n\n"
             f"Calibration workload {now['calibration']:.3f} s"
             + (f", previous {prev['calibration']:.3f} s (commit {prev.get('commit', '?')})" if prev else ", no previous record") +
-            ".\n\n| Solve | Now [s] | Previous, scaled [s] | Change |\n|---|---|---|---|\n")
+            ".\n\n| Solve | Now [s] | Previous [s] | Previous, scaled [s] |\n|---|---|---|---|\n")
     table = head + "\n".join(rows) + "\n"
     print(table)
     if summary:
         with summary.open("a", encoding="utf-8") as f:
-            f.write(table + ("\n**Slower by more than 20 %:** " + "; ".join(slower) + "\n" if slower else "") + "\n")
+            f.write(table + ("\n**Slower by more than 20 %, as measured and scaled:** " + "; ".join(slower) + "\n" if slower else "") + "\n")
     for line in slower:
         print("slower:", line)
     return 1 if slower else 0

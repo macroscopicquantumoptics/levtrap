@@ -75,7 +75,7 @@ page's first solve), the fastest of {RUNS} (#165). Measured by
 {GROWTH:.0%} on the same machine. CI times every commit, natively and in
 Pyodide, beside a fixed numpy workload (`scripts/calibration.py`), and
 `scripts/timing_gate.py` fails a preset that grows by more than 20 % against
-the branch's last record once both are scaled by that workload; the job
+the branch's last record, both as measured and scaled by that workload; the job
 summary shows the table. In the browser, Pyodide is several times
 slower; the app's "Computing, about N s" calibrates itself against the
 page's own solves.

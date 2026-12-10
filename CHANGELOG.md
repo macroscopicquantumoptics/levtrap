@@ -42,7 +42,7 @@ here.
   large sphere, ka ≈ 35"), calibrated against the page's own last solve; the
   presets' native solve times in `docs/timings.md` (#165). CI times every
   commit natively and in Pyodide and fails a solve that grows by more than
-  20 % (scaled by a fixed workload), or a wheel over 400 KB.
+  20 % both as measured and scaled by a fixed workload, or a wheel over 400 KB.
 - The site passes an axe-core audit (WCAG 2.1 AA): darker faint text and
   warnings, and the plot tabs follow the arrow keys (#164).
 
