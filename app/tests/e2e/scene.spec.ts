@@ -70,6 +70,15 @@ test("the scale bar tells the truth from the focus to the electrodes", async ({ 
     seen.add(s.text.replace(/^[\d.]+ ?/, ""));
     return s;
   };
+  // the dock's height can change by a pixel as the result lands, and the view re-fits a frame later:
+  // read the start once the scale has stopped moving
+  await expect
+    .poll(async () => {
+      const a = (await scale(page)).pxPerMetre;
+      await page.waitForTimeout(250);
+      return (await scale(page)).pxPerMetre === a;
+    })
+    .toBe(true);
   const start = await check();
   expect(start.text).toMatch(/mm$/);
   // zoom in at the particle, across three decades
