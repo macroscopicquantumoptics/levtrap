@@ -64,7 +64,7 @@ def headline(r):
 # measurement: every photon counts, as in the app's recoil. In an optical trap Gamma / Omega depends on
 # neither the power nor the density, only on the particle and the focus. An ideal lens focuses more
 # tightly than their objective (Omega_z / 2pi = 191 kHz at 300 mW, #61); a filling of 0.6 brings it to
-# 109 kHz. Both are printed.
+# 108 kHz. Both are printed.
 MAGRINI_GAMMA_OVER_OMEGA_Z = 18.8 / 104
 
 

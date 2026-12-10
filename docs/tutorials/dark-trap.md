@@ -73,7 +73,7 @@ Against the silica tweezer of Magrini et al. 2021 (measured Gamma / Omega_z = 0.
  trap                                  f_z [kHz]  formula  app
  WS2 dark trap, R = 298 nm                 15.8    0.104   0.494
  SiO2, R = 71.5 nm, NA 0.95, ideal lens   191.4    0.066   0.141
- SiO2, R = 71.5 nm, NA 0.95, filling 0.6  109.0    0.119   0.314
+ SiO2, R = 71.5 nm, NA 0.95, filling 0.6  108.4    0.120   0.318
 
  R [nm]  held  spirals below [mbar]  z_eq/lambda  f_x [kHz]  f_z [kHz]  depth [kT]
    289   yes       6.79              0.201         28.7       12.1     8
@@ -177,22 +177,22 @@ counts only the scattered photons, and with a scattered power 4× too small (see
 levtrap computes both traps the same way. In an optical trap, Γ/Ω depends on
 neither the power nor the density, only on the particle and the focus. An ideal
 lens focuses more tightly than Magrini's objective: it gives Ω_z/2π = 191 kHz at
-300 mW. Filling the objective to 0.6 gives 109 kHz, close to their 104 kHz. The
+300 mW. Filling the objective to 0.6 gives 108 kHz, close to their 104 kHz. The
 silica values below span those two lenses.
 
 | Γ/Ω_z | WS₂ dark trap | Silica tweezer |
 |---|---|---|
-| Paper's formula, physical P_sca | 0.104 | 0.066–0.119 |
-| All photons, as the app shows | 0.494 | 0.141–0.314 |
+| Paper's formula, physical P_sca | 0.104 | 0.066–0.120 |
+| All photons, as the app shows | 0.494 | 0.141–0.318 |
 | Measured (Magrini *et al.*) | — | 0.18 |
 
 The measured 0.18 falls inside levtrap's range for the silica tweezer. That range
 is wide, a factor of 2.2, because the lens is uncertain: the full model is
 consistent with the measurement, but does not predict it. The formula's range,
-0.066–0.119, stays below the measurement. With every photon counted, the dark trap's
+0.066–0.120, stays below the measurement. With every photon counted, the dark trap's
 0.494 is 1.6–3.5× the silica tweezer's, and 2.7× the measured 0.18. With the
 paper's formula applied to both traps, the two are about equal: 0.104 against
-0.066–0.119. Thus, at R = 298 nm, levtrap does not reproduce the paper's claim
+0.066–0.120. Thus, at R = 298 nm, levtrap does not reproduce the paper's claim
 that the dark trap heats less than a silica tweezer. Across the beam the gap is larger: 0.277 for the dark
 trap against 0.016 for the silica sphere with the ideal lens.
 

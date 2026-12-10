@@ -64,11 +64,11 @@ def test_dark_trap_against_silica_tweezer():
     filled = t.recoil_z(solve(t.silica_tweezer(0.6)), 1.064e-6)
     # the page's own numbers
     assert ideal["f_z"] / 1e3 == pytest.approx(191.4, abs=0.5)
-    assert filled["f_z"] / 1e3 == pytest.approx(109.0, abs=0.5)
+    assert filled["f_z"] / 1e3 == pytest.approx(108.4, abs=0.5)
     assert ideal["formula"] == pytest.approx(0.066, abs=0.001)
-    assert filled["formula"] == pytest.approx(0.119, abs=0.001)
+    assert filled["formula"] == pytest.approx(0.120, abs=0.001)
     assert ideal["app"] == pytest.approx(0.141, abs=0.001)
-    assert filled["app"] == pytest.approx(0.314, abs=0.002)
+    assert filled["app"] == pytest.approx(0.318, abs=0.002)
     # the measurement lies inside the full model's range; the formula stays below it
     assert ideal["app"] < t.MAGRINI_GAMMA_OVER_OMEGA_Z < filled["app"]
     assert filled["formula"] < t.MAGRINI_GAMMA_OVER_OMEGA_Z
