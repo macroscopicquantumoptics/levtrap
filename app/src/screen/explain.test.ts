@@ -70,7 +70,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
     e.inputs.map((i) => [i.symbol, i.value]),
     [
       ["U", "1.60 aJ"],
-      [String.raw`U / k_\mathrm{B}`, "116 kK"],
+      [String.raw`U / k_\mathrm{B}`, "116\u202f000 K"],
       ["T", "300 K"],
       ["U_x", "574 k_{B}T"],
       ["U_y", "574 k_{B}T"],
@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -231,7 +231,7 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   assert.equal(r.rates, null);
   const ids = secondaryNumbers(r, setup).map((s) => s.id);
   for (const id of ["drag", "spread", "undamped"]) assert.ok(ids.includes(id), id);
-  for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "crossover"]) assert.ok(!ids.includes(id), id);
+  for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]) assert.ok(!ids.includes(id), id);
   // κ in pN/nm, with its corner frequency f_c = κ / (2π · 6πηR)
   const e = explainLiquidStiffness(r, 0);
   const m = r.liquid!.modes[0];

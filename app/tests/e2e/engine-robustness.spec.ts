@@ -70,7 +70,7 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   await page.goto("./?preset=tweezer");
   await sceneDrawn(page);
   const line = page.getByTestId("engine-status");
-  await expect(line).toHaveText("Recorded from the engine for this preset", { timeout: 30_000 });
+  await expect(line).toHaveText("Saved numbers for this preset; recomputed as soon as you change anything", { timeout: 30_000 });
   await selectPart(page, "particle");
   // a 2 µm sphere: the stand-in engine spins on it for ten minutes
   await setField(page, "particle-radius", "2000 nm");

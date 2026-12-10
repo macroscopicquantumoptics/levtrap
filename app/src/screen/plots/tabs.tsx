@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Engine } from "../../engine/client.ts";
 import { isAbortError } from "../../engine/client.ts";
 import type { LensResult, Pattern, Result, Setup, Want } from "../../engine/types.ts";
-import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
+import { formatKelvin, formatNumber, formatSci, formatSI } from "../../lib/format.ts";
 import { plainNotation } from "../../lib/notation.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { answerFromError } from "../answer.ts";
@@ -377,7 +377,7 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
                   <td>{formatSI(m.frequency, "Hz")}</td>
                   <td>{formatSI(m.linewidth, "Hz")}</td>
                   <td>{formatSci(m.occupation)}</td>
-                  <td>{formatSI(m.temperature, "K")}</td>
+                  <td>{formatKelvin(m.temperature)}</td>
                   <td>{formatSI(m.rms, "m")}</td>
                 </tr>
               ))}
@@ -396,7 +396,7 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
         x={{ label: "Frequency", unit: "Hz" }}
         y={{ label: "Displacement PSD", unit: "m²/Hz", log: true, display: { unit: "m²/Hz", factor: 1 } }}
         series={series}
-        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_{eff} ${formatSI(m.temperature, "K", 3)}` }))}
+        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_{eff} ${formatKelvin(m.temperature)}` }))}
         controls={controls}
         source={source}
       />

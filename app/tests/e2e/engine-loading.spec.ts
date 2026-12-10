@@ -185,7 +185,7 @@ test("the engine line counts the download in megabytes", async ({ page }) => {
   const { text, title } = await line.evaluate((el) => ({ text: el.textContent, title: el.getAttribute("title") }));
   expect(title).toBe(text);
   release();
-  await expect(line).toContainText("Recorded from the engine for this preset", {
+  await expect(line).toContainText("Saved numbers for this preset; recomputed as soon as you change anything", {
     timeout: 30_000,
   });
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);

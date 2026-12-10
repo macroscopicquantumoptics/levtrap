@@ -4,7 +4,7 @@
  * are data, so a test can check each one and typeset every formula.
  */
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
-import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
+import { formatKelvin, formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
 import { shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
@@ -244,7 +244,7 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
     formula: "depth",
     inputs: [
       { symbol: "U", value: `${bound}${formatSI(result.depth.J, "J")}`, note: "the lowest barrier, over the three axes and between the two shallowest" },
-      { symbol: String.raw`U / k_\mathrm{B}`, value: `${bound}${formatSI(result.depth.K, "K")}`, note: "the same as a temperature" },
+      { symbol: String.raw`U / k_\mathrm{B}`, value: `${bound}${formatKelvin(result.depth.K)}`, note: "the same as a temperature" },
       { symbol: "T", value: `${formatNumber(temperature, 3, true)} K`, note: "temperature of the environment" },
       ...result.modes.map((m) => ({
         symbol: `U_${m.name}`,
@@ -781,11 +781,11 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     const reheat = triple(r.reheating_phonons_per_s, (v) => formatSci(v, 3));
     out.push({
       id: "reheating",
-      label: `Reheating in phonons/s (${modeNames})`,
+      label: `Heating of the motion, in phonons/s (${modeNames})`,
       value: reheat,
       quantity: ratio(r.reheating_phonons_per_s, (v) => formatSci(v, 3)),
       explain: () => ({
-        title: "Reheating rate",
+        title: "Heating of the motion",
         meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy per second.",
         value: `${reheat} phonons/s`,
         copy: copyTriple(r.reheating_phonons_per_s, "1/s"),
@@ -853,34 +853,41 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         }),
       });
     }
-    // the dipole formula papers quote, in their convention and the physical one (#139)
+    // the dipole formula papers quote, in their convention and the physical one, side by side (#139, #170)
     const dipole = result.recoil_ratio?.modes;
     if (dipole?.some((m) => m.paper != null)) {
       const paper = dipole.map((m) => m.paper);
-      const value = triple(paper, (v) => formatSci(v, 3));
-      out.push({
-        id: "recoil-dipole",
-        label: `Recoil Γ/Ω, dipole formula (${modeNames})`,
-        value,
-        quantity: ratio(paper, (v) => formatSci(v, 3)),
-        explain: () => ({
-          title: "Recoil per radian of swing, as papers write it",
-          meaning:
-            "The heating by scattered photons from the simpler formula of Jain et al. (2016) and Illetschek et al. (2026), which treats the sphere as a point.",
-          value,
-          copy: paper.map((v) => (v == null ? "" : String(v))).join(", "),
-          formula: "recoil-dipole",
-          inputs: dipole.flatMap((m) => [
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{paper}`, value: formatSci(m.paper, 3), note: `P_sca as arXiv:2607.09896 counts it (ED, MD, EQ, MQ without the factor 4), along ${m.name}` },
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{phys}`, value: formatSci(m.physical, 3), note: `the physical P_sca, four times the paper's, along ${m.name}` },
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{levtrap}`, value: formatSci(m.levtrap, 3), note: `levtrap's own recoil, from the light's position information, along ${m.name}` },
-          ]),
-          model: withNote(
-            model(result, "recoil_heating"),
-            "Shown in that paper's convention and in the physical one. levtrap's own recoil (Photon recoil Γ/Ω) also counts what the dipole formula leaves out, and can be far larger in a dark focus.",
-          ),
-        }),
+      const physical = dipole.map((m) => m.physical);
+      const explainDipole = (): Explanation => ({
+        title: "Recoil per radian of swing, as papers write it",
+        meaning:
+          "The heating by scattered photons from the simpler formula of Jain et al. (2016) and Illetschek et al. (2026), which treats the sphere as a point.",
+        value: triple(paper, (v) => formatSci(v, 3)),
+        copy: paper.map((v) => (v == null ? "" : String(v))).join(", "),
+        formula: "recoil-dipole",
+        inputs: dipole.flatMap((m) => [
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{paper}`, value: formatSci(m.paper, 3), note: `P_sca as arXiv:2607.09896 counts it (ED, MD, EQ, MQ without the factor 4), along ${m.name}` },
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{phys}`, value: formatSci(m.physical, 3), note: `the physical P_sca, four times the paper's, along ${m.name}` },
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{levtrap}`, value: formatSci(m.levtrap, 3), note: `levtrap's own recoil, from the light's position information, along ${m.name}` },
+        ]),
+        model: withNote(
+          model(result, "recoil_heating"),
+          "The formula gives every axis the same factor 1/5, while a point dipole gets 1/5 along the polarisation, 2/5 across it and 7/5 along the beam. The paper convention counts a quarter of the physical scattered power; the physical row uses all of it. Why levtrap's own number (Photon recoil Γ/Ω) differs: it counts the kicks along each axis separately, the photons the sphere takes from the beam as well as those it scatters, and every multipole, so it does not reduce to this formula, and in a dark focus it can be far larger.",
+        ),
       });
+      for (const [id, label, values] of [
+        ["recoil-dipole", `Recoil Γ/Ω, dipole formula, paper convention: ¼ of the physical P_sca, no axis factors (${modeNames})`, paper],
+        ["recoil-dipole-physical", `Recoil Γ/Ω, dipole formula, physical P_sca (${modeNames})`, physical],
+      ] as const) {
+        if (!values.some((v) => v != null)) continue;
+        out.push({
+          id,
+          label,
+          value: triple(values, (v) => formatSci(v, 3)),
+          quantity: ratio(values, (v) => formatSci(v, 3)),
+          explain: () => ({ ...explainDipole(), value: triple(values, (v) => formatSci(v, 3)), copy: values.map((v) => (v == null ? "" : String(v))).join(", ") }),
+        });
+      }
     }
     const crossover = r.modes.map((m) => m.crossover_pressure);
     if (crossover.every((p) => p != null)) {

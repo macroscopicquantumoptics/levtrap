@@ -192,7 +192,7 @@ function EngineLine({ status, answer, pending, setup }: { status: EngineStatus |
     // a slow solve says how long it will take, and why (#165)
     const slow = pending ? solveEstimate(setup, v.backend).text : null;
     if (slow) text = `Computing, ${slow}`;
-    else if (answer.origin === "preset") text = "Recorded from the engine for this preset";
+    else if (answer.origin === "preset") text = "Saved numbers for this preset; recomputed as soon as you change anything";
     else if (answer.origin === "saved") text = "Saved from your last visit; computing it again";
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";

@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import type { EngineStatus } from "../engine/client.ts";
 import { busyText } from "../engine/download.ts";
 import type { Result, Setup } from "../engine/types.ts";
-import { formatNumber, formatSI, siParts } from "../lib/format.ts";
+import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
@@ -139,7 +139,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               k<sub>B</sub>T
             </>
           }
-          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatSI(result.depth.K, "K")}` : undefined}
+          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatKelvin(result.depth.K)}` : undefined}
           meaning={DEPTH_MEANING}
           change={head?.depth}
           open={open === "depth"}
