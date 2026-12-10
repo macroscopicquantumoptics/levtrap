@@ -129,10 +129,63 @@
   opacity: 0.45;
 }
 
-.close {
+/* maximise and close, stacked in the top right corner beside the panel's 30 px gutter */
+.corner {
   position: absolute;
   top: 6px;
   right: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/*
+ * The drawer's top edge is its resize handle (#199): a strip over the border,
+ * with a short grip in the middle that darkens on hover, while dragging and
+ * on keyboard focus. It is wider than it looks, so it is easy to catch.
+ */
+.handle {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: -6px;
+  height: 12px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.handle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 2px;
+  background: var(--border);
+  transition: background-color 120ms ease-out;
+}
+
+.handle:hover::after,
+.handle:active::after,
+.handle:focus-visible::after {
+  background: var(--text-muted);
+}
+
+.handle:focus-visible {
+  outline: none;
+}
+
+.handle:focus-visible::after {
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+/* a height chosen by hand; the stylesheet's still bounds it if the window shrinks after */
+.drawer[data-sized] {
+  min-height: 160px;
+  max-height: calc(100dvh - 300px);
 }
 
 @media (max-width: 720px) {
@@ -140,8 +193,17 @@
     display: none;
   }
 
-  .drawer {
-    height: min(300px, 42dvh);
+  .drawer,
+  .drawer[data-sized] {
+    height: min(300px, 42dvh) !important;
+    min-height: 0;
+    max-height: none;
     padding: 8px;
+  }
+
+  /* phones keep the fixed drawer for now; their layout is a later issue */
+  .handle,
+  .corner [data-testid="drawer-maximise"] {
+    display: none;
   }
 }

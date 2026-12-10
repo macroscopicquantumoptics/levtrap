@@ -146,3 +146,19 @@ test("#109: a direct label keeps clear of the top rows' labels", () => {
   // the top boxes sit in the rows the labels are drawn in
   assert.deepEqual(avoid.map((a) => [a.y0, a.y1]), [[area.top, area.top + 14]]);
 });
+
+test("in a short plot each line's label sits nearer its own line than any other (#199)", () => {
+  // the Sweep's three frequencies in a 100 px plot: rising lines 20-35 px apart, as in the drawer
+  const short = { left: 62, top: 16, right: 600, bottom: 116 };
+  const line = (y0: number, y1: number): Pt[] => Array.from({ length: 13 }, (_, i) => [62 + (538 * i) / 12, y0 + ((y1 - y0) * i) / 12] as Pt);
+  const lines = [line(70, 45), line(52, 25), line(105, 92)];
+  const placed = placeLineLabels(
+    lines.map((points, i) => ({ text: `along ${"xyz"[i]}`, points })),
+    short,
+  );
+  const near = (l: { x: number; y: number }, pts: Pt[]) => Math.min(...pts.map(([x, y]) => Math.hypot(x - l.x, y - 4 - l.y)));
+  for (const l of placed) {
+    const i = "xyz".indexOf(l.text.slice(-1));
+    for (const [j, other] of lines.entries()) if (j !== i) assert.ok(near(l, lines[i]) < near(l, other), `${l.text} at ${l.x},${l.y} is nearer along ${"xyz"[j]}`);
+  }
+});

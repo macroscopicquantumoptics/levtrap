@@ -758,6 +758,25 @@ export function logByDefault(from: number, to: number): boolean {
   return Math.max(from, to) / Math.min(from, to) >= 10;
 }
 
+/**
+ * Where the trap starts or stops being stable along a sweep (#199): one edge
+ * between each stable point and an unstable neighbour, at the midpoint the
+ * shaded band also starts at (geometric on a log sweep reads the same as the
+ * band only on a linear axis, so the midpoint is kept: the edge is known only
+ * to within half a step either way). `holds` is the side the trap holds on:
+ * "below" for "stable up to x", "above" for "stable from x". A value the engine
+ * refused (null) has no edge beside it.
+ */
+export function stabilityEdges(xs: number[], stable: (boolean | null)[]): { x: number; holds: "below" | "above" }[] {
+  const edges: { x: number; holds: "below" | "above" }[] = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    // a value the engine refused (null) is a gap, not an unstable trap: no edge beside it
+    if (stable[i] === null || stable[i + 1] === null || stable[i] === stable[i + 1]) continue;
+    edges.push({ x: (xs[i] + xs[i + 1]) / 2, holds: stable[i] === xs[i] < xs[i + 1] ? "below" : "above" });
+  }
+  return edges;
+}
+
 /** Contiguous runs of points where the trap is not stable, as [from, to] in the swept value. */
 export function unstableRuns(xs: number[], stable: boolean[]): [number, number][] {
   const runs: [number, number][] = [];
