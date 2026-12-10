@@ -58,6 +58,38 @@ def headline(r):
                 app_parts={k: z[f"recoil_{k}"] / Omega for k in ("scattered", "incident", "cross")})
 
 
+# The paper's reference (Ref. [2]): Magrini et al., Nature 595, 373 (2021), arXiv:2012.15188, main
+# text: a silica sphere of radius 71.5 nm at 1064 nm, NA 0.95, about 300 mW, Omega_z / 2pi = 104 kHz
+# and a measured backaction rate Gamma_ba / 2pi = 18.8 kHz, so Gamma / Omega_z = 0.18. That is a
+# measurement: every photon counts, as in the app's recoil. In an optical trap Gamma / Omega depends on
+# neither the power nor the density, only on the particle and the focus. An ideal lens focuses more
+# tightly than their objective (Omega_z / 2pi = 191 kHz at 300 mW, #61); a filling of 0.6 brings it to
+# 108 kHz. Both are printed.
+MAGRINI_GAMMA_OVER_OMEGA_Z = 18.8 / 104
+
+
+def silica_tweezer(filling=None):
+    focus = {"kind": "lens", "NA": 0.95}
+    if filling is not None:
+        focus["filling"] = filling
+    return {
+        "version": 1,
+        "particle": {"radius": 71.5e-9, "material": "SiO2"},
+        "environment": {"pressure": 1e-4},
+        "trap": {"fields": [{"kind": "beam", "id": "b1", "wavelength": 1.064e-6, "power": 0.3, "focus": focus,
+                             "mode": {"type": "lg", "indices": [0, 0]}, "polarisation": "x"}]},
+    }
+
+
+def recoil_z(r, wavelength):
+    """Gamma / Omega_z by the paper's formula (physical P_sca) and as the app computes it."""
+    f_z = next(m["frequency"] for m in r["modes"] if m["name"] == "z")
+    Omega = 2 * math.pi * f_z
+    z = next(m for m in r["rates"]["modes"] if m["name"] == "z")
+    return dict(f_z=f_z, formula=recoil_ratio(r["optical"]["P_sca"], wavelength, r["particle"]["mass"], Omega),
+                app=z["recoil_heating"] / Omega)
+
+
 def spirals_below(r):
     """The pressure [mbar] below which the curl of the force makes the particle spiral out; None if it does not."""
     d = r.get("dynamics")
@@ -73,6 +105,13 @@ if __name__ == "__main__":
     print(f"  Omega_z / 2pi   = {h['f_z'] / 1e3:.1f} kHz (paper, Fig. 2b: about 16 kHz)")
     print(f"  Gamma / Omega_z = {h['ratio_paper']:.4f}   (paper, Fig. 3: 0.025; physically {h['ratio_physical']:.3f})")
     print(f"  in the app      = {h['ratio_app']:.3f}    (scattered {p['scattered']:.3f}, beam {p['incident']:.3f}, cross {p['cross']:.3f})")
+    print("\nAgainst the silica tweezer of Magrini et al. 2021 (measured Gamma / Omega_z = 0.18)")
+    print(" trap                                  f_z [kHz]  formula  app")
+    ws2 = recoil_z(r, WAVELENGTH)
+    print(f" WS2 dark trap, R = 298 nm               {ws2['f_z'] / 1e3:6.1f}    {ws2['formula']:.3f}   {ws2['app']:.3f}")
+    for label, filling in (("ideal lens", None), ("filling 0.6", 0.6)):
+        sio2 = recoil_z(solve(silica_tweezer(filling)), 1.064e-6)
+        print(f" SiO2, R = 71.5 nm, NA 0.95, {label:11s} {sio2['f_z'] / 1e3:6.1f}    {sio2['formula']:.3f}   {sio2['app']:.3f}")
     print("\n R [nm]  held  spirals below [mbar]  z_eq/lambda  f_x [kHz]  f_z [kHz]  depth [kT]")
     for nm in (289, 292, 295, 298, 300, 304, 307):
         r = solve(dark_trap(nm * 1e-9))

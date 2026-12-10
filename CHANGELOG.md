@@ -17,8 +17,10 @@ here.
 - **A filled objective (`focus.filling`)**: the beam of a pupil with an edge is
   now projected onto the multipoles instead of point matched (#157). Forces
   and frequencies change by up to about 1e-3 (relative) where the Gaussian is
-  still bright at the aperture. No preset uses a filled objective, so no
-  preset's numbers moved.
+  still bright at the aperture, and by more in some setups: a 71.5 nm silica
+  sphere at NA 0.95 with a filling of 0.6 has f_z = 108.4 kHz (was 109.0,
+  0.6 % lower). No preset uses a filled objective, so no preset's
+  numbers moved.
 
 ### Added
 
