@@ -82,6 +82,9 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour, on
                 Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.
               </p>
               <p className={styles.lead}>New here? Start with the optical tweezer. Everything can be changed afterwards.</p>
+              <p className={styles.lead} data-testid="presets-lab">
+                From the lab? Type your numbers as you measure them (nm, mW, mbar, NA): nothing to convert to dimensionless units. Beside the trap you get the recoil heating and the detection efficiency.
+              </p>
             </div>
             <button type="button" className={ui.iconButton} aria-label="Close" onClick={onClose} data-testid="presets-close">
               <Icon name="close" />
