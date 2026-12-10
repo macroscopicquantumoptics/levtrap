@@ -12,6 +12,7 @@ import { useDismiss } from "./hooks.ts";
 import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
+import { DEPTH_SCALE_HINT, DEPTH_SCALE_LABEL, depthScale, type DepthScale } from "./depthScale.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
@@ -142,6 +143,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatSI(result.depth.K, "K")}` : undefined}
           meaning={DEPTH_MEANING}
           change={head?.depth}
+          scale={result && result.stable ? depthScale(result.depth.kT) : undefined}
           open={open === "depth"}
           onOpen={(o) => setOpen(o ? "depth" : null)}
           explain={result && result.stable ? () => withPinned(explainDepth(result, setup), head?.pinned.depth, head?.depth) : null}
@@ -348,6 +350,8 @@ interface FigureProps {
   meaning: string;
   /** the change from the pinned setup's value (#120) */
   change?: Change;
+  /** the depth's sense of scale, a tag beside it (#202) */
+  scale?: DepthScale;
   open: boolean;
   onOpen(open: boolean): void;
   /** null: nothing to explain (no value) */
@@ -358,7 +362,7 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, label, value, unit, also, meaning, change, scale, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -372,7 +376,7 @@ function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, e
         aria-haspopup="dialog"
         disabled={!explain}
         onClick={() => onOpen(!open)}
-        title={meaning}
+        title={scale ? `${meaning}\n${DEPTH_SCALE_HINT[scale]}` : meaning}
       >
         <span className={styles.label}>{label}</span>{" "}
         <span className={styles.value}>
@@ -383,6 +387,11 @@ function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, e
           {also && (
             <span className={styles.also} data-testid={`${id}-also`}>
               {also}
+            </span>
+          )}
+          {scale && (
+            <span className={styles.scale} data-scale={scale} data-testid={`${id}-scale`}>
+              {DEPTH_SCALE_LABEL[scale]}
             </span>
           )}
         </span>

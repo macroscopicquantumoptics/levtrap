@@ -110,6 +110,31 @@
   font-weight: 500;
 }
 
+/* the depth's sense of scale (#202): a small tag, coloured weak → very deep */
+.scale {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+
+.scale[data-scale="weak"] {
+  color: var(--warn);
+}
+
+.scale[data-scale="solid"],
+.scale[data-scale="deep"] {
+  color: var(--ok);
+}
+
+.scale[data-scale="deep"] {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
 .also {
   margin-left: 6px;
   color: var(--text-muted);

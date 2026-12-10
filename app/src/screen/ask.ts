@@ -8,6 +8,7 @@
  */
 import type { BeamField, Result, Setup } from "../engine/types.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
+import { DEPTH_WEAK } from "./depthScale.ts";
 import { setupFromTable, DEFAULT_TABLE } from "./mytrap.ts";
 
 export type QuestionId = "held" | "firm" | "sizes" | "heating" | "compare" | "paper";
@@ -125,7 +126,7 @@ export const firmAnswer = (r: Result): Plain => {
   const a = heldAnswer(r);
   if (!a.yes) return a;
   const fs = r.modes.map((m) => m.frequency).filter((f): f is number => f != null);
-  const firm = r.depth.kT >= 10 ? "firmly: a gas molecule's kick is far too weak to knock it out" : "only weakly: the heat of the gas can knock it out";
+  const firm = r.depth.kT >= DEPTH_WEAK ? "firmly: a gas molecule's kick is far too weak to knock it out" : "only weakly: the heat of the gas can knock it out";
   return { ...a, sentence: `Held ${firm}. It wobbles between ${plainCount(Math.min(...fs))} and ${plainCount(Math.max(...fs))} times a second, and the trap is ${plainCount(r.depth.kT)} times its thermal energy deep.` };
 };
 

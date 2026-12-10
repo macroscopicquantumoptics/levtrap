@@ -28,6 +28,11 @@ test("every number explains itself", async ({ page }) => {
   await page.getByTestId("depth").click();
   await expect(explain).toContainText("Trap depth");
   await expect(explain).toContainText("116 kK");
+  await page.keyboard.press("Escape");
+
+  // with a sense of scale (#202): 386 k_BT is very deep
+  await expect(page.getByTestId("depth-scale")).toHaveText("very deep");
+  await expect(page.getByTestId("depth")).toHaveAttribute("title", /Very deep: above 100 k_BT/);
 });
 
 test("Copy puts the full SI value on the clipboard", async ({ page, context }) => {
