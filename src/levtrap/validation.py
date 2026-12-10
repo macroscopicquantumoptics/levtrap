@@ -41,6 +41,7 @@ __all__ = [
     "at_focus",
     "axial_stiffness",
     "axis_force",
+    "cavity_shift",
     "compare_reference",
     "encircled_waist",
     "force_on_axis",
@@ -53,6 +54,7 @@ __all__ = [
     "reference_status",
     "setup_quantity",
     "short_citation",
+    "without_cavity",
     "write_readme",
 ]
 
@@ -109,6 +111,10 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
     * ``focus.waist_encircled``: the radius [m] of the focal-plane circle
       through which 1 - e^-2 of the first beam's power passes
       (:func:`encircled_waist`; from :func:`at_focus` with ``waist``) (#149);
+    * ``cavity.<key>``: a number of the cavity block itself, such as
+      ``cavity.photons`` (the steady photons in the cavity, |alpha_c|^2) or
+      ``cavity.dispersive_shift`` [Hz], the shift of the cavity's resonance by
+      the particle (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -175,8 +181,11 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
         return next((m[key] for m in modes if m["name"] == tail), None)
     if head == "cavity":
         key, _, axis = tail.partition(".")
-        modes = (result.get("cavity") or {}).get("modes", [])
-        return next((m.get(key) for m in modes if m["name"] == axis), None)
+        block = result.get("cavity") or {}
+        if not axis:
+            value = block.get(key)
+            return None if value is None or isinstance(value, (dict, list)) else float(value)
+        return next((m.get(key) for m in block.get("modes", []) if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
@@ -314,6 +323,24 @@ def _pattern_value(result: dict, path: str, NA: float | None) -> float | None:
         i = next((j for j, na in enumerate(ladder) if abs(na - NA) < 1e-9), None)
         return None if i is None else float(node[i])
     return None if node is None else float(node)
+
+
+def without_cavity(setup: dict) -> dict:
+    """The setup with its cavity taken out: the same particle in the same beams."""
+    out = copy.deepcopy(setup)
+    out["trap"]["fields"] = [f for f in out["trap"]["fields"] if f.get("kind") != "cavity"]
+    return out
+
+
+def cavity_shift(result: dict, bare: dict, axis: str) -> float | None:
+    """How far the cavity moves the particle's equilibrium along ``axis`` [m]:
+    the equilibrium of ``result`` (the setup with its cavity) minus that of
+    ``bare`` (the same setup solved without it, :func:`without_cavity`). This
+    is the displacement 2 beta_j r_0j of Gonzalez-Ballestero et al. (2019),
+    Fig. 3(a), with whatever offset the beams alone give (along z, the Mie
+    scattering force's) taken out (#150)."""
+    a, b = quantity(result, f"equilibrium.{axis}"), quantity(bare, f"equilibrium.{axis}")
+    return None if a is None or b is None else a - b
 
 
 #: The entries of a Result's ``models`` each quantity is computed with: a

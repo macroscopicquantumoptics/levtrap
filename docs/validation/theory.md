@@ -77,8 +77,8 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   (`pattern.at_trap_NA.backward.information.z`, `cross_section.sca`, ...).
 - A curve's `set` (dotted path -> value, e.g. `{"particle.radius": 1.42e-6}`)
   is applied to the case before its sweep, for that curve only, so one case
-  holds curves of several radii, materials, NAs or phases, or the two beams
-  of a standing wave (#147, #148, #149).
+  holds curves of several radii, materials, NAs, phases, powers or
+  detunings, or the two beams of a standing wave (#147-#150).
 - `"at": "focus"` holds the particle at the beams' common focus instead of
   at its equilibrium (`levtrap.validation.at_focus`; no trap is searched):
   `recoil_localization.<axis>` (Lambda_u = T_uu / hbar),
@@ -86,6 +86,12 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   fraction in a cone of the curve's `collection_NA` about -z or +z) and
   `focus.waist_encircled` (the focal-plane circle passing 1 - e^-2 of the
   power) are read this way (#149).
+- `sweep_angle: [a, b]` makes the swept path a unit vector at angle x from
+  axis a toward axis b, e.g. a cavity axis `[sin Theta, cos Theta, 0]` with
+  `["y", "x"]`.
+- `cavity.photons` and `cavity.dispersive_shift` read the cavity block's own
+  numbers; `cavity_shift.<axis>` is how far the cavity moves the equilibrium
+  (the case solved with it minus without it, #150).
 
 A quantity that `run.py` cannot read yet needs a small addition to
 `levtrap.validation.quantity` first. Note the addition in the entry's

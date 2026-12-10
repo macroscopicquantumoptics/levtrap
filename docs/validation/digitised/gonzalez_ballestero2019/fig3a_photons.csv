@@ -1,0 +1,16 @@
+# Fig. 3(a) (p. 10) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: cavity occupation |alpha_c|^2 (green dashed, right axis, x10^6) against phi
+# Table I parameters, R = 50 nm, delta' = 2pi x 400 kHz, Theta = 10 deg; x = phi/pi, y = |alpha_c|^2 in units of 1e6 photons
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: x ticks phi = 0 at 78.71 pt and pi at 496.19 pt (the dashed curve's own frame); right y ticks 0 at 256.09 pt and 2.0 (x1e6) at 84.89 pt (0.5 every 42.80 pt)
+# read by a Claude Code session, 2026-12-09
+phi_over_pi,photons_1e6
+0,2.36256
+0.1,2.12406
+0.2,1.51541
+0.3,0.789154
+0.4,0.216772
+0.6,0.216744
+0.7,0.789112
+0.8,1.51536
+0.9,2.12403
+1,2.36256

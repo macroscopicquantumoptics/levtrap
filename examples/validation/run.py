@@ -35,7 +35,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from levtrap.solve import solve  # noqa: E402
-from levtrap.validation import SETUP_QUANTITIES, at_focus, axis_force, quantity, setup_quantity  # noqa: E402
+from levtrap.validation import (  # noqa: E402
+    SETUP_QUANTITIES, at_focus, axis_force, cavity_shift, quantity, setup_quantity, without_cavity,
+)
 
 REFERENCES = ROOT / "docs" / "validation" / "references.json"
 DIGITISED = ROOT / "docs" / "validation" / "digitised"
@@ -72,11 +74,20 @@ def set_path(setup: dict, path: str, value) -> dict:
     return out
 
 
+def unit_vector(angle: float, axes: list[str]) -> list[float]:
+    """The unit vector at ``angle`` [rad] from the first of ``axes`` toward the second, e.g.
+    ``["y", "x"]``: [sin a, cos a, 0], a cavity axis at angle a to y in the x-y plane."""
+    v = [0.0, 0.0, 0.0]
+    v["xyz".index(axes[0])] = float(np.cos(angle))
+    v["xyz".index(axes[1])] = float(np.sin(angle))
+    return v
+
+
 def curve_setup(setup: dict, curve: dict) -> dict:
     """The setup with the curve's ``set`` applied (dotted path -> value), e.g. another
-    material's n, k and density, the curve's own NA, or the two beams of a standing
-    wave: one case can hold several curves."""
-    for path, value in curve.get("set", {}).items():
+    material's n, k and density, the curve's own NA, the two beams of a standing
+    wave, or another phase, power or detuning: one case can hold several curves."""
+    for path, value in (curve.get("set") or {}).items():
         setup = set_path(setup, path, value)
     return setup
 
@@ -100,7 +111,11 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
     number; x is only the CSV's label). With ``"at": "focus"`` the particle is
     held at the beams' common focus (:func:`levtrap.validation.at_focus`)
     instead of at its equilibrium, and ``collection_NA`` is the NA a
-    ``detection_efficiency`` quantity collects with."""
+    ``detection_efficiency`` quantity collects with. ``sweep_angle: [a, b]``
+    makes the swept path a unit vector at angle x from axis a toward axis b
+    (:func:`unit_vector`). The quantity ``cavity_shift.<axis>`` is how far the
+    cavity moves the equilibrium (:func:`levtrap.validation.cavity_shift`): the
+    case is also solved without it."""
     setup = curve_setup(setup, curve)
     xs = x * curve.get("x_scale", 1.0)
     q = curve["quantity"]
@@ -135,10 +150,18 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
         raise ValueError(f"{curve['file']}: 'at' must be 'focus' or absent, not {at!r}")
     if at == "focus":
         want = _wants(q)
-    key = (tag, curve["sweep"], xs, at, want)
+    angle = curve.get("sweep_angle")
+    value = unit_vector(xs, angle) if angle else xs
+    swept = set_path(setup, curve["sweep"], value)
+    key = (tag, curve["sweep"], xs, tuple(angle or ()), at, want)
     if key not in cache:
-        swept = set_path(setup, curve["sweep"], xs)
         cache[key] = at_focus(swept, want=want) if at == "focus" else solve(swept, want=list(want))
+    if q.startswith("cavity_shift."):
+        bare = without_cavity(swept)
+        bare_key = ("without cavity", json.dumps(bare, sort_keys=True))
+        if bare_key not in cache:
+            cache[bare_key] = solve(bare)
+        return cavity_shift(cache[key], cache[bare_key], q.removeprefix("cavity_shift."))
     return quantity(cache[key], q, NA=curve.get("collection_NA"))
 
 

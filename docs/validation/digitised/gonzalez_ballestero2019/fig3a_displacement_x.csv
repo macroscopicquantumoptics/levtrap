@@ -1,0 +1,17 @@
+# Fig. 3(a) (p. 10) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: displacement of the X equilibrium by the cavity, 2 beta_x r_x0, against phi
+# the figure plots it multiplied by 10 ('X (x10)'); y here is the plotted value, i.e. 10 x displacement in nm
+# Table I parameters, R = 50 nm, delta' = 2pi x 400 kHz, Theta = 10 deg; x = phi/pi
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: x ticks phi = 0 at 78.77 pt and pi at 496.38 pt; left y ticks 0 nm at 108.75 pt and -40 nm at 251.39 pt (10 nm every 35.66 pt)
+# read by a Claude Code session, 2026-12-09
+phi_over_pi,displacement_x10_nm
+0.1,-2.29593
+0.2,-3.56224
+0.25,-3.63406
+0.3,-3.35955
+0.4,-1.9685
+0.6,1.96636
+0.7,3.3576
+0.75,3.63182
+0.8,3.55996
+0.9,2.2936

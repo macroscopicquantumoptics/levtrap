@@ -1,0 +1,5 @@
+# Sec. IV text (p. 11) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: |delta' - delta_bare| reaches 2pi x 3.4 kHz with the particle at an intensity maximum (phi = 0), dominated by Delta_c = omega_c eps_c V cos^2(phi) / (2 V_c)
+# x = phi/pi, y = (delta' - delta_bare)/2pi magnitude in kHz
+# typed from the paper's text by a Claude Code session, 2026-12-09 (no digitiser: printed numbers)
+phi_over_pi,shift_kHz
+0,3.4
