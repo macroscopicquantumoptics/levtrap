@@ -7,7 +7,8 @@ import { RECORDED } from "../recorded.ts";
 import type { Provenance } from "../../lib/version.ts";
 import { pythonLiteral, pythonSnippet } from "./python.ts";
 import { resultRows, resultsCsv, resultsJson, withPattern, type Row } from "./results.ts";
-import { linkFragment, readLinkFragment, readSetupText, roundNumber, setupFileText, shareUrl } from "./setupText.ts";
+import LZString from "lz-string";
+import { filledDefaults, headline, headlineChanges, linkChangeText, linkFragment, readLinkFragment, readSetupText, roundNumber, setupFileText, shareUrl } from "./setupText.ts";
 
 const RECORDING: Provenance = { engine: "0.1.0", computed: null, recorded: true };
 const COMPUTED: Provenance = { engine: "0.1.0+c48e3c4", computed: "2026-12-01T09:30:00.000Z", recorded: false };
@@ -42,8 +43,49 @@ test("share, then load the link: the identical setup", () => {
     assert.ok(back?.ok);
     if (back?.ok) assert.deepEqual(back.setup, s);
   }
-  // a preset's link is short enough to paste anywhere
-  assert.ok(linkFragment(PRESETS[0].setup).length < 400, String(linkFragment(PRESETS[0].setup).length));
+  // a preset's link is short enough to paste anywhere, with the defaults it was made with (#161)
+  assert.ok(linkFragment(PRESETS[0].setup).length < 800, String(linkFragment(PRESETS[0].setup).length));
+});
+
+test("a link keeps the defaults it was made with, its build and its numbers (#161)", () => {
+  const s = PRESETS[0].setup;
+  const filled = filledDefaults(s);
+  assert.ok(filled.length > 5, "the preset leaves some keys to the defaults");
+  // a later build with another default: the link's own value is written in
+  const [path, value] = filled.find(([p]) => p.join(".") === "environment.gas") ?? filled[0];
+  const payload = JSON.parse(LZString.decompressFromEncodedURIComponent(linkFragment(s).slice("#setup=".length))!);
+  payload.defaults = payload.defaults.map(([p, v]: [unknown[], unknown]) => [p, JSON.stringify(p) === JSON.stringify(path) ? (v === "N2" ? "He" : v) : v]);
+  const changed = readLinkFragment(`#setup=${LZString.compressToEncodedURIComponent(JSON.stringify(payload))}`);
+  assert.ok(changed?.ok);
+  if (changed?.ok && value === "N2") assert.equal(changed.setup.environment?.gas, "He");
+  // an old link (the setup alone) still opens
+  const old = readLinkFragment(`#setup=${LZString.compressToEncodedURIComponent(JSON.stringify(s))}`);
+  assert.ok(old?.ok && !old.stamp);
+  // the stamp: build and headline numbers
+  const r = RECORDED.tweezer!;
+  const url = shareUrl(s, "https://example.org/levtrap/", { made: "0.1.0+619f226", check: headline(r) });
+  const back = readLinkFragment(new URL(url).hash);
+  assert.ok(back?.ok);
+  if (!back?.ok) return;
+  assert.equal(back.stamp?.made, "0.1.0+619f226");
+  assert.deepEqual(back.stamp?.check, headline(r));
+  assert.deepEqual(headlineChanges(back.stamp!.check!, r), []);
+  // a build whose frequency moved says so in words
+  const moved = { ...r, modes: r.modes.map((m, i) => (i === 0 ? { ...m, frequency: m.frequency! * 1.02 } : m)) };
+  const changes = headlineChanges(back.stamp!.check!, moved);
+  assert.equal(changes.length, 1);
+  assert.match(linkChangeText(back.stamp!, changes), /made with levtrap 0\.1\.0\+619f226\. With this version f_x is 232(\.\d)? kHz instead of 227\.5 kHz/);
+  // and when the verdict flips
+  assert.equal(headlineChanges(back.stamp!.check!, { ...r, stable: false })[0].what, "the verdict");
+});
+
+test("a setup file names the build that wrote it; the engine ignores it (#161)", () => {
+  const text = setupFileText(PRESETS[0].setup, "0.1.0+619f226");
+  assert.match(text, /^\{\n  "made_with": "levtrap 0\.1\.0\+619f226",/);
+  const opened = readSetupText(text);
+  assert.ok(opened.ok);
+  // saved again on another build: its own name, not the old one
+  if (opened.ok) assert.match(setupFileText(opened.setup, "0.2.0+abc"), /"made_with": "levtrap 0\.2\.0\+abc"/);
 });
 
 test("a link and a file carry no float noise: 129.8 mW is stored as 0.1298 (#81)", () => {

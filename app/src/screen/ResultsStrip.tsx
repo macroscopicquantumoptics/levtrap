@@ -9,6 +9,8 @@ import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Ver
 import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
+import { spreadWords } from "./plots/spread.ts";
+import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -67,6 +69,9 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const rows = expanded && result ? secondaryNumbers(result, setup) : [];
   const pinnedRows = against && pinned && rows.length ? secondaryNumbers(against, pinned.setup) : null;
   const rowChange = pinnedRows ? rowChanges(rows, pinnedRows) : null;
+  // each frequency's range once "How sure?" has run for this setup (#159)
+  const spread = useSpread(setup);
+  const range = (key: string) => (spread && !pending ? spreadWords(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
   const pinnedValue = (id: string) => (pinnedRows ? (pinnedRows.find((r) => r.id === id)?.value ?? "—") : undefined);
 
   return (
@@ -116,6 +121,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               value={f.value}
               unit={f.unit}
               meaning={frequencyMeaning(name)}
+              also={(mode && range(`f_${mode.name}`)) ?? undefined}
               change={head?.frequencies[i]}
               open={open === name}
               onOpen={(o) => setOpen(o ? name : null)}

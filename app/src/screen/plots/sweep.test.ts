@@ -291,6 +291,8 @@ test("the new outputs: absorbed power, and recoil heating per mode", () => {
   const r = RECORDED.tweezer!;
   const read = (id: string) => OUTPUTS.find((o) => o.id === id)!.read(r, preset("tweezer"));
   assert.equal(read("absorbed")[0].value, r.optical!.P_abs);
+  // the particle's temperature (#160)
+  assert.equal(read("temperature")[0].value, r.thermal!.temperature);
   // Γ/Ω and the light at the particle (#139)
   assert.deepEqual(
     read("recoil-ratio").map((v) => [v.name, v.value]),

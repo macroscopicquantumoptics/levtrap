@@ -1,0 +1,149 @@
+{
+  "tweezer": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          227500
+        ],
+        [
+          "y",
+          284800
+        ],
+        [
+          "z",
+          96840
+        ]
+      ],
+      "depth": 386.3
+    }
+  },
+  "counter": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          329000
+        ],
+        [
+          "y",
+          411900
+        ],
+        [
+          "z",
+          139300
+        ]
+      ],
+      "depth": 1177
+    }
+  },
+  "paul-linear": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          556.1
+        ],
+        [
+          "y",
+          556.1
+        ],
+        [
+          "z",
+          99.54
+        ]
+      ],
+      "depth": 1741
+    }
+  },
+  "paul-ring": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          353.9
+        ],
+        [
+          "y",
+          353.9
+        ],
+        [
+          "z",
+          707.7
+        ]
+      ],
+      "depth": 5499
+    }
+  },
+  "ws2-bottle": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          10370
+        ],
+        [
+          "y",
+          10370
+        ],
+        [
+          "z",
+          14490
+        ]
+      ],
+      "depth": 475.9
+    }
+  },
+  "ws2-counter-bottle": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          16250
+        ],
+        [
+          "y",
+          16250
+        ],
+        [
+          "z",
+          39730
+        ]
+      ],
+      "depth": 2509
+    }
+  },
+  "water-bead": {
+    "since": "## 0.1.0",
+    "headline": {
+      "stable": true,
+      "frequencies": [
+        [
+          "x",
+          128900
+        ],
+        [
+          "y",
+          105600
+        ],
+        [
+          "z",
+          76050
+        ]
+      ],
+      "depth": 8631
+    }
+  }
+}

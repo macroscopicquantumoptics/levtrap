@@ -18,6 +18,9 @@ this module replaces them with NumPy and the standard library:
 * :func:`brentq`: Brent's root finder, the algorithm of SciPy's brentq.
 * :func:`mathieu_a`, :func:`mathieu_b`: Mathieu characteristic values as
   eigenvalues of the standard tridiagonal matrices.
+* :func:`gauss_legendre`: Gauss-Legendre nodes and weights (NumPy's
+  ``leggauss``) by Newton's method, cached: ``leggauss`` solves a dense
+  eigenproblem, about a second for the 440 nodes a pupil's projection uses.
 
 ``tests/test_numeric.py`` checks each against SciPy over the ranges the
 engine uses. SciPy stays a test dependency only.
@@ -25,6 +28,7 @@ engine uses. SciPy stays a test dependency only.
 
 from __future__ import annotations
 
+import functools
 import math
 
 import numpy as np
@@ -41,6 +45,7 @@ __all__ = [
     "brentq",
     "mathieu_a",
     "mathieu_b",
+    "gauss_legendre",
 ]
 
 
@@ -604,3 +609,36 @@ def mathieu_b(m: int, q: float) -> float:
     if m % 2 == 0:
         return _mathieu_eig("b_even", m, abs(q))  # b_{2r+2}(-q) = b_{2r+2}(q)
     return _mathieu_eig("b_odd" if q >= 0 else "a_odd", m, abs(q))
+
+
+# ---------------------------------------------------------------------------
+# Gauss-Legendre quadrature
+# ---------------------------------------------------------------------------
+
+@functools.lru_cache(maxsize=16)
+def _gauss_legendre(n: int) -> tuple[np.ndarray, np.ndarray]:
+    i = np.arange(1, n + 1)
+    x = np.cos(np.pi * (i - 0.25) / (n + 0.5))  # Tricomi's start, close to each root
+    for _ in range(100):
+        p0, p1 = np.ones_like(x), x.copy()
+        for k in range(2, n + 1):
+            p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+        dp = n * (x * p1 - p0) / (x * x - 1)
+        dx = p1 / dp
+        x = x - dx
+        if np.max(np.abs(dx)) < 1e-15:
+            break
+    p0, p1 = np.ones_like(x), x.copy()
+    for k in range(2, n + 1):
+        p0, p1 = p1, ((2 * k - 1) * x * p1 - (k - 1) * p0) / k
+    dp = n * (x * p1 - p0) / (x * x - 1)
+    w = 2 / ((1 - x * x) * dp * dp)
+    x, w = x[::-1].copy(), w[::-1].copy()  # ascending, as leggauss
+    x.flags.writeable = w.flags.writeable = False
+    return x, w
+
+
+def gauss_legendre(n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Nodes (ascending) and weights of n-point Gauss-Legendre quadrature on [-1, 1], as
+    ``numpy.polynomial.legendre.leggauss`` (read-only arrays, cached)."""
+    return _gauss_legendre(int(n))

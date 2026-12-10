@@ -5,6 +5,7 @@
  * built from, the exact code (a build between releases is not on PyPI) (#111, lib/version.ts installLines).
  */
 import type { Setup } from "../../engine/types.ts";
+import { DOCS_URL } from "../../lib/site.ts";
 import { installLines, PAGE_BUILD, type Build } from "../../lib/version.ts";
 
 /** A JSON value as a Python literal, indented like the JSON. */
@@ -51,4 +52,22 @@ print(f"depth = {result['depth']['kT']:.6g} k_BT")
 for warning in result["warnings"]:
     print("warning:", warning)
 `;
+}
+
+/**
+ * The docs pages of what a Python script uses (#166): each levtrap function
+ * it imports, and the setup's every key when it builds a setup. Pages are
+ * mkdocs's (pydocs/), anchors mkdocstrings's (the object's dotted path).
+ */
+export function pythonDocs(code: string, base: string = DOCS_URL): { label: string; url: string }[] {
+  const out: { label: string; url: string }[] = [];
+  const pages: [RegExp, string, string][] = [
+    [/from levtrap\.solve import [^\n]*\bsolve\b/, "solve", "api/solve/#levtrap.solve.solve"],
+    [/spread=/, "spread", "api/spread/"],
+    [/from levtrap\.calibrate import/, "calibrate", "api/calibrate/"],
+    [/from levtrap\.derived import/, "derived", "api/derived/"],
+  ];
+  for (const [re, label, path] of pages) if (re.test(code)) out.push({ label, url: base + path });
+  if (/\bsetup = \{|\bsetup\["/.test(code) || /\bs\["trap"\]/.test(code)) out.push({ label: "every key of the setup", url: `${base}setup/` });
+  return out;
 }
