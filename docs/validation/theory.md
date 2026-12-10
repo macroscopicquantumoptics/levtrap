@@ -60,6 +60,18 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   focus (`force.z`, `force.x`). The case is solved once, and the force is
   read along the trap's own axis through the equilibrium.
 
+- A quantity read from the fields themselves rather than from a solved
+  result (`levtrap.validation.setup_quantity`, #147): `force_on_axis.z`
+  with `sweep` `"position"` is the force with the sphere centred at each x on
+  the beam axis, the focus at 0, evaluated there (no interpolation, no box);
+  `force_on_axis.z@<q>` is the same at a fixed q [m] while another input is
+  swept; `max_backward_force.z` is `-min_q F_z` along the axis; and
+  `axial_stiffness.z` is `-dF_z/dq` at the stable zero of the force on the
+  axis. They need no 3D equilibrium search, so they also work for spheres of
+  a few microns, whose search takes gigabytes.
+- A curve's `"set"`, e.g. `{"particle.radius": 1.42e-6}`, changes the case
+  for that curve only (a figure whose curves differ in one input).
+
 A quantity that `run.py` cannot read yet, such as an information radiation
 pattern for #149, needs a small addition to
 `levtrap.validation.quantity` first. Note the addition in the entry's

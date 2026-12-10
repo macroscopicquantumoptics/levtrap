@@ -38,13 +38,18 @@ __all__ = [
     "CHECKS",
     "REFERENCES",
     "report",
+    "axial_stiffness",
+    "axis_force",
     "compare_reference",
+    "force_on_axis",
     "load_references",
+    "max_backward_force",
     "mie_vs_dipole",
     "model_of",
     "pseudo_vs_exact",
     "quantity",
     "reference_status",
+    "setup_quantity",
     "short_citation",
     "write_readme",
 ]
@@ -117,6 +122,121 @@ def quantity(result: dict, name: str) -> float | None:
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
     raise KeyError(f"unknown quantity {name!r}")
+
+
+# --- forces at given points, for papers that plot a force against the offset from the focus -----
+
+def axis_force(setup: dict, axis: str = "z"):
+    """F(positions) -> the force along a lab axis [N] with the sphere centred at those
+    positions [m] on it; the fields are built once."""
+    from .fields import total_force
+    from .solve import _mass, build_fields, read_setup
+    s, given, _ = read_setup(setup)
+    fields = build_fields(s, given, _mass(s["particle"])).fields
+    u = np.eye(3)["xyz".index(axis)]
+
+    def force(positions) -> np.ndarray:
+        r = np.atleast_1d(np.asarray(positions, dtype=float))[:, None] * u
+        # a few points at a time: a large sphere's field at many points at once takes gigabytes
+        return np.concatenate([total_force(fields, r[i:i + 8]) @ u for i in range(0, len(r), 8)])
+    return force
+
+
+def force_on_axis(setup: dict, positions, axis: str = "z") -> np.ndarray:
+    """The force along a lab axis [N] with the sphere's centre at ``positions``
+    [m] on that axis (the other two coordinates 0), with every field of the
+    setup: the force a theory paper plots against the offset from the focus,
+    e.g. Maia Neto and Nussenzveig's Q(q) = F_z c / (n1 P) at q = z (#147).
+    Unlike the ``curves`` block of :func:`levtrap.solve.solve`, which cuts
+    through the equilibrium over a fixed box, it is evaluated exactly at the
+    points asked, wherever they are, and needs no trap."""
+    return axis_force(setup, axis)(positions)
+
+
+def _golden_min(f, lo: float, hi: float, xtol: float) -> tuple[float, float]:
+    """The minimum of a unimodal f on [lo, hi] by golden-section search: (x, f(x))."""
+    g = (np.sqrt(5.0) - 1) / 2
+    c, d = hi - g * (hi - lo), lo + g * (hi - lo)
+    fc, fd = f(c), f(d)
+    while hi - lo > xtol:
+        if fc < fd:
+            hi, d, fd = d, c, fc
+            c = hi - g * (hi - lo)
+            fc = f(c)
+        else:
+            lo, c, fc = c, d, fd
+            d = lo + g * (hi - lo)
+            fd = f(d)
+    return (c, fc) if fc < fd else (d, fd)
+
+
+def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict:
+    """The largest force against the beam on its axis, ``-min_q F(q)`` [N],
+    and the q [m] where it is: Maia Neto and Nussenzveig's Q_m (n1 P / c)
+    (#147). The axis is scanned over ``+-reach`` radii from the focus
+    (``points`` points), then the minimum is refined between the scan points
+    either side of it (golden-section search; the engine imports no SciPy, #112)."""
+    F = axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    i = int(np.clip(np.argmin(f), 1, points - 2))
+    zbest, fbest = _golden_min(lambda z: float(F([z])[0]), q[i - 1], q[i + 1], 1e-4 * a)
+    fmin, qmin = (fbest, zbest) if fbest < f[i] else (f[i], q[i])
+    return dict(force=-float(fmin), position=float(qmin))
+
+
+def axial_stiffness(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict | None:
+    """The stiffness on the beam axis at the stable zero of the force,
+    ``-dF/dq`` at ``F(q_eq) = 0`` [N/m], and ``q_eq`` [m]: Maia Neto and
+    Nussenzveig's Eq. (12), kappa = -(n1 P / c) dQ/dq at Q(q_eq) = 0 (#147).
+    The axis is scanned over ``+-reach`` radii from the focus; the zero where
+    the force turns from pushing forward to pushing back (the stable one) is
+    refined by Brent's method, the nearest to the focus if there are several,
+    and the slope taken by a central difference over 1e-3 radii. None when
+    the force has no stable zero in the scan. It reads the force along the
+    axis only, without the solve's 3D search, so it also works for spheres
+    whose 3D search needs more memory than the machine has."""
+    from ._numeric import brentq
+    F = axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    stable = [i for i in range(points - 1) if f[i] > 0 >= f[i + 1]]
+    if not stable:
+        return None
+    i = min(stable, key=lambda j: abs(q[j] + q[j + 1]))
+    q_eq = brentq(lambda z: float(F([z])[0]), q[i], q[i + 1], xtol=1e-7 * a)
+    h = 1e-3 * a
+    fp, fm = F([q_eq + h, q_eq - h])
+    return dict(stiffness=-float(fp - fm) / (2 * h), position=float(q_eq))
+
+
+def setup_quantity(setup: dict, name: str) -> float | None:
+    """A quantity read from the fields at given points, not from a solved
+    Result (see :func:`quantity` for those):
+
+    * ``force_on_axis.<axis>@<q>``: the force along a lab axis [N] with the
+      sphere centred at q [m] on it (:func:`force_on_axis`), e.g.
+      ``force_on_axis.z@0``, the force with the sphere at the focus;
+    * ``max_backward_force.<axis>``: ``-min_q F(q)`` along the axis [N]
+      (:func:`max_backward_force`);
+    * ``axial_stiffness.<axis>``: ``-dF/dq`` at the stable zero of the force
+      on the axis [N/m] (:func:`axial_stiffness`).
+    """
+    head, _, tail = name.partition(".")
+    if head == "force_on_axis":
+        axis, _, at = tail.partition("@")
+        return float(force_on_axis(setup, [float(at)], axis)[0])
+    if head == "max_backward_force":
+        return max_backward_force(setup, tail)["force"]
+    if head == "axial_stiffness":
+        out = axial_stiffness(setup, tail)
+        return None if out is None else out["stiffness"]
+    raise KeyError(f"unknown quantity {name!r}")
+
+
+SETUP_QUANTITIES = ("force_on_axis", "max_backward_force", "axial_stiffness")
 
 
 #: The entries of a Result's ``models`` each quantity is computed with: a

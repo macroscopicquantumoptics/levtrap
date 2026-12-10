@@ -1,0 +1,12 @@
+# Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
+# Fig. 1, dashed line Q(18.8): axial trapping efficiency against q/a for beta = 18.8 (same axes, calibration and sign as fig1_beta28.4.csv)
+# tool: PyMuPDF 2.2 (MuPDF 1.28.6) vector-path extraction from the arXiv PDF, page 4 (the figures are CorelDRAW vector traces, quantised to 1 EPS unit)
+# read: the centre of each dash (the dashed line's separate path pieces, 4-6 pt long), only dashes clear of the other curves and with |Q| >= 0.045
+# x is the dash centre (each dash spans about +-0.03 in q/a), so this curve is less precise than the solid one
+# read by a Claude Code session, 2026-12-09
+q_over_a,Q
+-0.973,0.1658
+-0.326,0.0587
+0.756,-0.0584
+1.128,-0.0879
+1.255,-0.0812
