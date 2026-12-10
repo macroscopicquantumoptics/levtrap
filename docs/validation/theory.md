@@ -59,7 +59,6 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
 - `sweep` set to `"position"` compares a force against the offset from the
   focus (`force.z`, `force.x`). The case is solved once, and the force is
   read along the trap's own axis through the equilibrium.
-
 - A quantity read from the fields themselves rather than from a solved
   result (`levtrap.validation.setup_quantity`, #147): `force_on_axis.z`
   with `sweep` `"position"` is the force with the sphere centred at each x on
@@ -69,10 +68,17 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   `axial_stiffness.z` is `-dF_z/dq` at the stable zero of the force on the
   axis. They need no 3D equilibrium search, so they also work for spheres of
   a few microns, whose search takes gigabytes.
-- A curve's `"set"`, e.g. `{"particle.radius": 1.42e-6}`, changes the case
-  for that curve only (a figure whose curves differ in one input).
+- `sweep` set to `"collection_NA"` reads a `pattern.` quantity that is a list
+  over the pattern's NA ladder (0.05, 0.10, ...), such as
+  `pattern.information_efficiency.backward.z`, at each digitised NA, from one
+  solve with the radiation pattern. An NA off the ladder is not read (never
+  interpolated).
+- `sweep` set to `"none"` is one solve, for a number printed in the text
+  (`pattern.at_trap_NA.backward.information.z`, `cross_section.sca`, ...).
+- A curve's `set` (dotted path -> value, e.g. `{"particle.radius": 1.42e-6}`)
+  is applied to the case before its sweep, for that curve only, so one case
+  holds curves of several radii, materials or phases (#147, #148).
 
-A quantity that `run.py` cannot read yet, such as an information radiation
-pattern for #149, needs a small addition to
+A quantity that `run.py` cannot read yet needs a small addition to
 `levtrap.validation.quantity` first. Note the addition in the entry's
 `levtrap_model`.

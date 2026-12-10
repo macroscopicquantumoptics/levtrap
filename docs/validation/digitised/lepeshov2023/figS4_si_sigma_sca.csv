@@ -1,0 +1,15 @@
+# Fig. S4 (Supplemental Material), scattering cross section sigma_sca [nm^2, axis in units of 10^6 nm^2] of a Si sphere in one plane wave along z, lambda = 1550 nm, against R [nm] (red)
+# PyMuPDF 2.2 (MuPDF 1.28.6) Page.get_drawings() on the arXiv source file FigureS4v2_compressed.pdf: each point is a vertex of the curve's vector path (a 0.03 nm grid), no interpolation
+# calibration: R from the bottom-axis ticks 150, 200, ..., 450 nm (residual 0.004 pt); y from the red left-axis ticks 0, 1, 2, 3 x 10^6 nm^2 (residual 0.116 pt = 3.6e3 nm^2)
+# points: every 10 nm where sigma_sca >= 0.3e6 nm^2 and |ln(y_j / y_i)| / |R_j - R_i| < 0.02 per nm within 2 nm
+# read by a Claude Code session, 2026-12-09
+R_nm,sigma_sca_1e6_nm2
+229.99,0.84943
+240.01,0.81813
+250.00,0.89997
+259.99,1.0382
+270.01,1.1994
+280.00,1.3258
+289.99,1.3176
+340.01,0.3293
+450.00,1.7761

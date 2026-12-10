@@ -1,0 +1,541 @@
+{
+  "paper": "S. Lepeshov, N. Meyer, P. Maurer, O. Romero-Isart, R. Quidant, Levitated Optomechanics with Meta-Atoms, arXiv:2211.08235 (source dated 2023-05-29, with the Supplemental Material); Phys. Rev. Lett. 130, 233601 (2023)",
+  "read_by": "a Claude Code session, 2026-12-09; tolerances written before any levtrap computation of this case",
+  "setup": {
+    "version": 1,
+    "particle": {
+      "radius": 2.09e-07,
+      "n": 1.46,
+      "k": 5e-09,
+      "density": 2200.0,
+      "charge": 0
+    },
+    "environment": {
+      "medium_index": 1.0,
+      "pressure": 1e-06,
+      "temperature": 300.0,
+      "gas": "N2"
+    },
+    "trap": {
+      "fields": [
+        {
+          "kind": "beam",
+          "id": "b1",
+          "wavelength": 1.55e-06,
+          "power": 0.05,
+          "focus": {
+            "kind": "lens",
+            "NA": 0.8
+          },
+          "mode": {
+            "type": "lg",
+            "indices": [
+              0,
+              0
+            ]
+          },
+          "polarisation": "x",
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "phase": 0.0
+        },
+        {
+          "kind": "beam",
+          "id": "b2",
+          "wavelength": 1.55e-06,
+          "power": 0.05,
+          "focus": {
+            "kind": "lens",
+            "NA": 0.8
+          },
+          "mode": {
+            "type": "lg",
+            "indices": [
+              0,
+              0
+            ]
+          },
+          "polarisation": "x",
+          "direction": [
+            0,
+            0,
+            -1
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "phase": 0.0,
+          "coherent_with": "b1"
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "particle.radius": {
+      "value": "swept, 150-450 nm",
+      "source": "Fig. 3 and Fig. S4, abscissa R [nm]; Fig. 4 at R = 209 nm (caption)",
+      "flag": "stated"
+    },
+    "particle.n": {
+      "value": "SiO2 1.46 (this setup); Si 3.48 (curves' set)",
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\"); SM Sec. S2, p. 8",
+      "flag": "stated"
+    },
+    "particle.k": {
+      "value": "SiO2 5e-9 (this setup); Si 5.3038e-11 (curves' set)",
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\"); SM Sec. S2, p. 8",
+      "flag": "stated"
+    },
+    "particle.density": {
+      "value": "SiO2 2200 kg/m^3 (this setup); Si 2330 kg/m^3 (curves' set)",
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\")",
+      "flag": "stated"
+    },
+    "particle.charge": {
+      "value": 0,
+      "source": "the paper has no charge and no electric field",
+      "flag": "assumed"
+    },
+    "environment.medium_index": {
+      "value": 1.0,
+      "source": "p. 1, col. 2: the particle interacts with laser light \"in ultra-high vacuum\"",
+      "flag": "stated"
+    },
+    "environment.pressure": {
+      "value": 1e-06,
+      "source": "p. 1: \"ultra-high vacuum\", no number given. No compared quantity depends on it: recoil_heating is photon recoil alone, depth and frequencies come from the optical force",
+      "flag": "assumed"
+    },
+    "environment.temperature": {
+      "value": 300.0,
+      "source": "not given for the gas; SM Sec. S5 (p. 10) takes the environment at \"room temperature\" for the black-body balance. depth.K is Delta U / k_B and does not depend on it",
+      "flag": "assumed"
+    },
+    "environment.gas": {
+      "value": "N2",
+      "source": "not given; enters only gas damping, which nothing compared uses",
+      "flag": "assumed"
+    },
+    "gravity": {
+      "value": "none",
+      "source": "the potential is U = -int F dr of the optical force alone (SM Sec. S2, p. 8); no gravity anywhere in the paper",
+      "flag": "inferred"
+    },
+    "trap.fields.0.wavelength": {
+      "value": 1.55e-06,
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\"); SM Sec. S1, p. 8",
+      "flag": "stated"
+    },
+    "trap.fields.1.wavelength": {
+      "value": 1.55e-06,
+      "source": "p. 1, col. 2: two beams \"of equal wavelength\"",
+      "flag": "stated"
+    },
+    "trap.fields.0.power": {
+      "value": 0.05,
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\"): \"P = 50 mW, laser power per beam\"; SM Sec. S1 (p. 8): \"total power P = 100mW\"; SM Sec. S5 (p. 10): P_inc = 100 mW",
+      "flag": "stated"
+    },
+    "trap.fields.1.power": {
+      "value": 0.05,
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\"), per beam",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus": {
+      "value": "lens, NA 0.8, levtrap's default (OTT) mapping",
+      "source": "p. 3, Table I (\"Table of proposed experimental parameters\") NA = 0.8; p. 2, col. 1: forces from OTT (optical tweezers toolbox, Nieminen et al. 2007) \"Hereafter, we make use of the paraxial approximation\"; SM Sec. S2 (p. 8): OTT \"expands the Gaussian beam into the spherical harmonic basis\". levtrap's focus.NA without filling is OTT's paraxial Gaussian matched to the far field (the mapping \"ott\"), the same beam",
+      "flag": "inferred"
+    },
+    "trap.fields.1.focus": {
+      "value": "lens, NA 0.8, levtrap's default (OTT) mapping, as beam 0",
+      "source": "SM Sec. S1 (p. 8): \"Each beam is focused along the optical axis z by a high numerical aperture lens (NA=0.8) such that their two foci coincide\" (NA stated); the lens model (OTT's paraxial Gaussian, no filling) is inferred as for beam 0",
+      "flag": "inferred"
+    },
+    "trap.fields.0.mode": {
+      "value": "LG00",
+      "source": "SM Sec. S1 (p. 8): \"two coherent, counter-propagating Gaussian beams\"",
+      "flag": "stated"
+    },
+    "trap.fields.1.mode": {
+      "value": "LG00",
+      "source": "SM Sec. S1 (p. 8): \"two coherent, counter-propagating Gaussian beams\"",
+      "flag": "stated"
+    },
+    "trap.fields.0.polarisation": {
+      "value": "x",
+      "source": "p. 1, col. 2 and Fig. 1 caption: \"two x-polarized ... counter-propagating focused laser beams\"",
+      "flag": "stated"
+    },
+    "trap.fields.1.polarisation": {
+      "value": "x",
+      "source": "as beam 0; SM Sec. S1: \"same transverse polarization\". levtrap rotates a -z beam by pi about x, so its own x is the lab x (src/levtrap/optics.py)",
+      "flag": "stated"
+    },
+    "trap.fields.0.direction": {
+      "value": [
+        0,
+        0,
+        1
+      ],
+      "source": "p. 1, col. 2: \"standing wave pattern along the z-axis\"",
+      "flag": "stated"
+    },
+    "trap.fields.1.direction": {
+      "value": [
+        0,
+        0,
+        -1
+      ],
+      "source": "p. 1, col. 2: counter-propagating",
+      "flag": "stated"
+    },
+    "trap.fields.0.position": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "source": "p. 2: \"We set the focal point of the standing wave at z=0\"; SM S1: the two foci coincide",
+      "flag": "stated"
+    },
+    "trap.fields.1.position": {
+      "value": [
+        0,
+        0,
+        0
+      ],
+      "source": "SM Sec. S1 (p. 8): the two beams are focused \"such that their two foci coincide\"; p. 2: focal point at z=0",
+      "flag": "stated"
+    },
+    "trap.fields.1.coherent_with": {
+      "value": "b1",
+      "source": "SM Sec. S1: \"two coherent, counter-propagating Gaussian beams\" with a relative phase",
+      "flag": "stated"
+    },
+    "trap.fields.0.phase": {
+      "value": 0.0,
+      "source": "the reference phase: only the relative phase Delta phi enters (pp. 1-2), carried by beam 1",
+      "flag": "inferred"
+    },
+    "trap.fields.1.phase": {
+      "value": "0 for the bright trap (this setup and SiO2 everywhere); pi for the dark trap (Si in the shaded bands of Fig. 3)",
+      "source": "p. 1-2: Delta phi = 0 (pi) gives constructive (destructive) interference at the focus; Fig. 3 top axis and shaded bands give Delta phi per R; p. 3: SiO2 only in the bright configuration. levtrap: two opposing x beams with equal phase interfere constructively at their common focus (src/levtrap/optics.py), so levtrap phase = Delta phi",
+      "flag": "inferred"
+    }
+  },
+  "conventions": {
+    "power": "50 mW per beam (Table I), 100 mW in all (SM S1; SM S5 P_inc = 100 mW, the incident field integrated over a plane). levtrap's coherent group is rescaled so that its power is the sum of the beams' power entries; at NA 0.8 > 1/sqrt(2) the two opposing Gaussian beams' angular spectra overlap, so the rescale depends on the phase (src/levtrap/optics.py docstring). How OTT summed the paper's two beams is not stated: check this first if bright and dark disagree in opposite directions.",
+    "focus": "OTT's Gaussian beam with NA 0.8 (\"paraxial approximation\", p. 2): levtrap focus.NA without filling, default mapping \"ott\". Not a filled objective.",
+    "relative_phase": "Delta phi defined by the intensity at the focus: 0 bright (maximum), pi dark (minimum). levtrap phase of beam b2 = Delta phi.",
+    "trap_frequency": "Omega_z, Omega_rho angular, from U ~ m Omega_z^2 z^2/2 + m Omega_rho^2 rho^2/2 (p. 2); plotted as Omega/(2 pi) in kHz: y_scale 1e3 to Hz = levtrap frequency.<axis>. Omega_rho is read from the radial force F_rho(x,0,z0), along x, the polarisation (Fig. 2 caption): compared with frequency.x. Their 'paraxial ... cylindrical symmetry' means they assume Omega_x = Omega_y; levtrap's vector beam has Omega_x != Omega_y, so y is not compared.",
+    "depth": "Delta U = the kinetic energy needed to escape (p. 2), from U(r) = -int F dr (SM S2), plotted as Delta U / k_B in K = levtrap depth.K. Which direction of escape (axial barrier to the next antinode at about lambda/4, or radial) is not stated; levtrap's depth is the lowest barrier over the mode axes and the diagonals.",
+    "recoil": "Gamma_mu defined by d/dt E_mu = Gamma_mu hbar Omega_mu (p. 3): phonons per second (no 2 pi inside). Fig. 3(c) plots Gamma/(2 pi) in kHz, so y_scale = 2 pi x 1e3 converts the plotted number to phonons/s = levtrap recoil_heating.<axis>. Computed with Maurer, Gonzalez-Ballestero & Romero-Isart (2022): the full Mie information-based recoil, not the dipole formula, so levtrap's own recoil (rates.recoil_heating, #95) is the matching model, not recoil_ratio_dipole. If levtrap is off by exactly 2 pi, this y_scale is the first suspect.",
+    "P_sca": "Fig. S4 sigma_sca is the plane-wave Mie cross section (2 pi/k^2) sum (2l+1)(|a_l|^2+|b_l|^2) (SM Eq. S2), with no beam: no factor of 4 or beam overlap enters it.",
+    "eta": "eta = fraction of the z-motion information (photons scattered by raising or lowering the z energy) collected in a cone of half-angle asin(NA) (Tebbenjohanns et al. 2019); the shaded cone of the Fig. 4 inset is about -z, and eta -> 0.5 at NA = 1 (one hemisphere). levtrap pattern information_efficiency is the same fraction of the 4 pi information. n_z = (sqrt(1/eta) - 1)/2.",
+    "materials": "Si n = 3.48 + 5.3038e-11 i (Degallaix et al. 2013), density 2330; SiO2 n = 1.46 + 5e-9 i (Palik), density 2200; one wavelength, so levtrap's material tables are not used: n, k and density are given explicitly.",
+    "units": "R in nm (x_scale 1e-9); depth in K; frequencies kHz of Omega/2pi; Gamma/2pi in kHz; sigma in 10^6 nm^2 (y_scale 1e-12 to m^2)."
+  },
+  "notes": [
+    "The Si curves of Fig. 3 switch between the bright and the dark configuration with R, to keep the particle at z0 = 0 (p. 2): dark for R in (195.6, 214.8), (283.5, 336.3), (433.8, 450) nm, read from the shaded bands and top-axis ticks of Fig. 3(a) (text, p. 2: dark (196, 215), bright (216, 284)). Each Si CSV holds one configuration; its \"set\" carries Si's n, k, density and the phase.",
+    "Paper's own consistency, found while reading (not used in any tolerance): (1) SM Sec. S6 (p. 11) prints the SiO2 power that matches Si's recoil, P = 0.05 W (Gamma_Si/Gamma_SiO2)^2: 16.6 W (x) and 56.9 W (z) at R = 209 nm (dark), 26.9 W (x) and 2.7 W (z) at R = 250 nm (bright). Fig. 3(c) read here gives 7.8, 131, 9.1 and 8.8 W: the printed numbers do not follow from the paper's own Fig. 3(c), so they are not compared. (2) Fig. S5 (SiO2 at 2.7 W per beam) should scale Fig. 3's SiO2 depth by 54 and frequencies by sqrt(54) = 7.35; read here: depth x54-75, Omega_z x6.9-7.2 (x2.98 at 450 nm), Omega_rho x6.2-8.1. (3) Fig. S5(b) redraws the Si frequencies of Fig. 3(b) up to 13 kHz away.",
+    "The right-hand ticks of Fig. 3(a) are spaced 33.84 pt per decade, against 26.76 pt for the labelled left axis; the labelled axis is used, and Fig. S5(a) confirms it (the Si curve agrees within 1 %).",
+    "Every curve runs with run.py: a curve's \"set\" (dotted path -> value) is applied to the base setup (SiO2, bright) before its sweep, so the Si curves carry Si's n, k, density and the phase. The sweep \"collection_NA\" (Fig. 4) solves once and reads the pattern's information efficiency at each NA of its ladder; \"none\" (the printed eta) solves once. These were moved from \"curves_pending\" into \"curves\" when run.py learned them, before any run, with their tolerances and points unchanged."
+  ],
+  "curves": [
+    {
+      "source": "Fig. 3(a), SiO2 (dashed), bright",
+      "file": "fig3a_sio2_depth.csv",
+      "quantity": "depth.K",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(a) in the arXiv source PDF: each point is a vertex (the paper's computed R), so there is no interpolation; the log-axis calibration from 5 labelled ticks has a residual < 0.001 pt (< 0.01 % in y). The same Si curve redrawn in Fig. S5(a) on its own axis reads 0.5-0.9 % away, the reproducibility of the drawing; 3 % is that with margin, a few % as theory.md asks for a figure."
+    },
+    {
+      "source": "Fig. 3(b), SiO2 Omega_rho (blue dashed), bright",
+      "file": "fig3b_sio2_omega_rho.csv",
+      "quantity": "frequency.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure."
+    },
+    {
+      "source": "Fig. 3(b), SiO2 Omega_z (red dashed), bright",
+      "file": "fig3b_sio2_omega_z.csv",
+      "quantity": "frequency.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure."
+    },
+    {
+      "source": "Fig. 3(c), SiO2 Gamma_x (blue dashed), bright",
+      "file": "fig3c_sio2_gamma_x.csv",
+      "quantity": "recoil_heating.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a)."
+    },
+    {
+      "source": "Fig. 3(c), SiO2 Gamma_z (red dashed), bright",
+      "file": "fig3c_sio2_gamma_z.csv",
+      "quantity": "recoil_heating.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a)."
+    },
+    {
+      "source": "Fig. 3(a), Si (solid), bright bands (Delta phi = 0)",
+      "file": "fig3a_si_depth_bright.csv",
+      "quantity": "depth.K",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(a) in the arXiv source PDF: each point is a vertex (the paper's computed R), so there is no interpolation; the log-axis calibration from 5 labelled ticks has a residual < 0.001 pt (< 0.01 % in y). The same Si curve redrawn in Fig. S5(a) on its own axis reads 0.5-0.9 % away, the reproducibility of the drawing; 3 % is that with margin, a few % as theory.md asks for a figure.",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 0.0
+      }
+    },
+    {
+      "source": "Fig. 3(b), Si Omega_rho (blue solid), bright bands (Delta phi = 0)",
+      "file": "fig3b_si_omega_rho_bright.csv",
+      "quantity": "frequency.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure. Note: Fig. S5(b) redraws these Si curves up to 13 kHz away (5.6 % for Omega_rho at 150 nm); that is a difference between the paper's two figures, recorded in case.json notes, not read into this tolerance: the comparison is against Fig. 3(b).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 0.0
+      }
+    },
+    {
+      "source": "Fig. 3(b), Si Omega_z (red solid), bright bands (Delta phi = 0)",
+      "file": "fig3b_si_omega_z_bright.csv",
+      "quantity": "frequency.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure. Note: Fig. S5(b) redraws these Si curves up to 13 kHz away (5.6 % for Omega_rho at 150 nm); that is a difference between the paper's two figures, recorded in case.json notes, not read into this tolerance: the comparison is against Fig. 3(b).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 0.0
+      }
+    },
+    {
+      "source": "Fig. 3(c), Si Gamma_x (blue solid), bright bands (Delta phi = 0)",
+      "file": "fig3c_si_gamma_x_bright.csv",
+      "quantity": "recoil_heating.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 0.0
+      }
+    },
+    {
+      "source": "Fig. 3(c), Si Gamma_z (red solid), bright bands (Delta phi = 0)",
+      "file": "fig3c_si_gamma_z_bright.csv",
+      "quantity": "recoil_heating.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 0.0
+      }
+    },
+    {
+      "source": "Fig. 3(a), Si (solid), dark bands (Delta phi = pi)",
+      "file": "fig3a_si_depth_dark.csv",
+      "quantity": "depth.K",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(a) in the arXiv source PDF: each point is a vertex (the paper's computed R), so there is no interpolation; the log-axis calibration from 5 labelled ticks has a residual < 0.001 pt (< 0.01 % in y). The same Si curve redrawn in Fig. S5(a) on its own axis reads 0.5-0.9 % away, the reproducibility of the drawing; 3 % is that with margin, a few % as theory.md asks for a figure.",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793
+      }
+    },
+    {
+      "source": "Fig. 3(b), Si Omega_rho (blue solid), dark bands (Delta phi = pi)",
+      "file": "fig3b_si_omega_rho_dark.csv",
+      "quantity": "frequency.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure. Note: Fig. S5(b) redraws these Si curves up to 13 kHz away (5.6 % for Omega_rho at 150 nm); that is a difference between the paper's two figures, recorded in case.json notes, not read into this tolerance: the comparison is against Fig. 3(b).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793
+      }
+    },
+    {
+      "source": "Fig. 3(b), Si Omega_z (red solid), dark bands (Delta phi = pi)",
+      "file": "fig3b_si_omega_z_dark.csv",
+      "quantity": "frequency.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1000.0,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(b): vertices (the paper's computed R), linear-axis calibration residual 0.027 pt = 0.17 kHz (< 0.4 % at the lowest value kept, 44 kHz); 3 % is a few % for a figure. Note: Fig. S5(b) redraws these Si curves up to 13 kHz away (5.6 % for Omega_rho at 150 nm); that is a difference between the paper's two figures, recorded in case.json notes, not read into this tolerance: the comparison is against Fig. 3(b).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793
+      }
+    },
+    {
+      "source": "Fig. 3(c), Si Gamma_x (blue solid), dark bands (Delta phi = pi)",
+      "file": "fig3c_si_gamma_x_dark.csv",
+      "quantity": "recoil_heating.x",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793
+      }
+    },
+    {
+      "source": "Fig. 3(c), Si Gamma_z (red solid), dark bands (Delta phi = pi)",
+      "file": "fig3c_si_gamma_z_dark.csv",
+      "quantity": "recoil_heating.z",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 6283.185307179586,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. 3(c): vertices (the paper's computed R, 1 nm grid), log-axis calibration from 5 labelled ticks, residual < 0.001 pt (< 0.01 % in y); left and right ticks agree. 3 % as for Fig. 3(a).",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793
+      }
+    },
+    {
+      "source": "Fig. S4, Si sigma_sca (red), one plane wave",
+      "file": "figS4_si_sigma_sca.csv",
+      "quantity": "cross_section.sca",
+      "sweep": "particle.radius",
+      "x_scale": 1e-09,
+      "y_scale": 1e-12,
+      "tolerance_rel": 0.03,
+      "tolerance_why": "Read from the vector path of Fig. S4 (a 0.03 nm grid); linear-axis calibration residual 0.116 pt = 3.6e3 nm^2, < 1.2 % at the smallest value kept (0.3e6 nm^2); 3 % is a few % for a figure.",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0
+      }
+    },
+    {
+      "source": "Fig. 4, Si (blue solid), R = 209 nm, dark",
+      "file": "fig4_si_eta.csv",
+      "quantity": "pattern.information_efficiency.backward.z",
+      "sweep": "collection_NA",
+      "x_scale": 1.0,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "Raster (fig4v4.png): the line's centre row is read to +-1 px = 0.0005 in eta (< 0.3 % at the smallest value kept, 0.18); ticks fit the frame to 0.0002; 2 %.",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793,
+        "particle.radius": 2.09e-07
+      }
+    },
+    {
+      "source": "Fig. 4, SiO2 (red dashed), R = 209 nm, bright",
+      "file": "fig4_sio2_eta.csv",
+      "quantity": "pattern.information_efficiency.backward.z",
+      "sweep": "collection_NA",
+      "x_scale": 1.0,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.02,
+      "tolerance_why": "Raster (fig4v4.png), as the Si curve; only NA >= 0.75, where the dashed line is not under the Si line; 2 %.",
+      "set": {
+        "particle.radius": 2.09e-07
+      }
+    },
+    {
+      "source": "p. 4, text: eta = 0.41 for Si at NA = 0.8 (R = 209 nm, dark)",
+      "file": "text_eta_si.csv",
+      "quantity": "pattern.at_trap_NA.backward.information.z",
+      "sweep": "none",
+      "x_scale": 1.0,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.0122,
+      "tolerance_why": "the printed digits: 0.41 +- 0.005, 1.22 %",
+      "set": {
+        "particle.n": 3.48,
+        "particle.k": 5.3038e-11,
+        "particle.density": 2330.0,
+        "trap.fields.1.phase": 3.141592653589793,
+        "particle.radius": 2.09e-07
+      }
+    },
+    {
+      "source": "p. 4, text: eta = 0.42 for SiO2 at NA = 0.8 (R = 209 nm, bright)",
+      "file": "text_eta_sio2.csv",
+      "quantity": "pattern.at_trap_NA.backward.information.z",
+      "sweep": "none",
+      "x_scale": 1.0,
+      "y_scale": 1.0,
+      "tolerance_rel": 0.0119,
+      "tolerance_why": "the printed digits: 0.42 +- 0.005, 1.19 %",
+      "set": {
+        "particle.radius": 2.09e-07
+      }
+    }
+  ]
+}

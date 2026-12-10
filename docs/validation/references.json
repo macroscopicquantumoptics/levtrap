@@ -1315,24 +1315,39 @@
       "id": "lepeshov2023",
       "issue": 148,
       "citation": {
-        "authors": "S. Lepeshov, N. Meyer, P. Maurer, O. Romero-Isart, R. Quidant",
-        "title": "Levitated optomechanics with meta-atoms",
+        "authors": "Sergei Lepeshov, Nadine Meyer, Patrick Maurer, Oriol Romero-Isart, Romain Quidant",
+        "title": "Levitated Optomechanics with Meta-Atoms",
         "journal": "Phys. Rev. Lett. 130, 233601 (2023)",
         "doi": "10.1103/PhysRevLett.130.233601",
         "arxiv": "2211.08235",
-        "metadata_source": "checked against the paper (arXiv version)"
+        "metadata_source": "authors and title from the paper's first page (arXiv:2211.08235v4, dated May 29, 2023); journal, article number, year and DOI from the journal reference and DOI on its arXiv abstract page (the PDF does not print them)"
       },
       "compares": "the radii at which Si is held at the dark focus (p. 2), where the neighbouring-fringe trap ends, the radii of the deepest dark and bright traps (p. 3), and the detection efficiency along z at NA 0.8 for Si and SiO2 (p. 4)",
       "tolerance": "+-3 nm on radii quoted with ≈; +-0.005 on efficiencies printed to 2 digits (set before computing)",
-      "folder": null,
-      "script": "tests/test_theory_papers.py",
+      "folder": "lepeshov2023",
+      "script": [
+        "tests/test_theory_papers.py",
+        "examples/validation/run.py lepeshov2023"
+      ],
       "status": "partly",
       "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41. An electric-plus-magnetic-dipole calculation, apart from levtrap's T-matrix and pattern code but in levtrap's beam, gives 0.350 (and 0.421 for SiO2), so levtrap is right for the stated case; leaving out the dipole induced by the field's gradient at the dark node gives 0.418, near the paper's value.",
       "needed": [
         "which direction the paper's trap depth is taken along",
         "whether the paper left out the dipole induced at the dark node (it would give 0.418, not 0.41)"
       ],
-      "levtrap_model": "two counter-propagating OTT Gaussians of NA 0.8 (assumed: the paper says OTT, paraxial); examples/validation/lepeshov_2023.py"
+      "levtrap_model": "two counter-propagating OTT Gaussians of NA 0.8 (assumed: the paper says OTT, paraxial); examples/validation/lepeshov_2023.py",
+      "digitised_status": "fail",
+      "digitised_why": "Read from arXiv:2211.08235v4 and its Supplemental Material. Agrees: SiO2's eta (Fig. 4, 5 points within 0.3 %, and the printed 0.42), and Si's sigma_sca (Fig. S4) at 8 of 9 points (paper 1-3 % above; at the 340 nm dip 9 %, where an independent Mie code gives levtrap's value to 4 digits). Disagrees: SiO2 Omega_rho by x1.73 and Omega_z by x1.48 at every R (levtrap higher), SiO2 depth x10.7-25 (levtrap's depth is 0 at R = 450 nm), the Si frequencies x0.8-0.9 away from resonances (levtrap lower), Si depths, every recoil rate, and Si's eta (levtrap 0.351 against 0.41 at NA 0.8). Not resolved: the paper's Si/SiO2 ratio of Omega^2 near R = 150 nm (11.6 radial, 8.0 axial) is 3.6x and 3.2x the ratio of their dipole polarisabilities per mass (3.2), which levtrap reproduces (3.18, 2.46), so the paper's Si and SiO2 curves are not on one footing; its frequency ratio Omega_z/Omega_rho matches levtrap's at NA 0.7, not 0.8. Its depth Delta U is not defined precisely enough to compute.",
+      "digitised_compares": "Fig. 3 (trap depth, Omega_rho, Omega_z, Gamma_x, Gamma_z against R, Si bright and dark bands and SiO2), Fig. S4 (Si plane-wave sigma_sca), Fig. 4 (detection efficiency eta of z against the collection NA, Si dark and SiO2 bright at R = 209 nm) and the printed eta = 0.41 (Si) and 0.42 (SiO2) at NA 0.8; 20 curves, 231 points",
+      "digitised_tolerance": "3 % for each Fig. 3 and Fig. S4 curve (vector paths), 2 % for Fig. 4 (raster), the printed digits (1.2 %) for the text's eta; written in case.json and committed before any run",
+      "digitised_needed": [
+        "which Si/SiO2 curves of Fig. 3 are at the stated 50 mW per beam and NA 0.8 (their Omega^2 ratio is 3.4x the polarisabilities')",
+        "how OTT's beam was set up: the NA mapping and the normalisation of the two-beam sum",
+        "the escape path behind Delta U (Fig. 3a)",
+        "whether Fig. 4's eta keeps the incident-gradient term of the information (with the scattering phase alone levtrap's pattern gives about 0.43 at NA 0.8 for Si dark)"
+      ],
+      "digitised_levtrap_model": "solve's modes, depth and rates.recoil_heating (frequency.<axis>, depth.K, recoil_heating.<axis>); the plane-wave Mie sigma_sca = Q_sca pi a^2 (cross_section.sca, added for #148); the radiation pattern's information efficiency (pattern.information_efficiency.backward.z against the collection NA, sweep collection_NA; pattern.at_trap_NA.backward.information.z, added for #148); run.py applies each curve's set (Si's n, k, density; the phase) before its sweep",
+      "checked": "2026-12-10"
     },
     {
       "id": "maurer2022",
