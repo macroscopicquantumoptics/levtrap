@@ -360,7 +360,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024 (projecting the hard-edged pupil's field, issue #157, moved each toward the paper); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
+    "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024: not the pupil's convergence (issue #157), as they do not change with the beam's order, but the extrema's steepness, eta moving by about 0.01 per 0.001 in R/lambda0 (at 2.242, inside the printed 2.24, four of the five misses there agree); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
   },
   {
     "id": "gonzalez_ballestero2019",

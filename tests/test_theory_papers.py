@@ -147,9 +147,13 @@ def maurer_eta(na: float, r: float) -> dict:
 
 
 #: Fig. 4's numbers levtrap does not reproduce to the printed digit, with what it gives. At NA 0.75 and
-#: R/lambda0 = 2.24, 2.33 (sharp extrema of the Fabry-Perot oscillation) the misses are the hard-edged
-#: pupil (f0 = 10): the pupil projection of #157 moved every one of them toward the paper's value, and
-#: four cells there now agree. The NA 0.1 misses are within twice the tolerance, except the likely misprint.
+#: R/lambda0 = 2.24, 2.33 (sharp extrema of the Fabry-Perot oscillation) the pupil projection of #157 moved
+#: every miss toward the paper's value, and four cells there now agree. What is left is not the pupil's
+#: convergence: the beam to the particle's order + 2 or + 12 gives the same four digits. It is the
+#: extrema's steepness: eta moves by about 0.01 per 0.001 in R/lambda0, and at 2.242, inside the printed
+#: 2.24, four of the five misses there agree (xL 0.130, yL 0.128, zL 0.335, zR 0.086; xR 0.327 still
+#: misses). At 2.33 the one miss moves to xL at 2.334, so no radius there gives all six.
+#: The NA 0.1 misses are within twice the tolerance, except the likely misprint.
 MAURER_MISSES = {
     (0.75, 2.24, "xL"): (0.107, ""), (0.75, 2.24, "yL"): (0.1062, ""), (0.75, 2.24, "zL"): (0.3508, ""),
     (0.75, 2.24, "xR"): (0.3299, ""), (0.75, 2.24, "zR"): (0.08114, ""),
@@ -183,6 +187,20 @@ def _fig4_cells():
 @pytest.mark.parametrize("na, r, key, printed", list(_fig4_cells()))
 def test_maurer_fig4_detection_efficiency(na, r, key, printed):
     assert maurer_eta(na, r)[key] == pytest.approx(printed, abs=MAU.tolerance(printed))
+
+
+def test_maurer_misses_are_not_the_beams_order():
+    """The misses at the NA 0.75 extrema are not the cut pupil's convergence (#157): the beam to the
+    particle's order + 8, not + 2, gives every efficiency at R/lambda0 = 2.24 to 1e-4."""
+    from levtrap.pattern import pattern_block
+
+    beam, T, _ = MAU.case(2.24, 0.75)
+    beam = beam.set_Nmax(int(max(T.Nmax)) + 8)
+    base = maurer_eta(0.75, 2.24)
+    pb = pattern_block(beam, T, n_medium=1.0, trap_NA=0.75, trap_axis=(0, 0, 1))  # both lenses are NA 0.75
+    for lens, side in (("L", "backward"), ("R", "forward")):
+        for axis in "xyz":
+            assert pb["at_trap_NA"][side]["information"][axis] == pytest.approx(base[axis + lens], abs=1e-4)
 
 
 @functools.lru_cache(maxsize=None)
