@@ -336,40 +336,40 @@ export const THEORY: TheoryCheck[] = [
     "id": "maia_neto_mazolli",
     "issue": 147,
     "cite": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. A 459 (2003)",
-    "compares": "the axial force against the axial offset, and the transverse and axial stiffness against the sphere radius (the stiffness peak and the trapping threshold)",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
-    "script": "examples/validation/run.py maia_neto_mazolli",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "compares": "Maia Neto and Nussenzveig 2000: the largest backward axial efficiency Q_m at beta = 18.8 and 28.4, where it lies and where the sphere rests (p. 2-3), on the axis of a filled objective; and levtrap's axial efficiency against the paper's own expansion, Eqs. 4-8, coded from the paper",
+    "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
+    "script": "tests/test_theory_papers.py",
+    "status": "partly",
+    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's Q_m is 0.0883 and 0.0861 against 0.088 and 0.086, since the pupil's field is projected onto the multipoles (issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
     "id": "lepeshov2023",
     "issue": 148,
     "cite": "Lepeshov et al., Phys. Rev. Lett. 130, 233601 (2023)",
-    "compares": "trap frequency, trap depth and recoil heating rates along x and z against radius, for Si and SiO2 spheres, across the Mie resonances",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
-    "script": "examples/validation/run.py lepeshov2023",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "compares": "the radii at which Si is held at the dark focus (p. 2), where the neighbouring-fringe trap ends, the radii of the deepest dark and bright traps (p. 3), and the detection efficiency along z at NA 0.8 for Si and SiO2 (p. 4)",
+    "tolerance": "+-3 nm on radii quoted with ≈; +-0.005 on efficiencies printed to 2 digits (set before computing)",
+    "script": "tests/test_theory_papers.py",
+    "status": "partly",
+    "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41. An electric-plus-magnetic-dipole calculation, apart from levtrap's T-matrix and pattern code but in levtrap's beam, gives 0.350 (and 0.421 for SiO2), so levtrap is right for the stated case; leaving out the dipole induced by the field's gradient at the dark node gives 0.418, near the paper's value."
   },
   {
     "id": "maurer2022",
     "issue": 149,
     "cite": "Maurer et al., arXiv:2212.04838",
-    "compares": "the recoil heating rates and the information radiation patterns against particle size, into the large-particle regime where the dipole formula fails",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
-    "script": "examples/validation/run.py maurer2022",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "compares": "the 60 detection efficiencies printed in Fig. 4 (three axes, both lenses, five radii, NA 0.75 and 0.10) and the radii of Lambda_mu's local minimum (2.24) and maximum (2.33) at NA 0.75 (p. 9)",
+    "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
+    "script": "tests/test_theory_papers.py",
+    "status": "partly",
+    "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024: not the pupil's convergence (issue #157), as they do not change with the beam's order, but the extrema's steepness, eta moving by about 0.01 per 0.001 in R/lambda0 (at 2.242, inside the printed 2.24, four of the five misses there agree); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
   },
   {
     "id": "gonzalez_ballestero2019",
     "issue": 150,
     "cite": "Gonzalez-Ballestero et al., Phys. Rev. A 100, 013805 (2019)",
-    "compares": "the couplings g_x, g_y, g_z against the particle's place along the cavity's standing wave, the cooling rates against detuning, and the final occupations of their worked examples, including kappa below the trap frequency",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
-    "script": "examples/validation/run.py gonzalez_ballestero2019",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "compares": "the gas damping (Eq. 93) and the photon recoil rates of Table II for their 50 nm sphere; and, qualitatively on levtrap's own cavity setup, which motion couples at a node and an antinode",
+    "tolerance": "the printed digits: +-0.05 kHz/mbar, +-0.005 kHz (set before computing)",
+    "script": "tests/test_theory_papers.py",
+    "status": "partly",
+    "why": "The gas damping (1.096 against 1.1 kHz/mbar) and the recoil (0.090, 0.154, 1.892 against 0.09, 0.15, 1.89 kHz, with the paper's heating = 2 Gamma) agree. The couplings and cooling rates, the paper's main results, are not compared: its tweezer is elliptical and has no Gouy phase, and levtrap's foci are round."
   }
 ];

@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
@@ -11,30 +11,34 @@ import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
 import { SpreadTab } from "./plots/SpreadTab.tsx";
-import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
+import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, TemperatureTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
-import { Icon } from "./ui/Icon.tsx";
+import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
+import { Icon, type IconName } from "./ui/Icon.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
+export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "temperature" | "spectrum" | "wavefront" | "stability";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "forces", label: "Forces" },
-  { id: "potential", label: "Potential" },
-  { id: "sweep", label: "Sweep" },
+/** Each tab: its label, its icon and what it plots, the tooltip (#200). */
+const TABS: { id: TabId; label: string; icon: IconName; about: string }[] = [
+  { id: "forces", label: "Forces", icon: "forces", about: "The force on the particle along each axis" },
+  { id: "potential", label: "Potential", icon: "potential", about: "The trap's energy along each axis, and its depth" },
+  { id: "sweep", label: "Sweep", icon: "sweep", about: "Change one input over a range: where does the trap stop working?" },
   // each number's range as each uncertain input moves (#159)
-  { id: "spread", label: "How sure?" },
-  { id: "design", label: "Design" },
-  { id: "radiation", label: "Radiation" },
-  { id: "heating", label: "Heating" },
-  { id: "spectrum", label: "Spectrum" },
-  { id: "wavefront", label: "Wavefront" },
+  { id: "spread", label: "How sure?", icon: "spread", about: "Each number's range as the uncertain inputs move" },
+  { id: "design", label: "Design", icon: "design", about: "The power for a frequency or a depth you want" },
+  { id: "radiation", label: "Radiation", icon: "pattern", about: "Where the particle scatters the light, and how much a lens collects" },
+  { id: "heating", label: "Heating", icon: "heating", about: "How fast the gas and the light heat the motion" },
+  // how hot the light it absorbs makes the particle, against the pressure (#160)
+  { id: "temperature", label: "Temperature", icon: "thermometer", about: "How hot the absorbed light makes the particle, against the pressure" },
+  { id: "spectrum", label: "Spectrum", icon: "spectrum", about: "The motion's spectrum, as a detector sees it" },
+  { id: "wavefront", label: "Wavefront", icon: "wavefront", about: "A real lens's wavefront error" },
   // a Paul trap's Mathieu a and q on the first stability region (#120)
-  { id: "stability", label: "Stability" },
+  { id: "stability", label: "Stability", icon: "stability", about: "A Paul trap's a and q on the stability diagram" },
 ];
 
 /**
@@ -87,12 +91,21 @@ export interface DockProps {
   saved?: string | null;
   /** the setup's name, as the top bar shows it: it heads the Sweep's Python (#120) */
   name?: string;
+  /** Find the limit asked Sweep to start at this input (#200) */
+  sweepAsk?: { param: string; tick: number } | null;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
+  // a greyed tab says why at once on hover or focus, above it (#200): fixed, so the tab row's scrolling does not clip it
+  const [why, setWhy] = useState<{ id: TabId; text: string; left: number; bottom: number } | null>(null);
+  const explain = (id: TabId, text: string | undefined, el: HTMLElement) => {
+    if (!text) return setWhy(null);
+    const r = el.getBoundingClientRect();
+    setWhy({ id, text, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)), bottom: window.innerHeight - r.top + 6 });
+  };
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip
@@ -107,6 +120,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onPin={onPin}
         onUnpin={onUnpin}
         saved={saved}
+        onTemperature={() => onTab("temperature")}
       />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
@@ -114,7 +128,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
           {(ref) => (
             <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
               {TABS.map((t) => {
-                const why = unavailable[t.id];
+                const reason = unavailable[t.id];
                 return (
                   <button
                     key={t.id}
@@ -124,11 +138,19 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
                     className={styles.tab}
                     aria-selected={tab === t.id}
                     aria-controls="drawer"
-                    title={why}
-                    data-unavailable={why ? "" : undefined}
+                    aria-describedby={`tab-${t.id}-about`}
+                    // a greyed tab's reason shows at once, above it; an available tab's line is the usual tooltip
+                    title={reason ? undefined : t.about}
+                    data-unavailable={reason ? "" : undefined}
+                    data-why={reason}
                     data-testid={`tab-${t.id}`}
                     onClick={() => onTab(tab === t.id ? null : t.id)}
+                    onPointerEnter={(e) => explain(t.id, reason, e.currentTarget)}
+                    onPointerLeave={() => setWhy(null)}
+                    onFocus={(e) => explain(t.id, reason, e.currentTarget)}
+                    onBlur={() => setWhy(null)}
                   >
+                    <Icon name={t.icon} size={14} />
                     {t.label}
                   </button>
                 );
@@ -136,20 +158,163 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
             </div>
           )}
         </ScrollRow>
+        {/* what each tab plots, or why it cannot: the tabs' descriptions */}
+        <div hidden>
+          {TABS.map((t) => (
+            <span key={t.id} id={`tab-${t.id}-about`}>
+              {unavailable[t.id] ?? t.about}
+            </span>
+          ))}
+        </div>
+        {why && (
+          <span className={styles.why} role="tooltip" data-testid="tab-why" style={{ left: why.left, bottom: why.bottom }}>
+            {why.text}
+          </span>
+        )}
         <StaleEngine status={status} />
         <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
-        <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
+        <Drawer tab={tab} onClose={() => onTab(null)}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} sweepAsk={sweepAsk} />
           </div>
-          <button type="button" className={`${ui.iconButton} ${styles.close}`} aria-label="Close the plots" onClick={() => onTab(null)}>
-            <Icon name="close" />
-          </button>
-        </div>
+        </Drawer>
       )}
     </section>
+  );
+}
+
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null; // storage blocked
+  }
+}
+
+/**
+ * The plots drawer (#199). Its top edge is a handle: drag it, or focus it and
+ * press Up or Down, to make the plots taller or shorter; double-click it, or
+ * the button beside Close, to give them all the room the scene can spare and
+ * back. The height is remembered in this browser. It mounts only once a tab
+ * is opened, so reading the saved height here cannot differ from the static
+ * page's HTML.
+ */
+function Drawer({ tab, onClose, children }: { tab: TabId; onClose(): void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // null: the stylesheet's default height
+  const [height, setHeight] = useState<number | null>(() => readDrawer(storage()));
+  // the height before maximising, to go back to
+  const [before, setBefore] = useState<number | null>(null);
+  const drag = useRef<{ y: number; h: number; max: number } | null>(null);
+
+  const measure = () => {
+    const el = ref.current;
+    const h = el?.getBoundingClientRect().height ?? DRAWER_MIN;
+    const top = el?.parentElement?.getBoundingClientRect().top ?? 0;
+    const max = drawerMax(h, top);
+    setMost(max);
+    return { h, max };
+  };
+  const apply = (h: number | null) => {
+    setHeight(h);
+    writeDrawer(storage(), h);
+  };
+  // the most it may grow, as last measured (on a drag, a key or maximising): the handle's aria-valuemax
+  const [most, setMost] = useState<number | null>(null);
+  const maximised = before !== null;
+  const toggle = () => {
+    if (maximised) {
+      apply(before);
+      setBefore(null);
+    } else {
+      const m = measure();
+      setBefore(height ?? m.h);
+      apply(m.max);
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const m = measure();
+    drag.current = { y: e.clientY, h: m.h, max: m.max };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    // up makes it taller
+    setHeight(clampDrawer(d.h + d.y - e.clientY, d.max));
+  };
+  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    const h = clampDrawer(d.h + d.y - e.clientY, d.max);
+    setBefore(null);
+    apply(h);
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const m = measure();
+    const h = drawerKey(e.key, m.h, m.max);
+    if (h === null) return;
+    e.preventDefault();
+    setBefore(null);
+    apply(h);
+  };
+
+  return (
+    <div
+      ref={ref}
+      className={styles.drawer}
+      role="tabpanel"
+      id="drawer"
+      aria-labelledby={`tab-${tab}`}
+      data-testid="drawer"
+      data-tab={tab}
+      data-sized={height !== null ? "" : undefined}
+      style={height !== null ? { height } : undefined}
+    >
+      <div
+        className={styles.handle}
+        role="separator"
+        aria-orientation="horizontal"
+        aria-label="Plot height"
+        aria-valuemin={DRAWER_MIN}
+        aria-valuemax={most ?? undefined}
+        // a focusable separator must say its value (axe aria-required-attr): the stylesheet's default until one is chosen.
+        // The drawer mounts only in the browser, after a tab is opened, so window is there.
+        aria-valuenow={height ?? Math.round(Math.min(270, 0.38 * window.innerHeight))}
+        tabIndex={0}
+        title="Drag to resize the plots; double-click to fit the window"
+        data-testid="drawer-handle"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => (drag.current = null)}
+        onDoubleClick={toggle}
+        onKeyDown={onKeyDown}
+      />
+      {children}
+      <div className={styles.corner}>
+        <button
+          type="button"
+          className={ui.iconButton}
+          aria-label={maximised ? "Make the plots smaller again" : "Make the plots as tall as the window allows"}
+          title={maximised ? "Restore" : "Maximise"}
+          aria-pressed={maximised}
+          data-testid="drawer-maximise"
+          onClick={toggle}
+        >
+          <Icon name={maximised ? "restore" : "maximize"} />
+        </button>
+        <button type="button" className={ui.iconButton} aria-label="Close the plots" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -192,8 +357,9 @@ function EngineLine({ status, answer, pending, setup }: { status: EngineStatus |
     // a slow solve says how long it will take, and why (#165)
     const slow = pending ? solveEstimate(setup, v.backend).text : null;
     if (slow) text = `Computing, ${slow}`;
-    else if (answer.origin === "preset") text = "Recorded from the engine for this preset";
-    else if (answer.origin === "saved") text = "Saved from your last visit; computing it again";
+    else if (answer.origin === "preset") text = "Saved numbers for this preset; recomputed as soon as you change anything";
+    // a saved result says so once, in the strip's status (#203)
+    else if (answer.origin === "saved") text = "Engine ready";
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";
   }
@@ -214,6 +380,7 @@ function Panel({
   onEdit,
   onPattern,
   name,
+  sweepAsk,
 }: {
   tab: TabId;
   setup: Setup;
@@ -225,15 +392,18 @@ function Panel({
   onEdit?(setup: Setup): void;
   onPattern?(setup: Setup, pattern: Pattern): void;
   name?: string;
+  sweepAsk?: { param: string; tick: number } | null;
 }) {
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
-  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
+  // Find the limit (#200): a new ask opens the Sweep afresh, set to its input
+  if (tab === "sweep") return <SweepTab key={sweepAsk?.tick ?? 0} setup={setup} engine={engine} recorded={recorded} name={name} initialParam={sweepAsk?.param} />;
   if (tab === "spread") return <SpreadTab setup={setup} engine={engine} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "temperature") return <TemperatureTab setup={setup} result={result} source={source} />;
   if (tab === "stability") return <StabilityTab setup={setup} result={result} source={source} />;
   return <HeatingTab setup={setup} result={result} source={source} />;
 }

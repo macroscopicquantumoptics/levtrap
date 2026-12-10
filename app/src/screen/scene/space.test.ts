@@ -5,7 +5,7 @@ import type { BeamField, PaulField, Setup, Vec3 } from "../../engine/types.ts";
 import { newPaulTrap } from "../model.ts";
 import { PRESETS } from "../presets.ts";
 import { beamRadius, coneHalfAngle, dot, norm } from "./geometry.ts";
-import { beamGeometry, beamProfile, electrodeExtent, electrodes, fitScene, lensDistance, ROD_RATIO, toWorld, viewDirection, WORLD } from "./space.ts";
+import { beamGeometry, beamProfile, electrodeExtent, electrodes, fitScene, lensDistance, ROD_RATIO, rodRadius, SKETCH_ROD_RATIO, sketchedRods, toWorld, viewDirection, WORLD } from "./space.ts";
 
 const near = (a: number, b: number, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} != ${b}`);
 const deg = (rad: number) => (rad * 180) / Math.PI;
@@ -230,4 +230,20 @@ test("a parabolic mirror stands about its focus, opening along the beam", async 
   assert.ok(Math.abs(vertex[0] - (1e-6 - 3e-3)) < 1e-15 && Math.abs(vertex[1]) < 1e-15 && Math.abs(vertex[2]) < 1e-15);
   const rim = beamToLab([0, 9e-3, mirrorSag(m, 9e-3)], at);
   assert.ok(Math.abs(rim[0] - (1e-6 + 3.75e-3)) < 1e-12 && Math.abs(rim[1] - 9e-3) < 1e-15);
+});
+
+test("the sketch draws a linear trap's rods thin; to scale, as wide as hyperbolic electrodes; given rods, at their size", () => {
+  const paul = newPaulTrap("linear") as PaulField;
+  const radii = (p: PaulField, toScale: boolean) => electrodes(p, toScale).flatMap((e) => (e.shape === "rod" ? [e.radius] : []));
+  assert.ok(sketchedRods(paul));
+  for (const a of radii(paul, false)) near(a, SKETCH_ROD_RATIO * paul.r0);
+  for (const a of radii(paul, true)) near(a, ROD_RATIO * paul.r0);
+  near(rodRadius(paul, false), SKETCH_ROD_RATIO * paul.r0);
+  // the view is framed for the rods to scale, so switching does not move it
+  near(electrodeExtent(paul)[0], paul.r0 + 2 * ROD_RATIO * paul.r0);
+  near(electrodeExtent(paul, false)[0], paul.r0 + 2 * SKETCH_ROD_RATIO * paul.r0);
+  const rods: PaulField = { ...paul, rod_radius: 0.164 * paul.r0 };
+  assert.equal(sketchedRods(rods), false);
+  for (const toScale of [false, true]) for (const a of radii(rods, toScale)) near(a, 0.164 * paul.r0);
+  assert.equal(sketchedRods(newPaulTrap("ring") as PaulField), false);
 });

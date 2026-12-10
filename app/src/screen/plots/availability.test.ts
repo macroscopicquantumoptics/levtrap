@@ -33,7 +33,7 @@ test("opposing beams that interfere, or a beam moved off the origin or tilted, h
 
 test("a Paul trap without light: no radiation, heating, spectrum or wavefront, each saying why", () => {
   const out = unavailableTabs(preset("paul-linear"));
-  assert.deepEqual(Object.keys(out).sort(), ["heating", "radiation", "spectrum", "wavefront"]);
+  assert.deepEqual(Object.keys(out).sort(), ["heating", "radiation", "spectrum", "temperature", "wavefront"]);
   // and the stability map is there for it (#120)
   assert.equal(out.stability, undefined);
   assert.match(out.radiation!, /no light/);

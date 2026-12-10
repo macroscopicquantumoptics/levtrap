@@ -16,7 +16,7 @@ export function siteUrl(basePath: string, origin: string = SITE_ORIGIN): URL {
 export const SITE_NAME = "levtrap";
 export const SITE_TITLE = "levtrap: optical and Paul traps for levitated particles, in your browser";
 export const SITE_DESCRIPTION =
-  "Trap frequencies, depth and heating rates for a levitated sphere in optical, Paul and hybrid traps. Mie theory from the Optical Tweezers Toolbox, run in your browser.";
+  "Trap frequencies, depth, recoil heating and detection efficiency for a levitated sphere in optical, Paul and hybrid traps, from the numbers in your lab (nm, mW, mbar, NA). Mie theory from the Optical Tweezers Toolbox, run in your browser.";
 
 /** The link-preview picture in public/: the tweezer preset as the scene draws it (scripts/preview-image.mjs). */
 export const PREVIEW_IMAGE = {

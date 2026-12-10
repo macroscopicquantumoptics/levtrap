@@ -7,7 +7,7 @@ import { darkened, darkFocus, type DarkFocus } from "./darken.ts";
 import { coherentGroups, groupPower, withGroupPower } from "./plots/sweep.ts";
 import { useAnswer } from "./hooks.ts";
 import type { Aberration, AsphereFocus, BeamField, CavityField, MirrorFocus, Field, Gas, GravityField, PaulField, Polarisation, Result, Setup, Vec3 } from "../engine/types.ts";
-import { ABERRATION_MAX } from "../engine/validate.ts";
+import { ABERRATION_MAX, MAX_ROD_RATIO } from "../engine/validate.ts";
 import { asphereHalfAngle, LENSES } from "../engine/lenses.ts";
 import { mirrorAngles, mirrorHalfAngle, mirrorReflected } from "../engine/mirrors.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
@@ -37,11 +37,14 @@ import {
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
-import { Icon } from "./ui/Icon.tsx";
+import { Icon, type IconName } from "./ui/Icon.tsx";
+import { InfoTip } from "./ui/InfoTip.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
 import styles from "./Inspector.module.css";
+import { NkImport } from "./NkImport.tsx";
+import { nkAt, rangeText } from "./nk.ts";
 
 const KIND_NOTE: Record<Part["kind"], string> = {
   particle: "A homogeneous sphere",
@@ -73,10 +76,12 @@ export interface InspectorProps {
   movable?: boolean;
   /** open a tab of the plots drawer */
   onTab?(tab: TabId): void;
+  /** open Sweep set to one input, to find where the trap stops working (#200); the sweep's input id */
+  onSweep?(param: string): void;
 }
 
 /** The selected thing's inputs: at most six, the rest under one Advanced fold. */
-export function Inspector({ setup, part, result, notice, onEdit, onClose, engine = null, recorded = true, show, onShow, movable = false, onTab }: InspectorProps) {
+export function Inspector({ setup, part, result, notice, onEdit, onClose, engine = null, recorded = true, show, onShow, movable = false, onTab, onSweep }: InspectorProps) {
   const field = part.index === undefined ? undefined : setup.trap.fields[part.index];
   const removable = part.kind === "beam" || part.kind === "paul" || part.kind === "gravity" || part.kind === "cavity";
   const prefix = `${part.kind}${part.index ?? ""}`;
@@ -101,10 +106,10 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         </p>
       )}
 
-      {part.kind === "particle" && <ParticleEditor key={part.id} setup={setup} result={result} prefix={prefix} onEdit={onEdit} />}
+      {part.kind === "particle" && <ParticleEditor key={part.id} setup={setup} result={result} prefix={prefix} onEdit={onEdit} onSweep={onSweep} />}
       {part.kind === "particle" && show && onShow && <ParticleViews show={show} onShow={onShow} movable={movable} onTab={onTab} />}
       {part.kind === "environment" && <EnvironmentEditor key={part.id} setup={setup} prefix={prefix} onEdit={onEdit} />}
-      {part.kind === "beam" && field?.kind === "beam" && <BeamEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} />}
+      {part.kind === "beam" && field?.kind === "beam" && <BeamEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} onSweep={onSweep} />}
       {part.kind === "lens" && field?.kind === "beam" && <LensEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} engine={engine} recorded={recorded} />}
       {part.kind === "paul" && field?.kind === "paul" && <PaulEditor key={part.id} setup={setup} paul={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
       {part.kind === "cavity" && field?.kind === "cavity" && <CavityEditor key={part.id} setup={setup} cavity={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
@@ -119,6 +124,18 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         </footer>
       )}
     </aside>
+  );
+}
+
+/**
+ * Find the limit (#200): opens Sweep set to this input, so "the biggest
+ * sphere that stays trapped" is read off a plot rather than found by trial.
+ */
+function FindLimit({ what, testId, onClick }: { what: string; testId: string; onClick(): void }) {
+  return (
+    <button type="button" className={styles.findLimit} aria-label={`Find the limit: sweep the ${what}`} title={`Find the limit: sweep the ${what} and see where the trap stops working`} data-testid={`sweep-${testId}`} onClick={onClick}>
+      <Icon name="sweep" size={14} />
+    </button>
   );
 }
 
@@ -161,7 +178,7 @@ export function rangeWords(name: string): string {
   return (MATERIALS[name]?.range_text ?? "").replaceAll(" um", " µm").replace(/(\d)-(\d)/g, "$1–$2");
 }
 
-function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Result | null }) {
+function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { result: Result | null; onSweep?(param: string): void }) {
   const p = setup.particle;
   const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
   const wavelength = beam?.wavelength ?? 1.064e-6;
@@ -169,25 +186,45 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
   const charged = hasKind(setup, "paul") || Boolean(p.charge);
   // the material's values at the beam's wavelength, as the engine will take them
   const mat = p.material ? getMaterial(p.material, wavelength) : null;
-  const n = p.n ?? (mat?.valid ? mat.n : 1.45);
-  const k = p.k ?? (mat?.valid ? mat.k : 0);
+  // a measured or refractiveindex.info table overrides the material's index (n and k typed override it)
+  const table = p.nk ?? null;
+  const fromTable = table ? nkAt(table, wavelength) : null;
+  const [importing, setImporting] = useState(false);
+  const n = p.n ?? fromTable?.n ?? (mat?.valid ? mat.n : 1.45);
+  const k = p.k ?? fromTable?.k ?? (mat?.valid ? mat.k : 0);
   const density = p.density ?? mat?.density ?? 2200;
   const edit = (patch: Partial<typeof p>) => onEdit(withParticle(setup, patch));
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
-  const note = !mat ? null : mat.valid ? (
-    <>
+  // the values and their source behind an ⓘ (#203); a problem stays in sight
+  const tableNote = table && (
+    <span data-testid="particle-nk">
+      {!fromTable && <span data-testid="particle-nk-out">The n, k table covers {rangeText(table)}, not {wavelengthText(wavelength)}: change it or remove it. </span>}
+      <InfoTip label="The table's n, k and its source" text={fromTable ? "n, k from a table" : undefined} testId="particle-source">
+        {fromTable && (
+          <>
+            n = {formatNumber(fromTable.n, 4)}, k = {formatNumber(fromTable.k, 2)} at {wavelengthText(wavelength)}, from a table ({rangeText(table)}).{" "}
+          </>
+        )}
+        <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
+      </InfoTip>
+    </span>
+  );
+  const note = table ? tableNote : !mat ? null : mat.valid ? (
+    <InfoTip label="The material's n, k, density and their sources" text="Values and sources" testId="particle-source">
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
       <span className={styles.source}>
         Data: {rangeWords(p.material!)}. Source: {mat.source}.
       </span>
-    </>
+    </InfoTip>
   ) : (
     <span data-testid="material-out-of-range">
       {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
       wavelength.{" "}
-      <span className={styles.source}>Source: {mat.source}.</span>
+      <InfoTip label="The material's sources" testId="particle-source">
+        <span className={styles.source}>Source: {mat.source}.</span>
+      </InfoTip>
     </span>
   );
   return (
@@ -198,12 +235,43 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           label="Material"
           value={p.material ?? "custom"}
           options={[...MATERIAL_NAMES.map((m) => ({ value: m, label: subscript(m) })), { value: "custom", label: "Custom" }]}
-          onChange={(m) => edit(m === "custom" ? { material: null, n, k, density } : { material: m, n: undefined, k: undefined, density: undefined })}
+          onChange={(m) =>
+            edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
+          }
           note={note}
+        />
+        <div className={styles.nkActions}>
+          <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
+            {table ? "Change the n, k table…" : "n, k from refractiveindex.info or a measurement…"}
+          </button>
+          {table && (
+            <button type="button" className={ui.button} onClick={() => edit({ nk: undefined, nk_source: undefined })} data-testid="particle-nk-remove">
+              Remove the table
+            </button>
+          )}
+        </div>
+        <NkImport
+          open={importing}
+          setup={setup}
+          onClose={() => setImporting(false)}
+          onApply={(t) => {
+            setImporting(false);
+            // the table's index, not one typed before; a particle with no material keeps its density
+            edit({ nk: t.nk, nk_source: t.nk_source, n: undefined, k: undefined, ...(custom ? { density } : {}) });
+          }}
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
-        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
+        <NumberField
+          id={`${prefix}-diameter`}
+          label="Diameter"
+          value={2 * p.radius}
+          quantity="length"
+          unit="nm"
+          check={positive}
+          onCommit={(v) => edit({ radius: v / 2 })}
+          action={onSweep && <FindLimit what="size" testId={`${prefix}-diameter`} onClick={() => onSweep("particle-radius")} />}
+        />
         {charged && charge}
       </Fields>
       <Advanced changed={[...(custom ? [`n ${formatNumber(n, 3, true)}`] : []), ...(!charged && p.charge ? [`${p.charge} e`] : [])]}>
@@ -218,11 +286,15 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
         {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
+        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ n: v })} />
+        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ k: v })} />
         <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
         {!charged && charge}
-        {!custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>}
+        {table ? (
+          <p className={ui.fieldNote}>n and k follow the table{custom ? "" : "; the density follows the material"}. Remove the table to type them.</p>
+        ) : (
+          !custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>
+        )}
       </Advanced>
     </>
   );
@@ -234,23 +306,39 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
  * switches as the Show menu and the Play button.
  */
 function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; onShow(show: ShowOptions): void; movable: boolean; onTab?(tab: TabId): void }) {
-  const items: { key: "pattern" | "motion" | "axes"; title: string; note: string; disabled?: boolean }[] = [
-    { key: "pattern", title: "Radiation pattern", note: "Where it scatters the light, as a surface about it; follows every edit." },
-    { key: "motion", title: "Motion", note: movable ? "Its thermal motion in the trap, slowed down, with a trail." : "No stable trap: nothing to play.", disabled: !movable && !show.motion },
-    { key: "axes", title: "Trap axes", note: "The eigen-axes of the trap through it." },
+  // icon toggles with a short label; the sentence is the tooltip and the description (#203)
+  const items: { key: "pattern" | "motion" | "axes"; icon: IconName; title: string; note: string; disabled?: boolean }[] = [
+    { key: "pattern", icon: "pattern", title: "Pattern", note: "Radiation pattern: where it scatters the light, as a surface about it; follows every edit." },
+    {
+      key: "motion",
+      icon: "motion",
+      title: "Motion",
+      note: movable ? "Motion: its thermal motion in the trap, slowed down, with a trail." : "Motion: no stable trap, nothing to play.",
+      disabled: !movable && !show.motion,
+    },
+    { key: "axes", icon: "axes", title: "Axes", note: "Trap axes: the eigen-axes of the trap through it." },
   ];
   return (
     <section className={styles.views} aria-label="Show in the scene" data-testid="particle-views">
       <h3 className={styles.viewsTitle}>Show in the scene</h3>
-      {items.map((it) => (
-        <label key={it.key} className={styles.view} data-disabled={it.disabled || undefined}>
-          <input type="checkbox" checked={show[it.key]} disabled={it.disabled} onChange={() => onShow({ ...show, [it.key]: !show[it.key] })} data-testid={`particle-show-${it.key}`} />
-          <span>
-            <span className={styles.viewTitle}>{it.title}</span>
-            <span className={styles.viewNote}>{it.note}</span>
-          </span>
-        </label>
-      ))}
+      <div className={styles.toggles}>
+        {items.map((it) => (
+          <button
+            key={it.key}
+            type="button"
+            role="switch"
+            className={ui.toggle}
+            aria-checked={show[it.key]}
+            title={it.note}
+            disabled={it.disabled}
+            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+            data-testid={`particle-show-${it.key}`}
+          >
+            <Icon name={it.icon} />
+            {it.title}
+          </button>
+        ))}
+      </div>
       {onTab && (
         <button type="button" className={`${ui.button} ${styles.viewsLink}`} onClick={() => onTab("radiation")} data-testid="particle-radiation-tab">
           Radiation plots and collection efficiency
@@ -357,7 +445,7 @@ const same = (a: Vec3, b: Vec3) => a.every((c, i) => Math.abs(c - b[i]) < 1e-12)
 const opposite = (a: Vec3, b: Vec3) => a.every((c, i) => Math.abs(c + b[i]) < 1e-12);
 const flip = (v: Vec3): Vec3 => [v[0] ? -v[0] : 0, v[1] ? -v[1] : 0, v[2] ? -v[2] : 0];
 
-function BeamEditor({ setup, beam, index, prefix, onEdit, result }: EditorProps & { beam: BeamField; index: number; result: Result | null }) {
+function BeamEditor({ setup, beam, index, prefix, onEdit, result, onSweep }: EditorProps & { beam: BeamField; index: number; result: Result | null; onSweep?(param: string): void }) {
   const edit = (patch: Partial<BeamField>) => onEdit(withField<BeamField>(setup, index, patch));
   const parts = partsOf(setup);
   const beams = setup.trap.fields.map((f, i) => ({ f, i })).filter((b): b is { f: BeamField; i: number } => b.f.kind === "beam");
@@ -397,8 +485,26 @@ function BeamEditor({ setup, beam, index, prefix, onEdit, result }: EditorProps 
   return (
     <>
       <Fields>
-        <NumberField id={`${prefix}-power`} label="Power" value={beam.power} quantity="power" unit="mW" check={notNegative} onCommit={(v) => edit({ power: v })} />
-        <NumberField id={`${prefix}-wavelength`} label="Wavelength" value={beam.wavelength} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ wavelength: v })} />
+        <NumberField
+          id={`${prefix}-power`}
+          label="Power"
+          value={beam.power}
+          quantity="power"
+          unit="mW"
+          check={notNegative}
+          onCommit={(v) => edit({ power: v })}
+          action={onSweep && <FindLimit what="power" testId={`${prefix}-power`} onClick={() => onSweep(`beam${index}-power`)} />}
+        />
+        <NumberField
+          id={`${prefix}-wavelength`}
+          label="Wavelength"
+          value={beam.wavelength}
+          quantity="length"
+          unit="nm"
+          check={positive}
+          onCommit={(v) => edit({ wavelength: v })}
+          action={onSweep && <FindLimit what="wavelength" testId={`${prefix}-wavelength`} onClick={() => onSweep(`beam${index}-wavelength`)} />}
+        />
         <SelectField
           id={`${prefix}-polarisation`}
           label="Polarisation"
@@ -910,10 +1016,12 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
   const edit = (patch: Partial<PaulField>) => onEdit(withField<PaulField>(setup, index, patch));
   const factors = { radial: 1, axial: 1, ...paul.geometry_factors };
   const linear = paul.geometry === "linear";
+  // a linear trap's radial factor: worked out by the engine from its rods, or entered
+  const rods = linear && paul.rod_radius != null;
   const changed = [
     ...(paulAxisOf(paul) !== "z" ? [`along ${paulAxisOf(paul)}`] : []),
     ...(paul.dc_voltage ? [`DC ${formatSI(paul.dc_voltage, "V", 3, true)}`] : []),
-    ...(factors.radial !== 1 ? [`radial factor ${formatNumber(factors.radial, 3, true)}`] : []),
+    ...(rods ? [`rods ${formatSI(paul.rod_radius!, "m", 3, true)}`] : factors.radial !== 1 ? [`radial factor ${formatNumber(factors.radial, 3, true)}`] : []),
     ...(linear && factors.axial !== 1 ? [`axial factor ${formatNumber(factors.axial, 3, true)}`] : []),
   ];
   return (
@@ -949,14 +1057,46 @@ function PaulEditor({ setup, paul, index, prefix, onEdit }: EditorProps & { paul
           note={linear ? "The rods and end caps lie along this axis; the RF pair is on x, or on z when the axis is x." : "The ring's axis and its end caps lie along this axis."}
         />
         <NumberField id={`${prefix}-dc_voltage`} label="DC voltage" value={paul.dc_voltage ?? 0} quantity="voltage" unit="V" onCommit={(v) => edit({ dc_voltage: v })} />
-        <NumberField
-          id={`${prefix}-factor-radial`}
-          label="Geometry factor, radial"
-          value={factors.radial}
-          quantity="number"
-          check={positive}
-          onCommit={(v) => edit({ geometry_factors: { ...factors, radial: v } })}
-        />
+        {linear && (
+          <SelectField
+            id={`${prefix}-radial-from`}
+            label="Radial factor"
+            value={rods ? "rods" : "input"}
+            options={[
+              { value: "rods", label: "From the rods' radius" },
+              { value: "input", label: "A number" },
+            ]}
+            // rods the size the drawing shows (0.3 r0) to start with
+            onChange={(from) =>
+              // the rods' factor replaces an entered one: back to 1, so the engine has none to ignore
+              edit(from === "rods" ? { rod_radius: 0.3 * paul.r0, geometry_factors: { ...factors, radial: 1 } } : { rod_radius: null })
+            }
+          />
+        )}
+        {rods ? (
+          // keyed: the two fields share a place, and each keeps its own unit
+          <NumberField
+            key="rod_radius"
+            id={`${prefix}-rod_radius`}
+            label="Rod radius"
+            value={paul.rod_radius!}
+            quantity="length"
+            unit="mm"
+            check={(v) => (v <= 0 ? "Must be greater than 0." : v > MAX_ROD_RATIO * paul.r0 ? `At most ${MAX_ROD_RATIO} r₀: larger rods all but touch.` : null)}
+            onCommit={(v) => edit({ rod_radius: v })}
+            note="Round rods, their surfaces r₀ from the axis. The engine works out the radial factor η from them: 1 for ideal hyperbolic electrodes, less for thin rods. Mathieu q shows it."
+          />
+        ) : (
+          <NumberField
+            key="factor-radial"
+            id={`${prefix}-factor-radial`}
+            label="Geometry factor, radial"
+            value={factors.radial}
+            quantity="number"
+            check={positive}
+            onCommit={(v) => edit({ geometry_factors: { ...factors, radial: v } })}
+          />
+        )}
         {linear && (
           <NumberField
             id={`${prefix}-factor-axial`}

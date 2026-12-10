@@ -439,8 +439,8 @@ function electrodeGeometry(e: Electrode): { geometry: BufferGeometry; position: 
   return { geometry: new LatheGeometry(points, 96), position: toWorld(e.centre), quaternion: alongY(e.axis) };
 }
 
-export function PaulTrap({ id, paul, palette, picking }: { id: PartId; paul: PaulField; palette: Palette; picking: Picking }) {
-  const parts = useMemo(() => electrodes(paul).map((e) => ({ e, ...electrodeGeometry(e) })), [paul]);
+export function PaulTrap({ id, paul, toScale, palette, picking }: { id: PartId; paul: PaulField; toScale: boolean; palette: Palette; picking: Picking }) {
+  const parts = useMemo(() => electrodes(paul, toScale).map((e) => ({ e, ...electrodeGeometry(e) })), [paul, toScale]);
   const state = picking.selected === id ? 1 : picking.hover === id ? 0.5 : 0;
   const meshes = useRef<(Mesh | null)[]>([]);
 

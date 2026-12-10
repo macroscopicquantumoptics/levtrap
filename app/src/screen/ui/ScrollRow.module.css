@@ -44,7 +44,7 @@
   height: 24px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--island);
   box-shadow: var(--island-shadow);
   color: var(--text-muted);

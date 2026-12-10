@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
+import { DEPTH_DEEP, DEPTH_WEAK, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { formatSci } from "../lib/format.ts";
@@ -70,7 +70,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
     e.inputs.map((i) => [i.symbol, i.value]),
     [
       ["U", "1.60 aJ"],
-      [String.raw`U / k_\mathrm{B}`, "116 kK"],
+      [String.raw`U / k_\mathrm{B}`, "116\u202f000 K"],
       ["T", "300 K"],
       ["U_x", "574 k_{B}T"],
       ["U_y", "574 k_{B}T"],
@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -231,7 +231,7 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   assert.equal(r.rates, null);
   const ids = secondaryNumbers(r, setup).map((s) => s.id);
   for (const id of ["drag", "spread", "undamped"]) assert.ok(ids.includes(id), id);
-  for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "crossover"]) assert.ok(!ids.includes(id), id);
+  for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]) assert.ok(!ids.includes(id), id);
   // κ in pN/nm, with its corner frequency f_c = κ / (2π · 6πηR)
   const e = explainLiquidStiffness(r, 0);
   const m = r.liquid!.modes[0];
@@ -249,4 +249,12 @@ test("a multi-beam trap has a Light at the particle row under More; one beam doe
   assert.equal(light.value, "1.4 % of the peak (dark)");
   assert.equal(light.explain().formula, "light-fraction");
   assert.ok(!rows("tweezer").some((r) => r.id === "light"));
+});
+
+test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#202)", () => {
+  assert.deepEqual([3, 9.9, 10, 161, 100, 101, 1e5].map((kT) => depthScale(kT).word), ["weak", "weak", "solid", "very deep", "solid", "very deep", "very deep"]);
+  // Ask's "held firmly" begins where the tag's "solid" does
+  assert.equal(DEPTH_WEAK, 10);
+  assert.equal(DEPTH_DEEP, 100);
+  for (const kT of [1, 50, 500]) assert.match(depthScale(kT).title, /Weak below 10 k_BT, solid up to 100, very deep above\./);
 });

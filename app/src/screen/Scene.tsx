@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import type { BeamField, CavityField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
 import { useSize } from "./hooks.ts";
 import { directionOf, environmentOf, gravityOf, partsOf, paulAxisOf, paulToLab, positionOf, type Part, type PartId } from "./model.ts";
@@ -18,6 +18,7 @@ import {
   type Box,
   type Point,
 } from "./scene/geometry.ts";
+import { rodRadius, type ViewChoice } from "./scene/space.ts";
 import { lightColor } from "./scene/light.ts";
 import { labelHalfWidth, staggerLabels } from "./scene/labels.ts";
 import type { Overlays, PatternData, RayData, SliceData } from "./scene3d/Scene3D.tsx";
@@ -44,8 +45,15 @@ export interface SceneProps {
   rays?: RayData | null;
   /** the radiation pattern, while shown (Show → Radiation pattern) */
   pattern?: PatternData | null;
-  /** the "Not to scale" toggle in the corner was pressed */
+  /** Sketch | To scale in the corner was pressed (#206) */
   onScale?(toScale: boolean): void;
+  /** the camera's view (Fit, Along, Side), chosen in the top bar's view island (#204) */
+  view?: ViewChoice;
+  /** draw the view buttons in the scene's top right corner (a phone: no room in the top bar) */
+  cornerViews?: boolean;
+  onView?(view: ViewChoice): void;
+  /** whether the scene is drawn in 3D: the views apply only there */
+  onThree?(three: boolean): void;
 }
 
 interface LabelSpot {
@@ -94,12 +102,15 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
  * SceneThumbnail.
  */
 export function Scene(props: SceneProps) {
-  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale } = props;
+  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale, view, cornerViews, onView, onThree } = props;
   const [ref, size] = useSize();
   const [hover, setHover] = useState<PartId | null>(null);
   const [drawn, setDrawn] = useState(false);
   const ready = size.width > 0 && size.height > 0;
   const three = ready && canDraw3D();
+  useEffect(() => {
+    if (ready) onThree?.(three);
+  }, [ready, three, onThree]);
 
   const flat = ready && (
     <Drawing
@@ -140,6 +151,9 @@ export function Scene(props: SceneProps) {
               rays={rays ?? null}
               pattern={pattern ?? null}
               onScale={onScale}
+              view={view}
+              cornerViews={cornerViews}
+              onView={onView}
               onReady={() => setDrawn(true)}
             />
           </Suspense>
@@ -368,7 +382,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
       );
     };
     if (paul.geometry === "linear") {
-      const a = 0.3 * r0;
+      // a sketch: the rods as the 3D view's sketch draws them (scene/space.ts)
+      const a = rodRadius(paul, false);
       const rho = r0 + a;
       const half = z0 + r0;
       const cap = 0.3 * r0;

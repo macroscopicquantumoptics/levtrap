@@ -50,6 +50,6 @@ export interface TheoryCheck {
   tolerance: string;
   /** "examples/validation/run.py <id>" or a test file */
   script: string;
-  status: "pass" | "fail" | "not read";
+  status: "pass" | "partly" | "fail" | "not read";
   why: string;
 }

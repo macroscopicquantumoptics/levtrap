@@ -4,10 +4,11 @@ How long each preset takes to solve natively, from empty caches (a fresh
 page's first solve), the fastest of 3 (#165). Measured by
 `python3 scripts/timings.py`; `--check` fails if one grows by more than
 20% on the same machine. CI times every commit, natively and in
-Pyodide, beside a fixed numpy workload (`scripts/calibration.py`), and
-`scripts/timing_gate.py` fails a preset that grows by more than 20 % against
-the branch's last record, both as measured and scaled by that workload; the job
-summary shows the table. In the browser, Pyodide is several times
+Pyodide, beside the commit before it (a pull request's base), both on the
+same runner: hosted runners differ in speed by up to 2x, more than any fixed
+workload tracks. `scripts/timing_gate.py` fails a preset that grows by more
+than 20 %, and again when both are measured once more; the job summary shows
+the table. In the browser, Pyodide is several times
 slower; the app's "Computing, about N s" calibrates itself against the
 page's own solves.
 

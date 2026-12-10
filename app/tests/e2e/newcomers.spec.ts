@@ -124,7 +124,7 @@ async function expectPlayClear(page: Page) {
   const others: [string, Locator][] = [
     ["scale bar", page.getByTestId("scale-bar")],
     ["scale bar line", page.getByTestId("scale-bar-line")],
-    ["Not to scale", page.getByTestId("scale-toggle")],
+    ["Sketch | To scale", page.getByTestId("scale-toggle")],
     ["view buttons", page.locator('[data-testid^="view-"]').first().locator("..")],
     ["results", page.getByTestId("results")],
   ];

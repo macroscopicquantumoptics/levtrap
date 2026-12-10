@@ -70,6 +70,15 @@ test("the scale bar tells the truth from the focus to the electrodes", async ({ 
     seen.add(s.text.replace(/^[\d.]+ ?/, ""));
     return s;
   };
+  // the dock's height can change by a pixel as the result lands, and the view re-fits a frame later:
+  // read the start once the scale has stopped moving
+  await expect
+    .poll(async () => {
+      const a = (await scale(page)).pxPerMetre;
+      await page.waitForTimeout(250);
+      return (await scale(page)).pxPerMetre === a;
+    })
+    .toBe(true);
   const start = await check();
   expect(start.text).toMatch(/mm$/);
   // zoom in at the particle, across three decades
@@ -149,16 +158,25 @@ test("hover names the thing when the labels are hidden", async ({ page }) => {
   await expect(page.getByTestId("scene-tip")).toHaveText("Lens");
 });
 
-test("a particle too small to see is enlarged, and the scale toggle draws it to scale", async ({ page }) => {
+test("a particle too small to see is enlarged, and Sketch | To scale draws it to scale, with a ring where it is (#206)", async ({ page }) => {
   await open(page, "preset=paul-linear");
   await expect(partButton(page, "particle")).toContainText("enlarged");
-  const toggle = page.getByTestId("scale-toggle");
-  await expect(toggle).toHaveText("Not to scale");
-  await expect(toggle).toHaveAttribute("title", /particle is enlarged/);
-  await toggle.click();
-  await expect(toggle).toHaveText("To scale");
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const sketch = page.getByTestId("scale-sketch");
+  const toScale = page.getByTestId("scale-true");
+  await expect(sketch).toHaveAttribute("aria-pressed", "true");
+  await expect(toScale).toHaveAttribute("aria-pressed", "false");
+  await expect(sketch).toHaveAttribute("title", /particle is enlarged/);
+  await toScale.click();
+  await expect(toScale).toHaveAttribute("aria-pressed", "true");
+  await expect(sketch).toHaveAttribute("aria-pressed", "false");
   await expect(partButton(page, "particle")).not.toContainText("enlarged");
+  // too small to see at this scale: a ring, its size, and Zoom to particle, which brings it into view
+  const locator = page.getByTestId("particle-locator");
+  await expect(locator).toContainText("across");
+  const bar = await page.getByTestId("scale-bar").textContent();
+  await page.getByTestId("zoom-to-particle").click();
+  await expect(locator).toHaveCount(0);
+  await expect(page.getByTestId("scale-bar")).not.toHaveText(bar ?? "");
   // the Show menu holds the same switch
   await page.getByTestId("show-menu").click();
   await expect(page.getByTestId("show-to-scale")).toHaveAttribute("aria-checked", "true");
@@ -166,14 +184,12 @@ test("a particle too small to see is enlarged, and the scale toggle draws it to 
 
 test("to scale, the ideal lens's symbol is left out and its label waits at the edge", async ({ page }) => {
   await open(page, "preset=tweezer");
-  const toggle = page.getByTestId("scale-toggle");
-  await expect(toggle).toHaveText("Not to scale");
-  await expect(toggle).toHaveAttribute("title", /lens is a symbol/);
+  await expect(page.getByTestId("scale-sketch")).toHaveAttribute("title", /lens is a symbol/);
   await expect(partButton(page, "lens:0")).not.toHaveAttribute("data-away", "true");
-  await toggle.click();
+  await page.getByTestId("scale-true").click();
   await expect(partButton(page, "lens:0")).toHaveAttribute("data-away", "true");
   await shot(page, "scale-to-scale-desktop-light");
-  await toggle.click();
+  await page.getByTestId("scale-sketch").click();
   await expect(partButton(page, "lens:0")).not.toHaveAttribute("data-away", "true");
 });
 
@@ -187,9 +203,9 @@ test("Play moves the particle in the trap, with a trail, and says how much it is
   const note = page.getByTestId("motion-note");
   await expect(note).toContainText("Thermal motion at 300 K, slowed down 150");
   await expect(note).toContainText("magnified");
-  await expect(page.getByTestId("scale-toggle")).toHaveAttribute("title", /motion is magnified/);
+  await expect(page.getByTestId("scale-sketch")).toHaveAttribute("title", /motion is magnified/);
   // to scale, the motion is the thermal motion itself
-  await page.getByTestId("scale-toggle").click();
+  await page.getByTestId("scale-true").click();
   await expect(note).not.toContainText("magnified");
   await page.waitForTimeout(3000);
   await shot(page, "motion-desktop-light");

@@ -15,7 +15,10 @@ compared with about 0.18 for a silica sphere in an ordinary tweezer.
 levtrap reproduces the trap and the paper's recoil number. The app also shows two
 things the paper's numbers leave out: at the preset's pressure, the light's curl
 makes the sphere spiral out, and its recoil model counts more photons than the
-paper's formula. [What the app adds](#what-the-app-adds) explains both.
+paper's formula. [What the app adds](#what-the-app-adds) explains both. With every
+photon counted, the dark trap's recoil is about 3× that of the silica tweezer the
+paper compares it with, not 7× below it: see
+[Against a silica tweezer](#against-a-silica-tweezer).
 
 ## The setup
 
@@ -66,6 +69,12 @@ R = 298 nm: the force holds it: True; it spirals out below 12.2 mbar
   Omega_z / 2pi   = 15.8 kHz (paper, Fig. 2b: about 16 kHz)
   Gamma / Omega_z = 0.0260   (paper, Fig. 3: 0.025; physically 0.104)
   in the app      = 0.494    (scattered 0.092, beam 0.286, cross 0.116)
+
+Against the silica tweezer of Magrini et al. 2021 (measured Gamma / Omega_z = 0.18)
+ trap                                  f_z [kHz]  formula  app
+ WS2 dark trap, R = 298 nm                 15.8    0.104   0.494
+ SiO2, R = 71.5 nm, NA 0.95, ideal lens   191.4    0.066   0.141
+ SiO2, R = 71.5 nm, NA 0.95, filling 0.6  108.4    0.120   0.318
 
  R [nm]  held  spirals below [mbar]  z_eq/lambda  f_x [kHz]  f_z [kHz]  depth [kT]
    289   yes       6.79              0.201         28.7       12.1     8
@@ -154,6 +163,44 @@ The scattered part, 0.092, is close to the paper's formula in physical units,
 is steep next to a dark focus. The paper's formula leaves them out. Thus, the app
 shows about 5× the recoil that the paper's formula gives.
 
+## Against a silica tweezer
+
+The paper's headline is that its dark trap heats "nearly an order of magnitude"
+less than a silica sphere in an ordinary tweezer: 0.025 against 0.18. The 0.18
+comes from Magrini *et al.*, Nature 595, 373 (2021): a silica sphere of radius
+71.5 nm at 1064 nm, an objective of NA 0.95 and about 300 mW. They measured
+Ω_z/2π = 104 kHz and a backaction rate Γ_ba/2π = 18.8 kHz, so Γ/Ω_z = 0.18.
+
+That 0.18 is a measurement, so every photon counts in it. The paper's 0.025
+counts only the scattered photons, and with a scattered power 4× too small (see
+[Conventions](#conventions)). The two numbers measure different things.
+
+levtrap computes both traps the same way. In an optical trap, Γ/Ω depends on
+neither the power nor the density, only on the particle and the focus. An ideal
+lens focuses more tightly than Magrini's objective: it gives Ω_z/2π = 191 kHz at
+300 mW. Filling the objective to 0.6 gives 108 kHz, close to their 104 kHz. The
+silica values below span those two lenses.
+
+| Γ/Ω_z | WS₂ dark trap | Silica tweezer |
+|---|---|---|
+| Paper's formula, physical P_sca | 0.104 | 0.066–0.120 |
+| All photons, as the app shows | 0.494 | 0.141–0.318 |
+| Measured (Magrini *et al.*) | — | 0.18 |
+
+The measured 0.18 falls inside levtrap's range for the silica tweezer. That range
+is wide, a factor of 2.2, because the lens is uncertain: the full model is
+consistent with the measurement, but does not predict it. The formula's range,
+0.066–0.120, stays below the measurement. With every photon counted, the dark trap's
+0.494 is 1.6–3.5× the silica tweezer's, and 2.7× the measured 0.18. With the
+paper's formula applied to both traps, the two are about equal: 0.104 against
+0.066–0.120. Thus, at R = 298 nm, levtrap does not reproduce the paper's claim
+that the dark trap heats less than a silica tweezer. Across the beam the gap is larger: 0.277 for the dark
+trap against 0.016 for the silica sphere with the ideal lens.
+
+The comparison uses the same idealization for both traps: OTT's point-matched
+focus for the dark trap, and an ideal or uniformly underfilled lens for the
+tweezer.
+
 ## What is not checked yet
 
 Three parts of the paper are still open. First, in Fig. S3 of the supplement,
@@ -161,6 +208,6 @@ WS₂ agrees but the other TMD materials differ by 2–6×. Then, some figure ro
 (1a.1, 1b, Fig. 4, S4 and S5) were compared only with the beam levtrap used before
 the authors shared theirs. Next, the MATLAB fixture for the authors' beam
 (`scripts/ott/dark_trap_author.m`) has not been run, so the tests that compare
-against it are skipped. Finally, the paper's headline compares the dark trap
-with a silica sphere in a tweezer using its own formula. levtrap has not yet
-redone that comparison with the full recoil model.
+against it are skipped. Finally, the paper's comparisons with a silica sphere of
+the same radius and of the same mass (Fig. 3) are not redone: the paper does not
+give that tweezer's wavelength or NA.

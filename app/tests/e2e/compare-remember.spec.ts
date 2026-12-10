@@ -79,7 +79,9 @@ test.describe("2: the last result comes back with the setup", () => {
     await expect(tag).toHaveAttribute("title", /saved with this setup on your last visit.*computing it again/);
     expect(await frequencies(page)).toEqual(computed);
     await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
-    await expect(page.getByTestId("engine-status")).toHaveText("Saved from your last visit; computing it again");
+    // one status says so (#203): the strip's, with the sentence in its tooltip; the engine line does not repeat it
+    await expect(page.getByTestId("busy")).toHaveAttribute("title", /saved with this setup on your last visit/);
+    await expect(page.getByTestId("engine-status")).not.toContainText("last visit");
     // still being computed: not called current
     await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
     await expect(page.getByTestId("busy")).toBeVisible();
