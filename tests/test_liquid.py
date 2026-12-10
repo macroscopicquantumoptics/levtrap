@@ -5,7 +5,7 @@ import math
 import pytest
 
 from levtrap.derived import KB
-from levtrap.rates import liquid_viscosity
+from levtrap.rates import iapws_viscosity, liquid_density, liquid_viscosity, water_density
 from levtrap.setup import SetupError, parse
 from levtrap.solve import UnsupportedSetup, solve
 
@@ -22,12 +22,68 @@ def bead():
     return solve(_water())
 
 
+def test_iapws_viscosity_reproduces_the_standards_check_values():
+    """IAPWS R12-08, Table 4: eta [uPa s] at (T [K], rho [kg/m^3]), to the printed digits."""
+    for T, rho, eta in [(298.15, 998, 889.735100), (298.15, 1200, 1437.649467), (373.15, 1000, 307.883622),
+                        (433.15, 1, 14.538324), (433.15, 1000, 217.685358), (873.15, 1, 32.619287),
+                        (873.15, 100, 35.802262), (873.15, 600, 77.430195), (1173.15, 1, 44.217245),
+                        (1173.15, 100, 47.640433), (1173.15, 400, 64.154608)]:
+        assert iapws_viscosity(T, rho) * 1e6 == pytest.approx(eta, abs=6e-7)
+
+
 def test_water_viscosity():
-    """Vogel's equation against the tabulated viscosity of water (IAPWS 2008: 1.0016 mPa s at 20 C,
-    0.8900 at 25 C, 0.5465 at 50 C, 0.2822 at 100 C)."""
-    for t_c, eta in [(20, 1.0016e-3), (25, 0.8900e-3), (50, 0.5465e-3), (100, 0.2822e-3)]:
-        assert liquid_viscosity("water", 273.15 + t_c) == pytest.approx(eta, rel=0.025)
+    """Water at 1 atm (IAPWS 2008 at Kell's density) against the tabulated viscosity: 1.0016 mPa s
+    at 20 C, 0.8900 at 25 C, 0.5465 at 50 C, and 0.2817 for saturated water at 100 C."""
+    for t_c, eta in [(20, 1.0016e-3), (25, 0.8900e-3), (50, 0.5465e-3), (100, 0.2817e-3)]:
+        assert liquid_viscosity("water", 273.15 + t_c) == pytest.approx(eta, rel=1e-3)
+    assert water_density(298.15) == pytest.approx(997.05, abs=0.01)  # Kell 1975
     assert liquid_viscosity("water", 300.0, viscosity=2e-3) == 2e-3
+
+
+def test_glycerol():
+    """Pure glycerol: 1.412 Pa s at 20 C (Segur & Oberstar 1951, the data Cheng 2008 fits),
+    1261 kg/m^3 at 20 C (Volk & Kaehler 2018); index 1.47. Cheng's fit falls with temperature."""
+    assert liquid_viscosity("glycerol", 293.15) == pytest.approx(1.412, rel=0.01)
+    assert liquid_viscosity("glycerol", 303.15) < liquid_viscosity("glycerol", 293.15) / 2
+    assert liquid_density("glycerol", 293.15) == pytest.approx(1261, abs=1)
+    env = parse(_water(liquid="glycerol"))["environment"]
+    assert env["liquid"] == "glycerol" and env["medium_index"] == 1.47
+    r = solve(_water(liquid="glycerol"))
+    water = solve(_water())
+    # about 1400 times water's drag: the corner frequency kappa / (2 pi 6 pi eta R) falls by orders of magnitude
+    assert r["liquid"]["viscosity"] / water["liquid"]["viscosity"] == pytest.approx(1410, rel=0.01)
+    drag = 6 * math.pi * r["liquid"]["viscosity"] * 0.2e-6
+    for g, w in zip(r["liquid"]["modes"], water["liquid"]["modes"], strict=True):
+        assert g["corner_frequency"] == pytest.approx(g["stiffness"] / (2 * math.pi * drag), rel=1e-12)
+        assert g["corner_frequency"] < w["corner_frequency"] / 100
+
+
+def _with_gravity(setup):
+    setup["trap"]["fields"].append({"kind": "gravity"})
+    return setup
+
+
+def test_gravity_in_a_liquid_pulls_on_the_buoyant_mass():
+    """Archimedes: polystyrene (1050 kg/m^3) in water (998 kg/m^3) weighs about 5 % of its mass's
+    weight; the gravity share of the force at the equilibrium says so."""
+    r = solve(_with_gravity(_water(radius=0.5e-6)))
+    rho_p, rho_l = r["particle"]["density"], r["liquid"]["density"]
+    assert rho_l == pytest.approx(998.2, abs=0.1)  # water at 20 C
+    weight = next(b for b in r["breakdown"] if b["kind"] == "gravity")["force"]
+    m = r["particle"]["mass"]
+    assert math.hypot(*weight) == pytest.approx(m * 9.81 * (1 - rho_l / rho_p), rel=1e-9)
+    assert any("buoyant mass" in n for x in r["models"] if x["quantity"] == "liquid" for n in x["notes"])
+    # a liquid denser than the sphere lifts it: the force points up
+    up = solve(_with_gravity(_water(radius=0.5e-6, liquid="other", viscosity=1e-3, medium_index=1.33,
+                                    liquid_density=1100)))
+    assert next(b for b in up["breakdown"] if b["kind"] == "gravity")["force"][1] > 0
+
+
+def test_liquid_density_needs_a_liquid():
+    bad = _water()
+    bad["environment"] = {"liquid_density": 1000}
+    with pytest.raises(SetupError, match="liquid_density"):
+        parse(bad)
 
 
 def test_the_setup_of_a_liquid():

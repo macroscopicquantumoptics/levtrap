@@ -91,6 +91,8 @@ ENVIRONMENT = obj({
     "medium_index": nullable(num("Refractive index of the medium (a liquid's own when one is set)", default=1.0, minimum=1)),
     "liquid": nullable({"enum": [*LIQUIDS, "other"], "description": "A liquid instead of a gas: its drag replaces the gas's (#144)"}),
     "viscosity": nullable(num("The liquid's viscosity; required for liquid \"other\"", "Pa s", exclusive_minimum=0)),
+    "liquid_density": nullable(num("The liquid's density, for the buoyancy under gravity; "
+                                   "unset: the liquid's own (1000 for \"other\")", "kg/m^3", exclusive_minimum=0)),
 }, description="What surrounds the particle.")
 
 FOCUS = obj({

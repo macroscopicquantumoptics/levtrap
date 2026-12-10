@@ -130,7 +130,7 @@ function nkTable(rows: unknown, path: string): [number, number, number][] | null
 }
 
 /** levtrap.rates.LIQUIDS (#144): each liquid's refractive index. */
-const LIQUIDS: Record<string, number> = { water: 1.33 };
+const LIQUIDS: Record<string, number> = { water: 1.33, glycerol: 1.47 };
 
 function environment(e: Json, path: string): Json {
   const out: Json = {
@@ -143,10 +143,13 @@ function environment(e: Json, path: string): Json {
   const liquid = e.liquid == null ? null : choice(e.liquid, `${path}.liquid`, [...Object.keys(LIQUIDS), "other"]);
   out.medium_index = num(get(e, "medium_index", path, liquid && liquid in LIQUIDS ? LIQUIDS[liquid] : 1.0), `${path}.medium_index`, { min: 1 });
   if (e.viscosity != null && liquid === null) throw new SetupError(`${path}.viscosity`, "is for a liquid: set environment.liquid");
+  if (e.liquid_density != null && liquid === null) throw new SetupError(`${path}.liquid_density`, "is for a liquid: set environment.liquid");
   if (liquid === "other" && e.viscosity == null) throw new SetupError(`${path}.viscosity`, 'is required for liquid "other"');
   if (liquid !== null) {
     out.liquid = liquid;
     out.viscosity = e.viscosity == null ? null : num(e.viscosity, `${path}.viscosity`, { exclusiveMin: 0 });
+    // its density [kg/m³], for the buoyancy under gravity; null: the liquid's own (1000 for "other")
+    out.liquid_density = e.liquid_density == null ? null : num(e.liquid_density, `${path}.liquid_density`, { exclusiveMin: 0 });
     if (out.medium_index === 1) throw new SetupError(`${path}.medium_index`, "a liquid's index is above 1");
   }
   return out;

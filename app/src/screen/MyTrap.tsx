@@ -7,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import type { Engine } from "../engine/client.ts";
-import type { Polarisation, Setup } from "../engine/types.ts";
+import type { BeamField, Polarisation, Setup } from "../engine/types.ts";
 import { MATERIAL_NAMES } from "../engine/materials.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { calibratePower, calibrationNote, DEFAULT_TABLE, hasIdealLens, objectiveRange, setupFromTable, type ObjectiveRange, type PaperTable, type Solve } from "./mytrap.ts";
@@ -25,9 +25,14 @@ export interface MyTrapProps {
   onLoad(setup: Setup): void;
   /** the power fitted: the setup, and the sentence the screen keeps while it is on screen */
   onCalibrated(setup: Setup, note: string): void;
+  /**
+   * The setup with the power as typed, when the one on screen has a fitted power (#143): the range
+   * over a real objective is taken at it. null or absent: the power on screen is the one typed.
+   */
+  typed?: Setup | null;
 }
 
-export function MyTrap({ open, setup, engine, onClose, onLoad, onCalibrated }: MyTrapProps) {
+export function MyTrap({ open, setup, engine, onClose, onLoad, onCalibrated, typed = null }: MyTrapProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -46,12 +51,12 @@ export function MyTrap({ open, setup, engine, onClose, onLoad, onCalibrated }: M
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {open && <Body setup={setup} engine={engine} onClose={onClose} onLoad={onLoad} onCalibrated={onCalibrated} />}
+      {open && <Body setup={setup} engine={engine} onClose={onClose} onLoad={onLoad} onCalibrated={onCalibrated} typed={typed} />}
     </dialog>
   );
 }
 
-function Body({ setup, engine, onClose, onLoad, onCalibrated }: Omit<MyTrapProps, "open">) {
+function Body({ setup, engine, onClose, onLoad, onCalibrated, typed = null }: Omit<MyTrapProps, "open">) {
   const solve: Solve | null = engine ? (s, start) => engine().solve(s, [], { start }) : null;
   return (
     <div className={styles.body}>
@@ -68,7 +73,7 @@ function Body({ setup, engine, onClose, onLoad, onCalibrated }: Omit<MyTrapProps
       </header>
       <TypeIn onLoad={onLoad} />
       <Calibrate setup={setup} solve={solve} onCalibrated={onCalibrated} />
-      <Range setup={setup} solve={solve} />
+      <Range setup={typed ?? setup} fitted={typed !== null} solve={solve} />
     </div>
   );
 }
@@ -168,8 +173,15 @@ function Calibrate({ setup, solve, onCalibrated }: { setup: Setup; solve: Solve 
   );
 }
 
+/** The beams' powers as the range says them: "200 mW", or "100 mW + 50 mW". */
+const beamPowers = (setup: Setup) =>
+  setup.trap.fields
+    .filter((f): f is BeamField => f.kind === "beam")
+    .map((b) => formatSI(b.power, "W", 3))
+    .join(" + ");
+
 /** The ideal lens's frequencies beside a typical real objective's range. */
-function Range({ setup, solve }: { setup: Setup; solve: Solve | null }) {
+function Range({ setup, fitted, solve }: { setup: Setup; fitted: boolean; solve: Solve | null }) {
   const [state, setState] = useState<{ busy: boolean; range: ObjectiveRange | null; error: string | null }>({ busy: false, range: null, error: null });
   const applies = hasIdealLens(setup);
   const run = async () => {
@@ -189,9 +201,14 @@ function Range({ setup, solve }: { setup: Setup; solve: Solve | null }) {
         3 · The range over a real objective
       </h3>
       <p className={styles.note}>
-        The ideal lens beside an objective of the same NA, its pupil filled 0.7 to 1.0, with 0 to 0.1 waves rms of spherical aberration (four solves). The ratios do not depend on the power: they show what the optics leave
-        uncertain even after a calibration.
+        The ideal lens beside an objective of the same NA, its pupil filled 0.7 to 1.0, with 0 to 0.1 waves rms of spherical aberration (a 3 × 3 grid, nine solves). The ratios do not depend on the power: they show what the
+        optics leave uncertain even after a calibration.
       </p>
+      {fitted && (
+        <p className={styles.note} data-testid="mytrap-range-typed">
+          At the power typed, {beamPowers(setup)}, not the fitted one: the range shows what the optics leave uncertain at the power you gave.
+        </p>
+      )}
       <button type="button" className={ui.button} disabled={!solve || !applies || state.busy} onClick={() => void run()} data-testid="mytrap-range">
         {state.busy ? "Computing…" : "Compute the range"}
       </button>
