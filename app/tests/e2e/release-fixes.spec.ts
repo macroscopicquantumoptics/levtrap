@@ -145,7 +145,7 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("P. Illetschek et al., arXiv:2607.09896 (2026).");
   await expect(page.getByTestId("help-checks-ws2-counter-bottle")).toContainText("A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026)");
   await expect(page.getByTestId("help-checks-paul-ring")).toContainText("paper comparison pending");
-  await expect(checks.getByRole("link", { name: "docs/validation" })).toBeVisible();
+  await expect(checks.getByRole("link", { name: "How levtrap is checked" })).toBeVisible();
   await shot(page, "fixes-help-validation-desktop-light");
 });
 

@@ -72,7 +72,7 @@ export function partButton(page: Page, id: string) {
 }
 
 /** Screenshots go to the (untracked) test output; `npm run shots` copies them to design/ for review. */
-const SHOTS = process.env.SCREENSHOT_DIR ?? "test-results/screenshots";
+export const SHOTS = process.env.SCREENSHOT_DIR ?? "test-results/screenshots";
 
 /**
  * A screenshot for the design review. The browser can only copy a frame it
