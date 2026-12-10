@@ -36,7 +36,7 @@ each paper has its own issue, and its entry in
 | Mie scattering: MIEV0 and BHMIE test values | #145 | agrees ([`test_mie_published.py`](../../tests/test_mie_published.py)) |
 | Analytic limits: dipole force, Mathieu edges, gas damping | #146 | agrees ([`test_analytic_limits.py`](../../tests/test_analytic_limits.py)) |
 | Focused-beam forces: Maia Neto and Nussenzveig, Mazolli et al. | #147 | not read |
-| Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | not read |
+| Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | disagrees: read and run; the SiO2 detection efficiency of Fig. 4 and its printed 0.42 agree, Si's scattering cross section (Fig. S4) agrees at 8 of 9 points; the trap depths, frequencies and recoil rates of Fig. 3 and Si's detection efficiency do not ([`digitised/lepeshov2023`](digitised/lepeshov2023/case.json)) |
 | Recoil beyond the dipole: Maurer et al. | #149 | not read |
 | Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | not read |
 
@@ -60,7 +60,16 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   focus (`force.z`, `force.x`). The case is solved once, and the force is
   read along the trap's own axis through the equilibrium.
 
-A quantity that `run.py` cannot read yet, such as an information radiation
-pattern for #149, needs a small addition to
+- `sweep` set to `"collection_NA"` reads a `pattern.` quantity that is a list
+  over the pattern's NA ladder (0.05, 0.10, ...), such as
+  `pattern.information_efficiency.backward.z`, at each digitised NA, from one
+  solve with the radiation pattern. An NA off the ladder is not read (never
+  interpolated).
+- `sweep` set to `"none"` is one solve, for a number printed in the text
+  (`pattern.at_trap_NA.backward.information.z`, `cross_section.sca`, ...).
+- A curve's `set` (dotted path -> value) is applied to the case before its
+  sweep, so one case holds curves of several materials or phases (#148).
+
+A quantity that `run.py` cannot read yet needs a small addition to
 `levtrap.validation.quantity` first. Note the addition in the entry's
 `levtrap_model`.

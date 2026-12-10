@@ -1307,27 +1307,27 @@
       "id": "lepeshov2023",
       "issue": 148,
       "citation": {
-        "authors": "S. Lepeshov, N. Meyer, P. Maurer, O. Romero-Isart, R. Quidant",
-        "title": "Levitated optomechanics with meta-atoms",
+        "authors": "Sergei Lepeshov, Nadine Meyer, Patrick Maurer, Oriol Romero-Isart, Romain Quidant",
+        "title": "Levitated Optomechanics with Meta-Atoms",
         "journal": "Phys. Rev. Lett. 130, 233601 (2023)",
-        "doi": null,
+        "doi": "10.1103/PhysRevLett.130.233601",
         "arxiv": "2211.08235",
-        "metadata_source": "from the text of the issue that lists it; not yet checked against the paper"
+        "metadata_source": "authors and title from the paper's first page (arXiv:2211.08235v4, dated May 29, 2023); journal, article number, year and DOI from the journal reference and DOI on its arXiv abstract page (the PDF does not print them)"
       },
-      "compares": "trap frequency, trap depth and recoil heating rates along x and z against radius, for Si and SiO2 spheres, across the Mie resonances",
-      "tolerance": "from how precisely each figure can be read, written in case.json before computing",
+      "compares": "Fig. 3 (trap depth, Omega_rho, Omega_z, Gamma_x, Gamma_z against R, Si bright and dark bands and SiO2), Fig. S4 (Si plane-wave sigma_sca), Fig. 4 (detection efficiency eta of z against the collection NA, Si dark and SiO2 bright at R = 209 nm) and the printed eta = 0.41 (Si) and 0.42 (SiO2) at NA 0.8; 20 curves, 231 points",
+      "tolerance": "3 % for each Fig. 3 and Fig. S4 curve (vector paths), 2 % for Fig. 4 (raster), the printed digits (1.2 %) for the text's eta; written in case.json and committed before any run",
       "folder": "lepeshov2023",
       "script": "examples/validation/run.py lepeshov2023",
-      "status": "not read",
-      "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet.",
+      "status": "fail",
+      "why": "Read from arXiv:2211.08235v4 and its Supplemental Material. Agrees: SiO2's eta (Fig. 4, 5 points within 0.3 %, and the printed 0.42), and Si's sigma_sca (Fig. S4) at 8 of 9 points (paper 1-3 % above; at the 340 nm dip 9 %, where an independent Mie code gives levtrap's value to 4 digits). Disagrees: SiO2 Omega_rho by x1.73 and Omega_z by x1.48 at every R (levtrap higher), SiO2 depth x10.7-25 (levtrap's depth is 0 at R = 450 nm), the Si frequencies x0.8-0.9 away from resonances (levtrap lower), Si depths, every recoil rate, and Si's eta (levtrap 0.351 against 0.41 at NA 0.8). Not resolved: the paper's Si/SiO2 ratio of Omega^2 near R = 150 nm (11.6 radial, 8.0 axial) is 3.6x and 3.2x the ratio of their dipole polarisabilities per mass (3.2), which levtrap reproduces (3.18, 2.46), so the paper's Si and SiO2 curves are not on one footing; its frequency ratio Omega_z/Omega_rho matches levtrap's at NA 0.7, not 0.8. Its depth Delta U is not defined precisely enough to compute.",
       "needed": [
-        "wavelength, power and NA of their tweezer",
-        "n, k and density of Si and SiO2 as they use them",
-        "their focus model (paraxial, or a vector focus)",
-        "the convention of their recoil rate (photons or phonons per second, factors of 2 pi)",
-        "the figures of frequency, depth and Gamma against radius, digitised"
+        "which Si/SiO2 curves of Fig. 3 are at the stated 50 mW per beam and NA 0.8 (their Omega^2 ratio is 3.4x the polarisabilities')",
+        "how OTT's beam was set up: the NA mapping and the normalisation of the two-beam sum",
+        "the escape path behind Delta U (Fig. 3a)",
+        "whether Fig. 4's eta keeps the incident-gradient term of the information (with the scattering phase alone levtrap's pattern gives about 0.43 at NA 0.8 for Si dark)"
       ],
-      "levtrap_model": "solve's modes, depth and rates.recoil_heating (quantities frequency.<axis>, depth.K, recoil_heating.<axis>)"
+      "levtrap_model": "solve's modes, depth and rates.recoil_heating (frequency.<axis>, depth.K, recoil_heating.<axis>); the plane-wave Mie sigma_sca = Q_sca pi a^2 (cross_section.sca, added for #148); the radiation pattern's information efficiency (pattern.information_efficiency.backward.z against the collection NA, sweep collection_NA; pattern.at_trap_NA.backward.information.z, added for #148); run.py applies each curve's set (Si's n, k, density; the phase) before its sweep",
+      "checked": "2026-12-10"
     },
     {
       "id": "maurer2022",

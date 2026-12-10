@@ -346,11 +346,11 @@ export const THEORY: TheoryCheck[] = [
     "id": "lepeshov2023",
     "issue": 148,
     "cite": "Lepeshov et al., Phys. Rev. Lett. 130, 233601 (2023)",
-    "compares": "trap frequency, trap depth and recoil heating rates along x and z against radius, for Si and SiO2 spheres, across the Mie resonances",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
+    "compares": "Fig. 3 (trap depth, Omega_rho, Omega_z, Gamma_x, Gamma_z against R, Si bright and dark bands and SiO2), Fig. S4 (Si plane-wave sigma_sca), Fig. 4 (detection efficiency eta of z against the collection NA, Si dark and SiO2 bright at R = 209 nm) and the printed eta = 0.41 (Si) and 0.42 (SiO2) at NA 0.8; 20 curves, 231 points",
+    "tolerance": "3 % for each Fig. 3 and Fig. S4 curve (vector paths), 2 % for Fig. 4 (raster), the printed digits (1.2 %) for the text's eta; written in case.json and committed before any run",
     "script": "examples/validation/run.py lepeshov2023",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "status": "fail",
+    "why": "Read from arXiv:2211.08235v4 and its Supplemental Material. Agrees: SiO2's eta (Fig. 4, 5 points within 0.3 %, and the printed 0.42), and Si's sigma_sca (Fig. S4) at 8 of 9 points (paper 1-3 % above; at the 340 nm dip 9 %, where an independent Mie code gives levtrap's value to 4 digits). Disagrees: SiO2 Omega_rho by x1.73 and Omega_z by x1.48 at every R (levtrap higher), SiO2 depth x10.7-25 (levtrap's depth is 0 at R = 450 nm), the Si frequencies x0.8-0.9 away from resonances (levtrap lower), Si depths, every recoil rate, and Si's eta (levtrap 0.351 against 0.41 at NA 0.8). Not resolved: the paper's Si/SiO2 ratio of Omega^2 near R = 150 nm (11.6 radial, 8.0 axial) is 3.6x and 3.2x the ratio of their dipole polarisabilities per mass (3.2), which levtrap reproduces (3.18, 2.46), so the paper's Si and SiO2 curves are not on one footing; its frequency ratio Omega_z/Omega_rho matches levtrap's at NA 0.7, not 0.8. Its depth Delta U is not defined precisely enough to compute."
   },
   {
     "id": "maurer2022",
