@@ -566,14 +566,6 @@ export const OUTPUTS: SweepOutput[] = [
     python: [`return [("absorbed", (result.get("optical") or {}).get("P_abs"))]`],
   },
   {
-    // in a gas (#160): at least this hot, from the light it absorbs; sweep the power to find where it melts
-    id: "temperature",
-    label: "Particle temperature",
-    unit: "K",
-    read: (r) => [{ name: "temperature", value: r.thermal?.temperature ?? null }],
-    python: [`return [("temperature", (result.get("thermal") or {}).get("temperature"))]`],
-  },
-  {
     // the particle's own temperature (#160): at least this, in a gas; in a liquid the bead's surface
     id: "temperature",
     label: "Particle temperature (K)",
