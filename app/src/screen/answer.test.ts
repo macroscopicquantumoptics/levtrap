@@ -167,7 +167,10 @@ test("the first sentence of a verdict, for phones (#109)", () => {
     "Stable trap.",
     "Mathieu q = 0.32 on x and y. The particle rests 804 nm below the trap centre.",
   ]);
-  const spiral = "Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 1\.21 ms.";
+  // #170: the curl's parentheses and the "1.21 ms." inside the sentence do not end it; the dark-trap sentence follows
+  const spiral = "The light holds the particle, but it also pushes it round in circles (the force's curl), and at this pressure the gas is too thin to damp that, so it spirals out: its motion along x and y grows by a factor e every 1.21 ms.";
+  const dark = "It is a dark trap: the particle sits where the light is 1.4 % of its peak.";
   assert.deepEqual(firstSentence(spiral), [spiral, ""]);
+  assert.deepEqual(firstSentence(`${spiral} ${dark}`), [spiral, dark]);
   assert.deepEqual(firstSentence("No stable trap."), ["No stable trap.", ""]);
 });

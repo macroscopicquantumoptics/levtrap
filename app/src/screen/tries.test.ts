@@ -174,7 +174,7 @@ for (const id of ["ws2-bottle", "ws2-counter-bottle"]) {
 // with the authors' beam (#108) linear light no longer makes a clean trap: the sphere size does
 CHECKS["ws2-bottle/radius"] = (b, a, v) => {
   assert.ok(b.dynamics?.unstable && a.dynamics?.unstable, "it still spirals out");
-  assert.match(v.text, /^Stable without the curl/);
+  assert.match(v.text, /^The light holds the particle, but it also pushes it round in circles .*, so it spirals out/);
   near(freqs(a)[0], 20.8e3, 0.01, "f_x");
   near(freqs(a)[1], 20.8e3, 0.01, "f_y");
   near(freqs(a)[2], 18.6e3, 0.01, "f_z");
@@ -183,7 +183,7 @@ CHECKS["ws2-bottle/radius"] = (b, a, v) => {
 };
 CHECKS["ws2-counter-bottle/radius"] = (b, a, v) => {
   assert.ok(b.dynamics?.unstable && a.dynamics?.unstable, "it still spirals out");
-  assert.match(v.text, /^Stable without the curl/);
+  assert.match(v.text, /^The light holds the particle, but it also pushes it round in circles .*, so it spirals out/);
   near(freqs(a)[0], 30.1e3, 0.01, "f_x");
   near(freqs(a)[2], 47.9e3, 0.01, "f_z");
   assert.ok(Math.hypot(...a.equilibrium!) < 1e-9, "at the focus");
