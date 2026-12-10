@@ -468,7 +468,8 @@ def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float
 
 
 _KNOWN = {
-    "": {"version", "particle", "environment", "trap"},
+    # made_with: the build that wrote a setup file (the app's, #161); kept, not used
+    "": {"version", "made_with", "particle", "environment", "trap"},
     "particle": {"radius", "material", "n", "k", "density", "charge"},
     "environment": {"pressure", "temperature", "gas", "medium_index", "liquid", "viscosity"},
     "trap": {"fields"},

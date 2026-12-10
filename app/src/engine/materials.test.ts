@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { getMaterial, MATERIAL_NAMES } from "./materials.ts";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
-const WAVELENGTHS = [532e-9, 1.064e-6, 1.55e-6, 1.5515e-6, 2e-6, 5e-6];
+const WAVELENGTHS = [532e-9, 780e-9, 976e-9, 1.064e-6, 1.0645e-6, 1.45e-6, 1.55e-6, 1.5515e-6, 2e-6, 5e-6];
 
 test("getMaterial agrees with levtrap.materials.get_material", () => {
   const code = `

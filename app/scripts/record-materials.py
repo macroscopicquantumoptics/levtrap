@@ -11,12 +11,13 @@ import sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root / "src"))
-from levtrap.materials import MATERIALS  # noqa: E402
+from levtrap.materials import MATERIALS, range_text, valid_range  # noqa: E402
 
 data = {
     name: dict(density=m.density, table=[[wl, complex(n).real, complex(n).imag] for wl, n in m.table.items()],
                sellmeier=list(m.sellmeier) if m.sellmeier else None, sellmeier_range=list(m.sellmeier_range),
-               source=m.source)
+               source=m.source, nk=[list(r) for r in m.nk], range=[list(r) for r in valid_range(name)],
+               range_text=range_text(name))
     for name, m in MATERIALS.items()
 }
 out = root / "app" / "src" / "engine" / "materials.ts"
@@ -37,6 +38,12 @@ export interface MaterialData {{
   /** m */
   sellmeier_range: [number, number];
   source: string;
+  /** a tabulated range: [wavelength m, n, k] rows, ascending, interpolated linearly */
+  nk: [number, number, number][];
+  /** where it has data [m]: spans, a single wavelength as [w, w] */
+  range: [number, number][];
+  /** the same in words: "1550 nm only", "0.21-3.71 um" */
+  range_text: string;
 }}
 
 export const MATERIALS: Record<string, MaterialData> = {json.dumps(data, indent=2)};
@@ -58,6 +65,15 @@ export function getMaterial(name: string, wavelength: number, rtol = 2e-3): Mate
   const m = MATERIALS[name];
   const at = (n: number, k: number, valid: boolean): MaterialAt => ({{ n, k, density: m.density, valid, source: m.source }});
   for (const [wl, n, k] of m.table) if (Math.abs(wavelength - wl) <= rtol * wl) return at(n, k, true);
+  if (m.nk.length && m.nk[0][0] <= wavelength && wavelength <= m.nk[m.nk.length - 1][0]) {{
+    // linear in wavelength between the rows, as numpy.interp
+    let i = 1;
+    while (i < m.nk.length - 1 && m.nk[i][0] < wavelength) i++;
+    const [w0, n0, k0] = m.nk[i - 1];
+    const [w1, n1, k1] = m.nk[i];
+    const t = w1 === w0 ? 0 : (wavelength - w0) / (w1 - w0);
+    return at(n0 + t * (n1 - n0), k0 + t * (k1 - k0), true);
+  }}
   const [lo, hi] = m.sellmeier_range;
   if (m.sellmeier && lo <= wavelength && wavelength <= hi) {{
     const lu2 = (wavelength * 1e6) ** 2;

@@ -606,6 +606,8 @@ export interface Result {
   rates?: Rates | null;
   /** in a liquid (#144), in place of `rates`: what a tweezer is read by */
   liquid?: LiquidBlock;
+  /** in a gas, with light (#160): the particle's own temperature from the light it absorbs */
+  thermal?: ThermalBlock;
   /** with a cavity field (#120); null without an equilibrium */
   cavity?: CavityResult | null;
   /** with light and an equilibrium (#139): whether the particle sits in the dark */
@@ -664,8 +666,37 @@ export interface LightAtParticle {
 }
 
 /** levtrap.rates.liquid_block (#144): the overdamped motion in a liquid. */
+/**
+ * levtrap.thermal.thermal_block (#160): the steady temperature where gas
+ * conduction and thermal radiation carry off the absorbed power. With
+ * accommodation 1 and emissivity 1 they carry off the most: the temperature
+ * is a lower bound.
+ */
+export interface ThermalBlock {
+  /** W */
+  P_abs: number;
+  /** K, at least */
+  temperature: number;
+  /** K above the gas */
+  rise: number;
+  gas_temperature: number;
+  bound: "lower";
+  accommodation: number;
+  emissivity: number;
+  /** W/K: the gas (free-molecular and continuum in series), and radiation linearised at the gas temperature */
+  conductance: { gas: number; free_molecular: number; continuum: number; radiation: number };
+  /** the temperature against the pressure [Pa] */
+  curve: { pressure: number; temperature: number }[];
+  /** where the material's source gives one: the temperature [K] at which it melts, decomposes or softens */
+  limit?: { temperature: number; what: string; source: string; exceeds: boolean; below_pressure: number | null };
+  /** K, with a tenth of the absorbed power, when the material's k is only an upper bound */
+  k_over_10?: number;
+}
+
 export interface LiquidBlock {
   liquid: Liquid;
+  /** in the liquid (#160): the bead's surface temperature rise P_abs / (4πRκ) */
+  heating?: { P_abs: number; rise: number; conductivity: number; liquid: string };
   /** Pa s */
   viscosity: number;
   /** kg/s: 6πηR */
