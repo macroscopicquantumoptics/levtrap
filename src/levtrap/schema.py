@@ -19,6 +19,7 @@ import math
 import pathlib
 
 from .materials import MATERIALS
+from .rates import LIQUIDS
 from .setup import ABERRATION_MAX, ABERRATIONS, GASES, LENSES, MAX_FIELDS, PAUL_AXES, POLARISATIONS, VERSION
 
 ID = "https://macroscopicquantumoptics.github.io/levtrap/setup.schema.json"
@@ -80,7 +81,7 @@ ENVIRONMENT = obj({
     "temperature": nullable(num("Gas temperature", "K", default=300.0, exclusive_minimum=0)),
     "gas": nullable({"enum": list(GASES), "default": "N2", "description": "The gas"}),
     "medium_index": nullable(num("Refractive index of the medium (a liquid's own when one is set)", default=1.0, minimum=1)),
-    "liquid": nullable({"enum": ["water", "other"], "description": "A liquid instead of a gas: its drag replaces the gas's (#144)"}),
+    "liquid": nullable({"enum": [*LIQUIDS, "other"], "description": "A liquid instead of a gas: its drag replaces the gas's (#144)"}),
     "viscosity": nullable(num("The liquid's viscosity; required for liquid \"other\"", "Pa s", exclusive_minimum=0)),
 }, description="What surrounds the particle.")
 

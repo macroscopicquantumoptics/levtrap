@@ -67,3 +67,12 @@ def test_what_parse_refuses_the_schema_refuses(change, where):
 
 def test_the_published_schema_is_current():
     assert DOC.read_text(encoding="utf-8") == text(), "run: python3 -m levtrap.schema"
+
+
+def test_the_liquids_are_the_engines():
+    """A liquid added to levtrap.rates.LIQUIDS is one the schema takes, without editing it by hand."""
+    from levtrap.rates import LIQUIDS
+
+    liquid = ENVIRONMENT["properties"]["liquid"]
+    enum = next(o["enum"] for o in liquid.get("anyOf", [liquid]) if "enum" in o)
+    assert set(enum) == {*LIQUIDS, "other"}
