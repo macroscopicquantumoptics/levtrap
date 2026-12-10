@@ -4,12 +4,13 @@
 
 Each record (scripts/timings.py --json, scripts/pyodide_check.mjs --json)
 holds solve times and the time of a fixed workload measured beside them
-(scripts/calibration.py). A solve fails when it grew by more than 20 % both
-as measured and scaled by that workload: the workload follows a machine's
-speed only roughly (between two CI runners it sped up 39 % where every solve
-sped up 28 %), so scaling alone would flag a faster machine as a slowdown,
-and the raw time alone a slower one. A growth under 0.3 s is noise and passes. --summary appends a Markdown table
-(the CI job's summary). With no previous record it only reports.
+(scripts/calibration.py). CI times the base commit and this one on the same
+runner (scripts/ci_base.sh), since hosted runners differ by up to 2x: in
+Pyodide the solves slowed 38 % from one runner to another where the workload
+slowed 10 %. A solve fails when it grew by more than 20 % both as measured
+and scaled by the workload (on one runner the two agree), and by more than
+0.3 s. --summary appends a Markdown table (the CI job's summary). With no
+previous record it only reports.
 """
 
 from __future__ import annotations

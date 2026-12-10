@@ -18,66 +18,71 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest -q
 
+  # the wheel in Pyodide: the OTT benchmark, the presets' solves and the wheel's size; and each preset's
+  # time against the base commit's, both timed on this machine (#165): hosted runners differ by up to
+  # 2x, more than any fixed workload tracks, so a time is only compared with one measured beside it
   pyodide:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install build && python -m build --wheel --outdir dist
+      - name: The base commit's wheel
+        id: base
+        run: scripts/ci_base.sh "${{ github.event.pull_request.base.sha || github.event.before }}" wheel
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
       - run: npm install --no-save pyodide@0.29.5
-      # the last record on this branch, else main's (#165): actions/cache saves a new key per commit
-      - uses: actions/cache@v4
-        with:
-          path: timings
-          key: timings-pyodide-${{ github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            timings-pyodide-${{ github.ref_name }}-
-            timings-pyodide-main-
       - run: node scripts/pyodide_check.mjs dist/*.whl --json now.json
-      - name: Within 20 % of the last record, scaled by the calibration workload
+      - name: Within 20 % of the base commit, on this machine
+        if: steps.base.outputs.sha != ''
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
-          # a shared runner's speed varies by more than 20 % from run to run: a slowdown is measured
-          # twice on this machine before it fails the job
-          python scripts/timing_gate.py timings/pyodide.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
-            echo "::notice::slower than the last record: measuring again"
-            node scripts/pyodide_check.mjs dist/*.whl --json now.json > /dev/null
-            python scripts/timing_gate.py timings/pyodide.json now.json --summary "$GITHUB_STEP_SUMMARY"
+          base() { TIMINGS_COMMIT="$BASE_SHA" node scripts/pyodide_check.mjs base-dist/*.whl --json base.json --timings-only > /dev/null; }
+          now() { node scripts/pyodide_check.mjs dist/*.whl --json now.json > /dev/null; }
+          base
+          # a slowdown is measured again, both commits, before it fails the job
+          python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
+            echo "::notice::slower than the base commit: measuring both again"
+            now; base
+            python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY"
           }
-          mkdir -p timings && mv now.json timings/pyodide.json
 
   # the presets in CPython, timed the same way (#165)
   timings:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e .
-      # the last record on this branch, else main's (#165): actions/cache saves a new key per commit
-      - uses: actions/cache@v4
-        with:
-          path: timings
-          key: timings-native-${{ github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            timings-native-${{ github.ref_name }}-
-            timings-native-main-
-      - run: python scripts/timings.py --json now.json
-      - name: Within 20 % of the last record, scaled by the calibration workload
+      # levtrap from the source trees, not installed, so that each run imports the one it names
+      - run: pip install "numpy>=1.24"
+      - name: The base commit's source
+        id: base
+        run: scripts/ci_base.sh "${{ github.event.pull_request.base.sha || github.event.before }}" source
+      - run: PYTHONPATH=src python scripts/timings.py --json now.json
+      - name: Within 20 % of the base commit, on this machine
+        if: steps.base.outputs.sha != ''
+        env:
+          BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
-          # a shared runner's speed varies by more than 20 % from run to run: a slowdown is measured
-          # twice on this machine before it fails the job
-          python scripts/timing_gate.py timings/native.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
-            echo "::notice::slower than the last record: measuring again"
-            python scripts/timings.py --json now.json > /dev/null
-            python scripts/timing_gate.py timings/native.json now.json --summary "$GITHUB_STEP_SUMMARY"
+          base() { PYTHONPATH="$RUNNER_TEMP/base/src" TIMINGS_COMMIT="$BASE_SHA" python scripts/timings.py --json base.json > /dev/null; }
+          now() { PYTHONPATH=src python scripts/timings.py --json now.json > /dev/null; }
+          base
+          python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
+            echo "::notice::slower than the base commit: measuring both again"
+            now; base
+            python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY"
           }
-          mkdir -p timings && mv now.json timings/native.json
 
   # the Python docs (#166): API reference, setup keys, materials, and the notebooks run as it builds;
   # --strict fails on any warning (a broken link, a docstring griffe cannot read, a notebook that errors)
