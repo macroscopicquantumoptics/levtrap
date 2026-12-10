@@ -16,17 +16,6 @@ gas or liquid. It is aimed at levitated optomechanics.
   particle's own temperature; and how far each number moves when an uncertain
   input does.
 
-**What makes it different:**
-
-* **You type your lab's numbers:** mW, NA, nm, mbar, the radius and the
-  material. No dimensionless beam and particle parameters to work out
-  first, as the Optical Tweezers Toolbox needs.
-* **It gives more than forces:** photon-recoil heating, the recoil ratio
-  Γ/Ω, detection and collection efficiency, the particle's own
-  temperature, and how sure each number is.
-* **It shows how it is checked:** every claim on the Validation page links
-  the test behind it, and the disagreements stay visible.
-
 The physics is a Python/NumPy port of a subset of the
 [Optical Tweezers Toolbox v1](https://github.com/ilent2/ott) (OTT): the Mie
 T-matrix, point-matched focused Gaussian, LG and HG beams, and the
