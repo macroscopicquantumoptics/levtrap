@@ -113,6 +113,10 @@
 
 .drawer {
   position: relative;
+  flex: none;
+  /* a resize follows the pointer at once: no transition, not even the reduced-motion rule's 0.01 ms one
+     (globals.css), which with the default transition-property "all" held a new height back (#199) */
+  transition-property: none;
   height: min(270px, 38dvh);
   padding: 10px 12px 10px;
   border-top: 1px solid var(--border);

@@ -250,7 +250,9 @@ function Drawer({ tab, onClose, children }: { tab: TabId; onClose(): void; child
         aria-label="Plot height"
         aria-valuemin={DRAWER_MIN}
         aria-valuemax={most ?? undefined}
-        aria-valuenow={height ?? undefined}
+        // a focusable separator must say its value (axe aria-required-attr): the stylesheet's default until one is chosen.
+        // The drawer mounts only in the browser, after a tab is opened, so window is there.
+        aria-valuenow={height ?? Math.round(Math.min(270, 0.38 * window.innerHeight))}
         tabIndex={0}
         title="Drag to resize the plots; double-click to fit the window"
         data-testid="drawer-handle"
