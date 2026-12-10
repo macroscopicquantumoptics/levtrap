@@ -618,9 +618,9 @@ interface SweepRun {
   computed?: string;
 }
 
-export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { name?: string }) {
+export function SweepTab({ setup, engine, name = "This setup", initialParam }: TabProps & { name?: string; initialParam?: string }) {
   const params = sweepParams(setup);
-  const [paramId, setParamId] = useState(params[0]?.id ?? "");
+  const [paramId, setParamId] = useState(initialParam ?? params[0]?.id ?? "");
   const param = params.find((p) => p.id === paramId) ?? params[0];
   const [range, setRange] = useState<Record<string, [number, number]>>({});
   const [from, to] = range[param.id] ?? defaultRange(param, setup);

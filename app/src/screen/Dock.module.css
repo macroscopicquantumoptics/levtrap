@@ -27,31 +27,57 @@
   display: none;
 }
 
+.tabs {
+  padding: 5px 0;
+}
+
+/* tabs that look like tabs (#200): each a bordered button with its icon, not a grey word */
 .tab {
   position: relative;
+  display: inline-flex;
   flex: none;
-  height: 34px;
-  padding: 0 11px;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
 }
 
+.tab svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
 .tab:hover {
-  color: var(--text);
+  border-color: var(--select);
 }
 
 .tab[aria-selected="true"] {
+  border-color: var(--select);
+  background: var(--select-soft);
   color: var(--text);
 }
 
-/* a tab that cannot compute for this setup: greyed, its reason in the tooltip (#81); it still opens, to say why */
+.tab[aria-selected="true"] svg {
+  color: var(--text);
+}
+
+/* a tab that cannot compute for this setup: greyed and dashed, its reason above it on hover (#81, #200); it still opens, to say why */
 .tab[data-unavailable] {
+  border-style: dashed;
+  background: transparent;
   color: var(--text-faint);
   font-weight: 400;
+}
+
+.tab[data-unavailable] svg {
+  color: var(--text-faint);
 }
 
 .tab[data-unavailable]:hover,
@@ -59,15 +85,20 @@
   color: var(--text-muted);
 }
 
-.tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: 9px;
-  right: 9px;
-  top: -1px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--text);
+/* why a greyed tab cannot compute: at once, above the tab */
+.why {
+  position: fixed;
+  z-index: 50;
+  max-width: 320px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  box-shadow: var(--island-shadow);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  pointer-events: none;
 }
 
 /* the line takes the room the tabs leave, and a long message is cut short rather than the tabs (#103) */
@@ -167,7 +198,7 @@
   width: 36px;
   height: 4px;
   margin-left: -18px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--border);
   transition: background-color 120ms ease-out;
 }

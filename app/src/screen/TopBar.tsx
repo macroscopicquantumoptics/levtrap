@@ -8,6 +8,7 @@ import { engineWords, PAGE_BUILD, TUTORIALS_URL, VALIDATION_URL, versionLabel } 
 import { issueUrl } from "./answer.ts";
 import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
+import { VIEWS, type ViewChoice } from "./scene/space.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
 import { THEORY } from "./references.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
@@ -58,176 +59,192 @@ export interface TopBarProps {
   onSearch?(): void;
   /** open the lessons: predict, then reveal (#142) */
   onLearn?(): void;
+  /** the camera's view; the buttons show only while the scene is drawn in 3D and there is room (#204) */
+  view?: ViewChoice;
+  onView?(view: ViewChoice): void;
 }
 
-/** The islands along the top: file menu and name, undo · show · redo, help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn }: TopBarProps) {
+/** The islands along the top: file menu, name and Start over; undo · redo; the view (Show, Fit, Along, Side); help and theme. */
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
   const next = theme === "dark" ? "light" : "dark";
   return (
     <header className={styles.bar}>
-      <div className={`${ui.island} ${styles.island}`}>
-        <Menu
-          label="File"
-          button={(p) => (
-            <button type="button" className={ui.iconButton} aria-label="File menu" data-testid="file-menu" {...p}>
-              <Icon name="menu" />
-            </button>
-          )}
-        >
-          {(close) => (
-            <>
-              <MenuItem
-                icon="plus"
-                title="Start from a preset"
-                note="One per trap type, and the tutorials"
-                testId="open-presets"
-                onSelect={() => {
-                  close();
-                  onPresets();
-                }}
-              />
-              {onMyTrap && (
+      <div className={styles.start}>
+        <div className={`${ui.island} ${styles.island}`}>
+          <Menu
+            label="File"
+            button={(p) => (
+              <button type="button" className={ui.iconButton} aria-label="File menu" data-testid="file-menu" {...p}>
+                <Icon name="menu" />
+              </button>
+            )}
+          >
+            {(close) => (
+              <>
                 <MenuItem
-                  title="My trap"
-                  note="Type in a paper's table, fit the power to a measured frequency, see a real objective's range"
-                  testId="open-mytrap"
+                  icon="plus"
+                  title="Start from a preset"
+                  note="One per trap type, and the tutorials"
+                  testId="open-presets"
                   onSelect={() => {
                     close();
-                    onMyTrap();
+                    onPresets();
                   }}
                 />
-              )}
-              {onSearch && (
+                {onMyTrap && (
+                  <MenuItem
+                    title="My trap"
+                    note="Type in a paper's table, fit the power to a measured frequency, see a real objective's range"
+                    testId="open-mytrap"
+                    onSelect={() => {
+                      close();
+                      onMyTrap();
+                    }}
+                  />
+                )}
+                {onSearch && (
+                  <MenuItem
+                    title="Search"
+                    note={`Find an input, a result, a plot or an action (${mod} K)`}
+                    testId="open-search"
+                    onSelect={() => {
+                      close();
+                      onSearch();
+                    }}
+                  />
+                )}
+                {onLearn && (
+                  <MenuItem
+                    title="Learn: guess, then see"
+                    note="Five questions: guess the answer, then the engine shows it"
+                    testId="open-lessons"
+                    onSelect={() => {
+                      close();
+                      onLearn();
+                    }}
+                  />
+                )}
+                <MenuRule />
+                <MenuHeading>Setup</MenuHeading>
                 <MenuItem
-                  title="Search"
-                  note={`Find an input, a result, a plot or an action (${mod} K)`}
-                  testId="open-search"
+                  title="Open a setup file"
+                  note=".json, as saved here or written for levtrap.solve"
+                  testId="file-open"
                   onSelect={() => {
                     close();
-                    onSearch();
+                    picker.current?.click();
                   }}
                 />
-              )}
-              {onLearn && (
                 <MenuItem
-                  title="Learn: guess, then see"
-                  note="Five questions: guess the answer, then the engine shows it"
-                  testId="open-lessons"
+                  title="Save the setup"
+                  note="A .json file to open here or in Python"
+                  testId="file-save"
                   onSelect={() => {
                     close();
-                    onLearn();
+                    files.save();
                   }}
                 />
-              )}
-              <MenuRule />
-              <MenuHeading>Setup</MenuHeading>
-              <MenuItem
-                title="Open a setup file"
-                note=".json, as saved here or written for levtrap.solve"
-                testId="file-open"
-                onSelect={() => {
-                  close();
-                  picker.current?.click();
-                }}
-              />
-              <MenuItem
-                title="Save the setup"
-                note="A .json file to open here or in Python"
-                testId="file-save"
-                onSelect={() => {
-                  close();
-                  files.save();
-                }}
-              />
-              <MenuItem
-                title="Copy a share link"
-                note="The whole setup in the link; no server"
-                testId="file-share"
-                onSelect={() => {
-                  close();
-                  void files.share();
-                }}
-              />
-              <MenuItem
-                title="Copy as Python"
-                note="The code that computes these numbers"
-                testId="file-python"
-                onSelect={() => {
-                  close();
-                  files.python();
-                }}
-              />
-              <MenuRule />
-              <MenuHeading>Export</MenuHeading>
-              <MenuItem
-                title="Results as CSV"
-                note="Every number, in SI units, with its model"
-                testId="file-results-csv"
-                disabled={!files.exportCsv}
-                onSelect={() => {
-                  close();
-                  files.exportCsv?.();
-                }}
-              />
-              <MenuItem
-                title="Results as JSON"
-                note="The setup and the engine's whole result"
-                testId="file-results-json"
-                disabled={!files.exportJson}
-                onSelect={() => {
-                  close();
-                  files.exportJson?.();
-                }}
-              />
-              <MenuItem
-                title="The scene as PNG"
-                note="The drawing as it is on screen"
-                testId="file-scene-png"
-                onSelect={() => {
-                  close();
-                  void files.exportPng();
-                }}
-              />
-              <MenuRule />
-              <MenuItem
-                title="Report a problem"
-                note="A new GitHub issue, with this setup's link"
-                testId="file-report"
-                onSelect={() => {
-                  close();
-                  files.report();
-                }}
-              />
-            </>
-          )}
-        </Menu>
-        <input
-          ref={picker}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          data-testid="file-input"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void file.text().then((text) => files.open(text, file.name));
-          }}
-        />
-        <h1 className={styles.wordmark}>
-          lev<span>trap</span>
-        </h1>
-        <span className={styles.name} data-testid="setup-name">
-          {name}
-        </span>
+                <MenuItem
+                  title="Copy a share link"
+                  note="The whole setup in the link; no server"
+                  testId="file-share"
+                  onSelect={() => {
+                    close();
+                    void files.share();
+                  }}
+                />
+                <MenuItem
+                  title="Copy as Python"
+                  note="The code that computes these numbers"
+                  testId="file-python"
+                  onSelect={() => {
+                    close();
+                    files.python();
+                  }}
+                />
+                <MenuRule />
+                <MenuHeading>Export</MenuHeading>
+                <MenuItem
+                  title="Results as CSV"
+                  note="Every number, in SI units, with its model"
+                  testId="file-results-csv"
+                  disabled={!files.exportCsv}
+                  onSelect={() => {
+                    close();
+                    files.exportCsv?.();
+                  }}
+                />
+                <MenuItem
+                  title="Results as JSON"
+                  note="The setup and the engine's whole result"
+                  testId="file-results-json"
+                  disabled={!files.exportJson}
+                  onSelect={() => {
+                    close();
+                    files.exportJson?.();
+                  }}
+                />
+                <MenuItem
+                  title="The scene as PNG"
+                  note="The drawing as it is on screen"
+                  testId="file-scene-png"
+                  onSelect={() => {
+                    close();
+                    void files.exportPng();
+                  }}
+                />
+                <MenuRule />
+                <MenuItem
+                  title="Report a problem"
+                  note="A new GitHub issue, with this setup's link"
+                  testId="file-report"
+                  onSelect={() => {
+                    close();
+                    files.report();
+                  }}
+                />
+              </>
+            )}
+          </Menu>
+          <input
+            ref={picker}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            data-testid="file-input"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void file.text().then((text) => files.open(text, file.name));
+            }}
+          />
+          <h1 className={styles.wordmark}>
+            lev<span>trap</span>
+          </h1>
+          <span className={styles.name} data-testid="setup-name">
+            {name}
+          </span>
+          {/* starting over is choosing a preset: never an empty screen (DESIGN.md §3). Undo takes it back (#204) */}
+          <button type="button" className={`${ui.button} ${styles.startOver}`} title="Pick a preset to start from. Undo takes it back." data-testid="start-over" onClick={onPresets}>
+            <Icon name="restart" />
+            <span className={styles.startOverText}>Start over</span>
+          </button>
+        </div>
+
+        <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History">
+          <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
+            <Icon name="undo" />
+          </button>
+          <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
+            <Icon name="redo" />
+          </button>
+        </div>
       </div>
 
-      <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History and view">
-        <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
-          <Icon name="undo" />
-        </button>
+      <div className={`${ui.island} ${styles.island} ${styles.viewIsland}`} role="group" aria-label="View">
         <Menu
           label="Show"
           align="center"
@@ -283,9 +300,23 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             </>
           )}
         </Menu>
-        <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
-          <Icon name="redo" />
-        </button>
+        {view && onView && (
+          <span className={styles.views}>
+            {VIEWS.map((v) => (
+              <button
+                key={v.name}
+                type="button"
+                className={`${ui.button} ${styles.view}`}
+                title={v.title}
+                data-testid={`view-${v.name}`}
+                aria-pressed={view.name === v.name}
+                onClick={() => onView({ name: v.name, tick: view.tick + 1 })}
+              >
+                {v.label}
+              </button>
+            ))}
+          </span>
+        )}
       </div>
 
       <div className={`${ui.island} ${styles.island}`}>

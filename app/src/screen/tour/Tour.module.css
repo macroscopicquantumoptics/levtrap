@@ -15,7 +15,7 @@
 /* A hole in the dimming, ringed: the control the step is about. */
 .spotlight {
   position: absolute;
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow:
     0 0 0 2px var(--focus-ring),
     0 0 0 9999px var(--overlay);
