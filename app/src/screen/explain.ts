@@ -4,7 +4,7 @@
  * are data, so a test can check each one and typeset every formula.
  */
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
-import { formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
+import { formatKelvin, formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
 import { shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
@@ -44,6 +44,7 @@ const MODELS: Record<string, string> = {
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
   "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
   information: "Photon recoil from the position information in the scattered light (backaction = information)",
+  "conduction-radiation": "Steady state: the gas and thermal radiation carry off the absorbed power",
 };
 
 const VALIDITY: Record<string, string> = { ok: "Valid here", approximate: "Approximate here" };
@@ -158,6 +159,21 @@ export function explainLiquidStiffness(result: Result, index: number): Explanati
 /** What the depth means (#113): the explanation's first sentence and the strip's hover text. */
 export const DEPTH_MEANING = "How much energy it takes to knock the particle out of the trap, compared with the thermal energy at the gas's temperature.";
 
+/** k_BT: below this a trap is weak, the gas's heat can knock the particle out (#202; the "firmly" of Ask, ask.ts). */
+export const DEPTH_WEAK = 10;
+/** k_BT: above this a trap is very deep. */
+export const DEPTH_DEEP = 100;
+
+export type DepthTone = "weak" | "solid" | "deep";
+
+/** Where a depth sits on the scale (#202): a word for the tag beside Depth, and its hover text. */
+export function depthScale(kT: number): { tone: DepthTone; word: string; title: string } {
+  const scale = `Weak below ${DEPTH_WEAK} k_BT, solid up to ${DEPTH_DEEP}, very deep above.`;
+  if (kT < DEPTH_WEAK) return { tone: "weak", word: "weak", title: `Weak: the gas's heat can knock the particle out. ${scale}` };
+  if (kT <= DEPTH_DEEP) return { tone: "solid", word: "solid", title: `Solid: a gas molecule's kick is far too weak to knock the particle out. ${scale}` };
+  return { tone: "deep", word: "very deep", title: `Very deep: the particle stays however long you wait. ${scale}` };
+}
+
 /** One mode's frequency. */
 export function explainFrequency(result: Result, setup: Setup, index: number): Explanation {
   const mode = result.modes[index];
@@ -245,7 +261,7 @@ export function explainDepth(result: Result, setup: Setup): Explanation {
     formula: "depth",
     inputs: [
       { symbol: "U", value: `${bound}${formatSI(result.depth.J, "J")}`, note: "the lowest barrier, over the three axes and between the two shallowest" },
-      { symbol: String.raw`U / k_\mathrm{B}`, value: `${bound}${formatSI(result.depth.K, "K")}`, note: "the same as a temperature" },
+      { symbol: String.raw`U / k_\mathrm{B}`, value: `${bound}${formatKelvin(result.depth.K)}`, note: "the same as a temperature" },
       { symbol: "T", value: `${formatNumber(temperature, 3, true)} K`, note: "temperature of the environment" },
       ...result.modes.map((m) => ({
         symbol: `U_${m.name}`,
@@ -513,7 +529,19 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
           m,
           rf,
           { symbol: "V", value: `${formatNumber(paul.rf_voltage, 3, true)} V`, note: "RF amplitude" },
-          { symbol: "r_0", value: formatSI(paul.r0, "m", 3, true), note: "electrode distance: the curvature c′ goes as V / r₀²" },
+          { symbol: "r_0", value: formatSI(paul.r0, "m", 3, true), note: "electrode distance: the curvature c′ goes as η V / r₀²" },
+          ...(pb.radial_factor
+            ? [
+                {
+                  symbol: String.raw`\eta`,
+                  value: formatNumber(pb.radial_factor.value, 4),
+                  note:
+                    pb.radial_factor.source === "rods"
+                      ? `radial geometry factor, worked out from the rods (radius ${formatSI(paul.rod_radius ?? 0, "m", 3, true)}, ${formatNumber((paul.rod_radius ?? 0) / paul.r0, 3, true)} r₀): 1 for hyperbolic electrodes`
+                      : "radial geometry factor, as entered: 1 for hyperbolic electrodes",
+                },
+              ]
+            : []),
         ],
         model: model(result, "modes"),
       }),
@@ -638,6 +666,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         model: model(result, "optical"),
       }),
     });
+    out.push(...temperatureRows(result, setup));
   }
 
   for (const lens of result.lenses ?? []) {
@@ -781,11 +810,11 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     const reheat = triple(r.reheating_phonons_per_s, (v) => formatSci(v, 3));
     out.push({
       id: "reheating",
-      label: `Reheating in phonons/s (${modeNames})`,
+      label: `Heating of the motion, in phonons/s (${modeNames})`,
       value: reheat,
       quantity: ratio(r.reheating_phonons_per_s, (v) => formatSci(v, 3)),
       explain: () => ({
-        title: "Reheating rate",
+        title: "Heating of the motion",
         meaning: "How fast the gas and the light heat the particle's motion, counted in the smallest steps of motion energy per second.",
         value: `${reheat} phonons/s`,
         copy: copyTriple(r.reheating_phonons_per_s, "1/s"),
@@ -853,34 +882,41 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         }),
       });
     }
-    // the dipole formula papers quote, in their convention and the physical one (#139)
+    // the dipole formula papers quote, in their convention and the physical one, side by side (#139, #170)
     const dipole = result.recoil_ratio?.modes;
     if (dipole?.some((m) => m.paper != null)) {
       const paper = dipole.map((m) => m.paper);
-      const value = triple(paper, (v) => formatSci(v, 3));
-      out.push({
-        id: "recoil-dipole",
-        label: `Recoil Γ/Ω, dipole formula (${modeNames})`,
-        value,
-        quantity: ratio(paper, (v) => formatSci(v, 3)),
-        explain: () => ({
-          title: "Recoil per radian of swing, as papers write it",
-          meaning:
-            "The heating by scattered photons from the simpler formula of Jain et al. (2016) and Illetschek et al. (2026), which treats the sphere as a point.",
-          value,
-          copy: paper.map((v) => (v == null ? "" : String(v))).join(", "),
-          formula: "recoil-dipole",
-          inputs: dipole.flatMap((m) => [
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{paper}`, value: formatSci(m.paper, 3), note: `P_sca as arXiv:2607.09896 counts it (ED, MD, EQ, MQ without the factor 4), along ${m.name}` },
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{phys}`, value: formatSci(m.physical, 3), note: `the physical P_sca, four times the paper's, along ${m.name}` },
-            { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{levtrap}`, value: formatSci(m.levtrap, 3), note: `levtrap's own recoil, from the light's position information, along ${m.name}` },
-          ]),
-          model: withNote(
-            model(result, "recoil_heating"),
-            "Shown in that paper's convention and in the physical one. levtrap's own recoil (Photon recoil Γ/Ω) also counts what the dipole formula leaves out, and can be far larger in a dark focus.",
-          ),
-        }),
+      const physical = dipole.map((m) => m.physical);
+      const explainDipole = (): Explanation => ({
+        title: "Recoil per radian of swing, as papers write it",
+        meaning:
+          "The heating by scattered photons from the simpler formula of Jain et al. (2016) and Illetschek et al. (2026), which treats the sphere as a point.",
+        value: triple(paper, (v) => formatSci(v, 3)),
+        copy: paper.map((v) => (v == null ? "" : String(v))).join(", "),
+        formula: "recoil-dipole",
+        inputs: dipole.flatMap((m) => [
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{paper}`, value: formatSci(m.paper, 3), note: `P_sca as arXiv:2607.09896 counts it (ED, MD, EQ, MQ without the factor 4), along ${m.name}` },
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{phys}`, value: formatSci(m.physical, 3), note: `the physical P_sca, four times the paper's, along ${m.name}` },
+          { symbol: String.raw`(\Gamma/\Omega)_{${m.name}}^\mathrm{levtrap}`, value: formatSci(m.levtrap, 3), note: `levtrap's own recoil, from the light's position information, along ${m.name}` },
+        ]),
+        model: withNote(
+          model(result, "recoil_heating"),
+          "The formula gives every axis the same factor 1/5, while a point dipole gets 1/5 along the polarisation, 2/5 across it and 7/5 along the beam. The paper convention counts a quarter of the physical scattered power; the physical row uses all of it. Why levtrap's own number (Photon recoil Γ/Ω) differs: it counts the kicks along each axis separately, the photons the sphere takes from the beam as well as those it scatters, and every multipole, so it does not reduce to this formula, and in a dark focus it can be far larger.",
+        ),
       });
+      for (const [id, label, values] of [
+        ["recoil-dipole", `Recoil Γ/Ω, dipole formula, paper convention: ¼ of the physical P_sca, no axis factors (${modeNames})`, paper],
+        ["recoil-dipole-physical", `Recoil Γ/Ω, dipole formula, physical P_sca (${modeNames})`, physical],
+      ] as const) {
+        if (!values.some((v) => v != null)) continue;
+        out.push({
+          id,
+          label,
+          value: triple(values, (v) => formatSci(v, 3)),
+          quantity: ratio(values, (v) => formatSci(v, 3)),
+          explain: () => ({ ...explainDipole(), value: triple(values, (v) => formatSci(v, 3)), copy: values.map((v) => (v == null ? "" : String(v))).join(", ") }),
+        });
+      }
     }
     const crossover = r.modes.map((m) => m.crossover_pressure);
     if (crossover.every((p) => p != null)) {
@@ -1010,4 +1046,84 @@ function cavityNumbers(result: Result, c: NonNullable<Result["cavity"]>, modeNam
  *  above -1e-12 of it (#145). Exports keep the engine's number. */
 export function noRoundOff(value: number, scale: number): number {
   return value < 0 && value >= -1e-12 * Math.abs(scale) ? 0 : value;
+}
+
+/** A pressure in Pa as labs quote it, in mbar. */
+const mbar = pressureText;
+
+/** The particle's temperature from the light it absorbs (#160): in a gas at least T; in a liquid the rise. */
+export function temperatureRows(result: Result, setup: Setup): Secondary[] {
+  const th = result.thermal;
+  const radius = formatSI(setup.particle.radius, "m", 3, true);
+  if (th) {
+    const value = `≥ ${formatNumber(th.temperature, 4, true)} K`;
+    const lim = th.limit;
+    const limitNote = lim
+      ? lim.below_pressure != null
+        ? `it ${lim.what} at ${formatNumber(lim.temperature, 4, true)} K: reached below about ${mbar(lim.below_pressure)} (${lim.source})`
+        : `it ${lim.what} at ${formatNumber(lim.temperature, 4, true)} K: not reached at any pressure (${lim.source})`
+      : "";
+    const hot = th.curve.filter((c) => c.temperature >= th.gas_temperature + 1);
+    return [
+      {
+        id: "temperature",
+        label: "Particle temperature",
+        value,
+        quantity: delta([th.temperature], (v) => `${formatNumber(v, 4, true)} K`),
+        explain: () => ({
+          title: "Particle temperature",
+          meaning:
+            "At least how hot the light the particle absorbs makes it, once the gas and its own glow carry the heat away as fast as it comes in.",
+          value,
+          copy: `${th.temperature} K`,
+          formula: "particle-temperature",
+          inputs: [
+            { symbol: String.raw`P_\mathrm{abs}`, value: formatSI(th.P_abs, "W"), note: "absorbed power at the equilibrium" },
+            { symbol: String.raw`T_\mathrm{gas}`, value: `${formatNumber(th.gas_temperature, 4, true)} K`, note: "the gas and the walls" },
+            { symbol: "p", value: mbar(environmentOf(setup).pressure), note: "pressure" },
+            { symbol: "R", value: radius, note: "radius" },
+            { symbol: String.raw`G_\mathrm{gas}`, value: `${formatSci(th.conductance.gas, 3)} W/K`, note: "heat carried by the gas per kelvin" },
+            { symbol: String.raw`4\varepsilon\sigma A T_\mathrm{gas}^3`, value: `${formatSci(th.conductance.radiation, 3)} W/K`, note: "heat radiated per kelvin, near the gas temperature" },
+            { symbol: String.raw`\alpha, \varepsilon`, value: `${th.accommodation}, ${th.emissivity}`, note: "accommodation and emissivity: 1 loses the most heat, so T is a lower bound" },
+            {
+              symbol: String.raw`T(p)`,
+              value: hot.length ? `${formatNumber(Math.max(...hot.map((c) => c.temperature)), 4, true)} K` : "≈ T_gas",
+              note: hot.length ? `the hottest at any pressure; 1 K above the gas below about ${mbar(Math.max(...hot.map((c) => c.pressure)))}` : "never 1 K above the gas, from 1e-9 to 1e3 mbar",
+            },
+            ...(lim
+              ? [{ symbol: String.raw`T_\mathrm{limit}`, value: `${formatNumber(lim.temperature, 4, true)} K`, note: limitNote }]
+              : []),
+            ...(th.k_over_10 != null
+              ? [{ symbol: String.raw`T(k/10)`, value: `≥ ${formatNumber(th.k_over_10, 4, true)} K`, note: "the material's k is only an upper bound: the same with a tenth of it" }]
+              : []),
+          ],
+          model: model(result, "thermal"),
+        }),
+      },
+    ];
+  }
+  const heat = result.liquid?.heating;
+  if (!heat) return [];
+  const value = `+${formatNumber(heat.rise, 3, true)} K`;
+  return [
+    {
+      id: "temperature",
+      label: "Heating of the bead",
+      value,
+      quantity: delta([heat.rise], (v) => `${formatNumber(v, 3, true)} K`),
+      explain: () => ({
+        title: "Heating of the bead",
+        meaning: "How much warmer than the liquid the absorbed light makes the bead's surface; the liquid around it warms less, falling off with distance.",
+        value,
+        copy: `${heat.rise} K`,
+        formula: "liquid-heating",
+        inputs: [
+          { symbol: String.raw`P_\mathrm{abs}`, value: formatSI(heat.P_abs, "W"), note: "absorbed power at the equilibrium" },
+          { symbol: "R", value: radius, note: "radius" },
+          { symbol: String.raw`\kappa`, value: `${formatNumber(heat.conductivity, 3, true)} W/(m K)`, note: `thermal conductivity of ${heat.liquid}` },
+        ],
+        model: withNote(model(result, "liquid"), "heat leaves by conduction into the liquid (no convection); the liquid warms less with distance, as R / r"),
+      }),
+    },
+  ];
 }

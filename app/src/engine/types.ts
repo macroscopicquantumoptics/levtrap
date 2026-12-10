@@ -28,6 +28,13 @@ export interface Particle {
   density?: number | null;
   /** elementary charges */
   charge?: number;
+  /**
+   * A measured index, or one from refractiveindex.info: rows [wavelength (m), n, k], interpolated
+   * linearly at each beam's wavelength. Overrides the material's index; n or k given override it.
+   */
+  nk?: [number, number, number][] | null;
+  /** Where the table comes from, e.g. "refractiveindex.info: main/Si/nk/Green-2008" (kept, shown). */
+  nk_source?: string | null;
 }
 
 export interface Environment {
@@ -155,6 +162,11 @@ export interface PaulField extends FieldBase {
   r0: number;
   /** m */
   z0: number;
+  /**
+   * m, a linear trap's round rods: the engine computes the radial geometry
+   * factor from them (levtrap.fields.rods), in place of geometry_factors.radial
+   */
+  rod_radius?: number | null;
   geometry_factors?: { radial?: number; axial?: number };
 }
 
@@ -389,6 +401,8 @@ export interface PaulResult {
   a_effective?: Partial<PerAxis<number>>;
   /** micromotion amplitude at the equilibrium [m]; null without an equilibrium */
   micromotion: Vec3 | null;
+  /** the radial geometry factor used: computed from the rods (`rod_radius`) or as entered */
+  radial_factor?: { value: number; source: "rods" | "input" };
 }
 
 /** What a real lens does to its beam (solve._lens_block). */
@@ -608,6 +622,8 @@ export interface Result {
   rates?: Rates | null;
   /** in a liquid (#144), in place of `rates`: what a tweezer is read by */
   liquid?: LiquidBlock;
+  /** in a gas, with light (#160): the particle's own temperature from the light it absorbs */
+  thermal?: ThermalBlock;
   /** with a cavity field (#120); null without an equilibrium */
   cavity?: CavityResult | null;
   /** with light and an equilibrium (#139): whether the particle sits in the dark */
@@ -666,8 +682,37 @@ export interface LightAtParticle {
 }
 
 /** levtrap.rates.liquid_block (#144): the overdamped motion in a liquid. */
+/**
+ * levtrap.thermal.thermal_block (#160): the steady temperature where gas
+ * conduction and thermal radiation carry off the absorbed power. With
+ * accommodation 1 and emissivity 1 they carry off the most: the temperature
+ * is a lower bound.
+ */
+export interface ThermalBlock {
+  /** W */
+  P_abs: number;
+  /** K, at least */
+  temperature: number;
+  /** K above the gas */
+  rise: number;
+  gas_temperature: number;
+  bound: "lower";
+  accommodation: number;
+  emissivity: number;
+  /** W/K: the gas (free-molecular and continuum in series), and radiation linearised at the gas temperature */
+  conductance: { gas: number; free_molecular: number; continuum: number; radiation: number };
+  /** the temperature against the pressure [Pa] */
+  curve: { pressure: number; temperature: number }[];
+  /** where the material's source gives one: the temperature [K] at which it melts, decomposes or softens */
+  limit?: { temperature: number; what: string; source: string; exceeds: boolean; below_pressure: number | null };
+  /** K, with a tenth of the absorbed power, when the material's k is only an upper bound */
+  k_over_10?: number;
+}
+
 export interface LiquidBlock {
   liquid: Liquid;
+  /** in the liquid (#160): the bead's surface temperature rise P_abs / (4πRκ) */
+  heating?: { P_abs: number; rise: number; conductivity: number; liquid: string };
   /** Pa s */
   viscosity: number;
   /** kg/m³: the liquid's density, which buoys the particle under gravity; absent before the buoyancy */

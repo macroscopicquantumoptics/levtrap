@@ -14,27 +14,29 @@
   --border: #d5d9e0;
   --text: #171a21;
   --text-muted: #5a6170;
-  --text-faint: #8a92a0;
+  --text-faint: #646c7a; /* 4.5:1 on --surface-2 and up (WCAG AA, #164) */
   --accent: #c42a3b; /* laser */
   --accent-soft: #fbe6e8;
   --on-accent: #ffffff;
   --field: #0e7490;
   --particle: #6d28d9;
   --ok: #15803d;
-  --warn: #b45309;
+  --warn: #a34a08; /* 5:1 on its tinted backgrounds (#164) */
   --danger: #b91c1c;
   --focus-ring: #2563eb;
+  --on-focus-ring: #ffffff; /* text on a --focus-ring fill: 5.2:1 */
   --shadow: 0 1px 2px rgb(23 26 33 / 6%), 0 4px 16px rgb(23 26 33 / 6%);
 
   /* The three motional axes: one colour each in the scene's axes, the
      results strip and the plots. Validated as a set (app/DESIGN.md). */
   --axis-x: #eb6834;
-  --axis-y: #1baf7a;
-  --axis-z: #2a78d6;
+  /* y and z apart also to protan, deutan and tritan eyes (palette.test.ts, #164) */
+  --axis-y: #11a69c;
+  --axis-z: #0f2699;
 
   /* Two series that are not axes (forward and backward light): validated as
      a pair against each theme's surface, like the axes. */
-  --series-a: #2a78d6;
+  --series-a: #0f2699;
   --series-b: #d0303f;
 
   /* The scene: the table the trap is drawn on, and what stands on it. */
@@ -64,7 +66,7 @@
   --border: #2b3340;
   --text: #e6e8ee;
   --text-muted: #98a0b0;
-  --text-faint: #6b7484;
+  --text-faint: #8a93a3; /* 5:1 on --surface-2 and up (#164) */
   --accent: #ff5c6c;
   --accent-soft: #3a1a20;
   --on-accent: #12060a;
@@ -74,13 +76,14 @@
   --warn: #fbbf24;
   --danger: #f87171;
   --focus-ring: #60a5fa;
+  --on-focus-ring: #0d1015; /* white on this blue is 2.5:1 (#164) */
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
 
   --axis-x: #d95926;
-  --axis-y: #199e70;
-  --axis-z: #3987e5;
+  --axis-y: #00f2d2;
+  --axis-z: #2e5ce6;
 
-  --series-a: #3987e5;
+  --series-a: #2e5ce6;
   --series-b: #e5484d;
 
   --scene: #090c11;
@@ -103,8 +106,11 @@
 :root {
   --font-sans: var(--font-plex), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-jbmono), ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --radius: 10px;
-  --radius-sm: 6px;
+  /* Corners: squarish (#205). Every border-radius goes through one of these. */
+  --radius: 4px;
+  --radius-sm: 2px;
+  --radius-pill: 999px; /* labels and chips stay round */
+  --radius-round: 50%; /* dots and circular buttons */
   --control: 32px; /* height of a button or field */
   --space-1: 4px;
   --space-2: 8px;

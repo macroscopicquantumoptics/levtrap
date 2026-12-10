@@ -60,7 +60,7 @@
   margin-right: 8px;
   border: 2px solid var(--border);
   border-top-color: var(--focus-ring);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   vertical-align: -1px;
   animation: spin 900ms linear infinite;
 }
@@ -123,7 +123,7 @@
 .primary {
   background: var(--focus-ring);
   border-color: var(--focus-ring);
-  color: #ffffff;
+  color: var(--on-focus-ring);
 }
 
 .progress {
@@ -203,7 +203,7 @@
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .table {
@@ -247,7 +247,7 @@
   width: 12px;
   height: 2px;
   margin-right: 4px;
-  border-radius: 1px;
+  border-radius: var(--radius-sm);
   vertical-align: middle;
 }
 
@@ -295,7 +295,7 @@
   height: auto;
   aspect-ratio: 1;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 
@@ -327,7 +327,7 @@
   width: 64px;
   height: 8px;
   margin-right: 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: middle;
   background: linear-gradient(90deg, rgb(42 120 214), rgb(247 247 247), rgb(198 47 46));
 }
@@ -357,4 +357,43 @@
 .designTarget > input {
   margin-bottom: 9px;
   accent-color: var(--focus-ring);
+}
+
+/* How sure? (#159) */
+.spreadInputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.spreadFlips {
+  padding: 6px 8px;
+  border-left: 3px solid var(--warn);
+  font-size: var(--text-sm);
+}
+
+.table .spreadBy {
+  text-align: left;
+}
+
+.spreadBars {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spreadBar {
+  display: inline-block;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: var(--radius-sm);
+  background: currentColor;
+  opacity: 0.6;
+  vertical-align: middle;
 }

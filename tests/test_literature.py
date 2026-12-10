@@ -11,6 +11,7 @@ against each other.
 """
 
 import copy
+import json
 import re
 
 import pytest
@@ -118,6 +119,15 @@ def test_the_table_is_current():
         assert x == pytest.approx(y, rel=0.01, abs=1e-12), f"{a.group()} is now {b.group()}: run python3 -m levtrap.validation"
     for e in REFS["verified"] + REFS["wanted"]:
         assert e["id"] in V.README.read_text()
+
+
+def test_the_sites_report_is_the_readme():
+    """The site's /validation/ page renders app/src/validation/report.json: rendered as markdown it is
+    the README, so the two pages say the same, number for number."""
+    data = json.loads(V.REPORT.read_text(encoding="utf-8"))
+    assert V.readme(data) == V.README.read_text(), "run: python3 -m levtrap.validation"
+    assert [g["id"] for g in data["groups"]] == [g["id"] for g in V.CHECK_GROUPS]
+    assert {p["id"] for p in data["papers"]} == {e["id"] for e in REFS["verified"] + REFS["wanted"]}
 
 
 def test_quantity_names():

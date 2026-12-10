@@ -42,7 +42,7 @@ for (const [view, scheme] of [
       await expect(page.getByTestId("help-version")).toContainText(build.label);
       const validation = page.getByTestId("help-validation");
       await expect(validation).toHaveText("Validation");
-      await expect(validation).toHaveAttribute("href", `${REPO}/blob/main/docs/validation/README.md`);
+      await expect(validation).toHaveAttribute("href", /\/validation\/$/);
       await expect(validation).toHaveAttribute("target", "_blank");
       const tutorials = page.getByTestId("help-tutorials");
       await expect(tutorials).toHaveText("Tutorials");

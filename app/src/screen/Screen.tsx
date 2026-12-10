@@ -13,6 +13,7 @@ import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
 import { PresetPicker } from "./PresetPicker.tsx";
+import type { ViewChoice } from "./scene/space.ts";
 import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
 import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
@@ -21,7 +22,7 @@ import { ShareLink } from "./files/ShareLink.tsx";
 import { PythonDialog } from "./files/PythonDialog.tsx";
 import { pythonSnippet } from "./files/python.ts";
 import { withPattern } from "./files/results.ts";
-import { readLinkFragment } from "./files/setupText.ts";
+import { headlineChanges, linkChangeText, readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
 import { MyTrap } from "./MyTrap.tsx";
@@ -100,6 +101,8 @@ function readParams() {
     // the pinned setup to compare with (#120): it stays pinned whatever opens
     pin: store ? restorePin(store, RESULT_BUILD) : null,
     fromLink: link !== null,
+    // what the link remembers of the build that made it (#161)
+    linkStamp: link?.ok ? (link.stamp ?? null) : null,
     recorded: q.get("recorded") !== "0",
     firstVisit: !preset && !tour && !lesson && !ask && !welcomed && restored.kind === "none" && !link,
     tour,
@@ -146,8 +149,20 @@ function ScreenBody({ engine }: ScreenProps) {
   const realLens = setup.trap.fields.some((f) => f.kind === "beam" && f.focus.kind === "asphere");
   const traced = useAnswer(setup, engine, params.recorded, ["lens"], show.rays && realLens);
   const [tab, setTab] = useState<TabId | null>(null);
+  // the input Find the limit opened Sweep on (#200); a new tick opens it afresh, set to that input
+  const [sweepAsk, setSweepAsk] = useState<{ param: string; tick: number } | null>(null);
+  const findLimit = (param: string) => {
+    setSweepAsk((s) => ({ param, tick: (s?.tick ?? 0) + 1 }));
+    setTab("sweep");
+  };
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(params.firstVisit);
+  // the picker opened by Start over or the File menu (#204): what it loads is one undo step, so Undo takes it back.
+  // On a first visit it starts the history afresh
+  const [startingOver, setStartingOver] = useState(false);
+  // the camera's view (Fit, Along, Side) and whether the scene is in 3D, where the views apply (#204)
+  const [view, setView] = useState<ViewChoice>({ name: "fit", tick: 0 });
+  const [three, setThree] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(() => firstNotice(params));
   const [python, setPython] = useState(false);
   // the guided tour on screen (tour/tours.ts)
@@ -178,6 +193,18 @@ function ScreenBody({ engine }: ScreenProps) {
   useEffect(() => {
     if (params.fromLink) window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }, [params.fromLink]);
+
+  // a link made on another build: once this build has computed the link's setup, whether a headline number moved (#161).
+  // Shown while that setup is on screen, until dismissed
+  const linkKey = useMemo(() => (params.linkStamp && params.restored.kind === "restored" ? canonical(params.restored.setup) : null), [params]);
+  const [linkDismissed, setLinkDismissed] = useState(false);
+  const linkChanged = useMemo(() => {
+    const stamp = params.linkStamp;
+    const r = solving.answer.result;
+    if (!stamp?.check || linkDismissed || linkKey !== setupKey || pending || solving.answer.origin !== "engine" || !r) return null;
+    const changes = headlineChanges(stamp.check, r);
+    return changes.length ? linkChangeText(stamp, changes) : null;
+  }, [params.linkStamp, linkDismissed, linkKey, setupKey, pending, solving.answer]);
 
   // a confirmation goes away by itself; a problem stays until dismissed
   useEffect(() => {
@@ -268,7 +295,10 @@ function ScreenBody({ engine }: ScreenProps) {
     if (g.part) dispatch({ type: "select", id: g.part });
     if (g.tab) setTab(g.tab);
     if (g.more) setExpanded(true);
-    if (g.action === "presets") setPicker(true);
+    if (g.action === "presets") {
+      setStartingOver(true);
+      setPicker(true);
+    }
     else if (g.action === "mytrap") setMyTrap(true);
     else if (g.action === "tour") startTour("screen");
     else if (g.action === "learn") setLearning(true);
@@ -285,6 +315,7 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const closePicker = () => {
     setPicker(false);
+    setStartingOver(false);
     try {
       window.localStorage.setItem(WELCOMED_KEY, "1");
     } catch {
@@ -334,6 +365,10 @@ function ScreenBody({ engine }: ScreenProps) {
           rays={show.rays ? { lenses: realLens ? (traced.answer.result?.lenses ?? null) : null, realLens, pending: traced.pending } : null}
           pattern={show.pattern ? { pattern: radiated.answer.result?.pattern ?? null, pending: radiated.pending, notice: radiated.answer.notice?.text ?? null } : null}
           onScale={(toScale) => setShow((s) => ({ ...s, toScale }))}
+          view={view}
+          cornerViews={narrow}
+          onView={setView}
+          onThree={setThree}
         />
         <TopBar
           name={name}
@@ -343,7 +378,12 @@ function ScreenBody({ engine }: ScreenProps) {
           onRedo={() => dispatch({ type: "redo" })}
           show={show}
           onShow={setShow}
-          onPresets={() => setPicker(true)}
+          onPresets={() => {
+            setStartingOver(true);
+            setPicker(true);
+          }}
+          view={three && !narrow ? view : undefined}
+          onView={setView}
           onTour={startTour}
           status={status}
           files={files}
@@ -368,6 +408,15 @@ function ScreenBody({ engine }: ScreenProps) {
             <strong>{tried.change.label}.</strong> {tried.change.look} Undo goes back.
           </p>
           <button type="button" onClick={() => setTried(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
+
+      {linkChanged && (
+        <div className={styles.notice} data-tone="bad" role="status" data-testid="link-changed">
+          <p>{linkChanged}</p>
+          <button type="button" onClick={() => setLinkDismissed(true)} aria-label="Dismiss">
             ×
           </button>
         </div>
@@ -400,6 +449,7 @@ function ScreenBody({ engine }: ScreenProps) {
             onShow={setShow}
             movable={movable}
             onTab={setTab}
+            onSweep={findLimit}
           />
         </div>
       )}
@@ -426,6 +476,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onPin={pinThis}
           onUnpin={() => setPin(null)}
           saved={savedTitle}
+          sweepAsk={sweepAsk}
         />
       </div>
 
@@ -441,13 +492,13 @@ function ScreenBody({ engine }: ScreenProps) {
         open={picker}
         current={state.preset}
         onPick={(preset) => {
-          dispatch({ type: "load", preset });
+          dispatch({ type: "load", preset, keep: startingOver });
           closePicker();
         }}
         onTry={(preset, change) => {
           // the preset, then the change as one edit: Undo goes back to the preset
           const next = change.apply(preset.setup);
-          dispatch({ type: "load", preset });
+          dispatch({ type: "load", preset, keep: startingOver });
           dispatch({ type: "edit", setup: next, select: null });
           setTried({ key: canonical(next), change });
           closePicker();

@@ -89,6 +89,21 @@ export function formatSci(x: number | null | undefined, sig = 3): string {
   return `${minus(m)} × 10${power < 0 ? "⁻" : ""}${digits}`;
 }
 
+/**
+ * A temperature in kelvin, without "kK" or "MK" (#170): 115876 -> "116 000 K"
+ * (thousands grouped by a narrow space), 300 -> "300 K", 2.5e7 -> "2.50 × 10⁷ K";
+ * below 1 K it takes a prefix, 1.2e-3 -> "1.20 mK".
+ */
+export function formatKelvin(x: number | null | undefined, sig = 3): string {
+  if (x == null || !Number.isFinite(x)) return "—";
+  const abs = Math.abs(x);
+  if (abs !== 0 && abs < 1) return formatSI(x, "K", sig);
+  if (abs >= 1e6) return `${formatSci(x, sig)} K`;
+  const rounded = Number(x.toPrecision(sig));
+  const text = abs >= 1e3 ? Math.round(rounded).toString() : fixedSig(rounded, sig, false);
+  return `${minus(text.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"))} K`;
+}
+
 /** A mass in grams with an SI prefix: 9.215e-18 kg -> "9.22 fg". */
 export function formatMass(kg: number | null | undefined, sig = 3): string {
   return formatSI(kg == null ? kg : kg * 1e3, "g", sig);

@@ -34,16 +34,21 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
   });
 }
 
-test("tabs that cannot compute are greyed, with the reason as the tooltip", async ({ page }) => {
+test("tabs that cannot compute are greyed, and say why at once on hover (#200)", async ({ page }) => {
   // counter-propagating beams have a pattern since #76: a Paul trap without light has none
   await open(page, "preset=paul-linear");
   const radiation = page.getByTestId("tab-radiation");
   await expect(radiation).toHaveAttribute("data-unavailable", "");
-  await expect(radiation).toHaveAttribute("title", /no light/);
-  await expect(page.getByTestId("tab-wavefront")).toHaveAttribute("title", /Asphere 354330-C/);
+  await expect(radiation).toHaveAttribute("data-why", /no light/);
+  await expect(radiation).toHaveAccessibleDescription(/no light/);
+  await expect(page.getByTestId("tab-wavefront")).toHaveAttribute("data-why", /Asphere 354330-C/);
   await expect(page.getByTestId("tab-forces")).not.toHaveAttribute("data-unavailable");
-  // it still opens, to say why
+  // an available tab says what it plots, as its tooltip; its name is its label alone
+  await expect(page.getByTestId("tab-forces")).toHaveAttribute("title", /force on the particle/);
+  await expect(page.getByRole("tab", { name: "Forces", exact: true })).toBeVisible();
+  // the reason shows at once on hover, not after the browser's tooltip delay; it still opens, to say why
   await radiation.hover();
+  await expect(page.getByTestId("tab-why")).toHaveText(/no light/);
   await shot(page, "ui-polish-tabs-desktop-light");
   await radiation.click();
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "radiation");

@@ -18,7 +18,7 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu and name (top left), undo · show · redo (top centre), help and theme (top right), "Add field" and the environment (bottom left). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), "Add field" and the environment (bottom left). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
 | **Results strip** | Three frequencies, the depth and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
@@ -86,7 +86,7 @@ read off the engine, and `tries.test.ts` runs the engine for each change
 and checks its line against the numbers. On a phone, Play sits in the
 scene's lower left corner, as on the desktop: a button on the drawing is
 found by looking at it, while Motion in the Show menu is two taps away and
-hidden behind a menu (the axes, the scale bar, "Not to scale" and the view
+hidden behind a menu (the axes, the scale bar, Sketch | To scale and the view
 buttons are on the right; an e2e test checks Play overlaps none of them at
 320 and 375 px).
 
@@ -134,14 +134,19 @@ loaded).
   is a symbol of the focusing optic, placed where the cone is 40 % of the
   view wide), and a particle that would be smaller than 4.5 px. Such a particle
   is drawn larger inside a dotted ring, and its label says "enlarged".
-* **The scale toggle** (lower right, above the scale bar) says "Not to scale"
-  while anything drawn is not (its tooltip lists what: the lens symbol, an
-  enlarged particle, magnified motion). Pressed, it reads "To scale": the
+* **Sketch | To scale** (lower right, above the scale bar; #206) is a
+  two-button switch styled like the views, the current one highlighted.
+  Sketch's tooltip lists what it changes: the lens symbol, an enlarged
+  particle, magnified motion. To scale draws the
   particle at its true size, the beam's waist and cone as they are (they
   always are), the motion not magnified, and the ideal lens's symbol left
   out (an ideal lens has only an NA, no size or distance): its cone runs on
   and its label waits at the edge of the view. A real lens and a mirror are
-  always drawn to scale. Show → To scale is the same switch.
+  always drawn to scale. Show → To scale is the same switch. To scale, a
+  particle smaller than 4.5 px gets a thin ring where it is, its size
+  ("particle, 2 µm across") and Zoom to particle, which keeps the direction
+  and zooms to it. The scale bar stays in both: the waist and cone are
+  always at their true size.
 * **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic
@@ -310,7 +315,7 @@ is 1 in vacuum.
 Numbers have three significant figures and an SI prefix ("96.8 kHz").
 Each frequency carries a short line in its axis colour; the text itself
 stays in the text colour. The depth is in k_BT, with the same in kelvin
-beside it ("386 k_BT 116 kK"). Below 900 px the four numbers share the
+beside it ("386 k_BT 116 000 K"). Below 900 px the four numbers share the
 width: the kelvin figure goes on its own line under the k_BT, and a value
 that still does not fit wraps inside its tile. Below 520 px the figures get
 smaller, and smaller again below 360 px, so each frequency keeps one line.
@@ -370,29 +375,31 @@ stale number on screen for ten seconds is worse than "No result yet": a
 fixed bug would come back until the engine answers. An answer from an engine
 of another build than the page's (#96) is not kept either.
 
-**Compare with a pinned setup** (#120, `src/screen/compare.ts`). **Pin**,
-beside More (its icon only on a phone), pins the setup on screen with its
-result. While you edit, a line across the top of the strip says what the
-numbers are compared with: "Compared with Optical tweezer · verdict
-unchanged" (or "verdict changed: was stable trap"), and **Unpin** ends it.
-Each headline number gets a small line under it: a ratio for what scales
-(the frequencies, the depth: "×0.470"), and "same" when it reads the same at
-three figures. Under More every row compares the same way: a ratio for the
+**Compare with a pinned setup** (#120, #201, `src/screen/compare.ts`).
+**Pin to compare**, an outlined button beside More (its icon only on a
+phone), pins the setup on screen with its result; while a setup is pinned
+**Unpin** takes its place. While you edit, a line across the top of the
+strip says what the numbers are compared with and what differs: "Compared
+with Optical tweezer · 1064 nm → 1550 nm · verdict unchanged" (or "verdict
+changed: was stable trap"), and **Pin this instead** at its end. Each
+headline number gets a line under it: a ratio for what scales (the
+frequencies, the depth: "▼ ×0.470"), green with ▲ when it went up, amber
+with ▼ when down, and "same" when it reads the same at three figures. Under More every row compares the same way: a ratio for the
 stiffness, mass, powers, damping, reheating, recoil and pressures; a
 difference for what can be zero or change sign (the position, Mathieu a,
 the lens's focus shift and clipping, the mirror's share and angle: "−216
 nm"); a row without numbers compares as shown ("was spirals out below 65.4
 mbar"), and one the pinned setup has not got is "new". An explanation
 names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
-On a phone the line keeps to one row: "Compared with" goes, a long name is
-cut short, Unpin stays. The pin is kept in the browser beside the autosave
+On a phone the line keeps to one row: "Compared with" and Pin this instead
+go, and a long name is cut short. The pin is kept in the browser beside the autosave
 (`levtrap.pin`), with its result and that result's build; after a reload
 from another build the engine computes the pinned setup again. Pinning the
 setup on screen while it is the pinned one is disabled; pinning another
 replaces the pin.
 
 The line at the right of the tabs says where the numbers came from:
-"Recorded from the engine for this preset" or "Computed in 240 ms".
+"Saved numbers for this preset; recomputed as soon as you change anything" or "Computed in 240 ms".
 While the engine loads in the browser it counts the download in megabytes:
 "Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
 come first, so a line cut short on a tablet still shows them, and its
@@ -428,6 +435,14 @@ tooltip (#81): Radiation without light or with an asphere or a mirror (any
 other beams have a pattern: counter-propagating and crossed beams, coherent or
 not, #76); Heating and Spectrum without light; Wavefront without an asphere;
 Stability without a Paul trap (#120) (`src/screen/plots/availability.ts`).
+
+On a wide screen the drawer's top edge is a handle (#199): drag it, or focus
+it and press Up or Down (Home and End for the least and the most), to make
+the plots taller or shorter. Double-clicking it, or the button above Close,
+gives the plots all the room the scene can spare and then puts them back.
+The scene always keeps 220 px above the dock, and the drawer is never less
+than 160 px. The height is remembered in this browser (`levtrap.drawer`). A
+phone keeps the fixed drawer for now. `src/screen/drawerSize.ts`.
 It still opens, to say the same.
 
 On a phone the nine tabs do not fit; the row scrolls sideways (#103). The
@@ -446,7 +461,7 @@ and the parts row.
 | Forces | The force along each eigen-axis of the trap, through the equilibrium. "Dipole approximation" draws the same with the light as a point dipole, dashed: where Mie theory matters shows. |
 | Potential | The potential along each axis in k_BT (the force integrated from the equilibrium), and the harmonic trap of the same stiffness dashed: anharmonicity shows where they part. Its barriers are the depths in the strip. |
 | Design | The inverse of a sweep: type the trap you want (f_x, f_y, f_z and the depth, each ticked to aim for it; they start at the trap's own numbers) and tick the inputs that may change (by default a beam's power and NA, or a Paul trap's RF voltage and frequency). Find searches with Nelder–Mead on Σ ln²(achieved / wanted), one solve per trial (at most 40, following one trap), each input on a scale that keeps it allowed (log for a positive input, logistic for an NA or a pair's power share, linear for a phase, #79). The table gives now, wanted and found; Apply puts the values found into the setup (one undo step). With fewer inputs than targets it finds the best compromise. Power is an exact scale for a trap of light only (no gravity, no Paul trap; #102): every force goes as the power, so the equilibrium stays, each frequency goes as √P and the depth as P. A power scale (the only beam's power, or *All beams · power*, offered with two beams or more and ticked by default then; one beam's power among several is not one, since it changes the split) is not searched: its best value is fitted in closed form, ln s = −Σ p d / Σ p² with d = ln(achieved / wanted) and p = ½ for a frequency, 1 for the depth. Alone, it is set in one step and checked with one solve; only if the check misses (a stale result, rounding, the trap lost) is it fitted again from that solve, at most `SCALE_STEPS` (3) checks in all, plus one solve first when there is no current result. With other inputs, Nelder–Mead searches those and fits the scale for each trial, then one solve checks the best (a second only if that solve fails; if both fail, the table says the values are predicted, not yet checked). The total power stays between 1 µW and 100 W: a scale beyond is clamped, and the table says so. Gravity or a Paul trap, or a target that is not a power law of the scale, fall back to the plain search. `src/screen/plots/design.ts`. |
-| Sweep | Any input of the setup (power, wavelength, NA, radius, charge, RF voltage and frequency, pressure, temperature…) against a headline number (the frequencies, the depth, the position along the beam, the scattered power). One solve per value, with progress and Cancel; the values without a stable trap are shaded. "Follow one trap" (on by default, #50) starts each value from the equilibrium found at the one before (continuation); where that trap vanished and the engine searched afresh, a line marks the jump and the progress counts them. Outputs also include the absorbed power and the recoil heating per mode. An NA sweep changes only the NA of an ideal lens and keeps its mapping and filling (#72); a lens given by waist or half-angle starts from its own NA (the Inspector's relation) and becomes an NA lens of the same model. Log spacing starts on only when the range spans a decade or more (the default range of radius, pressure and RF frequency; a 290–310 nm scan is linear); the box overrides it. The particle's density is an input of every trap, and its refractive index of every trap with light (#120): a material's index at the beam's wavelength becomes a typed n that keeps the material's k and density, so it is offered only where the material has data there and, for a material, only when all beams have one wavelength (one n would replace its index at each colour); it runs ±0.5 about its own, from no lower than 1. Neither is a knob of Design. Beams that interfere add two inputs (#79): the phase of each beam of a coherent group but the first (0 to 2π; only differences matter), and, for a pair, the share of its power in the second beam at the same total (0 to 1). The output "Information collected (a lens)" plots the fraction of the position information a lens collects (Tebbenjohanns et al., PRA 100, 043821), chosen by lens (backward, forward, both, or a side lens on the x or y axis as on the Radiation tab, #97), axis (x, y, z, or all three) and NA (the trapping lens's, which follows an NA sweep of the widest beam going the first beam's way, or one of the engine's NAs in steps of 0.05; the engine gives a side lens only at those, so choosing one moves the NA from the trapping lens's to 0.5 and greys that option out): each value then solves with the radiation pattern, as the Radiation tab reads it; it is greyed out when the pattern cannot be computed, and a sweep run for another output asks to be run again. `src/screen/plots/sweep.ts`.|
+| Sweep | Any input of the setup (power, wavelength, NA, radius, charge, RF voltage and frequency, pressure, temperature…) against a headline number (the frequencies, the depth, the position along the beam, the scattered power). One solve per value, with progress and Cancel; the values without a stable trap are shaded. Each edge between a stable value and an unstable one is marked with its value, on the plot and in the progress line: "stable up to 310 nm (diameter 620 nm)" or "stable from 0.381", halfway between the two values, so it is known to within half a step (#199). A value the engine refused is a gap, not an edge. "Follow one trap" (on by default, #50) starts each value from the equilibrium found at the one before (continuation); where that trap vanished and the engine searched afresh, a line marks the jump and the progress counts them. Outputs also include the absorbed power and the recoil heating per mode. An NA sweep changes only the NA of an ideal lens and keeps its mapping and filling (#72); a lens given by waist or half-angle starts from its own NA (the Inspector's relation) and becomes an NA lens of the same model. Log spacing starts on only when the range spans a decade or more (the default range of radius, pressure and RF frequency; a 290–310 nm scan is linear); the box overrides it. The particle's density is an input of every trap, and its refractive index of every trap with light (#120): a material's index at the beam's wavelength becomes a typed n that keeps the material's k and density, so it is offered only where the material has data there and, for a material, only when all beams have one wavelength (one n would replace its index at each colour); it runs ±0.5 about its own, from no lower than 1. Neither is a knob of Design. Beams that interfere add two inputs (#79): the phase of each beam of a coherent group but the first (0 to 2π; only differences matter), and, for a pair, the share of its power in the second beam at the same total (0 to 1). The output "Information collected (a lens)" plots the fraction of the position information a lens collects (Tebbenjohanns et al., PRA 100, 043821), chosen by lens (backward, forward, both, or a side lens on the x or y axis as on the Radiation tab, #97), axis (x, y, z, or all three) and NA (the trapping lens's, which follows an NA sweep of the widest beam going the first beam's way, or one of the engine's NAs in steps of 0.05; the engine gives a side lens only at those, so choosing one moves the NA from the trapping lens's to 0.5 and greys that option out): each value then solves with the radiation pattern, as the Radiation tab reads it; it is greyed out when the pattern cannot be computed, and a sweep run for another output asks to be run again. `src/screen/plots/sweep.ts`.|
 | Radiation | Where the scattered light goes, in two planes through the beam axis (polar); the fraction a lens of each NA collects, forward, backward and the two together (their cones never overlap for NA ≤ n, so the fractions add); and the fraction of the position information a lens collects, per axis, for a lens chosen backward, forward, forward + backward, or at the side on the x or y axis (#75). The trapping lens's NA is marked, and a line under the plot gives what lenses of that NA collect: the trapping lens itself looking back, one of the same NA opposite it, and both. With several beams (#76) the pattern is that of all of them (beams that interfere scatter their summed field; the others add their light), and the trapping lens is the one the first beam goes through: forward and backward at its NA are along and against that beam. Beams going the same way as the first (the same direction, not merely the same axis) share that lens, so its NA is the largest of theirs, at most n (#97). In the WS₂ bottle beam Beam 1 has NA 0.30 and Beam 2 NA 0.71: the lens has NA 0.71. With several beams the line says whose NA it is. |
 | Heating | The reheating rate of each mode against pressure (10⁻⁹ to 10³ mbar), with photon recoil alone dashed, the setup's pressure marked, and a dot where recoil and gas heat equally. When the force has a curl, the pressures below which the particle spirals out are shaded and the threshold is marked ("spirals out below 65.4 mbar", #101). "At 1e-6 mbar" shows the rates as a table. |
 | Wavefront | For a real lens (#49): the wavefront error about its best focus across the beam on the lens, on a diverging scale (red ahead, blue behind a perfect converging wave), with its intensity-weighted rms, the lens readout's number. Tilt and defocus are taken out (the focus moved instead). Without a real lens the tab says how to choose one. |

@@ -49,7 +49,7 @@
   width: 32px;
   height: 32px;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -108,7 +108,7 @@
   gap: 8px;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
@@ -124,7 +124,7 @@
 .primary {
   background: var(--focus-ring);
   border-color: var(--focus-ring);
-  color: #ffffff;
+  color: var(--on-focus-ring);
 }
 
 .error {
@@ -139,7 +139,7 @@
   gap: 6px;
   width: 100%;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 

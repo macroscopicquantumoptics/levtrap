@@ -17,7 +17,7 @@ import { beamRadius, scaleBar, unit } from "../scene/geometry.ts";
 import { lightColor } from "../scene/light.ts";
 import { LENSES } from "../../engine/lenses.ts";
 import { mirrorSag } from "../../engine/mirrors.ts";
-import { beamGeometry, electrodeExtent, fitScene, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewName } from "../scene/space.ts";
+import { beamGeometry, electrodeExtent, fitScene, sketchedRods, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewChoice, VIEWS } from "../scene/space.ts";
 import type { SceneProps } from "../Scene.tsx";
 import { usePalette } from "./palette.ts";
 import { facingPlane, planeName } from "../scene/slice.ts";
@@ -92,24 +92,23 @@ interface CameraState {
 }
 
 const MIN_PARTICLE_PX = 4.5;
+/** px: the particle's radius after Zoom to particle (#206) */
+const ZOOM_PARTICLE_PX = 40;
 /** px: the radiation pattern's largest radius, at the fitted scale */
 const LOBE_PX = 80;
 /** Half the width of the view buttons (Fit, Along, Side), px, as drawn by Scene.module.css .views. */
 const VIEW_BUTTONS_HALF = 68;
+/** Half the width of Sketch | To scale, px (#206). */
+const SCALE_SWITCH_HALF = 62;
 
 /** to scale, an ideal lens (it has no size or distance) is drawn this many half-views upstream: out of the view */
 const IDEAL_LENS_AWAY = 20;
-const VIEWS: { name: ViewName; label: string; title: string }[] = [
-  { name: "fit", label: "Fit", title: "Show the whole trap" },
-  { name: "along", label: "Along", title: "Look along the beam" },
-  { name: "side", label: "Side", title: "Look from the side" },
-];
+const FIT: ViewChoice = { name: "fit", tick: 0 };
 
-export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, onReady }: Scene3DProps) {
+export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
-  const [view, setView] = useState<{ name: ViewName; tick: number }>({ name: "fit", tick: 0 });
   const down = useRef<{ x: number; y: number } | null>(null);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
@@ -191,6 +190,16 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   if (beams.some((b) => !b.asphere && !b.mirror) && !overlays.toScale) offScale.push("the lens is a symbol, drawn near the focus");
   if (enlarged) offScale.push("the particle is enlarged");
   if (cavities.length) offScale.push("the cavity's mirrors are drawn at the edge of the view");
+  if (!overlays.toScale && pauls.some(({ f }) => sketchedRods(f))) offScale.push("the rods are drawn thin (to scale, round rods that act like ideal hyperbolic electrodes are wider than the gap)");
+  // what the sketch changes, for its tooltip while the scene is drawn to scale (#206)
+  const sketchOff = [
+    ...(beams.some((b) => !b.asphere && !b.mirror) ? ["the lens is drawn as a symbol near the focus"] : []),
+    ...(trueRadius * pxPerMetre < MIN_PARTICLE_PX ? ["the particle is enlarged"] : []),
+    ...(cavities.length ? ["the cavity's mirrors are drawn at the edge of the view"] : []),
+    ...(pauls.some(({ f }) => sketchedRods(f)) ? ["the rods are drawn thin"] : []),
+    ...(overlays.motion ? ["the motion is magnified"] : []),
+  ];
+  const tiny = overlays.toScale && trueRadius * pxPerMetre < MIN_PARTICLE_PX;
 
   // ---- motion (the Play button): thermal at the gas temperature, slowed down ----------------
   const temperature = environmentOf(setup).temperature;
@@ -255,7 +264,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     spots.push({ part: part(`field:${index}`), x, y: y - 12, anchor: project(end) });
   }
   for (const { f, index } of pauls) {
-    const ext = electrodeExtent(f);
+    const ext = electrodeExtent(f, overlays.toScale);
     const [x, y] = project(plus([0, 0, 0], upScreen, Math.max(ext[0], ext[1])));
     spots.push({ part: part(`field:${index}`), x, y: y - 20, anchor: project([0, 0, 0]) });
   }
@@ -331,7 +340,11 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   // beams on one axis put their labels on one spot: stagger them so none covers another (#81)
   // the view buttons (Fit, Along, Side) sit in the room's top right corner: a label moves off them as off another label
   const viewButtons = { x: right - 8 - VIEW_BUTTONS_HALF, y: top + 4 + 13, half: VIEW_BUTTONS_HALF };
-  const staggered = staggerLabels([viewButtons, ...laid], top + 14, bottom - 14).slice(1);
+  // labels keep clear of the view buttons (on a phone, in the corner) and of Sketch | To scale and the scale bar (#206)
+  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: bottom - 66 - 13, half: SCALE_SWITCH_HALF };
+  const scaleBarBox = { x: barRight - bar.px / 2, y: bottom - 24, half: bar.px / 2 + 8 };
+  const obstacles = [...(cornerViews ? [viewButtons] : []), scaleSwitch, scaleBarBox];
+  const staggered = staggerLabels([...obstacles, ...laid], top + 14, bottom - 14).slice(obstacles.length);
   const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
 
   // ---- the notes over the corner, bottom up ---------------------------------------------------
@@ -424,7 +437,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         <directionalLight position={[-3, 5, -2]} intensity={2.2} />
         <directionalLight position={[4, -1, 3]} intensity={0.6} />
         {pauls.map(({ f, index }) => (
-          <PaulTrap key={index} id={`field:${index}`} paul={f} palette={palette} picking={picking} />
+          <PaulTrap key={index} id={`field:${index}`} paul={f} toScale={overlays.toScale} palette={palette} picking={picking} />
         ))}
         {cavities.map(({ f, index }) => (
           <Cavity key={index} id={`field:${index}`} cavity={f} halfView={fit.halfView} palette={palette} picking={picking} />
@@ -516,40 +529,62 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         </g>
       </svg>
 
-      <button
-        type="button"
-        className={styles.scaleToggle}
-        style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}
-        data-testid="scale-toggle"
-        data-to-scale={overlays.toScale || undefined}
-        aria-pressed={overlays.toScale}
-        title={
-          overlays.toScale
-            ? "Drawn to scale: the particle, the beam's waist and cone at their true sizes. The ideal lens has no size, so it is left out. Click to draw it as a sketch again."
-            : offScale.length
-              ? `Not to scale: ${offScale.join("; ")}. Click to draw to scale.`
-              : "Everything drawn is at its true size. Click to keep it so."
-        }
-        onClick={() => onScale?.(!overlays.toScale)}
-      >
-        {overlays.toScale || !offScale.length ? "To scale" : "Not to scale"}
-      </button>
-
-      <div className={styles.views} role="group" aria-label="View" style={{ right: inset.right + 8, top: inset.top + 4 }}>
-        {VIEWS.map((v) => (
-          <button
-            key={v.name}
-            type="button"
-            className={styles.view}
-            title={v.title}
-            data-testid={`view-${v.name}`}
-            aria-pressed={view.name === v.name}
-            onClick={() => setView((s) => ({ name: v.name, tick: s.tick + 1 }))}
-          >
-            {v.label}
-          </button>
-        ))}
+      {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
+      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}>
+        <button
+          type="button"
+          className={styles.view}
+          data-testid="scale-sketch"
+          aria-pressed={!overlays.toScale}
+          title={
+            offScale.length || overlays.toScale
+              ? `Sketch: ${(overlays.toScale ? sketchOff : offScale).join("; ") || "everything at its true size"}. The beam's waist and cone are at their true size, so the scale bar holds.`
+              : "Everything drawn is at its true size."
+          }
+          onClick={() => overlays.toScale && onScale?.(false)}
+        >
+          Sketch
+        </button>
+        <button
+          type="button"
+          className={styles.view}
+          data-testid="scale-true"
+          aria-pressed={overlays.toScale}
+          title="To scale: the particle, the beam's waist and cone at their true sizes. The ideal lens has no size, so it is left out."
+          onClick={() => !overlays.toScale && onScale?.(true)}
+        >
+          To scale
+        </button>
       </div>
+
+      {/* to scale, a particle too small to see: a ring where it is, and a way to zoom to it (#206) */}
+      {tiny && camera && (
+        <div className={styles.locator} style={{ left: P[0], top: P[1] }} data-testid="particle-locator">
+          <span className={styles.locatorRing} aria-hidden="true" />
+          <span className={styles.locatorText}>particle, {formatSI(2 * trueRadius, "m", 3, true)} across</span>
+          <button type="button" className={styles.view} data-testid="zoom-to-particle" onClick={() => onView?.({ name: view.name, tick: view.tick + 1, focus: { target: equilibrium, pxPerMetre: Math.min(ZOOM_PARTICLE_PX / trueRadius, 2e9) } })}>
+            Zoom to particle
+          </button>
+        </div>
+      )}
+
+      {cornerViews && (
+        <div className={styles.views} role="group" aria-label="View" style={{ right: inset.right + 8, top: inset.top + 4 }}>
+          {VIEWS.map((v) => (
+            <button
+              key={v.name}
+              type="button"
+              className={styles.view}
+              title={v.title}
+              data-testid={`view-${v.name}`}
+              aria-pressed={view.name === v.name}
+              onClick={() => onView?.({ name: v.name, tick: view.tick + 1 })}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {labels && (
         <div className={base.labels}>
@@ -616,7 +651,7 @@ interface RigProps {
   fitKey: string;
   /** m: the farthest anything drawn is from the target */
   extent: number;
-  view: { name: ViewName; tick: number };
+  view: ViewChoice;
   /** px from the canvas centre to where the trap centre is drawn */
   offset: { x: number; y: number };
   onCamera(state: CameraState): void;
@@ -680,14 +715,16 @@ function CameraRig({ setup, fit, fitKey, view, extent, offset, onCamera }: RigPr
   // fit: on a new setup scale, and on Fit / Along / Side
   useLayoutEffect(() => {
     const { setup: s, fit: f, view: v, extent: e } = latest.current;
-    const dir = viewDirection(v.name, s);
-    const target = new Vector3(...toWorld(f.target));
+    const c0 = controls.current;
+    // zoom to a point: keep the direction looked from, move the target, set the scale
+    const dir: Vec3 = v.focus && c0 ? (camera.position.clone().sub(c0.target).normalize().toArray() as Vec3) : viewDirection(v.name, s);
+    const target = new Vector3(...toWorld(v.focus?.target ?? f.target));
     const distance = 40 * Math.max(f.halfView, e) * WORLD;
     camera.up.set(0, 1, 0);
     camera.position.copy(target).addScaledVector(new Vector3(...dir), distance);
     camera.near = distance * 1e-3;
     camera.far = 2 * distance;
-    camera.zoom = f.pxPerMetre / WORLD;
+    camera.zoom = (v.focus?.pxPerMetre ?? f.pxPerMetre) / WORLD;
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     const c = controls.current;

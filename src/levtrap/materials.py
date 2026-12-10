@@ -62,8 +62,30 @@ Sources
       https://www.ioffe.ru/SVA/NSM/Semicond/GaP/mechanic.html: density
       4.138 g/cm^3.
 
+[G08] M. A. Green, "Self-consistent optical parameters of intrinsic
+      silicon at 300 K including temperature coefficients", Sol. Energy
+      Mater. Sol. Cells 92, 1305 (2008), doi:10.1016/j.solmat.2008.06.009:
+      tabulated n, k of Si, 0.25-1.45 um (k from band-to-band absorption).
+[JC72] P. B. Johnson and R. W. Christy, "Optical constants of the noble
+      metals", Phys. Rev. B 6, 4370 (1972), doi:10.1103/PhysRevB.6.4370:
+      tabulated n, k of Au and Ag, 0.188-1.937 um.
+[D51] J. R. Devore, "Refractive indices of rutile and sphalerite", J. Opt.
+      Soc. Am. 41, 416 (1951), doi:10.1364/JOSA.41.000416: rutile TiO2,
+      ordinary ray, n_o^2 = 5.913 + 0.2441 / (l^2 - 0.0803), 0.43-1.53 um.
+      Rutile is birefringent (n_e is about 0.29 higher); a sphere of it is
+      modelled with n_o.
+[B87] J. K. Burdett, T. Hughbanks, G. J. Miller, J. W. Richardson and J. V.
+      Smith, "Structural-electronic relationships in inorganic solids:
+      powder neutron diffraction studies of the rutile and anatase
+      polymorphs of titanium dioxide at 15 and 295 K", J. Am. Chem. Soc.
+      109, 3639 (1987), doi:10.1021/ja00246a021: rutile a = 4.5937 A,
+      c = 2.9587 A at 295 K, so 2 TiO2 (79.866 u) per cell: 4250 kg/m^3.
+[ZT20] Zhang et al. (the same paper as [Z20]): PMMA (Tomson), tabulated n, k
+      0.4-2 um in 10 nm steps.
+
 The source tables were read from the refractiveindex.info database: its
-data sets for [P23], [PT64], [L15], [Z20], [B65] and [K21] (it names the [PT64] set
+data sets for [P23], [PT64], [L15], [Z20], [B65], [K21], [G08], [JC72], [D51] and [ZT20]
+(levtrap._nk_tables holds the long tables verbatim; it names the [PT64] set
 "Phillip", a misspelling of Philipp).  Where a preset wavelength
 falls between two rows of a table, the value is interpolated linearly in
 wavelength between them, as refractiveindex.info does; the rows are quoted
@@ -76,7 +98,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-__all__ = ["Material", "MATERIALS", "get_material"]
+from . import _nk_tables as NK
+
+__all__ = ["Material", "MATERIALS", "get_material", "valid_range", "range_text"]
 
 
 @dataclass(frozen=True)
@@ -87,12 +111,22 @@ class Material:
     sellmeier: tuple | None = None  # (B1,C1,B2,C2,B3,C3) with C in um^2
     sellmeier_range: tuple = (0.0, 0.0)  # metres
     source: str = ""
+    #: a tabulated n, k over a range: rows (wavelength m, n, k), ascending, interpolated linearly
+    #: in wavelength between rows (as refractiveindex.info does)
+    nk: tuple = ()
 
     def index(self, wavelength: float, rtol: float = 2e-3):
         """Complex refractive index at ``wavelength`` [m] and validity flag."""
         for wl, n in self.table.items():
             if abs(wavelength - wl) <= rtol * wl:
                 return complex(n), True
+        # the table's ends with nk_at's slack: its last row 1.4500e+00 um is 1.4499999999999999e-06 m, and a beam
+        # typed at 1450 nm (1.45e-06) is at that row, not past it
+        if self.nk and self.nk[0][0] * (1 - 1e-9) <= wavelength <= self.nk[-1][0] * (1 + 1e-9):
+            w = np.array([r[0] for r in self.nk])
+            n = float(np.interp(wavelength, w, [r[1] for r in self.nk]))
+            k = float(np.interp(wavelength, w, [r[2] for r in self.nk]))
+            return complex(n, k), True
         if self.sellmeier and self.sellmeier_range[0] <= wavelength <= self.sellmeier_range[1]:
             lu2 = (wavelength * 1e6) ** 2
             B1, C1, B2, C2, B3, C3 = self.sellmeier
@@ -138,12 +172,24 @@ _POLYSTYRENE = {532e-9: 1.595582 + 5.636e-7j, 1064e-9: 1.569364 + 9.232e-7j, 155
 # there ([K21]: k = 0.047).
 _GAP = {1064e-9: 3.105696 + 0j, 1550e-9: 3.054325 + 0j}
 
+def _rows(table) -> tuple:
+    """levtrap._nk_tables rows (um, n, k as strings) in metres and floats."""
+    return tuple((float(w) * 1e-6, float(n), float(k)) for w, n, k in table)
+
+
+def _devore_rutile() -> tuple:
+    """[D51]'s ordinary index of rutile, tabulated every 10 nm over its range (k = 0)."""
+    wl = np.round(np.arange(0.43, 1.5301, 0.01), 2)
+    return tuple((float(w) * 1e-6, float(np.sqrt(5.913 + 0.2441 / (w * w - 0.0803))), 0.0) for w in wl)
+
+
 MATERIALS = {
     "SiO2": Material("SiO2", 2200.0, {1550e-9: 1.44 + 2.55e-16j}, _MALITSON, (0.21e-6, 3.71e-6),
                      "n: Malitson (1965) Sellmeier; density: Brückner (1970), fused silica; "
                      "k (1550 nm): arXiv:2607.09896 Table I"),
     "Si": Material("Si", 2330.0, {1550e-9: 3.48 + 5.30e-11j}, None, (0, 0),
-                   "arXiv:2607.09896 Table I (1550 nm only)"),
+                   "n, k: Green, Sol. Energy Mater. Sol. Cells 92, 1305 (2008), 0.25-1.45 um (300 K); "
+                   "1550 nm: arXiv:2607.09896 Table I", nk=_rows(NK.SI_GREEN)),
     "WS2": Material("WS2", 7500.0, {1550e-9: 3.79 + 2.83e-10j}, None, (0, 0),
                     "arXiv:2607.09896 Table I (1550 nm only; k is an upper bound)"),
     "MoS2": Material("MoS2", 5060.0, {1550e-9: 3.76 + 2.37e-11j}, None, (0, 0),
@@ -167,7 +213,64 @@ MATERIALS = {
     "GaP": Material("GaP", 4138.0, _GAP, None, (0, 0),
                     "n: Bond, J. Appl. Phys. 36, 1674 (1965), 1064 and 1550 nm; k = 0 (below 5e-6): "
                     "Khmelevskaia et al., Appl. Phys. Lett. 118, 201101 (2021); density: Ioffe NSM archive"),
+    "TiO2": Material("TiO2", 4250.0, {}, None, (0, 0),
+                     "rutile, ordinary ray (it is birefringent: the sphere takes n_o): Devore, J. Opt. Soc. Am. 41, "
+                     "416 (1951), 0.43-1.53 um, k = 0; density from the lattice constants of Burdett et al. (1987)",
+                     nk=_devore_rutile()),
+    "PMMA": Material("PMMA", 1180.0, {}, None, (0, 0),
+                     "n, k: Zhang et al., Appl. Opt. 59, 2337 (2020), 0.4-2 um; density: Polymer Handbook (1999), "
+                     "1.17-1.20 g/cm^3", nk=_rows(NK.PMMA_ZHANG)),
+    "Au": Material("Au", 19300.0, {}, None, (0, 0),
+                   "n, k: Johnson and Christy, Phys. Rev. B 6, 4370 (1972), 0.19-1.94 um; density: CRC Handbook "
+                   "105th ed.; strongly absorbing: see the particle temperature", nk=_rows(NK.AU_JC)),
+    "Ag": Material("Ag", 10500.0, {}, None, (0, 0),
+                   "n, k: Johnson and Christy, Phys. Rev. B 6, 4370 (1972), 0.19-1.94 um; density: CRC Handbook "
+                   "105th ed.; strongly absorbing: see the particle temperature", nk=_rows(NK.AG_JC)),
 }
+
+
+def valid_range(name: str) -> list[tuple[float, float]]:
+    """Where a preset has n and k [m]: each tabulated wavelength (as a point), the tabulated range, the
+    Sellmeier range; merged, ascending."""
+    m = MATERIALS[name]
+    spans = [(wl, wl) for wl in m.table]
+    if m.nk:
+        spans.append((m.nk[0][0], m.nk[-1][0]))
+    if m.sellmeier:
+        spans.append(tuple(m.sellmeier_range))
+    spans.sort()
+    out: list[list[float]] = []
+    for lo, hi in spans:
+        if out and lo <= out[-1][1] * (1 + 2e-3):
+            out[-1][1] = max(out[-1][1], hi)
+        else:
+            out.append([lo, hi])
+    return [(lo, hi) for lo, hi in out]
+
+
+def markdown_table() -> str:
+    """docs/materials.md's table: every preset, where it has data, its density and its source
+    (tests/test_materials.py checks the file is current; ``python3 -m levtrap.materials`` writes it)."""
+    from .thermal import MATERIAL_LIMITS
+
+    lines = ["| Material | n, k at | n at 1064 nm | Density [kg/m³] | Limit | Source |", "|---|---|---|---|---|---|"]
+    for name, m in MATERIALS.items():
+        at = get_material(name, 1064e-9)
+        n1064 = f"{at['n']:.4f}" + (f" + {at['k']:.3g}i" if at["k"] > 1e-12 else "") if at["valid"] else "—"
+        lim = MATERIAL_LIMITS.get(name)
+        limit = f"{lim[1]} at {lim[0]:.0f} K" if lim else "—"
+        lines.append(f"| {name} | {range_text(name)} | {n1064} | {m.density:.0f} | {limit} | {m.source} |")
+    return "\n".join(lines) + "\n"
+
+
+def range_text(name: str) -> str:
+    """Where a preset has data, in words: "1550 nm only", "0.21-3.71 um", "0.25-1.45 um and 1550 nm"."""
+    parts = []
+    for lo, hi in valid_range(name):
+        parts.append(f"{lo * 1e9:.0f} nm" if hi - lo < 1e-12 else f"{lo * 1e6:.2f}-{hi * 1e6:.2f} um")
+    if len(parts) == 1 and "nm" in parts[0]:
+        return parts[0] + " only"
+    return " and ".join(parts)
 
 
 def get_material(name: str, wavelength: float) -> dict:
@@ -179,3 +282,37 @@ def get_material(name: str, wavelength: float) -> dict:
     m = MATERIALS[name]
     idx, ok = m.index(wavelength)
     return dict(n=idx.real, k=idx.imag, density=m.density, valid=ok, source=m.source)
+
+
+DOC = __import__("pathlib").Path(__file__).resolve().parents[2] / "docs" / "materials.md"
+DOC_HEAD = """# Material presets
+
+Every material the app's picker offers: where it has a refractive index
+(n + ik), its value at 1064 nm, its density, the temperature at which it
+melts, decomposes or softens (the particle temperature warns against it,
+#160) and the exact source of each number. Outside the wavelengths listed
+the app asks for n and k, and the engine refuses the preset with the range
+it has.
+
+The TMDs (WS₂, MoS₂, WSe₂, MoTe₂, MoSe₂) stay at 1550 nm: their bulk n, k
+come from arXiv:2607.09896 (k an upper bound), and at other wavelengths you
+type n and k. Not offered, and why: vaterite is birefringent and
+spherulitic, so a sphere's single n would mislead; the laser-cooling crystals
+(YLF and others) need a sourced data set first.
+
+For any other material, or your own sample, give the index as a table:
+`particle.nk`, rows `[wavelength (m), n, k]`, interpolated linearly at each
+beam's wavelength. In the app, Particle → "n, k from refractiveindex.info or
+a measurement…" searches the refractiveindex.info database (public domain)
+or reads a measurement pasted or opened from a file.
+
+Written by `python3 -m levtrap.materials` from `levtrap.materials`;
+`tests/test_materials.py` fails when it is out of date.
+
+"""
+
+
+if __name__ == "__main__":  # pragma: no cover
+    DOC.write_text(DOC_HEAD + markdown_table(), encoding="utf-8")
+    print(f"wrote {DOC}")
+

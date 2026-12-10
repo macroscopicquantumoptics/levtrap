@@ -18,6 +18,7 @@ import json
 import math
 from typing import Any, Callable
 
+from .fields.rods import MAX_ROD_RATIO
 from .materials import MATERIALS
 
 __all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "size_warnings", "loads", "dumps", "DEFAULT_SETUP"]
@@ -116,9 +117,17 @@ def _particle(p: dict, path: str) -> dict:
     if material is not None:
         _choice(material, f"{path}.material", tuple(MATERIALS))
     out["material"] = material
+    # only a particle with a table carries the key: the rest stay as they were
+    nk = _nk_table(p.get("nk"), f"{path}.nk")
+    if nk is not None:
+        out["nk"] = nk
+    if p.get("nk_source") is not None and not isinstance(p["nk_source"], str):
+        raise SetupError(f"{path}.nk_source", "must be text")
     for key, kw in (("n", dict(exclusive_min=0)), ("k", dict(min=0)), ("density", dict(exclusive_min=0))):
         if p.get(key) is not None:
             out[key] = _num(p[key], f"{path}.{key}", **kw)
+        elif nk is not None and key in ("n", "k"):
+            out[key] = None  # interpolated in the table at the beam's wavelength
         elif material is None:
             if key == "k":
                 out[key] = 0.0
@@ -128,6 +137,46 @@ def _particle(p: dict, path: str) -> dict:
             out[key] = None  # taken from the material at the beam's wavelength
     out["charge"] = _num(p.get("charge", 0) or 0, f"{path}.charge")
     return out
+
+
+#: at most this many rows in a particle's n, k table: it travels in every share link
+NK_MAX_ROWS = 400
+
+
+def _nk_table(rows: Any, path: str) -> list[list[float]] | None:
+    """A particle's measured (or refractiveindex.info's) index: rows [wavelength [m], n, k], the
+    wavelengths strictly increasing. None: no table."""
+    if rows is None:
+        return None
+    if not isinstance(rows, list) or not rows:
+        raise SetupError(path, "must be a list of [wavelength, n, k] rows")
+    if len(rows) > NK_MAX_ROWS:
+        raise SetupError(path, f"has {len(rows)} rows; at most {NK_MAX_ROWS}")
+    out = []
+    for i, row in enumerate(rows):
+        if not isinstance(row, (list, tuple)) or len(row) != 3:
+            raise SetupError(f"{path}[{i}]", "must be [wavelength, n, k]")
+        wl = _num(row[0], f"{path}[{i}][0]", exclusive_min=0, max=1e-3)
+        out.append([wl, _num(row[1], f"{path}[{i}][1]", exclusive_min=0), _num(row[2], f"{path}[{i}][2]", min=0)])
+        if i and wl <= out[i - 1][0]:
+            raise SetupError(f"{path}[{i}][0]", "the wavelengths must increase")
+    return out
+
+
+def nk_at(rows: list[list[float]], wavelength: float, path: str = "particle.nk") -> tuple[float, float]:
+    """n and k at a wavelength, linear between a table's rows. A single row is that index alone, at its
+    own wavelength; outside the table is an error, not an extrapolation."""
+    lo, hi = rows[0][0], rows[-1][0]
+    tol = 1e-12
+    if not lo * (1 - 1e-9) - tol <= wavelength <= hi * (1 + 1e-9) + tol:
+        span = f"{lo * 1e9:.4g} nm" if len(rows) == 1 else f"{lo * 1e9:.4g}-{hi * 1e9:.4g} nm"
+        raise SetupError(path, f"has no index at {wavelength * 1e9:.4g} nm (it covers {span}); "
+                               "add rows there, or give n and k")
+    for (w0, n0, k0), (w1, n1, k1) in zip(rows, rows[1:], strict=False):
+        if wavelength <= w1:
+            t = min(max((wavelength - w0) / (w1 - w0), 0.0), 1.0)
+            return n0 + t * (n1 - n0), k0 + t * (k1 - k0)
+    return rows[-1][1], rows[-1][2]
 
 
 def _environment(e: dict, path: str) -> dict:
@@ -300,6 +349,16 @@ def _paul(f: dict, path: str) -> dict:
     out["endcap_voltage"] = _num(_get(f, "endcap_voltage", path, 0.0), f"{path}.endcap_voltage")
     out["r0"] = _num(_get(f, "r0", path), f"{path}.r0", exclusive_min=0)
     out["z0"] = _num(_get(f, "z0", path), f"{path}.z0", exclusive_min=0)
+    # the rods' radius (m, a linear trap only): their radial geometry factor is computed from it
+    # (levtrap.fields.rods) and replaces geometry_factors.radial; None: the factor as given
+    rod = _get(f, "rod_radius", path, None)
+    if rod is not None:
+        if out["geometry"] != "linear":
+            raise SetupError(f"{path}.rod_radius", "is for a linear trap (four rods); a ring trap has none")
+        rod = _num(rod, f"{path}.rod_radius", exclusive_min=0)
+        if rod > MAX_ROD_RATIO * out["r0"]:
+            raise SetupError(f"{path}.rod_radius", f"must be at most {MAX_ROD_RATIO:g} r0: larger rods all but touch")
+    out["rod_radius"] = rod
     gf = _obj(_get(f, "geometry_factors", path, {}), f"{path}.geometry_factors")
     out["geometry_factors"] = {
         **gf,
@@ -473,8 +532,9 @@ def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float
 
 
 _KNOWN = {
-    "": {"version", "particle", "environment", "trap"},
-    "particle": {"radius", "material", "n", "k", "density", "charge"},
+    # made_with: the build that wrote a setup file (the app's, #161); kept, not used
+    "": {"version", "made_with", "particle", "environment", "trap"},
+    "particle": {"radius", "material", "n", "k", "density", "charge", "nk", "nk_source"},
     "environment": {"pressure", "temperature", "gas", "medium_index", "liquid", "viscosity", "liquid_density"},
     "trap": {"fields"},
     "beam": {"kind", "id", "wavelength", "power", "focus", "mode", "polarisation", "direction",
@@ -483,7 +543,7 @@ _KNOWN = {
               "focal_length", "rim_radius", "hole_radius"},
     "mode": {"type", "indices"},
     "paul": {"kind", "id", "geometry", "axis", "rf_voltage", "rf_frequency", "dc_voltage", "endcap_voltage",
-             "r0", "z0", "geometry_factors"},
+             "r0", "z0", "rod_radius", "geometry_factors"},
     "geometry_factors": {"radial", "axial"},
     "gravity": {"kind", "id", "g"},
     "cavity": {"kind", "id", "driven_by", "direction", "position", "length", "waist", "finesse", "linewidth",

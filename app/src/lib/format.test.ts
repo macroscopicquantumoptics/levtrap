@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatFrequency, formatMass, formatNumber, formatSci, formatSI, siParts } from "./format.ts";
+import { formatFrequency, formatKelvin, formatMass, formatNumber, formatSci, formatSI, siParts } from "./format.ts";
 
 test("frequencies get an SI prefix and three significant figures", () => {
   assert.equal(formatFrequency(152_340), "152 kHz");
@@ -73,4 +73,14 @@ test("a position below a femtometre is round-off and shows as 0 (#138)", () => {
   assert.equal(formatSI(2e-15, "m"), "2.00 fm");
   // only lengths: a tiny power is a real number
   assert.equal(formatSI(4.3e-18, "W"), "4.30 aW");
+});
+
+test("a temperature never reads kK (#170)", () => {
+  assert.equal(formatKelvin(115876), "116\u202f000 K");
+  assert.equal(formatKelvin(300), "300 K");
+  assert.equal(formatKelvin(4.2), "4.20 K");
+  assert.equal(formatKelvin(1234), "1\u202f230 K");
+  assert.equal(formatKelvin(2.5e7), "2.50 × 10⁷ K");
+  assert.equal(formatKelvin(1.2e-3), "1.20 mK");
+  assert.equal(formatKelvin(null), "—");
 });

@@ -24,10 +24,10 @@ test("every number explains itself", async ({ page }) => {
   await expect(explain).toHaveCount(0);
 
   // the depth, in k_BT and in kelvin
-  await expect(page.getByTestId("depth-also")).toHaveText("116 kK");
+  await expect(page.getByTestId("depth-also")).toHaveText("116\u202f000 K");
   await page.getByTestId("depth").click();
   await expect(explain).toContainText("Trap depth");
-  await expect(explain).toContainText("116 kK");
+  await expect(explain).toContainText("116\u202f000 K");
 });
 
 test("Copy puts the full SI value on the clipboard", async ({ page, context }) => {
