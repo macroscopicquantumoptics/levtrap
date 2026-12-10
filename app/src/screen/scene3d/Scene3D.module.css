@@ -85,33 +85,35 @@
   padding: 0;
 }
 
-/* "Not to scale" / "To scale": a toggle in the lower right corner, above the scale bar */
-.scaleToggle {
+/* to scale, where a particle too small to see is (#206): a thin ring, its size, and Zoom to particle */
+.locator {
   position: absolute;
-  padding: 2px 9px;
-  border: 1px dashed var(--text-faint);
-  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transform: translate(-12px, -12px);
+  pointer-events: none;
+}
+
+.locatorRing {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border: 1px solid var(--select);
+  border-radius: var(--radius-circle);
+}
+
+.locatorText {
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
   background: var(--island);
   color: var(--text-muted);
-  font: inherit;
   font-size: 12px;
-  font-style: italic;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
-.scaleToggle:hover {
-  color: var(--text);
-  border-color: var(--text-muted);
-}
-
-.scaleToggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-}
-
-.scaleToggle[aria-pressed="true"] {
-  border-style: solid;
-  border-color: var(--select);
-  background: var(--select-soft);
-  color: var(--text);
-  font-style: normal;
+.locator .view {
+  border: 1px solid var(--border);
+  background: var(--island);
+  pointer-events: auto;
 }

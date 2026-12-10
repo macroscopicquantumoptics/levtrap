@@ -86,7 +86,7 @@ read off the engine, and `tries.test.ts` runs the engine for each change
 and checks its line against the numbers. On a phone, Play sits in the
 scene's lower left corner, as on the desktop: a button on the drawing is
 found by looking at it, while Motion in the Show menu is two taps away and
-hidden behind a menu (the axes, the scale bar, "Not to scale" and the view
+hidden behind a menu (the axes, the scale bar, Sketch | To scale and the view
 buttons are on the right; an e2e test checks Play overlaps none of them at
 320 and 375 px).
 
@@ -134,14 +134,19 @@ loaded).
   is a symbol of the focusing optic, placed where the cone is 40 % of the
   view wide), and a particle that would be smaller than 4.5 px. Such a particle
   is drawn larger inside a dotted ring, and its label says "enlarged".
-* **The scale toggle** (lower right, above the scale bar) says "Not to scale"
-  while anything drawn is not (its tooltip lists what: the lens symbol, an
-  enlarged particle, magnified motion). Pressed, it reads "To scale": the
+* **Sketch | To scale** (lower right, above the scale bar; #206) is a
+  two-button switch styled like the views, the current one highlighted.
+  Sketch's tooltip lists what it changes: the lens symbol, an enlarged
+  particle, magnified motion. To scale draws the
   particle at its true size, the beam's waist and cone as they are (they
   always are), the motion not magnified, and the ideal lens's symbol left
   out (an ideal lens has only an NA, no size or distance): its cone runs on
   and its label waits at the edge of the view. A real lens and a mirror are
-  always drawn to scale. Show → To scale is the same switch.
+  always drawn to scale. Show → To scale is the same switch. To scale, a
+  particle smaller than 4.5 px gets a thin ring where it is, its size
+  ("particle, 2 µm across") and Zoom to particle, which keeps the direction
+  and zooms to it. The scale bar stays in both: the waist and cone are
+  always at their true size.
 * **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic

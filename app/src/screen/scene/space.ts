@@ -171,10 +171,12 @@ export const VIEWS: { name: ViewName; label: string; title: string }[] = [
   { name: "side", label: "Side", title: "Look from the side" },
 ];
 
-/** A view to take: a new tick fits the camera again, though the name is the same. */
+/** A view to take: a new tick fits the camera again, though the name is the same. With a focus, the
+ * camera keeps its direction and zooms to that point at that scale (Zoom to particle, #206). */
 export interface ViewChoice {
   name: ViewName;
   tick: number;
+  focus?: { target: [number, number, number]; pxPerMetre: number };
 }
 
 export interface Fit {
