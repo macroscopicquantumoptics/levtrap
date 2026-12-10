@@ -25,6 +25,7 @@ import { readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
 import { MyTrap } from "./MyTrap.tsx";
+import { fittedPowers, typedPowerSetup, type FittedPowers } from "./mytrap.ts";
 import { Ask } from "./Ask.tsx";
 import { Lessons } from "./Lessons.tsx";
 import { LESSONS } from "./lessons.ts";
@@ -155,8 +156,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
   // "My trap" (#143): its dialog, open or not
   const [myTrap, setMyTrap] = useState(false);
-  // the setup with the power as typed, kept while its calibrated setup is on screen (#143): My trap's range is taken at it
-  const [calibration, setCalibration] = useState<{ key: string; typed: Setup } | null>(null);
+  // the powers as typed and as fitted by My trap (#143): while the beams carry the fitted powers, its range is taken at the typed
+  const [calibration, setCalibration] = useState<FittedPowers | null>(null);
   // the search box (#141), and what it found, highlighted as a tour step highlights a control
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Entry | null>(null);
@@ -506,10 +507,9 @@ function ScreenBody({ engine }: ScreenProps) {
           edit(next, null);
           setMyTrap(false);
         }}
-        typed={calibration && calibration.key === setupKey ? calibration.typed : null}
+        typed={typedPowerSetup(setup, calibration)}
         onCalibrated={(next, note) => {
-          // fitted again: the power typed is still the first one
-          setCalibration({ key: canonical(next), typed: calibration && calibration.key === setupKey ? calibration.typed : setup });
+          setCalibration(fittedPowers(setup, next, calibration));
           // the power is fitted: the screen says so while this setup is on it (#143); Undo goes back
           edit(next, null);
           setTried({ key: canonical(next), change: { id: "calibrated", label: "Power fitted", look: note, apply: (s) => s } });

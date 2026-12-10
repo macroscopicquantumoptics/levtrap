@@ -744,6 +744,9 @@ def liquid_block(s: dict, *, modes: list[dict], mass: float) -> tuple[dict, list
     if env.get("viscosity") is None:
         source = {"water": "IAPWS 2008", "glycerol": "Cheng 2008"}[env["liquid"]]
         notes.append(f"{env['liquid']} viscosity from {source} at {T:.4g} K")
+        if env["liquid"] == "glycerol":
+            notes.append("for pure glycerol: it takes up water from the air, and a few per cent of water "
+                         "roughly halves its viscosity; give the viscosity measured if it is not dry")
         lo, hi = LIQUIDS[env["liquid"]]["range"]
         if not lo <= T <= hi:
             notes.append(f"{env['liquid']} viscosity extrapolated outside 0-100 C")

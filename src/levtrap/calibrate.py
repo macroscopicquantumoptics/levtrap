@@ -106,7 +106,8 @@ def objective_range(setup: dict, *, fillings: Iterable[float] = FILLINGS,
     Each ideal lens given by its NA becomes an objective of that NA whose
     pupil the beam fills by each of ``fillings``, with each of ``spherical``
     waves rms of primary spherical aberration: a 3 x 3 grid, nine solves by default,
-    so a range whose extreme is not at a corner is still caught. The power is the
+    so an extreme inside the ranges is more likely caught: the grid samples the
+    midpoints of the edges and the centre, and one between grid points can still be missed. The power is the
     setup's as given: after :func:`calibrate_power`, pass the setup with the power
     typed, so the range says what the optics leave uncertain at that power.
     Returns ``ideal`` (frequency per mode name), ``corners`` (per objective:
