@@ -2,6 +2,18 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+/* the strip (with More open) gives way only once the drawer is at its smallest (#217) */
+.dock > :first-child {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.bar {
+  flex: none;
 }
 
 /* ---- tabs row -------------------------------------------------------------- */
@@ -144,7 +156,9 @@
 
 .drawer {
   position: relative;
-  flex: none;
+  /* shrinks before the strip does (#217): 100 against the strip's 1 */
+  flex: 0 100 auto;
+  min-height: 140px;
   /* a resize follows the pointer at once: no transition, not even the reduced-motion rule's 0.01 ms one
      (globals.css), which with the default transition-property "all" held a new height back (#199) */
   transition-property: none;
