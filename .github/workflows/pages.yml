@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # A push to the beta branch redeploys the site once its app checks pass:
+  # main stays at the root, the beta branch's app goes to /levtrap/beta/.
+  # workflow_run runs on the default branch, so the Pages deploy rules hold.
+  workflow_run:
+    workflows: [app]
+    types: [completed]
+    branches: [beta]
 
 permissions:
   contents: read
@@ -16,6 +23,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +75,20 @@ jobs:
           name: app-screenshots
           path: app/test-results/screenshots/
           if-no-files-found: ignore
+      - name: Build the beta branch's app at /levtrap/beta/ (when the branch exists)
+        run: |
+          if ! git ls-remote --exit-code --heads origin beta >/dev/null; then
+            echo "no beta branch; the site has no beta"
+            exit 0
+          fi
+          git clone --depth 1 --branch beta "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" beta
+          cd beta
+          python -m build --wheel --outdir dist
+          cd app
+          npm ci
+          npm run wheel
+          BASE_PATH=/${{ github.event.repository.name }}/beta npm run build
+          cp -r out ../../app/out/beta
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/out
