@@ -20,7 +20,7 @@ import pathlib
 
 from .materials import MATERIALS
 from .rates import LIQUIDS
-from .setup import ABERRATION_MAX, ABERRATIONS, GASES, LENSES, MAX_FIELDS, PAUL_AXES, POLARISATIONS, VERSION
+from .setup import NK_MAX_ROWS, ABERRATION_MAX, ABERRATIONS, GASES, LENSES, MAX_FIELDS, PAUL_AXES, POLARISATIONS, VERSION
 
 ID = "https://macroscopicquantumoptics.github.io/levtrap/setup.schema.json"
 DOC = pathlib.Path(__file__).resolve().parents[2] / "docs" / "setup.schema.json"
@@ -74,7 +74,15 @@ PARTICLE = obj({
     "k": nullable(num("Extinction coefficient (imaginary part); 0 when no material is given", minimum=0)),
     "density": nullable(num("Mass density; overrides the material's", "kg/m^3", exclusive_minimum=0)),
     "charge": nullable(num("Charge, for a Paul trap", "elementary charges", default=0)),
-}, required=["radius"], description="The sphere. Without a material, n and density are required.")
+    "nk": nullable({"type": "array", "minItems": 1, "maxItems": NK_MAX_ROWS,
+                    "items": {"type": "array", "minItems": 3, "maxItems": 3,
+                              "prefixItems": [num("Wavelength in vacuum", "m", exclusive_minimum=0, maximum=1e-3),
+                                              num("n", exclusive_minimum=0), num("k", minimum=0)]},
+                    "description": "A measured index (or one from refractiveindex.info): rows [wavelength, n, k], the "
+                                   "wavelengths increasing, interpolated linearly at each beam's wavelength. Overrides "
+                                   "the material's index; n or k given override it in turn"}),
+    "nk_source": nullable({"type": "string", "description": "Where the n, k table comes from (kept, shown, not used)"}),
+}, required=["radius"], description="The sphere. Without a material, n (or an nk table) and density are required.")
 
 ENVIRONMENT = obj({
     "pressure": nullable(num("Gas pressure", "Pa", default=1e-4, minimum=0)),

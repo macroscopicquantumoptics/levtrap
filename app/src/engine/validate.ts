@@ -90,6 +90,10 @@ function particle(p: Json, path: string): Json {
   const material = p.material ?? null;
   if (material !== null) choice(material, `${path}.material`, MATERIAL_NAMES);
   out.material = material;
+  // only a particle with a table carries the key: the rest stay as they were
+  const nk = nkTable(p.nk, `${path}.nk`);
+  if (nk !== null) out.nk = nk;
+  if (p.nk_source != null && typeof p.nk_source !== "string") throw new SetupError(`${path}.nk_source`, "must be text");
   const rules: [string, Limits][] = [
     ["n", { exclusiveMin: 0 }],
     ["k", { min: 0 }],
@@ -97,12 +101,31 @@ function particle(p: Json, path: string): Json {
   ];
   for (const [key, lim] of rules) {
     if (p[key] !== null && p[key] !== undefined) out[key] = num(p[key], `${path}.${key}`, lim);
+    else if (nk !== null && (key === "n" || key === "k")) out[key] = null;
     else if (material === null) {
       if (key === "k") out[key] = 0;
       else throw new SetupError(`${path}.${key}`, "is required when no material is given");
     } else out[key] = null;
   }
   out.charge = num(p.charge || 0, `${path}.charge`);
+  return out;
+}
+
+/** levtrap.setup.NK_MAX_ROWS: a particle's n, k table travels in every share link. */
+export const NK_MAX_ROWS = 400;
+
+/** levtrap.setup._nk_table: rows [wavelength (m), n, k], the wavelengths increasing; null: no table. */
+function nkTable(rows: unknown, path: string): [number, number, number][] | null {
+  if (rows === null || rows === undefined) return null;
+  if (!Array.isArray(rows) || rows.length === 0) throw new SetupError(path, "must be a list of [wavelength, n, k] rows");
+  if (rows.length > NK_MAX_ROWS) throw new SetupError(path, `has ${rows.length} rows; at most ${NK_MAX_ROWS}`);
+  const out: [number, number, number][] = [];
+  rows.forEach((row: unknown, i) => {
+    if (!Array.isArray(row) || row.length !== 3) throw new SetupError(`${path}[${i}]`, "must be [wavelength, n, k]");
+    const wl = num(row[0], `${path}[${i}][0]`, { exclusiveMin: 0, max: 1e-3 });
+    if (i > 0 && wl <= out[i - 1][0]) throw new SetupError(`${path}[${i}][0]`, "the wavelengths must increase");
+    out.push([wl, num(row[1], `${path}[${i}][1]`, { exclusiveMin: 0 }), num(row[2], `${path}[${i}][2]`, { min: 0 })]);
+  });
   return out;
 }
 

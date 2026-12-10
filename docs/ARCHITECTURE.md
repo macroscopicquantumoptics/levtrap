@@ -135,7 +135,12 @@ reached, so it never goes back when a later file joins a stage's total.
 {
   "version": 1,
   "particle": {"radius": 1e-7, "material": "SiO2",   // or n, k, density given
-               "n": 1.45, "k": 0.0, "density": 2200, "charge": 0},  // charge in e
+               "n": 1.45, "k": 0.0, "density": 2200, "charge": 0,  // charge in e
+               "nk": [[1.0e-6, 1.46, 0.0], [1.1e-6, 1.44, 2e-6]],  // optional: a measured (or
+                                                      //  refractiveindex.info) index, rows [wavelength m, n, k],
+                                                      //  linear between rows at each beam's wavelength; overrides
+                                                      //  the material's index, n or k given override it
+               "nk_source": "our ellipsometry"},      // optional: where the table comes from (kept, shown)
   "environment": {"pressure": 1e-6,                   // Pa
                   "temperature": 300, "gas": "N2", "medium_index": 1.0},
   "trap": {"fields": [

@@ -237,3 +237,11 @@
 .viewsLink {
   align-self: flex-start;
 }
+
+/* the particle's n, k from a table: refractiveindex.info or a measurement */
+.nkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+}

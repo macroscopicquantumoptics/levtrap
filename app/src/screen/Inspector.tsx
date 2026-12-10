@@ -42,6 +42,8 @@ import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
 import styles from "./Inspector.module.css";
+import { NkImport } from "./NkImport.tsx";
+import { nkAt, rangeText } from "./nk.ts";
 
 const KIND_NOTE: Record<Part["kind"], string> = {
   particle: "A homogeneous sphere",
@@ -169,14 +171,30 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
   const charged = hasKind(setup, "paul") || Boolean(p.charge);
   // the material's values at the beam's wavelength, as the engine will take them
   const mat = p.material ? getMaterial(p.material, wavelength) : null;
-  const n = p.n ?? (mat?.valid ? mat.n : 1.45);
-  const k = p.k ?? (mat?.valid ? mat.k : 0);
+  // a measured or refractiveindex.info table overrides the material's index (n and k typed override it)
+  const table = p.nk ?? null;
+  const fromTable = table ? nkAt(table, wavelength) : null;
+  const [importing, setImporting] = useState(false);
+  const n = p.n ?? fromTable?.n ?? (mat?.valid ? mat.n : 1.45);
+  const k = p.k ?? fromTable?.k ?? (mat?.valid ? mat.k : 0);
   const density = p.density ?? mat?.density ?? 2200;
   const edit = (patch: Partial<typeof p>) => onEdit(withParticle(setup, patch));
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
-  const note = !mat ? null : mat.valid ? (
+  const tableNote = table && (
+    <span data-testid="particle-nk">
+      {fromTable ? (
+        <>
+          n = {formatNumber(fromTable.n, 4)}, k = {formatNumber(fromTable.k, 2)} at {wavelengthText(wavelength)}, from a table ({rangeText(table)}).{" "}
+        </>
+      ) : (
+        <span data-testid="particle-nk-out">The n, k table covers {rangeText(table)}, not {wavelengthText(wavelength)}: change it or remove it. </span>
+      )}
+      <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
+    </span>
+  );
+  const note = table ? tableNote : !mat ? null : mat.valid ? (
     <>
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
       <span className={styles.source}>
@@ -198,8 +216,30 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           label="Material"
           value={p.material ?? "custom"}
           options={[...MATERIAL_NAMES.map((m) => ({ value: m, label: subscript(m) })), { value: "custom", label: "Custom" }]}
-          onChange={(m) => edit(m === "custom" ? { material: null, n, k, density } : { material: m, n: undefined, k: undefined, density: undefined })}
+          onChange={(m) =>
+            edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
+          }
           note={note}
+        />
+        <div className={styles.nkActions}>
+          <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
+            {table ? "Change the n, k table…" : "n, k from refractiveindex.info or a measurement…"}
+          </button>
+          {table && (
+            <button type="button" className={ui.button} onClick={() => edit({ nk: undefined, nk_source: undefined })} data-testid="particle-nk-remove">
+              Remove the table
+            </button>
+          )}
+        </div>
+        <NkImport
+          open={importing}
+          setup={setup}
+          onClose={() => setImporting(false)}
+          onApply={(t) => {
+            setImporting(false);
+            // the table's index, not one typed before; a particle with no material keeps its density
+            edit({ nk: t.nk, nk_source: t.nk_source, n: undefined, k: undefined, ...(custom ? { density } : {}) });
+          }}
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
@@ -218,11 +258,15 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
         {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
+        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ n: v })} />
+        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ k: v })} />
         <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
         {!charged && charge}
-        {!custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>}
+        {table ? (
+          <p className={ui.fieldNote}>n and k follow the table{custom ? "" : "; the density follows the material"}. Remove the table to type them.</p>
+        ) : (
+          !custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>
+        )}
       </Advanced>
     </>
   );
