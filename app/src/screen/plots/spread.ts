@@ -191,9 +191,15 @@ export function spreadTable(base: Result, inputs: SpreadInput[], ends: [Result |
 
 /** "210–245 kHz from radius and power": the range and the inputs that move it most; null if nothing does. */
 export function spreadWords(table: SpreadTable, key: string, format: (v: number) => string, top = 2): string | null {
+  const parts = spreadParts(table, key, format, top);
+  return parts && `${parts.span} ${parts.from}`;
+}
+
+/** The same in two parts, for the strip (#215): the span ("210 kHz–245 kHz") shown, and "from radius and power". */
+export function spreadParts(table: SpreadTable, key: string, format: (v: number) => string, top = 2): { span: string; from: string } | null {
   const row = table.outputs[key];
   if (!row || !row.by.length) return null;
   const label = new Map(table.inputs.map((i) => [i.id, i.label.toLowerCase()]));
   const names = row.by.slice(0, top).map((b) => label.get(b.input) ?? b.input);
-  return `${format(row.low)}–${format(row.high)} from ${names.join(" and ")}`;
+  return { span: `${format(row.low)}–${format(row.high)}`, from: `from ${names.join(" and ")}` };
 }
