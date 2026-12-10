@@ -13,6 +13,12 @@ type n and k. Not offered, and why: vaterite is birefringent and
 spherulitic, so a sphere's single n would mislead; the laser-cooling crystals
 (YLF and others) need a sourced data set first.
 
+For any other material, or your own sample, give the index as a table:
+`particle.nk`, rows `[wavelength (m), n, k]`, interpolated linearly at each
+beam's wavelength. In the app, Particle → "n, k from refractiveindex.info or
+a measurement…" searches the refractiveindex.info database (public domain)
+or reads a measurement pasted or opened from a file.
+
 Written by `python3 -m levtrap.materials` from `levtrap.materials`;
 `tests/test_materials.py` fails when it is out of date.
 

@@ -22,6 +22,12 @@ here.
 
 ### Added
 
+- The particle's n and k from a table: a page of the refractiveindex.info
+  database, searched in the app, or your own measurement pasted or opened
+  from a file (Particle → "n, k from refractiveindex.info or a
+  measurement…"). levtrap interpolates it linearly at each beam's wavelength
+  and refuses a wavelength outside it. In a setup it is `particle.nk`, rows
+  `[wavelength, n, k]`, with `particle.nk_source` naming where it came from.
 - The particle's own temperature from the light it absorbs (`thermal` in the
   result; "Particle temperature" in the app), with a warning when it reaches
   the material's melting or decomposition point (#160).
