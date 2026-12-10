@@ -50,18 +50,20 @@ test("rods of 0.3 r0 give η = 0.858, and q shrinks by it", async ({ page }) => 
 
 test("the sketch draws the rods thin and says so; to scale they are as wide as hyperbolic electrodes", async ({ page }) => {
   await open(page, "preset=paul-linear");
-  const toggle = page.getByTestId("scale-toggle");
-  await expect(toggle).toHaveText("Not to scale");
-  await expect(toggle).toHaveAttribute("title", /the rods are drawn thin/);
+  // Sketch | To scale (#206): the Sketch button's title says what the sketch changes
+  const sketch = page.getByTestId("scale-sketch");
+  const toScale = page.getByTestId("scale-true");
+  await expect(sketch).toHaveAttribute("aria-pressed", "true");
+  await expect(sketch).toHaveAttribute("title", /the rods are drawn thin/);
   await shot(page, "paul-rods-sketch");
-  await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toScale.click();
+  await expect(toScale).toHaveAttribute("aria-pressed", "true");
   await shot(page, "paul-rods-to-scale");
-  await toggle.click();
+  await sketch.click();
 
   // rods of a given size are drawn at that size: nothing about them is off scale
   await paulAdvanced(page);
   await page.getByTestId("field-paul0-radial-from").selectOption("rods");
   await settled(page);
-  await expect(toggle).not.toHaveAttribute("title", /the rods are drawn thin/);
+  await expect(sketch).not.toHaveAttribute("title", /the rods are drawn thin/);
 });

@@ -45,7 +45,7 @@ export interface SceneProps {
   rays?: RayData | null;
   /** the radiation pattern, while shown (Show → Radiation pattern) */
   pattern?: PatternData | null;
-  /** the "Not to scale" toggle in the corner was pressed */
+  /** Sketch | To scale in the corner was pressed (#206) */
   onScale?(toScale: boolean): void;
   /** the camera's view (Fit, Along, Side), chosen in the top bar's view island (#204) */
   view?: ViewChoice;
