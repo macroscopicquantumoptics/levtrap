@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
@@ -16,6 +16,7 @@ import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
 import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
+import { cardsOn } from "./prototype/variant.ts"; // PROTOTYPE
 import { Icon, type IconName } from "./ui/Icon.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
@@ -91,12 +92,38 @@ export interface DockProps {
   name?: string;
   /** Find the limit asked Sweep to start at this input (#200) */
   sweepAsk?: { param: string; tick: number } | null;
+  /** PROTOTYPE: which screen variant (prototype/variant.ts) */
+  variant?: string;
+  /** PROTOTYPE (A): what the level's links do */
+  actions?: { learn?(): void; myTrap?(): void; exportCsv?(): void; exportJson?(): void };
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null, variant = "today", actions }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
+  // PROTOTYPE: A and B leave out the plots that cannot work for this setup; A shows four and puts the rest under "More plots"
+  const trimmed = variant === "A" || variant === "B";
+  const usable = trimmed ? TABS.filter((t) => !unavailable[t.id] || tab === t.id) : TABS;
+  const cards = cardsOn(variant);
+  const PRIMARY: TabId[] = cards ? ["sweep", "design"] : ["forces", "potential", "sweep", "spread"]; // with cards, the other plots open from the cards
+  const visible = variant === "A" ? usable.filter((t) => PRIMARY.includes(t.id) || t.id === tab) : usable;
+  const rest = variant === "A" && !cards ? usable.filter((t) => !visible.includes(t)) : [];
+  const [moreOpen, setMoreOpen] = useState(false);
+  // B: Answer | Numbers | Plots, one at a time; the mode is read off what is open
+  const mode = tab ? "plots" : expanded ? "numbers" : "answer";
+  const setMode = (m: "answer" | "numbers" | "plots") => {
+    if (m === "answer") {
+      if (expanded) onToggle();
+      onTab(null);
+    } else if (m === "numbers") {
+      if (!expanded) onToggle();
+      onTab(null);
+    } else {
+      if (expanded) onToggle();
+      onTab(tab ?? visible[0]?.id ?? "forces");
+    }
+  };
   // a greyed tab says why at once on hover or focus, above it (#200): fixed, so the tab row's scrolling does not clip it
   const [why, setWhy] = useState<{ id: TabId; text: string; left: number; bottom: number } | null>(null);
   const explain = (id: TabId, text: string | undefined, el: HTMLElement) => {
@@ -107,6 +134,11 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip
+        variant={variant}
+        actions={actions}
+        tab={tab}
+        onTab={(id) => onTab((id || null) as TabId | null)}
+        available={(id) => !unavailable[id as TabId]}
         setup={setup}
         answer={answer}
         pending={pending}
@@ -120,11 +152,22 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         saved={saved}
       />
       <div className={styles.bar}>
+        {variant === "B" && (
+          <div className="proto-seg" role="group" aria-label="What to show" data-testid="proto-modes">
+            {(["answer", "numbers", "plots"] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} data-testid={`mode-${m}`}>
+                {m === "answer" ? "Answer" : m === "numbers" ? "All numbers" : "Plots"}
+              </button>
+            ))}
+          </div>
+        )}
+        {(variant !== "B" || mode === "plots") && (
+        <>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
         <ScrollRow testId="tabs-scroll">
           {(ref) => (
             <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
-              {TABS.map((t) => {
+              {visible.map((t) => {
                 const reason = unavailable[t.id];
                 return (
                   <button
@@ -155,6 +198,29 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
             </div>
           )}
         </ScrollRow>
+        {rest.length > 0 && (
+          <span className="proto-more">
+            <button type="button" className={styles.tab} aria-expanded={moreOpen} data-testid="proto-more-plots" onClick={() => setMoreOpen((o) => !o)}>
+              More plots
+              <Icon name="chevron" size={12} />
+            </button>
+            {moreOpen && (
+              <span className="proto-more-menu" role="menu">
+                {rest.map((t) => (
+                  <button key={t.id} type="button" role="menuitem" data-testid={`tab-${t.id}`} onClick={() => { setMoreOpen(false); onTab(t.id); }}>
+                    <Icon name={t.icon} size={14} />
+                    <span>
+                      <b>{t.label}</b>
+                      <small>{t.about}</small>
+                    </span>
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
+        )}
+        </>
+        )}
         {/* what each tab plots, or why it cannot: the tabs' descriptions */}
         <div hidden>
           {TABS.map((t) => (
@@ -172,7 +238,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
-        <Drawer tab={tab} onClose={() => onTab(null)}>
+        <Drawer tab={tab} variant={variant} onClose={() => onTab(null)}>
           <div className={styles.panel} data-pending={pending || undefined}>
             <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} sweepAsk={sweepAsk} />
           </div>
@@ -198,8 +264,22 @@ function storage(): Storage | null {
  * is opened, so reading the saved height here cannot differ from the static
  * page's HTML.
  */
-function Drawer({ tab, onClose, children }: { tab: TabId; onClose(): void; children: ReactNode }) {
+function Drawer({ tab, variant, onClose, children }: { tab: TabId; variant: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // PROTOTYPE (C): tell the stylesheet how tall the plot is, so the scene gives up exactly that room
+  useEffect(() => {
+    const el = ref.current;
+    if (variant !== "C" || !el) return;
+    const root = document.documentElement;
+    const set = () => root.style.setProperty("--proto-drawer-h", `${el.offsetHeight}px`);
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    set();
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--proto-drawer-h");
+    };
+  }, [variant]);
   // null: the stylesheet's default height
   const [height, setHeight] = useState<number | null>(() => readDrawer(storage()));
   // the height before maximising, to go back to
@@ -209,7 +289,8 @@ function Drawer({ tab, onClose, children }: { tab: TabId; onClose(): void; child
   const measure = () => {
     const el = ref.current;
     const h = el?.getBoundingClientRect().height ?? DRAWER_MIN;
-    const top = el?.parentElement?.getBoundingClientRect().top ?? 0;
+    // PROTOTYPE: in C the drawer is fixed to the bottom, so its own top is what it can still grow into
+    const top = (variant === "C" ? el?.getBoundingClientRect().top : el?.parentElement?.getBoundingClientRect().top) ?? 0;
     const max = drawerMax(h, top);
     setMost(max);
     return { h, max };

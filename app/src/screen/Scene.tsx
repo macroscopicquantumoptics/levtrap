@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, lazy, Suspense, useEffect, useId, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { BeamField, CavityField, GravityField, PaulField, Result, Setup, Vec3 } from "../engine/types.ts";
 import { useSize } from "./hooks.ts";
 import { directionOf, environmentOf, gravityOf, partsOf, paulAxisOf, paulToLab, positionOf, type Part, type PartId } from "./model.ts";
@@ -208,6 +208,10 @@ interface DrawingProps extends Omit<SceneProps, "inset"> {
 }
 
 function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, fill, hover, setHover }: DrawingProps) {
+  // PROTOTYPE: a label can be dragged out of the way (in memory only); a drag is not a click
+  const [nudge, setNudge] = useState<Record<string, { x: number; y: number }>>({});
+  const drag = useRef<{ id: string; x: number; y: number; from: { x: number; y: number }; moved: boolean } | null>(null);
+  const dragged = useRef(false);
   // ids of this drawing's gradients and clips: a page holds several drawings (the scene, the cards' thumbnails), and
   // url(#id) takes the first in the page, which may be another drawing's or one hidden by CSS
   const uid = `d${useId().replace(/[^A-Za-z0-9]/g, "")}`;
@@ -625,13 +629,38 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
                 key={s.part.id}
                 type="button"
                 className={styles.label}
-                style={{ left: x, top: y }}
+                style={{ left: x + (nudge[s.part.id]?.x ?? 0), top: y + (nudge[s.part.id]?.y ?? 0), cursor: "grab", touchAction: "none" }}
+                title="Drag to move this label"
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  drag.current = { id: s.part.id, x: e.clientX, y: e.clientY, from: nudge[s.part.id] ?? { x: 0, y: 0 }, moved: false };
+                  dragged.current = false;
+                }}
+                onPointerMove={(e) => {
+                  const d = drag.current;
+                  if (!d || d.id !== s.part.id) return;
+                  const dx = e.clientX - d.x;
+                  const dy = e.clientY - d.y;
+                  if (!d.moved && Math.hypot(dx, dy) < 4) return;
+                  d.moved = true;
+                  dragged.current = true;
+                  setNudge((n) => ({ ...n, [d.id]: { x: d.from.x + dx, y: d.from.y + dy } }));
+                }}
+                onPointerUp={() => {
+                  drag.current = null;
+                }}
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-selected={selected === s.part.id || undefined}
                 data-hover={hover === s.part.id || undefined}
                 aria-pressed={selected === s.part.id}
-                onClick={() => onSelect(selected === s.part.id ? null : s.part.id)}
+                onClick={() => {
+                  if (dragged.current) {
+                    dragged.current = false;
+                    return;
+                  }
+                  onSelect(selected === s.part.id ? null : s.part.id);
+                }}
                 onPointerEnter={() => setHover(s.part.id)}
                 onPointerLeave={() => setHover(null)}
               >

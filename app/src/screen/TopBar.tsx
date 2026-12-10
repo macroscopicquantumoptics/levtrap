@@ -62,14 +62,93 @@ export interface TopBarProps {
   /** the camera's view; the buttons show only while the scene is drawn in 3D and there is room (#204) */
   view?: ViewChoice;
   onView?(view: ViewChoice): void;
+  /** PROTOTYPE: fewer islands: undo and redo join the first one, Start over leaves (it is in the File menu) */
+  trim?: boolean;
 }
 
 /** The islands along the top: file menu, name and Start over; undo · redo; the view (Show, Fit, Along, Side); help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView, trim = false }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
   const next = theme === "dark" ? "light" : "dark";
+  const viewNode = (
+      <div className={`${ui.island} ${styles.island} ${styles.viewIsland}`} role="group" aria-label="View">
+        <Menu
+          label="Show"
+          align="center"
+          button={(p) => (
+            <button type="button" className={ui.button} data-testid="show-menu" {...p}>
+              <Icon name="eye" />
+              <span className={styles.showText}>Show</span>
+            </button>
+          )}
+        >
+          {() => (
+            <>
+              <MenuItem title="Labels" note="Name every part beside it" checked={show.labels} onSelect={() => onShow({ ...show, labels: !show.labels })} testId="show-labels" />
+              <MenuItem title="Grid" checked={show.grid} onSelect={() => onShow({ ...show, grid: !show.grid })} testId="show-grid" />
+              <MenuRule />
+              <MenuHeading>In the 3D scene</MenuHeading>
+              <MenuItem title="Trap axes" note="The eigen-axes through the equilibrium" checked={show.axes} onSelect={() => onShow({ ...show, axes: !show.axes })} testId="show-axes" />
+              <MenuItem
+                title="Force arrows"
+                note="Each field's force on the particle, log length"
+                checked={show.forces}
+                onSelect={() => onShow({ ...show, forces: !show.forces })}
+                testId="show-forces"
+              />
+              <MenuItem
+                title="Radiation pattern"
+                note="Where the particle scatters the light, as a surface about it"
+                checked={show.pattern}
+                onSelect={() => onShow({ ...show, pattern: !show.pattern })}
+                testId="show-pattern"
+              />
+              <MenuItem
+                title="To scale"
+                note="The particle at its true size, the ideal lens left out"
+                checked={show.toScale}
+                onSelect={() => onShow({ ...show, toScale: !show.toScale })}
+                testId="show-to-scale"
+              />
+              <MenuItem
+                title="Intensity slice"
+                note="The light on the plane through the trap that faces you"
+                checked={show.slice}
+                onSelect={() => onShow({ ...show, slice: !show.slice })}
+                testId="show-slice"
+              />
+              <MenuItem
+                title="Traced rays"
+                note="Through a real lens (Lens → Asphere)"
+                checked={show.rays}
+                onSelect={() => onShow({ ...show, rays: !show.rays })}
+                testId="show-rays"
+              />
+            </>
+          )}
+        </Menu>
+        {view && onView && (
+          <span className={styles.views}>
+            {VIEWS.map((v) => (
+              <button
+                key={v.name}
+                type="button"
+                className={`${ui.button} ${styles.view}`}
+                title={v.title}
+                data-testid={`view-${v.name}`}
+                aria-pressed={view.name === v.name}
+                onClick={() => onView({ name: v.name, tick: view.tick + 1 })}
+              >
+                {v.label}
+              </button>
+            ))}
+          </span>
+        )}
+      </div>
+  );
+
   return (
     <header className={styles.bar}>
       <div className={styles.start}>
@@ -228,108 +307,60 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             {name}
           </span>
           {/* starting over is choosing a preset: never an empty screen (DESIGN.md §3). Undo takes it back (#204) */}
+          {!trim && (
           <button type="button" className={`${ui.button} ${styles.startOver}`} title="Pick a preset to start from. Undo takes it back." data-testid="start-over" onClick={onPresets}>
             <Icon name="restart" />
             <span className={styles.startOverText}>Start over</span>
           </button>
+          )}
+          {trim && (
+            <span className={styles.trimHistory} role="group" aria-label="History">
+          <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
+                <Icon name="undo" />
+              </button>
+              <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
+                <Icon name="redo" />
+              </button>
+            </span>
+          )}
         </div>
 
-        <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History">
-          <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
-            <Icon name="undo" />
-          </button>
-          <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
-            <Icon name="redo" />
-          </button>
-        </div>
+        {!trim && (
+          <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History">
+            <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
+              <Icon name="undo" />
+            </button>
+            <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
+              <Icon name="redo" />
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className={`${ui.island} ${styles.island} ${styles.viewIsland}`} role="group" aria-label="View">
-        <Menu
-          label="Show"
-          align="center"
-          button={(p) => (
-            <button type="button" className={ui.button} data-testid="show-menu" {...p}>
-              <Icon name="eye" />
-              <span className={styles.showText}>Show</span>
+      {trim ? (
+        <button type="button" className={`${ui.island} proto-spot`} aria-label="Search everything" data-testid="search-spot" onClick={onSearch}>
+          <Icon name="search" />
+          <span>Search inputs, results, plots, actions</span>
+          <kbd>{mod} K</kbd>
+        </button>
+      ) : (
+        viewNode
+      )}
+
+      <div className="proto-endgroup" data-trim={trim || undefined}>
+        {trim && viewNode}
+      <div className={`${ui.island} ${styles.island}`}>
+          {onSearch && (
+            <button type="button" className={`${ui.iconButton} ${styles.searchButton}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
+              <Icon name="search" />
             </button>
           )}
-        >
-          {() => (
-            <>
-              <MenuItem title="Labels" note="Name every part beside it" checked={show.labels} onSelect={() => onShow({ ...show, labels: !show.labels })} testId="show-labels" />
-              <MenuItem title="Grid" checked={show.grid} onSelect={() => onShow({ ...show, grid: !show.grid })} testId="show-grid" />
-              <MenuRule />
-              <MenuHeading>In the 3D scene</MenuHeading>
-              <MenuItem title="Trap axes" note="The eigen-axes through the equilibrium" checked={show.axes} onSelect={() => onShow({ ...show, axes: !show.axes })} testId="show-axes" />
-              <MenuItem
-                title="Force arrows"
-                note="Each field's force on the particle, log length"
-                checked={show.forces}
-                onSelect={() => onShow({ ...show, forces: !show.forces })}
-                testId="show-forces"
-              />
-              <MenuItem
-                title="Radiation pattern"
-                note="Where the particle scatters the light, as a surface about it"
-                checked={show.pattern}
-                onSelect={() => onShow({ ...show, pattern: !show.pattern })}
-                testId="show-pattern"
-              />
-              <MenuItem
-                title="To scale"
-                note="The particle at its true size, the ideal lens left out"
-                checked={show.toScale}
-                onSelect={() => onShow({ ...show, toScale: !show.toScale })}
-                testId="show-to-scale"
-              />
-              <MenuItem
-                title="Intensity slice"
-                note="The light on the plane through the trap that faces you"
-                checked={show.slice}
-                onSelect={() => onShow({ ...show, slice: !show.slice })}
-                testId="show-slice"
-              />
-              <MenuItem
-                title="Traced rays"
-                note="Through a real lens (Lens → Asphere)"
-                checked={show.rays}
-                onSelect={() => onShow({ ...show, rays: !show.rays })}
-                testId="show-rays"
-              />
-            </>
-          )}
-        </Menu>
-        {view && onView && (
-          <span className={styles.views}>
-            {VIEWS.map((v) => (
-              <button
-                key={v.name}
-                type="button"
-                className={`${ui.button} ${styles.view}`}
-                title={v.title}
-                data-testid={`view-${v.name}`}
-                aria-pressed={view.name === v.name}
-                onClick={() => onView({ name: v.name, tick: view.tick + 1 })}
-              >
-                {v.label}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
-
-      <div className={`${ui.island} ${styles.island}`}>
-        {onSearch && (
-          <button type="button" className={`${ui.iconButton} ${styles.searchButton}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
-            <Icon name="search" />
+          <Tutorials onTour={onTour} />
+          <Help status={status} files={files} />
+          <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
+            <Icon name={theme === "dark" ? "sun" : "moon"} />
           </button>
-        )}
-        <Tutorials onTour={onTour} />
-        <Help status={status} files={files} />
-        <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
-          <Icon name={theme === "dark" ? "sun" : "moon"} />
-        </button>
+        </div>
       </div>
     </header>
   );

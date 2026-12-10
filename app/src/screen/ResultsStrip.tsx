@@ -13,6 +13,8 @@ import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
+import { Cards, type CardsProps } from "./prototype/Cards.tsx"; // PROTOTYPE
+import { cardsOn } from "./prototype/variant.ts"; // PROTOTYPE
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
 
@@ -32,6 +34,13 @@ export interface ResultsStripProps {
   onUnpin?(): void;
   /** the answer shown is the one saved with this setup on the last visit (#120): its tooltip */
   saved?: string | null;
+  /** PROTOTYPE: which screen variant (prototype/variant.ts) */
+  variant?: string;
+  /** PROTOTYPE (A): open a plot from a card; which is open; which can compute; level actions */
+  onTab?(id: string): void;
+  tab?: string | null;
+  available?(id: string): boolean;
+  actions?: CardsProps["actions"];
 }
 
 /** A setup pinned to compare with (#120). */
@@ -57,7 +66,7 @@ const AXES = ["x", "y", "z"];
 const Explain = lazy(() => import("./Explain.tsx"));
 
 /** The answer, always on screen: three frequencies, the depth, and the verdict as a sentence. */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, variant = "today", onTab, tab = null, available = () => true, actions }: ResultsStripProps) {
   const { result, notice } = answer;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
@@ -66,7 +75,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   // against the pinned setup: nothing to show when it is the one on screen, or either has no result
   const against = pinned && !pinned.same ? pinned.result : null;
   const head = against ? headlineChanges(result, against) : null;
-  const rows = expanded && result ? secondaryNumbers(result, setup) : [];
+  const rows = (expanded || cardsOn(variant)) && result ? secondaryNumbers(result, setup) : [];
   const pinnedRows = against && pinned && rows.length ? secondaryNumbers(against, pinned.setup) : null;
   const rowChange = pinnedRows ? rowChanges(rows, pinnedRows) : null;
   // each frequency's range once "How sure?" has run for this setup (#159)
@@ -74,10 +83,8 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const range = (key: string) => (spread && !pending ? spreadWords(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
   const pinnedValue = (id: string) => (pinnedRows ? (pinnedRows.find((r) => r.id === id)?.value ?? "—") : undefined);
 
-  return (
-    <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
-      {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
-      <div className={styles.numbers}>
+  const freqNodes = (
+    <>
         {result?.liquid &&
           // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
           names.map((name, i) => {
@@ -129,9 +136,12 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             />
           );
         })}
+    </>
+  );
+  const depthNode = (
         <Figure
           id="depth"
-          label="Depth"
+          label={variant !== "today" ? "Trap depth" : "Depth"}
           // "≥" when the barrier lies past the scan and the potential still rises there (#121)
           value={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatNumber(result.depth.kT, 3)}` : "—"}
           unit={
@@ -147,8 +157,23 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           onOpen={(o) => setOpen(o ? "depth" : null)}
           explain={result && result.stable ? () => withPinned(explainDepth(result, setup), head?.pinned.depth, head?.depth) : null}
         />
-      </div>
+  );
 
+  // PROTOTYPE (A): the particle's temperature as a row of its own under the depth, where it can be seen
+  const tempRow = variant === "A" && !cardsOn(variant) && result ? secondaryNumbers(result, setup).find((x) => x.id === "temperature") : undefined;
+  const tempNode = tempRow ? (
+    <Figure
+      id="temperature"
+      label={tempRow.label}
+      value={tempRow.value.replace(/ K$/, "")}
+      unit={tempRow.value.endsWith(" K") ? "K" : ""}
+      meaning={tempRow.explain().meaning}
+      open={open === "island-temperature"}
+      onOpen={(o) => setOpen(o ? "island-temperature" : null)}
+      explain={() => tempRow.explain()}
+    />
+  ) : null;
+  const verdictNode = (
       <Verdict
         v={v}
         link={
@@ -163,7 +188,8 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           ) : null
         }
       />
-
+  );
+  const sideNode = (
       <div className={styles.side}>
         {/* Pin and Unpin: one button in one place (#201) */}
         {pinned && onUnpin ? (
@@ -210,6 +236,59 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           </span>
         </button>
       </div>
+  );
+
+  if (cardsOn(variant)) {
+    return (
+      <Cards
+        compare={pinned ? <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} /> : null}
+        verdict={verdictNode}
+        freq={freqNodes}
+        depth={depthNode}
+        side={sideNode}
+        listClass={styles.secondary}
+        hasResult={Boolean(result)}
+        available={available}
+        onTab={onTab}
+        tab={tab}
+        actions={actions}
+        rows={rows.map((row) => {
+          const change = rowChange?.get(row.id);
+          return {
+            id: row.id,
+            label: row.label,
+            value: row.value,
+            quantity: row.quantity,
+            node: (
+              <Pair
+                key={row.id}
+                id={row.id}
+                label={row.label}
+                value={row.value}
+                change={change}
+                explain={() => withPinned(row.explain(), pinnedValue(row.id), change)}
+                open={open === row.id}
+                onOpen={(o) => setOpen(o ? row.id : null)}
+              />
+            ),
+          };
+        })}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
+      {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
+      <div className={styles.numbers}>
+        {freqNodes}
+        {depthNode}
+        {tempNode}
+      </div>
+
+      {verdictNode}
+
+      {sideNode}
 
       {expanded && result && (
         <dl className={styles.secondary} id="more-numbers" data-testid="more-numbers">

@@ -39,6 +39,9 @@ import type { Try } from "./tries.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Screen.module.css";
+import "./prototype/prototype.css"; // PROTOTYPE
+import { PrototypeSwitcher } from "./prototype/PrototypeSwitcher.tsx"; // PROTOTYPE
+import { cardsOn, useVariant } from "./prototype/variant.ts"; // PROTOTYPE
 
 export interface ScreenProps {
   /** The engine for this page; null for a preview without one. */
@@ -138,6 +141,7 @@ function ScreenBody({ engine }: ScreenProps) {
   );
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
+  const variant = useVariant(); // PROTOTYPE
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
   const radiated = useAnswer(setup, engine, params.recorded, ["pattern"], show.pattern, "scene:pattern");
@@ -344,10 +348,10 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const inspectorOpen = Boolean(part);
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: 14, left: 14 };
+  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen && variant !== "C" ? 344 : 14, bottom: 14, left: 14 };
 
   return (
-    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen">
+    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen" data-variant={variant} data-cards={cardsOn(variant) || undefined}>
       <div className={styles.stage}>
         <Scene
           setup={setup}
@@ -368,6 +372,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onThree={setThree}
         />
         <TopBar
+          trim={variant !== "today"}
           name={name}
           canUndo={state.past.length > 0}
           canRedo={state.future.length > 0}
@@ -454,6 +459,8 @@ function ScreenBody({ engine }: ScreenProps) {
       <div className={styles.dock}>
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
+          variant={variant}
+          actions={{ learn: () => setLearning(true), myTrap: () => setMyTrap(true), exportCsv: files.exportCsv ?? undefined, exportJson: files.exportJson ?? undefined }}
           setup={setup}
           answer={answer}
           pending={pending}
@@ -563,6 +570,7 @@ function ScreenBody({ engine }: ScreenProps) {
       />
 
       {tour && <Tour key={tour.id} tour={tour} onEnd={() => setTour(null)} />}
+      <PrototypeSwitcher current={variant} />
     </div>
   );
 }

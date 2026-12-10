@@ -99,6 +99,8 @@ const OUTPUT_WORDS: Record<string, string[]> = {
   "recoil-dipole": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "paper convention"],
   "recoil-dipole-physical": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "physical"],
   crossover: ["recoil-limited pressure", "crossover pressure"],
+  // the particle's own temperature from absorbed light (Anton looked for "internal temperature" and did not find it)
+  temperature: ["internal temperature", "particle temperature", "how hot", "bead temperature", "absorption heating", "melting", "overheating"],
   dynamics: ["curl", "spiral", "non-conservative", "stability of motion", "spirals out"],
   drag: ["stokes drag", "viscosity", "liquid damping"],
   spread: ["position variance", "thermal motion", "rms", "fluctuations"],

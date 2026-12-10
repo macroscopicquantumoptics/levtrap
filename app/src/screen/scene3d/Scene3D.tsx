@@ -109,6 +109,10 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
+  // PROTOTYPE: a label can be dragged out of the way (in memory only); a drag is not a click
+  const [nudge, setNudge] = useState<Record<string, { x: number; y: number }>>({});
+  const dragRef = useRef<{ id: string; x: number; y: number; from: { x: number; y: number }; moved: boolean } | null>(null);
+  const dragged = useRef(false);
   const down = useRef<{ x: number; y: number } | null>(null);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
@@ -594,7 +598,25 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
                 key={s.part.id}
                 type="button"
                 className={base.label}
-                style={{ left: x, top: y }}
+                style={{ left: x + (nudge[s.part.id]?.x ?? 0), top: y + (nudge[s.part.id]?.y ?? 0), cursor: "grab", touchAction: "none" }}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  dragRef.current = { id: s.part.id, x: e.clientX, y: e.clientY, from: nudge[s.part.id] ?? { x: 0, y: 0 }, moved: false };
+                  dragged.current = false;
+                }}
+                onPointerMove={(e) => {
+                  const d = dragRef.current;
+                  if (!d || d.id !== s.part.id) return;
+                  const dx = e.clientX - d.x;
+                  const dy = e.clientY - d.y;
+                  if (!d.moved && Math.hypot(dx, dy) < 4) return;
+                  d.moved = true;
+                  dragged.current = true;
+                  setNudge((n) => ({ ...n, [d.id]: { x: d.from.x + dx, y: d.from.y + dy } }));
+                }}
+                onPointerUp={() => {
+                  dragRef.current = null;
+                }}
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-away={away || undefined}
@@ -603,7 +625,13 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
                 data-selected={selected === s.part.id || undefined}
                 data-hover={hover?.id === s.part.id || undefined}
                 aria-pressed={selected === s.part.id}
-                onClick={() => onSelect(selected === s.part.id ? null : s.part.id)}
+                onClick={() => {
+                  if (dragged.current) {
+                    dragged.current = false;
+                    return;
+                  }
+                  onSelect(selected === s.part.id ? null : s.part.id);
+                }}
                 onPointerEnter={() => setHover({ id: s.part.id, x, y })}
                 onPointerLeave={() => setHover(null)}
               >

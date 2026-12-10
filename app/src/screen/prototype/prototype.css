@@ -1,0 +1,623 @@
+/* PROTOTYPE: throwaway. Global on purpose: it reaches into the real screen by data-testid. */
+
+/* ---- the switcher bar ---- */
+.proto-switcher {
+  position: fixed;
+  z-index: 1000;
+  left: 12px;
+  top: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font: 12px/1.2 system-ui, sans-serif;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 35%);
+  opacity: 0.92;
+}
+.proto-switcher button {
+  border: 0;
+  border-radius: 999px;
+  background: #333;
+  color: #fff;
+  width: 24px;
+  height: 22px;
+  cursor: pointer;
+}
+.proto-switcher b {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+  color: #ffd24a;
+}
+
+/* ---- shared by A, B, C: the trimmed top bar and tidier controls ---- */
+[data-variant]:not([data-variant="today"]) [data-testid="tutorials"] span,
+[data-variant]:not([data-variant="today"]) [data-testid="help"] span {
+  display: none;
+}
+[data-variant]:not([data-variant="today"]) [data-testid="pin"] span:last-child,
+[data-variant]:not([data-variant="today"]) [data-testid="unpin"] span:last-child {
+  display: none;
+}
+
+/* ---- A: "More plots" menu ---- */
+.proto-more {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.proto-more-menu {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+}
+.proto-more-menu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.proto-more-menu button:hover {
+  background: var(--select-soft);
+}
+.proto-more-menu b {
+  display: block;
+  font-weight: 600;
+}
+.proto-more-menu small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* ---- B: Answer | All numbers | Plots ---- */
+.proto-seg {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.proto-seg button {
+  height: 26px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.proto-seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+[data-variant="B"] [data-testid="more"] {
+  display: none;
+}
+
+/* ---- C: the results live in a column beside the scene ---- */
+[data-variant="C"] {
+  grid-template-columns: minmax(0, 1fr) 380px !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+[data-variant="C"] > [class*="stage"] {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+[data-variant="C"] > [class*="inspector"] {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: stretch;
+  align-self: stretch;
+  max-height: 52dvh;
+  margin: 12px 12px 0 0;
+}
+[data-variant="C"] > [class*="inspector"] > * {
+  flex: 1;
+  width: auto;
+}
+[data-variant="C"] > [class*="dock"] {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 12px 12px 12px 0;
+  overflow-y: auto;
+}
+/* the strip, stacked: three frequencies and the depth as a 2 x 2, the verdict under, the rest on request */
+[data-variant="C"] [data-testid="results"] {
+  display: flex !important;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 !important;
+}
+/* the answer as a small table: "Oscillation frequencies" with x y z as the columns, then the trap depth on its own row */
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  padding: 12px 14px 4px;
+  border: 0 !important;
+}
+[data-variant="C"] [data-testid="results"] > [class*="numbers"]::before {
+  content: "Oscillation frequencies";
+  grid-column: 1 / -1;
+  padding-bottom: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] > * {
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+}
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *::before {
+  display: none !important;
+}
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(-n + 3) button {
+  text-align: left;
+}
+/* the depth: a second row across the whole table, its name left, its value right */
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(4) {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--border) !important;
+}
+[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(4) button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+[data-variant="C"] [data-testid="results"] > [class*="verdict"] {
+  padding: 10px 14px;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+}
+[data-variant="C"] [data-testid="results"] > [class*="side"] {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  justify-content: space-between;
+}
+[data-variant="C"] [data-testid="results"] > [class*="secondary"] {
+  grid-template-columns: 1fr 1fr !important;
+}
+/* the plots: a list under the strip, not a row of tabs; they open over the scene, never in the column */
+[data-variant="C"] section[aria-label="Results"] [class*="bar"] {
+  display: block;
+  padding: 8px 12px 10px;
+}
+[data-variant="C"] section[aria-label="Results"] [class*="bar"]::before {
+  content: "Plots";
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+[data-variant="C"] [role="tablist"] {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 6px;
+}
+[data-variant="C"] {
+  --proto-drawer: min(46dvh, 440px);
+}
+/* a plot open: it runs the whole width of the window from the bottom; the scene and the column both give up its height and are drawn again to fit */
+[data-variant="C"]:has([data-testid="drawer"]) > [class*="stage"],
+[data-variant="C"]:has([data-testid="drawer"]) > [class*="dock"],
+[data-variant="C"]:has([data-testid="drawer"]) > [class*="inspector"] {
+  margin-bottom: calc(var(--proto-drawer-h, var(--proto-drawer)) + 24px);
+}
+[data-variant="C"]:has([data-testid="drawer"]) > [class*="dock"] {
+  padding-bottom: 0;
+}
+[data-variant="C"] [data-testid="drawer"] {
+  position: fixed !important;
+  z-index: 30;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  height: var(--proto-drawer);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 12%);
+}
+[data-variant="C"] [data-testid="drawer"][data-sized] {
+  height: auto;
+}
+
+/* narrow windows: the trimmed first island is wider than before (undo and redo moved in), so the preset's name gives way */
+@media (max-width: 1150px) {
+  [data-variant]:not([data-variant="today"]) [data-testid="setup-name"] {
+    display: none;
+  }
+}
+
+/* ---- A: the answer as a small table: "Oscillation frequencies" with x y z as the columns, then the trap depth on its own row ---- */
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] {
+  display: grid !important;
+  grid-template-columns: repeat(3, auto);
+  column-gap: 30px;
+  align-content: start;
+  padding: 10px 20px 8px;
+  border: 0 !important;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"]::before {
+  content: "Oscillation frequencies";
+  grid-column: 1 / -1;
+  padding-bottom: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > * {
+  min-width: 0;
+  padding: 0 !important;
+  border: 0 !important;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *::before {
+  display: none !important;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(-n + 3) > button {
+  text-align: left;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 4) {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+  padding-top: 6px !important;
+  border-top: 1px solid var(--border) !important;
+}
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 4) > button {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---- A: the dock is an island as wide as its text; a plot open makes it the whole width ---- */
+[data-variant="A"] > [class*="dock"] section[aria-label="Results"] {
+  width: fit-content;
+  max-width: 100%;
+}
+[data-variant="A"] > [class*="dock"] section[aria-label="Results"]:has([data-testid="drawer"]) {
+  width: 100%;
+}
+[data-variant="A"] [data-testid="results"] {
+  width: max-content;
+  max-width: 100%;
+}
+[data-variant="A"] [data-testid="results"] > [class*="verdict"] {
+  max-width: 230px;
+}
+[data-variant="A"] [data-testid="results"] > [class*="side"] {
+  margin-left: 0 !important;
+}
+[data-variant="A"] section[aria-label="Results"] > [class*="bar"] > :last-child:not([role]) {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-variant="A"] section[aria-label="Results"]:has([data-testid="drawer"]) [data-testid="results"] {
+  width: auto;
+}
+
+/* ---- A: four question cards ---- */
+[data-cards] [data-testid="more"] {
+  display: none;
+}
+[data-cards] [role="tablist"]::before {
+  content: "Explore: vary one input";
+  align-self: center;
+  margin-right: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pc {
+  display: flex;
+  flex-direction: column;
+  width: 640px;
+  max-width: 100%;
+  /* the scene keeps its room: a tall card list scrolls inside the island */
+  max-height: 46dvh;
+  overflow-y: auto;
+}
+.pc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pc-grid > .pc-card:nth-child(odd) {
+  border-right: 1px solid var(--border);
+}
+.pc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.pc-actions {
+  display: flex;
+  gap: 8px;
+}
+.pc-side {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pc-side > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+.pc-link,
+.pc-all {
+  border: 0;
+  background: none;
+  padding: 2px 0;
+  color: var(--select, #2563eb);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pc-link:disabled,
+.pc-all:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+.pc-all {
+  align-self: flex-start;
+  margin: 8px 14px;
+}
+.pc-card {
+  border-bottom: 1px solid var(--border);
+}
+.pc-q {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-caret {
+  display: inline-flex;
+  transition: transform 0.15s;
+}
+.pc-caret[data-open] {
+  transform: rotate(180deg);
+}
+.pc-body {
+  padding: 0 14px 10px;
+}
+.pc-held {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.pc-verdict {
+  flex: 1;
+  min-width: 0;
+}
+.pc-depth > * {
+  padding: 0 !important;
+  border: 0 !important;
+}
+.pc-depth *::before {
+  display: none !important;
+}
+.pc-title {
+  padding-bottom: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.pc-freqrow {
+  display: flex;
+  gap: 16px;
+}
+.pc-freqrow > * {
+  padding: 0 !important;
+  border: 0 !important;
+}
+.pc-freqrow *::before {
+  display: none !important;
+}
+.pc dl {
+  grid-template-columns: 1fr !important;
+  margin: 0;
+  padding: 6px 0 0 !important;
+  border: 0 !important;
+  gap: 8px 16px;
+}
+.pc dl.pc-headline {
+  grid-template-columns: 1fr !important;
+  padding: 0 !important;
+}
+.pc-headrow {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.pc-scale {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.pc-scale[data-tone="weak"] {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.pc-scale[data-tone="deep"] {
+  background: var(--ok);
+  color: var(--surface);
+}
+.pc-plots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.pc-plot {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.pc-plot[aria-pressed="true"] {
+  border-color: var(--select);
+  background: var(--select-soft);
+}
+.pc-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+/* a plot open: the cards give way to it, so the scene keeps its room */
+[data-variant="A"] section[aria-label="Results"]:has([data-testid="drawer"]) .pc {
+  max-height: 24dvh;
+}
+
+/* ---- A: less on screen at once ---- */
+/* a long verdict folds to its first sentence, as it already does on a phone; "Details" unfolds it */
+[data-variant="A"] [data-testid="verdict"]:not([data-unfolded]) [data-testid="verdict-rest"] {
+  display: none;
+}
+[data-variant="A"] [data-testid="verdict-details"] {
+  display: inline;
+}
+/* Search is in the File menu and on Ctrl K */
+[data-variant="A"] [data-testid="open-search-button"],
+[data-variant="A"] header button[aria-label="Search"] {
+  display: none;
+}
+
+/* ---- A, round 3: the scene, the corner, the inspector and the view buttons ---- */
+/* scene labels: the part's name; its values appear on hover or when it is selected */
+[data-variant="A"] button[data-part] [class*="labelSummary"] {
+  display: none;
+}
+[data-variant="A"] button[data-part][data-hover] [class*="labelSummary"],
+[data-variant="A"] button[data-part][data-selected] [class*="labelSummary"] {
+  display: inline;
+}
+/* the inspector: a helper sentence under an input is one line; hover for the rest */
+[data-variant="A"] [class*="fieldNote"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+[data-variant="A"] [class*="fieldNote"]:hover {
+  -webkit-line-clamp: unset;
+}
+/* the camera presets: Fit stays, Along and Side go (the scene can still be turned by hand) */
+[data-variant="A"] [data-testid="view-along"],
+[data-variant="A"] [data-testid="view-side"] {
+  display: none;
+}
+
+/* ---- A: search as a Spotlight bar in the middle of the top; the view buttons move to the right ---- */
+.proto-spot {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: center;
+  width: 360px;
+  max-width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: text;
+}
+.proto-spot:hover {
+  border-color: var(--select);
+}
+.proto-spot span {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.proto-spot kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font: inherit;
+  font-size: 11px;
+}
+.proto-endgroup {
+  display: contents;
+}
+.proto-endgroup[data-trim] {
+  display: flex;
+  align-items: start;
+  justify-self: end;
+  gap: 8px;
+}
+@media (max-width: 1150px) {
+  .proto-spot span {
+    display: none;
+  }
+  .proto-spot {
+    width: auto;
+  }
+}
