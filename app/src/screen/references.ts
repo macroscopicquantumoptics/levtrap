@@ -335,12 +335,12 @@ export const THEORY: TheoryCheck[] = [
   {
     "id": "maia_neto_mazolli",
     "issue": 147,
-    "cite": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. A 459 (2003)",
-    "compares": "the axial force against the axial offset, and the transverse and axial stiffness against the sphere radius (the stiffness peak and the trapping threshold)",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
+    "cite": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. Lond. A 459, 3021 (2003)",
+    "compares": "Maia Neto and Nussenzveig (2000) only: the axial trapping efficiency Q against the offset q/a from the focus (Fig. 1, beta = 28.4 and 18.8), Q at the focus against beta (Fig. 2, its maxima), the printed largest backward efficiency Q_m (0.088 at beta 18.8, 0.086 at 28.4) and the axial stiffness against beta (Fig. 3, gamma^2 = 0.99, its extrema), polystyrene (n 1.57) in n 1.33, theta0 = 78 deg, P = 3 mW",
+    "tolerance": "from how precisely each figure can be read, written in case.json before computing: 5 % and 8 % (Fig. 1), 3 % (Fig. 2), 4 % and 5 % (Fig. 3); the printed digits for Q_m, 0.6 %",
     "script": "examples/validation/run.py maia_neto_mazolli",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "status": "fail",
+    "why": "Five of six curves agree: Fig. 1 within 3 % (both radii), Fig. 2 within 0.9 %, Fig. 3 within 3 % (levtrap 3 % below to 0.3 % above the plotted points; an independent implementation of the paper's Eqs. (4)-(7) and (12) is also 2.5-3 % below them at beta 6.67, 13.96 and 27.25). The printed Q_m disagrees: levtrap gives 0.0887 (beta 18.8) and 0.0867 (beta 28.4), 0.8 % above the printed 0.088 and 0.086 (tolerance 0.6 %). levtrap is the side that is wrong: the paper's own formula, implemented independently (scipy Bessels, Gauss-Legendre over theta), gives 0.0883 and 0.0861, as printed; levtrap's focused beam (BscPmGauss, point-matched at its default Nmax = 100, the hard aperture at 78 deg) is not converged for the field 2.4 um from the focus: with Nmax = 180 levtrap gives 0.0884 and 0.0862. The fix (a larger Nmax for a beam with a hard aperture, or one chosen from the distance) is an engine change, not made here. Mazolli et al. (2003), the transverse stiffness, is not read: no open copy was reachable."
   },
   {
     "id": "lepeshov2023",
