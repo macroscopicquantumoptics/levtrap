@@ -1,4 +1,6 @@
-# Build issues from the A prototype (drafts, not filed)
+# Build issues from the A prototype
+
+Filed on GitHub as #219 (top bar), #220 (results strip), #221 (plots row), #222 (scene), #223 (hover notes), #224 (checks panel), #225 (lens arrow in To scale), #226 (Play zoom inset). Decisions taken: Along and Side move into the Show menu; the rest-position sentence lives only under More numbers; the "Differs" tag is shown on the tweezer too and the two Jain entries are merged; the To scale lens is an edge arrow and the inset is its own issue; the Sketch scale bar's hover text says it measures the light only. The text below is the earlier draft.
 
 Source: branch `agent/ui-declutter-prototype`, variant A (`?variant=A`, the default). The prototype restyles the real
 screen with CSS selectors on partial class names; every issue below means doing it properly (props, real class names,
