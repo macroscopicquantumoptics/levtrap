@@ -65,6 +65,15 @@ here.
 - The site passes an axe-core audit (WCAG 2.1 AA): darker faint text and
   warnings, and the plot tabs follow the arrow keys (#164).
 
+### Changed
+
+- Wording (#170, #180): a depth's temperature reads "116 000 K", not
+  "116 kK"; the dipole-formula recoil is two rows, "paper convention: ¼ of
+  the physical P_sca, no axis factors" and "physical P_sca", with a line on
+  why levtrap's own recoil differs; "Heating of the motion, in phonons/s"
+  for "Reheating in phonons/s"; a preset's status line says its numbers are
+  saved and recomputed as soon as you change anything.
+
 ## 0.1.0
 
 The first release. Preset baselines in `app/src/screen/headlines.json` start

@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import type { EngineStatus } from "../engine/client.ts";
 import { busyText } from "../engine/download.ts";
 import type { Result, Setup } from "../engine/types.ts";
-import { formatNumber, formatSI, siParts } from "../lib/format.ts";
+import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
@@ -139,7 +139,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               k<sub>B</sub>T
             </>
           }
-          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatSI(result.depth.K, "K")}` : undefined}
+          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${depthKelvin(result.depth.K)}` : undefined}
           meaning={DEPTH_MEANING}
           tag={result && result.stable ? depthScale(result.depth.kT) : undefined}
           change={head?.depth}
@@ -240,6 +240,14 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
  * changed, and Pin this instead. One line; on a phone the name is cut short.
  * Unpin is where Pin was, beside More.
  */
+/**
+ * The depth as a temperature, under its k_BT on a tile: in whole kelvin (#180), but past a million
+ * "1.65 MK", as "1.65 × 10⁶ K" does not fit a tile on a 320 px phone; the explanation gives that.
+ */
+function depthKelvin(K: number): string {
+  return Math.abs(K) >= 1e6 ? formatSI(K, "K") : formatKelvin(K);
+}
+
 function CompareBar({ pinned, setup, result, onPin }: { pinned: Pinned; setup: Setup; result: Result | null; onPin?(): void }) {
   const differs = pinned.same ? null : setupChanges(pinned.setup, setup);
   let status: { text: string; changed?: boolean } | null;
