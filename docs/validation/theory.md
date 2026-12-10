@@ -37,7 +37,7 @@ each paper has its own issue, and its entry in
 | Analytic limits: dipole force, Mathieu edges, gas damping | #146 | agrees ([`test_analytic_limits.py`](../../tests/test_analytic_limits.py)) |
 | Focused-beam forces: Maia Neto and Nussenzveig, Mazolli et al. | #147 | not read |
 | Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | not read |
-| Recoil beyond the dipole: Maurer et al. | #149 | not read |
+| Recoil beyond the dipole: Maurer et al. | #149 | disagrees in part: 28 of 64 curves agree; Lambda agrees at NA 0.5 and 0.75, is about 5 % low at NA 0.1 (levtrap's overfilled low-NA beam is not converged in Nmax) and 3 % high at NA 0.25; Fig. 2(b)'s waist disagrees ([`references.json`](references.json)) |
 | Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | not read |
 
 "Not read" means that no input and no figure has been read yet: the session
@@ -59,6 +59,16 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
 - `sweep` set to `"position"` compares a force against the offset from the
   focus (`force.z`, `force.x`). The case is solved once, and the force is
   read along the trap's own axis through the equilibrium.
+
+- `set` (dotted path -> value) is applied to the case before the sweep: the
+  curve's own NA, or the two beams of a standing wave.
+- `"at": "focus"` holds the particle at the beams' common focus instead of
+  at its equilibrium (`levtrap.validation.at_focus`; no trap is searched):
+  `recoil_localization.<axis>` (Lambda_u = T_uu / hbar),
+  `detection_efficiency.<backward|forward>.<axis>` (the information pattern's
+  fraction in a cone of the curve's `collection_NA` about -z or +z) and
+  `focus.waist_encircled` (the focal-plane circle passing 1 - e^-2 of the
+  power) are read this way (#149).
 
 A quantity that `run.py` cannot read yet, such as an information radiation
 pattern for #149, needs a small addition to

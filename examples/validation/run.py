@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from levtrap.solve import solve  # noqa: E402
-from levtrap.validation import quantity  # noqa: E402
+from levtrap.validation import at_focus, quantity  # noqa: E402
 
 REFERENCES = ROOT / "docs" / "validation" / "references.json"
 DIGITISED = ROOT / "docs" / "validation" / "digitised"
@@ -72,34 +72,67 @@ def set_path(setup: dict, path: str, value) -> dict:
     return out
 
 
+def curve_setup(setup: dict, curve: dict) -> dict:
+    """The setup with the curve's ``set`` applied (dotted path -> value), e.g. the
+    curve's own NA, or the two beams of a standing wave: one case holds several curves."""
+    for path, value in curve.get("set", {}).items():
+        setup = set_path(setup, path, value)
+    return setup
+
+
+def _wants(q: str) -> tuple[str, ...]:
+    """What :func:`levtrap.validation.at_focus` computes for a quantity."""
+    if q.startswith("detection_efficiency."):
+        return ("detection",)
+    if q.startswith("focus."):
+        return ("waist",)
+    return ()
+
+
 def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | None:
-    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``)."""
+    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``).
+
+    The curve's ``set`` is applied first. With ``"at": "focus"`` the particle
+    is held at the beams' common focus (:func:`levtrap.validation.at_focus`)
+    instead of at its equilibrium, and ``collection_NA`` is the NA a
+    ``detection_efficiency`` quantity collects with."""
+    setup = curve_setup(setup, curve)
     xs = x * curve.get("x_scale", 1.0)
     q = curve["quantity"]
+    # the cache is shared by the entry's curves: a solve is keyed by the setup it solved and what it
+    # computed, so the curves of one setup (x, y, z; left and right lens) reuse it
+    tag = json.dumps(setup, sort_keys=True)
     if curve["sweep"] == "position":
         # a force along an axis against the offset from the focus: one solve with the force curves
         axis = q.removeprefix("force.")
-        if "curves" not in cache:
-            cache["curves"] = solve(setup, want=["curves"], start=curve.get("start", [0, 0, 0]))["curves"]
-        cut = cache["curves"][axis]
+        key = (tag, "curves", json.dumps(curve.get("start", [0, 0, 0])))
+        if key not in cache:
+            cache[key] = solve(setup, want=["curves"], start=curve.get("start", [0, 0, 0]))["curves"]
+        cut = cache[key][axis]
         return float(np.interp(xs, cut["position"], cut["force"]))
-    key = (curve["sweep"], xs)
+    at = curve.get("at")
+    if at not in (None, "focus"):
+        raise ValueError(f"{curve['file']}: 'at' must be 'focus' or absent, not {at!r}")
+    want = _wants(q) if at == "focus" else ()
+    key = (tag, curve["sweep"], xs, at, want)
     if key not in cache:
-        cache[key] = solve(set_path(setup, curve["sweep"], xs))
-    return quantity(cache[key], q)
+        swept = set_path(setup, curve["sweep"], xs)
+        cache[key] = at_focus(swept, want=want) if at == "focus" else solve(swept)
+    return quantity(cache[key], q, NA=curve.get("collection_NA"))
 
 
-def compare_curve(setup: dict, curve: dict, folder: pathlib.Path) -> dict:
+def compare_curve(setup: dict, curve: dict, folder: pathlib.Path, cache: dict | None = None) -> dict:
     points = read_points(folder / curve["file"])
     tol = curve["tolerance_rel"]
-    cache: dict = {}
+    cache = {} if cache is None else cache
     rows = []
     for x, y in points:
         paper = y * curve.get("y_scale", 1.0)
         ours = levtrap_value(setup, curve, x, cache)
         ratio = None if ours is None or paper == 0 else ours / paper
         rows.append(dict(x=x, paper=paper, levtrap=ours, ratio=ratio, ok=ratio is not None and abs(ratio - 1) <= tol))
-    return dict(source=curve["source"], quantity=curve["quantity"], tolerance_rel=tol, points=rows, ok=all(r["ok"] for r in rows) and bool(rows))
+    return dict(source=curve["source"], file=curve["file"], quantity=curve["quantity"], tolerance_rel=tol, points=rows,
+                ok=all(r["ok"] for r in rows) and bool(rows))
 
 
 def run(entry: dict) -> dict:
@@ -108,7 +141,8 @@ def run(entry: dict) -> dict:
     if not case_file.exists():
         return dict(id=entry["id"], status="not read", why=entry["why"], needed=entry.get("needed", []))
     case = json.loads(case_file.read_text())
-    curves = [compare_curve(case["setup"], c, folder) for c in case["curves"]]
+    cache: dict = {}
+    curves = [compare_curve(case["setup"], c, folder, cache) for c in case["curves"]]
     return dict(id=entry["id"], status="pass" if all(c["ok"] for c in curves) else "fail", curves=curves)
 
 
@@ -120,7 +154,10 @@ def report(out: dict) -> None:
             print(f"  to read: {n}")
         return
     for c in out["curves"]:
-        print(f"  {c['source']}: {c['quantity']}, tolerance ±{100 * c['tolerance_rel']:.3g} %: {'agrees' if c['ok'] else 'DISAGREES'}")
+        worst = max((abs(r["ratio"] - 1) for r in c["points"] if r["ratio"] is not None), default=None)
+        dev = "—" if worst is None else f"{100 * worst:.3g} %"
+        print(f"  {c['source']}: {c['quantity']}, tolerance ±{100 * c['tolerance_rel']:.3g} %, largest deviation {dev}: "
+              f"{'agrees' if c['ok'] else 'DISAGREES'}")
         for r in c["points"]:
             ratio = "—" if r["ratio"] is None else f"{r['ratio']:.4f}"
             print(f"    x={r['x']:<10.4g} paper={r['paper']:<11.4g} levtrap={'—' if r['levtrap'] is None else format(r['levtrap'], '<11.4g')} ratio={ratio} {'ok' if r['ok'] else 'OUT'}")

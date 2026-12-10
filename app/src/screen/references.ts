@@ -355,12 +355,12 @@ export const THEORY: TheoryCheck[] = [
   {
     "id": "maurer2022",
     "issue": 149,
-    "cite": "Maurer et al., arXiv:2212.04838",
-    "compares": "the recoil heating rates and the information radiation patterns against particle size, into the large-particle regime where the dipole formula fails",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
+    "cite": "Maurer et al., Phys. Rev. A 108, 033714 (2023)",
+    "compares": "the recoil localization parameter Lambda_mu = Gamma_mu / r0^2 against R/lambda0 for a single beam at NA 0.10-0.75 (Fig. 3 and its inset) and for standing waves at Phi = 0, pi/2, pi with NA 0.75 (Fig. 6) and 0.10 (Fig. 9); the detection efficiencies printed in Figs. 4 and 7 (left and right lens, x, y, z); the focal waist of Fig. 2(b); 64 curves, 776 points, the particle held at the focus",
+    "tolerance": "from how precisely each figure can be read (3-6 % for the Lambda curves, 11 % for the log-scale inset, 4 % for Fig. 2(b)) or half the last printed digit for the printed efficiencies (1.9-50 %); written in case.json and committed before any run",
     "script": "examples/validation/run.py maurer2022",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "status": "fail",
+    "why": "Read from arXiv:2212.04838v3. 28 of 64 curves agree, 550 of 776 points. Lambda agrees at NA 0.75 and 0.50 (median levtrap/paper 1.000-1.011; 5 of 6 curves within 2-6 %, Fig. 3(c) NA 0.75 at 7.3 % at one point) and for the NA 0.75 standing wave at every Phi (Fig. 6, median 0.988-1.007; 7 of 9 curves). At NA 0.10 levtrap is systematically low (Fig. 3 and Fig. 9 medians 0.934-0.948, the inset 0.92-0.94) and at NA 0.25 high (medians 1.012-1.043): levtrap's 10x-overfilled objective is not converged at BscPmGauss's default Nmax 100 at low NA (its focal intensity per watt moves by about +7 to +10 % at NA 0.10, +3 to +4 % at NA 0.25 and -1.3 % at NA 0.75 going to Nmax 160-220), so the NA 0.10 deficit is at least partly levtrap's. The printed efficiencies agree mostly to a few %; misses are at single points (R/lambda0 = 2.24 near a resonance, the 2-digit Fig. 7 values). Fig. 2(b) disagrees by up to 56 %: the 1 - e^-2 level falls on the plateau of the first dark ring, where levtrap's first lobe holds 84 % (Airy: 83.8 %), so its 86.5 % circle lies beyond that ring; the paper's w (k NA w = 3.1-3.2) is on the ring, as if its P(infinity) were taken at a few lambda. The standing wave's sign at Phi = pi/2 is the paper's (intensity rising towards +z)."
   },
   {
     "id": "gonzalez_ballestero2019",
