@@ -87,3 +87,30 @@ def test_record_writes_the_status(tmp_path, monkeypatch):
     R.record({"id": "a", "status": "fail"})
     entry = json.loads(refs.read_text())["theory"][0]
     assert entry["status"] == "fail" and "checked" in entry
+
+
+def test_the_cavity_block_numbers_are_read():
+    result = {"cavity": {"photons": 2.4e6, "dispersive_shift": 3416.0, "modes": [{"name": "x", "coupling": 1.0}]}}
+    assert V.quantity(result, "cavity.photons") == 2.4e6
+    assert V.quantity(result, "cavity.dispersive_shift") == 3416.0
+    assert V.quantity(result, "cavity.coupling.x") == 1.0
+    assert V.quantity(result, "cavity.modes") is None  # not a number
+    assert V.quantity({"cavity": None}, "cavity.photons") is None
+
+
+def test_the_cavity_shift_is_the_equilibrium_with_it_minus_without():
+    setup = {"trap": {"fields": [{"kind": "beam", "id": "t"}, {"kind": "cavity", "driven_by": "t"}]}}
+    assert [f["kind"] for f in V.without_cavity(setup)["trap"]["fields"]] == ["beam"]
+    assert len(setup["trap"]["fields"]) == 2  # the case itself is untouched
+    with_it, bare = {"equilibrium": [1e-9, 0.0, 5e-8]}, {"equilibrium": [0.0, 0.0, 9e-8]}
+    assert V.cavity_shift(with_it, bare, "z") == pytest.approx(-4e-8)
+    assert V.cavity_shift(with_it, {"equilibrium": None}, "x") is None
+
+
+def test_a_curve_sets_its_own_inputs_and_sweeps_an_angle():
+    s = {"trap": {"fields": [{"power": 1}, {"phase": 0.0, "direction": [0, 1, 0]}]}}
+    out = R.curve_setup(s, {"set": {"trap.fields.1.phase": -1.5, "trap.fields.0.power": 2}})
+    assert out["trap"]["fields"][1]["phase"] == -1.5 and out["trap"]["fields"][0]["power"] == 2
+    assert R.curve_setup(s, {}) == s and s["trap"]["fields"][0]["power"] == 1
+    # a cavity axis at Theta to y in the x-y plane: [sin Theta, cos Theta, 0]
+    assert R.unit_vector(0.3, ["y", "x"]) == pytest.approx([0.29552, 0.95534, 0.0], abs=1e-5)

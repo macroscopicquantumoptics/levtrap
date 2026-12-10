@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 from levtrap.solve import solve  # noqa: E402
-from levtrap.validation import quantity  # noqa: E402
+from levtrap.validation import cavity_shift, quantity, without_cavity  # noqa: E402
 
 REFERENCES = ROOT / "docs" / "validation" / "references.json"
 DIGITISED = ROOT / "docs" / "validation" / "digitised"
@@ -72,8 +72,29 @@ def set_path(setup: dict, path: str, value) -> dict:
     return out
 
 
+def unit_vector(angle: float, axes: list[str]) -> list[float]:
+    """The unit vector at ``angle`` [rad] from the first of ``axes`` toward the second, e.g.
+    ``["y", "x"]``: [sin a, cos a, 0], a cavity axis at angle a to y in the x-y plane."""
+    v = [0.0, 0.0, 0.0]
+    v["xyz".index(axes[0])] = float(np.cos(angle))
+    v["xyz".index(axes[1])] = float(np.sin(angle))
+    return v
+
+
+def curve_setup(setup: dict, curve: dict) -> dict:
+    """The case's setup with the curve's own ``set`` ({dotted path: value}) applied, for a curve
+    the paper computes away from the case (another phase, power or detuning)."""
+    for path, value in (curve.get("set") or {}).items():
+        setup = set_path(setup, path, value)
+    return setup
+
+
 def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | None:
-    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``)."""
+    """levtrap's value of the curve's quantity at the figure's x (in SI after ``x_scale``).
+
+    ``sweep_angle: [a, b]`` makes the swept path a unit vector at angle x from axis a toward
+    axis b (:func:`unit_vector`). The quantity ``cavity_shift.<axis>`` is how far the cavity moves
+    the equilibrium (:func:`levtrap.validation.cavity_shift`): the case is also solved without it."""
     xs = x * curve.get("x_scale", 1.0)
     q = curve["quantity"]
     if curve["sweep"] == "position":
@@ -83,14 +104,23 @@ def levtrap_value(setup: dict, curve: dict, x: float, cache: dict) -> float | No
             cache["curves"] = solve(setup, want=["curves"], start=curve.get("start", [0, 0, 0]))["curves"]
         cut = cache["curves"][axis]
         return float(np.interp(xs, cut["position"], cut["force"]))
+    value = unit_vector(xs, curve["sweep_angle"]) if curve.get("sweep_angle") else xs
+    swept = set_path(setup, curve["sweep"], value)
     key = (curve["sweep"], xs)
     if key not in cache:
-        cache[key] = solve(set_path(setup, curve["sweep"], xs))
+        cache[key] = solve(swept)
+    if q.startswith("cavity_shift."):
+        bare = without_cavity(swept)
+        bare_key = ("without cavity", json.dumps(bare, sort_keys=True))
+        if bare_key not in cache:
+            cache[bare_key] = solve(bare)
+        return cavity_shift(cache[key], cache[bare_key], q.removeprefix("cavity_shift."))
     return quantity(cache[key], q)
 
 
 def compare_curve(setup: dict, curve: dict, folder: pathlib.Path) -> dict:
     points = read_points(folder / curve["file"])
+    setup = curve_setup(setup, curve)
     tol = curve["tolerance_rel"]
     cache: dict = {}
     rows = []

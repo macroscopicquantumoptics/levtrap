@@ -34,6 +34,7 @@ from .solve import solve
 
 __all__ = [
     "REFERENCES",
+    "cavity_shift",
     "compare_reference",
     "load_references",
     "mie_vs_dipole",
@@ -42,6 +43,7 @@ __all__ = [
     "quantity",
     "reference_status",
     "short_citation",
+    "without_cavity",
     "write_readme",
 ]
 
@@ -73,6 +75,10 @@ def quantity(result: dict, name: str) -> float | None:
       ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
     * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
       ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
+    * ``cavity.<key>``: a number of the cavity block itself, such as
+      ``cavity.photons`` (the steady photons in the cavity, |alpha_c|^2) or
+      ``cavity.dispersive_shift`` [Hz], the shift of the cavity's resonance by
+      the particle (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -107,12 +113,33 @@ def quantity(result: dict, name: str) -> float | None:
         return next((m[key] for m in modes if m["name"] == tail), None)
     if head == "cavity":
         key, _, axis = tail.partition(".")
-        modes = (result.get("cavity") or {}).get("modes", [])
-        return next((m.get(key) for m in modes if m["name"] == axis), None)
+        block = result.get("cavity") or {}
+        if not axis:
+            value = block.get(key)
+            return None if value is None or isinstance(value, (dict, list)) else float(value)
+        return next((m.get(key) for m in block.get("modes", []) if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
     raise KeyError(f"unknown quantity {name!r}")
+
+
+def without_cavity(setup: dict) -> dict:
+    """The setup with its cavity taken out: the same particle in the same beams."""
+    out = copy.deepcopy(setup)
+    out["trap"]["fields"] = [f for f in out["trap"]["fields"] if f.get("kind") != "cavity"]
+    return out
+
+
+def cavity_shift(result: dict, bare: dict, axis: str) -> float | None:
+    """How far the cavity moves the particle's equilibrium along ``axis`` [m]:
+    the equilibrium of ``result`` (the setup with its cavity) minus that of
+    ``bare`` (the same setup solved without it, :func:`without_cavity`). This
+    is the displacement 2 beta_j r_0j of Gonzalez-Ballestero et al. (2019),
+    Fig. 3(a), with whatever offset the beams alone give (along z, the Mie
+    scattering force's) taken out (#150)."""
+    a, b = quantity(result, f"equilibrium.{axis}"), quantity(bare, f"equilibrium.{axis}")
+    return None if a is None or b is None else a - b
 
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
