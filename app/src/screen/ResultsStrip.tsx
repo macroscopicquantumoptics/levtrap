@@ -139,7 +139,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               k<sub>B</sub>T
             </>
           }
-          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatKelvin(result.depth.K)}` : undefined}
+          also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${depthKelvin(result.depth.K)}` : undefined}
           meaning={DEPTH_MEANING}
           change={head?.depth}
           open={open === "depth"}
@@ -229,6 +229,14 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
  * setup's name, whether the verdict changed, and Unpin. One line; on a
  * phone the name is cut short, never Unpin.
  */
+/**
+ * The depth as a temperature, under its k_BT on a tile: in whole kelvin (#180), but past a million
+ * "1.65 MK", as "1.65 × 10⁶ K" does not fit a tile on a 320 px phone; the explanation gives that.
+ */
+function depthKelvin(K: number): string {
+  return Math.abs(K) >= 1e6 ? formatSI(K, "K") : formatKelvin(K);
+}
+
 function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Result | null; onUnpin?(): void }) {
   let status: { text: string; changed?: boolean } | null;
   if (pinned.same) status = { text: "the setup on screen" };
