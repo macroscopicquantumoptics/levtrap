@@ -181,6 +181,7 @@
             {
               "enum": [
                 "water",
+                "glycerol",
                 "other"
               ],
               "description": "A liquid instead of a gas: its drag replaces the gas's (#144)"
@@ -196,6 +197,14 @@
             "null"
           ],
           "description": "The liquid's viscosity; required for liquid \"other\" [Pa s]",
+          "exclusiveMinimum": 0
+        },
+        "liquid_density": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The liquid's density, for the buoyancy under gravity; unset: the liquid's own (1000 for \"other\") [kg/m^3]",
           "exclusiveMinimum": 0
         }
       },
