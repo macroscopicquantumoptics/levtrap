@@ -438,9 +438,9 @@ function Validation() {
           ))}
         </div>
         <dd className={styles.checksMore}>
-          Every comparison, with its tolerance and the test behind it:{" "}
+          Every check, every comparison with its tolerance, and the test behind each:{" "}
           <a href={VALIDATION_URL} target="_blank" rel="noreferrer">
-            docs/validation
+            How levtrap is checked
           </a>
           .
         </dd>

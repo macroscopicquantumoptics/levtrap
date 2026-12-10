@@ -22,6 +22,12 @@ here.
 
 ### Added
 
+- The particle's n and k from a table: a page of the refractiveindex.info
+  database, searched in the app, or your own measurement pasted or opened
+  from a file (Particle → "n, k from refractiveindex.info or a
+  measurement…"). levtrap interpolates it linearly at each beam's wavelength
+  and refuses a wavelength outside it. In a setup it is `particle.nk`, rows
+  `[wavelength, n, k]`, with `particle.nk_source` naming where it came from.
 - The particle's own temperature from the light it absorbs (`thermal` in the
   result; "Particle temperature" in the app), with a warning when it reaches
   the material's melting or decomposition point (#160).
@@ -41,8 +47,9 @@ here.
 - A slow solve says how long it will take and why ("Computing, about 45 s: a
   large sphere, ka ≈ 35"), calibrated against the page's own last solve; the
   presets' native solve times in `docs/timings.md` (#165). CI times every
-  commit natively and in Pyodide and fails a solve that grows by more than
-  20 % both as measured and scaled by a fixed workload, or a wheel over 400 KB.
+  commit natively and in Pyodide beside the commit before it, on the same
+  runner, and fails a solve that grows by more than 20 %, or a wheel over
+  400 KB.
 - The site passes an axe-core audit (WCAG 2.1 AA): darker faint text and
   warnings, and the plot tabs follow the arrow keys (#164).
 

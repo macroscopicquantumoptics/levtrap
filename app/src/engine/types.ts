@@ -28,6 +28,13 @@ export interface Particle {
   density?: number | null;
   /** elementary charges */
   charge?: number;
+  /**
+   * A measured index, or one from refractiveindex.info: rows [wavelength (m), n, k], interpolated
+   * linearly at each beam's wavelength. Overrides the material's index; n or k given override it.
+   */
+  nk?: [number, number, number][] | null;
+  /** Where the table comes from, e.g. "refractiveindex.info: main/Si/nk/Green-2008" (kept, shown). */
+  nk_source?: string | null;
 }
 
 export interface Environment {

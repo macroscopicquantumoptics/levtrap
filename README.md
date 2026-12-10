@@ -1,12 +1,20 @@
 # levtrap
 
 **Optical and Paul traps for levitated particles, in your browser.**
-levtrap computes the trap frequencies, depth and heating rates of a
-levitated sphere in optical, Paul and hybrid traps. For the light it
-calculates the force a focused laser beam exerts on a dielectric (or weakly
-absorbing) sphere in vacuum, air or liquid: where the particle is trapped,
-how much light is scattered and absorbed, and the photon-recoil heating. It
-is aimed at levitated optomechanics.
+levtrap computes the trap frequencies, depth, heating rates and detection
+efficiency of a levitated sphere in optical, Paul and hybrid traps, in vacuum,
+gas or liquid. It is aimed at levitated optomechanics.
+
+* **Your lab's numbers, as you measure them.** Wavelength in nm, power in mW,
+  NA, pressure in mbar, the particle's material or its measured n and k (or a
+  page of the refractiveindex.info database). The answers come back in Hz, K
+  and pN/nm: nothing to convert to and from the dimensionless units the
+  Optical Tweezers Toolbox works in.
+* **More than the force.** Where the particle sits and how stiffly; the
+  photon-recoil heating and how much position information the scattered light
+  carries (the detection efficiency into your objective); gas damping; the
+  particle's own temperature; and how far each number moves when an uncertain
+  input does.
 
 **What makes it different:**
 
@@ -96,8 +104,10 @@ is none yet.
   position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
-  (GaP), or any n, k and density. Each material's values come with their source
-  (`src/levtrap/materials.py`).
+  (GaP), or any n, k and density: typed, a measurement pasted or opened as a
+  file, or a page of the refractiveindex.info database, searched in the app
+  and interpolated at each beam's wavelength. Each value comes with its source
+  (`src/levtrap/materials.py`, `particle.nk_source`).
   In a beam, a particle with a radius up to about twice the wavelength is checked
   (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
   computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
@@ -119,21 +129,23 @@ is none yet.
 
 ## Validation
 
-All of it is on one page, [`docs/validation/README.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/validation/README.md)
-(Help → Validation in the app), each claim with its test.
+**[How levtrap is checked](https://macroscopicquantumoptics.github.io/levtrap/validation/)**
+is one page with every check, each claim with the test that runs it (Help →
+Validation in the app; the same as markdown in
+[`docs/validation/README.md`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/validation/README.md)).
 
-* **OTT:** the OTT test values are reproduced: the `testExamples.m`
-  sphere benchmark (z_eq = 4.0234748e-7 m, k_z, k_x), the Gaussian/LG₀₃/HG₂₃
-  force curves, and the force/torque, T-matrix, translation and rotation
-  tests.
-* **Analytic checks** cover an independent Bohren & Huffman Mie code,
-  energy conservation via a volume integral of the internal field, the
-  dipole limit, power scaling, symmetry and convergence. See `tests/` and
-  the progress log in `PLAN.md`.
-* **Published experiments:** trap frequencies and rates from papers, compared
-  with levtrap in [`docs/validation/`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/validation/README.md)
-  (references in `docs/validation/references.json`, checked by
-  `tests/test_literature.py`).
+* **Against other codes:** OTT's own test values, OTT itself run in MATLAB,
+  Bohren and Huffman's BHMIE, a Richards-Wolf focus, Thorlabs' Zemax file
+  for the real lens, and SciPy's special functions.
+* **Against closed-form theory:** energy conservation, the dipole limit and
+  its radiation pattern, scattering per multipole, photon recoil, gas
+  damping, equipartition, Paul and hybrid traps, stability with a curl and
+  cavity cooling.
+* **Reproducing a paper:** the dark trap of arXiv:2607.09896, figure by
+  figure ([`docs/paper/`](https://github.com/macroscopicquantumoptics/levtrap/blob/main/docs/paper/README.md)).
+* **Published experiments:** trap frequencies and rates from papers,
+  compared with levtrap (references in `docs/validation/references.json`,
+  checked by `tests/test_literature.py`).
 
 ## Licence
 
