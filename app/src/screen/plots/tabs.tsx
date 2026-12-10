@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Engine } from "../../engine/client.ts";
 import { isAbortError } from "../../engine/client.ts";
 import type { LensResult, Pattern, Result, Setup, Want } from "../../engine/types.ts";
-import { formatNumber, formatSci, formatSI } from "../../lib/format.ts";
+import { formatKelvin, formatNumber, formatSci, formatSI } from "../../lib/format.ts";
 import { plainNotation } from "../../lib/notation.ts";
 import { toFieldText } from "../../lib/units.ts";
 import { answerFromError } from "../answer.ts";
@@ -41,6 +41,7 @@ import {
   OUTPUTS,
   pointsOf,
   runsAt,
+  stabilityEdges,
   sweepParams,
   sweepRows,
   sweepValues,
@@ -377,7 +378,7 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
                   <td>{formatSI(m.frequency, "Hz")}</td>
                   <td>{formatSI(m.linewidth, "Hz")}</td>
                   <td>{formatSci(m.occupation)}</td>
-                  <td>{formatSI(m.temperature, "K")}</td>
+                  <td>{formatKelvin(m.temperature)}</td>
                   <td>{formatSI(m.rms, "m")}</td>
                 </tr>
               ))}
@@ -396,7 +397,7 @@ export function SpectrumTab({ setup, result, source }: ResultTabProps) {
         x={{ label: "Frequency", unit: "Hz" }}
         y={{ label: "Displacement PSD", unit: "m²/Hz", log: true, display: { unit: "m²/Hz", factor: 1 } }}
         series={series}
-        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_{eff} ${formatSI(m.temperature, "K", 3)}` }))}
+        markers={s.modes.map((m) => ({ x: m.frequency, label: `${m.name}: ${formatSI(m.frequency, "Hz", 3)}, T_{eff} ${formatKelvin(m.temperature)}` }))}
         controls={controls}
         source={source}
       />
@@ -617,9 +618,9 @@ interface SweepRun {
   computed?: string;
 }
 
-export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { name?: string }) {
+export function SweepTab({ setup, engine, name = "This setup", initialParam }: TabProps & { name?: string; initialParam?: string }) {
   const params = sweepParams(setup);
-  const [paramId, setParamId] = useState(params[0]?.id ?? "");
+  const [paramId, setParamId] = useState(initialParam ?? params[0]?.id ?? "");
   const param = params.find((p) => p.id === paramId) ?? params[0];
   const [range, setRange] = useState<Record<string, [number, number]>>({});
   const [from, to] = range[param.id] ?? defaultRange(param, setup);
@@ -801,6 +802,7 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
         <span className={styles.progress} data-testid="sweep-progress" role="status">
           {running ? `${run.results.length} of ${run.xs.length}` : run.results.length < run.xs.length ? `Stopped at ${run.results.length} of ${run.xs.length}` : `${run.xs.length} solves`}
           {jumpsAt(run.xs, run.results).length > 0 && ` · the trap jumped ${jumpsAt(run.xs, run.results).length}× (the followed trap vanished; marked)`}
+          {edgeLine(run, params.find((p) => p.id === run.param) ?? param)}
           {twoTraps > 0 && ` · two traps exist at ${twoTraps === 1 ? "1 value" : `${twoTraps} values`}: a fresh search finds another (dashed)`}
           <progress max={run.xs.length} value={run.results.length} />
         </span>
@@ -870,7 +872,11 @@ export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { na
           ...unstableRuns(done, stable).map(([a, b]) => ({ from: a, to: b, label: "no stable trap" })),
           ...runsAt(done, two).map(([a, b]) => ({ from: a, to: b, label: "two traps" })),
         ]}
-        markers={jumpsAt(done, run.results).map((x) => ({ x, label: "jump" }))}
+        markers={[
+          // where the trap starts or stops holding, with its value (#199)
+          ...stabilityEdges(done, run.results.map((r) => (r ? r.stable : null))).map((e) => ({ x: e.x, label: edgeText(e, swept) })),
+          ...jumpsAt(done, run.results).map((x) => ({ x, label: "jump" })),
+        ]}
         source={sweepSource}
       />
     );
@@ -987,6 +993,33 @@ function SweepTable({ run, output, setup, param, source }: { run: SweepRun; outp
 }
 
 const isLogRun = (run: SweepRun) => run.key.endsWith("|true");
+
+/** A swept value as the plot's axis reads it: pressure in mbar, a phase in π rad, an SI prefix where one reads. */
+function sweptValueText(v: number, quantity: string): string {
+  if (quantity === "pressure") return `${formatSci(v / 100, 2)} mbar`;
+  if (quantity === "phase") return `${formatNumber(v / Math.PI, 2, true)} π rad`;
+  if (quantity === "density") return `${formatNumber(v, 3, true)} kg/m³`;
+  if (quantity === "number") return formatNumber(v, 3, true);
+  if (quantity === "charge") return `${formatNumber(v, 3, true)} e`;
+  return formatSI(v, quantity === "temperature" ? "K" : siUnit(quantity), 3, true);
+}
+
+/**
+ * An edge of stability as a plot marker says it (#199): "stable up to 310 nm",
+ * and a radius with its diameter too, since spheres are sold by their diameter.
+ */
+function edgeText(e: { x: number; holds: "below" | "above" }, swept: Pick<SweepParam, "id" | "quantity">): string {
+  const value = sweptValueText(e.x, swept.quantity);
+  const diameter = swept.id === "particle-radius" ? ` (diameter ${sweptValueText(2 * e.x, swept.quantity)})` : "";
+  return `${e.holds === "below" ? "stable up to" : "stable from"} ${value}${diameter}`;
+}
+
+/** The progress line's note of the edges: " · stable up to 310 nm (diameter 620 nm)". */
+function edgeLine(run: SweepRun, swept: SweepParam): string {
+  const done = run.xs.slice(0, run.results.length);
+  const edges = stabilityEdges(done, run.results.map((r) => (r ? r.stable : null)));
+  return edges.length ? ` · ${edges.map((e) => edgeText(e, swept)).join(", ")}` : "";
+}
 
 function siUnit(q: string): string {
   return { length: "m", power: "W", frequency: "Hz", voltage: "V", pressure: "Pa" }[q] ?? "";

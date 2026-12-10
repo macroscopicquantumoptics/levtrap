@@ -18,7 +18,7 @@ THEORY = V.load_references()["theory"]
 
 @pytest.mark.parametrize("entry", THEORY, ids=[e["id"] for e in THEORY])
 def test_each_entry_is_complete(entry):
-    assert entry["status"] in ("pass", "fail", "not read")
+    assert entry["status"] in ("pass", "partly", "fail", "not read")
     assert (ROOT / entry["script"].split(" ")[0]).exists(), entry["script"]
     assert entry["why"].strip() and entry["compares"].strip() and entry["tolerance"].strip()
     if entry["folder"] is None:
@@ -37,8 +37,10 @@ def test_every_issue_of_the_plan_has_an_entry():
 
 
 def test_an_entry_not_read_says_what_to_read():
-    out = R.run(next(e for e in THEORY if e["status"] == "not read"))
-    assert out["status"] == "not read" and out["needed"]
+    """An entry whose figures are not digitised yet: run.py says so, and what is still to read."""
+    entry = dict(id="unread", folder="no_such_folder", status="not read", why="not read yet", needed=["Fig. 1"])
+    out = R.run(entry)
+    assert out["status"] == "not read" and out["needed"] == ["Fig. 1"]
 
 
 def test_the_validation_page_lists_the_theory_entries():

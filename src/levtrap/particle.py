@@ -4,7 +4,7 @@ wavelength, and its T-matrix (a Mie sphere, :func:`levtrap.tmatrix.TmatrixMie`).
 from __future__ import annotations
 
 from .materials import get_material, range_text
-from .setup import SetupError
+from .setup import SetupError, nk_at
 from .tmatrix import TmatrixMie
 
 __all__ = ["particle_at", "resolve_particle", "particle_tmatrix"]
@@ -14,6 +14,10 @@ def particle_at(given: dict, wavelength: float) -> dict:
     """The particle (as given in the setup) with n, k and density at a
     wavelength: what is not given is taken from its material there."""
     p = dict(given)
+    if p.get("nk") is not None and (p["n"] is None or p["k"] is None):
+        n, k = nk_at(p["nk"], wavelength)
+        p["n"] = n if p["n"] is None else p["n"]
+        p["k"] = k if p["k"] is None else p["k"]
     if p["material"] is not None and (p["n"] is None or p["k"] is None or p["density"] is None):
         m = get_material(p["material"], wavelength)
         if not m["valid"] and p["n"] is None:

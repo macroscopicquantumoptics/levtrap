@@ -46,7 +46,7 @@ test("every explanation opens with one plain sentence of meaning, before the for
     assert.notEqual(e.meaning, e.title);
   }
   // every kind of explanation the popovers show is in the list
-  for (const title of ["Trap frequency along x", "Trap depth", "Equilibrium position", "Stiffness", "Motion with the curl and the gas damping", "Mass", "Mathieu q", "Mathieu a", "Micromotion amplitude", "Scattered power", "Scattered power by multipole", "Absorbed power", "Focus moved by the lens", "Light clipped by the lens", "Trap axis tilted", "Light reflected to the focus", "Rim angle", "Gas damping", "Reheating rate", "Photon recoil per radian of swing", "Recoil-limited below"]) {
+  for (const title of ["Trap frequency along x", "Trap depth", "Equilibrium position", "Stiffness", "Motion with the curl and the gas damping", "Mass", "Mathieu q", "Mathieu a", "Micromotion amplitude", "Scattered power", "Scattered power by multipole", "Absorbed power", "Focus moved by the lens", "Light clipped by the lens", "Trap axis tilted", "Light reflected to the focus", "Rim angle", "Gas damping", "Heating of the motion", "Photon recoil per radian of swing", "Recoil-limited below"]) {
     assert.ok(titles.has(title), `${title} is checked`);
   }
 });

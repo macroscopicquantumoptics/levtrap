@@ -22,7 +22,7 @@ test("a preset shows its recorded numbers without the engine", async ({ page }) 
   await page.route("**/api", (route) => route.abort());
   await open(page, "preset=tweezer");
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-  await expect(page.getByTestId("engine-status")).toContainText("Recorded from the engine for this preset");
+  await expect(page.getByTestId("engine-status")).toContainText("Saved numbers for this preset; recomputed as soon as you change anything");
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false");
 });
 

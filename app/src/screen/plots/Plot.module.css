@@ -42,7 +42,7 @@
   display: inline-block;
   width: 12px;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--radius-sm);
   background: var(--text-faint);
   vertical-align: middle;
 }
@@ -122,7 +122,7 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  border-radius: 8px;
+  border-radius: var(--radius);
   cursor: crosshair;
 }
 
@@ -287,7 +287,7 @@
   min-height: 0;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
 }
 
 .table {

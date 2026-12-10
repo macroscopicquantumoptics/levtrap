@@ -81,12 +81,51 @@
           ],
           "description": "Charge, for a Paul trap [elementary charges]",
           "default": 0
+        },
+        "nk": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "minItems": 1,
+          "maxItems": 400,
+          "items": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "prefixItems": [
+              {
+                "type": "number",
+                "description": "Wavelength in vacuum [m]",
+                "exclusiveMinimum": 0,
+                "maximum": 0.001
+              },
+              {
+                "type": "number",
+                "description": "n",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "number",
+                "description": "k",
+                "minimum": 0
+              }
+            ]
+          },
+          "description": "A measured index (or one from refractiveindex.info): rows [wavelength, n, k], the wavelengths increasing, interpolated linearly at each beam's wavelength. Overrides the material's index; n or k given override it in turn"
+        },
+        "nk_source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Where the n, k table comes from (kept, shown, not used)"
         }
       },
       "required": [
         "radius"
       ],
-      "description": "The sphere. Without a material, n and density are required."
+      "description": "The sphere. Without a material, n (or an nk table) and density are required."
     },
     "environment": {
       "type": [
@@ -550,6 +589,14 @@
         "z0": {
           "type": "number",
           "description": "Axial electrode distance [m]",
+          "exclusiveMinimum": 0
+        },
+        "rod_radius": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The rods' radius, a linear trap only, at most 2 r0: the radial factor is worked out from it and replaces geometry_factors.radial [m]",
           "exclusiveMinimum": 0
         },
         "geometry_factors": {

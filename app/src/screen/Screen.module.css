@@ -69,7 +69,7 @@
   margin-top: 60px;
   padding: 8px 8px 8px 12px;
   border: 1px solid var(--danger);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-sm);
@@ -147,7 +147,7 @@
   padding: 3px;
 }
 
-/* on a phone, Play in the scene's lower left corner: the axes, scale bar, "Not to scale" and
+/* on a phone, Play in the scene's lower left corner: the axes, scale bar, Sketch | To scale and
    the view buttons are on the right, the strip under the scene (#113) */
 .phonePlay {
   position: absolute;

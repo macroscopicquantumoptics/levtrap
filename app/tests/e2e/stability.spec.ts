@@ -94,7 +94,7 @@ test("a trap without a Paul trap has no map: the tab is greyed and says why", as
   await open(page, "preset=tweezer");
   const tab = page.getByTestId("tab-stability");
   await expect(tab).toHaveAttribute("data-unavailable", "");
-  await expect(tab).toHaveAttribute("title", /for Paul traps/);
+  await expect(tab).toHaveAttribute("data-why", /for Paul traps/);
   await tab.click();
   await expect(page.getByTestId("tab-note")).toContainText("This trap has no Paul trap.");
 });
