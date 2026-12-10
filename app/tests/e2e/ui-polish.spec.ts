@@ -42,8 +42,9 @@ test("tabs that cannot compute are greyed, with the reason as the tooltip", asyn
   await expect(radiation).toHaveAttribute("title", /no light/);
   await expect(page.getByTestId("tab-wavefront")).toHaveAttribute("title", /Asphere 354330-C/);
   await expect(page.getByTestId("tab-forces")).not.toHaveAttribute("data-unavailable");
-  // it still opens, to say why
+  // on hover it says why at once, in a bubble (#200)
   await radiation.hover();
+  await expect(page.getByTestId("tab-why")).toContainText("no light");
   await shot(page, "ui-polish-tabs-desktop-light");
   await radiation.click();
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "radiation");
@@ -80,4 +81,17 @@ test.describe("at 375 px", () => {
     await parts.locator('button[data-part="lens:1"]').click();
     await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "lens:1");
   });
+});
+
+test("Find the limit opens Sweep on the input beside it; the tabs carry icons (#200)", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await expect(page.getByTestId("tab-sweep").locator("svg")).toHaveCount(1);
+  await selectPart(page, "particle");
+  await page.getByTestId("find-limit-particle-radius").click();
+  await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "sweep");
+  await expect(page.getByTestId("field-sweep-param")).toHaveValue("particle-radius");
+  // from the beam's power, the same Sweep moves to the power
+  await selectPart(page, "field:0");
+  await page.getByTestId("find-limit-beam0-power").click();
+  await expect(page.getByTestId("field-sweep-param")).toHaveValue("beam0-power");
 });

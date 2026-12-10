@@ -37,6 +37,7 @@ import {
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
+import { FindLimitContext, requestSweep, useFindLimit } from "./plots/sweepRequest.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
@@ -82,7 +83,15 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
   const field = part.index === undefined ? undefined : setup.trap.fields[part.index];
   const removable = part.kind === "beam" || part.kind === "paul" || part.kind === "gravity" || part.kind === "cavity";
   const prefix = `${part.kind}${part.index ?? ""}`;
+  // "find the limit" beside an input: Sweep opens on it (#200)
+  const findLimit = onTab
+    ? (param: string) => {
+        requestSweep(param);
+        onTab("sweep");
+      }
+    : null;
   return (
+    <FindLimitContext.Provider value={findLimit}>
     <aside className={`${ui.island} ${styles.inspector}`} aria-label={`${part.name} settings`} data-testid="inspector" data-part={part.id}>
       <header className={styles.head}>
         <span className={styles.kindIcon} data-kind={part.kind}>
@@ -121,6 +130,7 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         </footer>
       )}
     </aside>
+    </FindLimitContext.Provider>
   );
 }
 
@@ -243,7 +253,7 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
-        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
+        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} action={<FindLimit param="particle-radius" what="size" />} />
         {charged && charge}
       </Fields>
       <Advanced changed={[...(custom ? [`n ${formatNumber(n, 3, true)}`] : []), ...(!charged && p.charge ? [`${p.charge} e`] : [])]}>
@@ -441,8 +451,8 @@ function BeamEditor({ setup, beam, index, prefix, onEdit, result }: EditorProps 
   return (
     <>
       <Fields>
-        <NumberField id={`${prefix}-power`} label="Power" value={beam.power} quantity="power" unit="mW" check={notNegative} onCommit={(v) => edit({ power: v })} />
-        <NumberField id={`${prefix}-wavelength`} label="Wavelength" value={beam.wavelength} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ wavelength: v })} />
+        <NumberField id={`${prefix}-power`} label="Power" value={beam.power} quantity="power" unit="mW" check={notNegative} onCommit={(v) => edit({ power: v })} action={<FindLimit param={`beam${index}-power`} what="power" />} />
+        <NumberField id={`${prefix}-wavelength`} label="Wavelength" value={beam.wavelength} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ wavelength: v })} action={<FindLimit param={`beam${index}-wavelength`} what="wavelength" />} />
         <SelectField
           id={`${prefix}-polarisation`}
           label="Polarisation"
@@ -1163,5 +1173,20 @@ function GravityEditor({ setup, gravity, index, prefix, onEdit }: EditorProps & 
         />
       </Advanced>
     </>
+  );
+}
+
+/**
+ * "Find the limit" (#200): a small button beside an input that opens Sweep
+ * already set to it, so "what is the biggest sphere?" is a sweep, not trial
+ * and error. Nothing where there is no drawer to open.
+ */
+function FindLimit({ param, what }: { param: string; what: string }) {
+  const find = useFindLimit();
+  if (!find) return null;
+  return (
+    <button type="button" className={styles.findLimit} aria-label={`Find the limit: sweep the ${what}`} title={`Find the limit: sweep the ${what} and see where the trap holds`} data-testid={`find-limit-${param}`} onClick={() => find(param)}>
+      <Icon name="target" size={14} />
+    </button>
   );
 }

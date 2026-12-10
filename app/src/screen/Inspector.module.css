@@ -245,3 +245,28 @@
   gap: 6px;
   grid-column: 1 / -1;
 }
+
+/* find the limit, beside Power, Wavelength and Diameter (#200) */
+.findLimit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.findLimit:hover {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.findLimit:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}

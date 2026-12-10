@@ -203,6 +203,15 @@
   min-height: var(--control);
 }
 
+/* a label with a small action at its end, e.g. find the limit (#200) */
+.fieldHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
 .fieldLabel {
   color: var(--text-muted);
   font-size: var(--text-sm);

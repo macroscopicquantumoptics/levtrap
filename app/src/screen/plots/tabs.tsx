@@ -6,7 +6,8 @@
  * request), Radiation the pattern. Heating and Spectrum draw from the result
  * the strip already has; Sweep runs one solve per value, on demand.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { sweepRequest, subscribeSweepRequest } from "./sweepRequest.ts";
 import type { Engine } from "../../engine/client.ts";
 import { isAbortError } from "../../engine/client.ts";
 import type { LensResult, Pattern, Result, Setup, Want } from "../../engine/types.ts";
@@ -619,7 +620,14 @@ interface SweepRun {
 
 export function SweepTab({ setup, engine, name = "This setup" }: TabProps & { name?: string }) {
   const params = sweepParams(setup);
-  const [paramId, setParamId] = useState(params[0]?.id ?? "");
+  // "find the limit" beside an input opens Sweep on that input (#200)
+  const asked = useSyncExternalStore(subscribeSweepRequest, sweepRequest, () => null);
+  const [paramId, setParamId] = useState(() => (asked && params.some((p) => p.id === asked.param) ? asked.param : (params[0]?.id ?? "")));
+  const [askedTick, setAskedTick] = useState(asked?.tick ?? 0);
+  if (asked && asked.tick !== askedTick) {
+    setAskedTick(asked.tick);
+    if (params.some((p) => p.id === asked.param)) setParamId(asked.param);
+  }
   const param = params.find((p) => p.id === paramId) ?? params[0];
   const [range, setRange] = useState<Record<string, [number, number]>>({});
   const [from, to] = range[param.id] ?? defaultRange(param, setup);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
@@ -22,6 +22,7 @@ import styles from "./Dock.module.css";
 
 export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
+/** Each tab has its icon (#200): tabs that look like tabs, with a picture to find them by. */
 const TABS: { id: TabId; label: string }[] = [
   { id: "forces", label: "Forces" },
   { id: "potential", label: "Potential" },
@@ -93,6 +94,11 @@ export interface DockProps {
 export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
+  const [why, setWhy] = useState<{ text: string; left: number; bottom: number } | null>(null);
+  const showWhy = (el: HTMLElement, text: string) => {
+    const r = el.getBoundingClientRect();
+    setWhy({ text, left: Math.min(r.left, window.innerWidth - 300), bottom: window.innerHeight - r.top + 6 });
+  };
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip
@@ -128,14 +134,31 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
                     data-unavailable={why ? "" : undefined}
                     data-testid={`tab-${t.id}`}
                     onClick={() => onTab(tab === t.id ? null : t.id)}
+                    // a greyed tab says why at once, on hover and on focus, not only in the slow native tooltip (#200)
+                    onPointerEnter={why ? (e) => showWhy(e.currentTarget, why) : undefined}
+                    onPointerLeave={why ? () => setWhy(null) : undefined}
+                    onFocus={why ? (e) => showWhy(e.currentTarget, why) : undefined}
+                    onBlur={why ? () => setWhy(null) : undefined}
+                    aria-describedby={why ? `why-${t.id}` : undefined}
                   >
+                    <Icon name={`tab-${t.id}`} size={14} />
                     {t.label}
+                    {why && (
+                      <span id={`why-${t.id}`} hidden>
+                        {why}
+                      </span>
+                    )}
                   </button>
                 );
               })}
             </div>
           )}
         </ScrollRow>
+        {why && (
+          <div className={styles.why} role="tooltip" style={{ left: Math.max(8, why.left), bottom: why.bottom }} data-testid="tab-why">
+            {why.text}
+          </div>
+        )}
         <StaleEngine status={status} />
         <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>

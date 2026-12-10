@@ -20,10 +20,35 @@ export type IconName =
   | "pause"
   | "pin"
   | "search"
+  | "target"
+  | "info"
+  | "tab-forces"
+  | "tab-potential"
+  | "tab-sweep"
+  | "tab-spread"
+  | "tab-design"
+  | "tab-radiation"
+  | "tab-heating"
+  | "tab-spectrum"
+  | "tab-wavefront"
+  | "tab-stability"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
 const PATHS: Record<IconName, string> = {
+  "target": "M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4M8 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM8 7.4v1.2",
+  "info": "M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2ZM8 7.2v4M8 5h.01",
+  "tab-forces": "M1.8 8h4.6M4.6 6 6.6 8l-2 2M14.2 8H9.6M11.4 6 9.4 8l2 2",
+  "tab-potential": "M2 3c2.2 0 3 9 6 9s3.8-9 6-9",
+  "tab-sweep": "M2.5 2.5v11h11M4.6 11.2C6.6 5 8.6 4.2 13 4.2",
+  "tab-spread": "M8 3v10M6 3h4M6 13h4M4.5 8h7",
+  "tab-design": "M2.5 4.5h11M2.5 11.5h11M6 3v3M10 10v3",
+  "tab-radiation": "M8 8.6C5.4 7.8 3 6 3 3.2c2.8 0 5 2.4 5 5.4Zm0 0c2.6-.8 5-2.6 5-5.4-2.8 0-5 2.4-5 5.4Zm0 0v4.9",
+  "tab-heating": "M7 2.5h2v7.3a2.4 2.4 0 1 1-2 0Z",
+  "tab-spectrum": "M1.8 13h2.6C6.4 13 6.8 3 8 3s1.6 10 3.6 10h2.6",
+  "tab-wavefront": "M2 8c1.4-3 2.6-3 4 0s2.6 3 4 0 2.6-3 4 0",
+  "tab-stability": "M2.5 13 8 3l5.5 10ZM8 9.5h.01",
+
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
   undo: "M6 3.5 3 6.5l3 3M3.2 6.5H9a4 4 0 0 1 0 8H6.5",
   redo: "M10 3.5l3 3-3 3M12.8 6.5H7a4 4 0 0 0 0 8h2.5",
