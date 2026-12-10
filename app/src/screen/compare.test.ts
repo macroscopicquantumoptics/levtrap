@@ -13,10 +13,10 @@ const tweezer = RECORDED.tweezer!;
 const counter = RECORDED.counter!;
 
 test("a frequency changes by a ratio, a position by a difference (#120)", () => {
-  assert.deepEqual(changeOf(331e3, 227e3, "ratio", hz), { text: "×1.46", same: false });
-  assert.deepEqual(changeOf(113.5e3, 227e3, "ratio", hz), { text: "×0.500", same: false });
-  assert.deepEqual(changeOf(228e-9, 216e-9, "delta", m), { text: "+12.0 nm", same: false });
-  assert.deepEqual(changeOf(-5e-9, 7e-9, "delta", m), { text: "−12.0 nm", same: false });
+  assert.deepEqual(changeOf(331e3, 227e3, "ratio", hz), { text: "×1.46", same: false, direction: "up" });
+  assert.deepEqual(changeOf(113.5e3, 227e3, "ratio", hz), { text: "×0.500", same: false, direction: "down" });
+  assert.deepEqual(changeOf(228e-9, 216e-9, "delta", m), { text: "+12.0 nm", same: false, direction: "up" });
+  assert.deepEqual(changeOf(-5e-9, 7e-9, "delta", m), { text: "−12.0 nm", same: false, direction: "down" });
 });
 
 test("a number that reads the same at three figures is the same", () => {
@@ -26,8 +26,8 @@ test("a number that reads the same at three figures is the same", () => {
 
 test("a ratio that cannot be taken falls back to a difference, or says what it was", () => {
   // from zero, or through zero: a ratio means nothing
-  assert.deepEqual(changeOf(3e-9, 0, "ratio", m), { text: "+3.00 nm", same: false });
-  assert.deepEqual(changeOf(-0.2, 0.3, "ratio", (v) => v.toFixed(2)), { text: "−0.50", same: false });
+  assert.deepEqual(changeOf(3e-9, 0, "ratio", m), { text: "+3.00 nm", same: false, direction: "up" });
+  assert.deepEqual(changeOf(-0.2, 0.3, "ratio", (v) => v.toFixed(2)), { text: "−0.50", same: false, direction: "down" });
   // one side has no value (no trap along that axis)
   assert.deepEqual(changeOf(null, 227e3, "ratio", hz), { text: "was 227 kHz", same: false });
   assert.deepEqual(changeOf(227e3, null, "ratio", hz), { text: "was —", same: false });

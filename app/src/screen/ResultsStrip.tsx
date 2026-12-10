@@ -7,6 +7,7 @@ import type { Result, Setup } from "../engine/types.ts";
 import { formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
+import { inputChanges } from "./inputDiff.ts";
 import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
 import { spreadWords } from "./plots/spread.ts";
@@ -77,7 +78,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
 
   return (
     <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
-      {pinned && <CompareBar pinned={pinned} result={result} onUnpin={onUnpin} />}
+      {pinned && <CompareBar pinned={pinned} result={result} setup={setup} />}
       <div className={styles.numbers}>
         {result?.liquid &&
           // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
@@ -174,11 +175,17 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             data-testid="pin"
             disabled={pinned?.same}
             title={pinned?.same ? "This setup is the pinned one" : pinned ? "Pin this setup instead, to compare with it" : "Pin this setup, then compare its numbers as you edit"}
-            aria-label={pinned?.same ? "This setup is pinned" : pinned ? "Pin this setup instead" : "Pin this setup to compare with"}
+            aria-label={pinned?.same ? "Pinned" : pinned ? "Pin this instead" : "Pin to compare"}
             onClick={onPin}
           >
             <Icon name="pin" />
-            <span className={styles.pinLabel}>Pin</span>
+            <span className={styles.pinLabel}>{pinned?.same ? "Pinned" : pinned ? "Pin this instead" : "Pin to compare"}</span>
+          </button>
+        )}
+        {/* Unpin beside Pin, in the same place (#201) */}
+        {pinned && onUnpin && (
+          <button type="button" className={`${ui.button} ${styles.unpin}`} data-testid="unpin" aria-label="Unpin the pinned setup" title="Stop comparing" onClick={onUnpin}>
+            Unpin
           </button>
         )}
         {pending && (
@@ -231,7 +238,9 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
  * setup's name, whether the verdict changed, and Unpin. One line; on a
  * phone the name is cut short, never Unpin.
  */
-function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Result | null; onUnpin?(): void }) {
+function CompareBar({ pinned, result, setup }: { pinned: Pinned; result: Result | null; setup: Setup }) {
+  // what differs from the pinned setup, in a few words (#201)
+  const inputs = pinned.same ? [] : inputChanges(setup, pinned.setup);
   let status: { text: string; changed?: boolean } | null;
   if (pinned.same) status = { text: "the setup on screen" };
   else if (pinned.pending) status = { text: "computing it" };
@@ -251,6 +260,12 @@ function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Resul
         <strong className={styles.compareName} data-testid="pinned-name" title={pinned.name}>
           {pinned.name}
         </strong>
+        {inputs.length > 0 && (
+          <span className={styles.compareInputs} data-testid="pinned-inputs">
+            {" · "}
+            {inputs.join(", ")}
+          </span>
+        )}
         {status && (
           <span className={styles.compareStatus} data-changed={status.changed || undefined} data-testid="pinned-verdict">
             {" · "}
@@ -258,19 +273,22 @@ function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Resul
           </span>
         )}
       </span>
-      {onUnpin && (
-        <button type="button" className={styles.link} data-testid="unpin" aria-label="Unpin the pinned setup" onClick={onUnpin}>
-          Unpin
-        </button>
-      )}
     </div>
   );
 }
 
 /** How a number changed from the pinned setup's, small under it (#120). */
-function ChangeNote({ change, id }: { change: Change; id: string }) {
+function ChangeNote({ change, id, judged }: { change: Change; id: string; judged?: boolean }) {
+  // a headline number (frequency, depth) is coloured by direction: higher is stiffer and deeper (#201)
   return (
-    <span className={styles.change} data-same={change.same || undefined} data-testid={`${id}-change`} title="Change from the pinned setup">
+    <span
+      className={styles.change}
+      data-same={change.same || undefined}
+      data-direction={change.direction}
+      data-judged={judged || undefined}
+      data-testid={`${id}-change`}
+      title={`Change from the pinned setup${change.direction ? (change.direction === "up" ? ": higher" : ": lower") : ""}`}
+    >
       {change.text}
     </span>
   );
@@ -395,7 +413,7 @@ function Figure({ id, label, value, unit, also, meaning, change, scale, open, on
             </span>
           )}
         </span>
-        {change && !(change.same && value === "—") && <ChangeNote change={change} id={id} />}
+        {change && !(change.same && value === "—") && <ChangeNote change={change} id={id} judged />}
       </button>
       {open && explain && <Popover explain={explain} anchor={node} onClose={close} />}
     </div>

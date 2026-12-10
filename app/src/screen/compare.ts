@@ -26,6 +26,8 @@ export interface Change {
   text: string;
   /** reads the same as the pinned one */
   same: boolean;
+  /** which way it moved, for an arrow and a colour (#201); absent when it has no single direction */
+  direction?: "up" | "down";
 }
 
 const SAME: Change = { text: "same", same: true };
@@ -39,9 +41,10 @@ export function changeOf(now: number | null | undefined, then: number | null | u
   if (!b) return { text: "was —", same: false };
   if (!a) return { text: `was ${format(then)}`, same: false };
   if (format(now) === format(then)) return SAME;
-  if (way === "ratio" && then !== 0 && now / then > 0) return { text: `×${formatNumber(now / then, 3)}`, same: false };
+  const direction = now > then ? "up" : "down";
+  if (way === "ratio" && then !== 0 && now / then > 0) return { text: `×${formatNumber(now / then, 3)}`, same: false, direction };
   const d = now - then;
-  return { text: `${d > 0 ? "+" : "−"}${format(Math.abs(d))}`, same: false };
+  return { text: `${d > 0 ? "+" : "−"}${format(Math.abs(d))}`, same: false, direction };
 }
 
 /** How a quantity changed, per value ("×1.46 · ×1.21 · same"); "same" when every value is. */

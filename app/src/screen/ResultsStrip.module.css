@@ -132,7 +132,7 @@
 }
 
 .scale[data-scale="deep"] {
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  font-weight: 600;
 }
 
 .also {
@@ -214,13 +214,32 @@
   font-weight: 500;
 }
 
-/* how a number changed from the pinned one: small, under it */
+/* how a number changed from the pinned one, under it: readable, with an arrow for its direction (#201) */
 .change {
   color: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.25;
+  font-size: 12.5px;
+  line-height: 1.3;
   overflow-wrap: anywhere;
+}
+
+.change[data-direction="up"]::before {
+  content: "▲ ";
+  font-size: 0.75em;
+}
+
+.change[data-direction="down"]::before {
+  content: "▼ ";
+  font-size: 0.75em;
+}
+
+/* a headline number: higher is stiffer and deeper, so up reads as better */
+.change[data-judged][data-direction="up"] {
+  color: var(--ok);
+}
+
+.change[data-judged][data-direction="down"] {
+  color: var(--warn);
 }
 
 .change[data-same] {
@@ -233,6 +252,21 @@
 
 .pin svg {
   flex: none;
+}
+
+/* Pin is an action in sight (#201), Unpin beside it */
+.pin:not(:disabled) {
+  border-color: var(--select);
+  color: var(--text);
+}
+
+.unpin {
+  margin-left: -4px;
+}
+
+/* what differs from the pinned setup */
+.compareInputs {
+  color: var(--text);
 }
 
 /* ---- the verdict, as sentences --------------------------------------------------- */
@@ -628,7 +662,7 @@
   }
 
   .change {
-    font-size: 10.5px;
+    font-size: 11.5px;
   }
 
   /* a phone shows the verdict's first sentence; "Details" unfolds the rest (#109) */

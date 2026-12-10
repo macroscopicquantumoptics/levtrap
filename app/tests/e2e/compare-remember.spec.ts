@@ -175,6 +175,14 @@ test.describe("1: compare with a pinned setup", () => {
     }
     await expect(page.getByTestId("depth-change")).toHaveText(/^×\d/);
     await expect(page.getByTestId("pinned-verdict")).toHaveText(/verdict (unchanged|changed: was stable trap)/);
+    // the compare line names what changed, and a falling frequency is marked lower (#201)
+    await expect(page.getByTestId("pinned-inputs")).toHaveText(" · wavelength 1064 → 1550 nm");
+    await expect(page.getByTestId("freq-x-change")).toHaveAttribute("data-direction", "down");
+    // Pin and Unpin in one place
+    const pin = (await page.getByTestId("pin").boundingBox())!;
+    const unpin = (await page.getByTestId("unpin").boundingBox())!;
+    expect(Math.abs(pin.y - unpin.y)).toBeLessThan(4);
+    expect(unpin.x - (pin.x + pin.width)).toBeLessThan(24);
 
     // the explanation gives the pinned value and the change
     await page.getByTestId("freq-x").click();

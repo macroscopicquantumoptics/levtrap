@@ -103,7 +103,7 @@ export const TOURS: Tour[] = [
       {
         target: [id("show-menu")],
         title: "Show",
-        body: "Labels, grid, force arrows, the intensity slice, the radiation pattern and the true scale.",
+        body: "Beside Fit, Along and Side: labels, grid, force arrows, the intensity slice, the radiation pattern and the true scale.",
       },
       {
         target: [id("undo")],
