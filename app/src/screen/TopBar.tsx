@@ -16,6 +16,10 @@ import { Menu, MenuHeading, MenuItem, MenuRule } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./TopBar.module.css";
 
+/** A theory paper's status (#151) in Help's word and badge tone: a partial agreement warns, as a disagreement does. */
+const THEORY_WORD = { pass: "agrees", partly: "partly agrees", fail: "disagrees", "not read": "not read yet" } as const;
+const THEORY_TONE = { pass: "checked", partly: "differs", fail: "differs", "not read": "pending" } as const;
+
 export interface ShowOptions {
   labels: boolean;
   grid: boolean;
@@ -372,8 +376,8 @@ function Validation() {
           <dt>Theory papers</dt>
           {THEORY.map((t) => (
             <dd key={t.id} data-testid={`help-theory-${t.id}`}>
-              <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={t.status === "pass" ? "checked" : t.status === "fail" ? "differs" : "pending"}>
-                {t.status === "pass" ? "agrees" : t.status === "fail" ? "disagrees" : "not read yet"}
+              <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={THEORY_TONE[t.status]}>
+                {THEORY_WORD[t.status]}
               </span>{" "}
               {t.cite}: {t.compares}. Tolerance: {t.tolerance}.{" "}
               <a href={`${REPO}/blob/main/${t.script.split(" ")[0]}`} target="_blank" rel="noreferrer">

@@ -27,6 +27,7 @@ import {
   twoTrapsAt,
   sweepParams,
   sweepValues,
+  stabilityEdges,
   unstableRuns,
   withGroupPower,
   withLens,
@@ -437,4 +438,26 @@ test("choosing a side lens moves the trapping lens's NA to the ladder; an NA of 
   assert.deepEqual(withLens(atTrap, "forward", 1), { direction: "forward", axis: "z", NA: null });
   // in water the ladder still has 0.5
   assert.equal(withLens(atTrap, "side_x", 1.33).NA, 0.5);
+});
+
+test("the edges of stability sit halfway between a stable point and an unstable one, on the side the trap holds (#199)", () => {
+  // the biggest sphere: stable up to an edge, then lost
+  assert.deepEqual(stabilityEdges([100, 200, 300, 400], [true, true, false, false]), [{ x: 250, holds: "below" }]);
+  // a lower limit: lost, then stable from an edge
+  assert.deepEqual(stabilityEdges([1, 2, 3], [false, true, true]), [{ x: 1.5, holds: "above" }]);
+  // a sweep run downwards says the same of the same edge
+  assert.deepEqual(stabilityEdges([400, 300, 200, 100], [false, false, true, true]), [{ x: 250, holds: "below" }]);
+  // an island of stability has two edges
+  assert.deepEqual(stabilityEdges([0, 1, 2, 3], [false, true, true, false]), [
+    { x: 0.5, holds: "above" },
+    { x: 2.5, holds: "below" },
+  ]);
+  // all stable, or none: no edge
+  assert.deepEqual(stabilityEdges([0, 1, 2], [true, true, true]), []);
+  assert.deepEqual(stabilityEdges([0, 1, 2], [false, false, false]), []);
+});
+
+test("a value the engine refused is a gap, not an edge of stability (#199)", () => {
+  assert.deepEqual(stabilityEdges([0, 1, 2, 3], [true, null, false, false]), []);
+  assert.deepEqual(stabilityEdges([0, 1, 2, 3], [true, true, null, true]), []);
 });

@@ -334,6 +334,68 @@ CHECK_GROUPS = [
              "[`test_ott_dark_trap_author.py`](../../tests/test_ott_dark_trap_author.py), `test_the_paper_at_298_nm`)."),
         ],
     },
+    {
+        "id": "papers",
+        "title": "Against theory papers",
+        "intro": "Theory and simulation papers state every input, so the numbers they print test the physics itself "
+                 "(#151). Each tolerance is half a unit in the paper's last printed digit, set before computing. "
+                 "Where levtrap misses, the check says what it gives; its test is marked as expected to fail, and "
+                 "still runs.",
+        "checks": [
+            ("Focused-beam force: Maia Neto and Nussenzveig 2000",
+             "On the axis of a filled objective (water, polystyrene, 78°, γ² = 0.99; #147), the paper's own "
+             "partial-wave expansion, coded from the paper, gives its printed numbers "
+             "(`test_maia_neto_eqs_4_to_8_give_the_printed_maximum`). With a soft pupil levtrap's axial efficiency "
+             "is that expansion to 1e-5 at every offset "
+             "(`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). With the paper's pupil, cut at 39 % of "
+             "the Gaussian's peak, the largest backward efficiency is the printed 0.088 and 0.086 (±0.0005): "
+             "levtrap gives 0.0883 and 0.0861, now that the pupil's field is projected onto the multipoles (#157) "
+             "(`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees "
+             "(`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; "
+             "[`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), "
+             "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
+            ("Silicon in a dark trap: Lepeshov et al. 2023",
+             "Two beams at 1550 nm, NA 0.8, a silicon sphere (#148). levtrap holds it at the dark focus for "
+             "193.6–213.8 nm, the paper for ≈ 196–215 nm, ±3 nm (`test_lepeshov_window_of_the_dark_focus`). "
+             "The neighbouring-fringe trap partly disagrees: it holds along x and z up to 283 nm, the paper's "
+             "284 nm (`test_lepeshov_neighbouring_fringe_ends_at_284_nm_along_x_and_z`), but levtrap loses it "
+             "along y from 273 nm (`test_lepeshov_the_fringe_is_unstable_across_the_polarisation_from_273_nm`), "
+             "which the paper's cylindrically symmetric model leaves out, so levtrap's fringe trap ends at 273 nm. "
+             "The depth along x peaks at the paper's 209 and 250 nm (`test_lepeshov_deepest_trap_along_x`), but "
+             "that reading was chosen after seeing levtrap's depth per axis, and the paper does not say which it "
+             "reports; levtrap's reported depth, along y, peaks at 205.5 and 244.5 nm. #148 stays open until "
+             "the paper's definition is known. The detection efficiency along z is the paper's 0.42 for silica "
+             "(`test_lepeshov_detection_efficiency_silica`), but 0.351 for silicon against 0.41 "
+             "(`test_lepeshov_detection_efficiency_silicon`). An electric and a magnetic dipole, computed apart "
+             "from levtrap's T-matrix and pattern code (in levtrap's own beam), give 0.350 and 0.421: levtrap's values "
+             "(`test_lepeshov_silicon_eta_z_is_the_two_dipole_model`). Without the dipole the field's gradient "
+             "induces at the dark node they would give 0.418, near the paper's number ("
+             "[`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py), "
+             "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
+            ("Recoil beyond the dipole: Maurer et al. 2022",
+             "A silica sphere of any size at the focus of an overfilled lens (#149). Of the 60 detection "
+             "efficiencies Fig. 4 prints, levtrap gives 47 to the printed digit, and all but one up to R/λ0 = 1 "
+             "(`test_maurer_fig4_detection_efficiency`). At NA 0.75 and R/λ0 = 2.24 and 2.33, on the "
+             "Fabry–Pérot extrema, 6 miss by up to 0.024; projecting the cut pupil's field (#157) moved each "
+             "toward the paper's. At NA 0.1, four forward ones miss by up to 0.01 and two of order 1e-5 by up "
+             "to 0.7 of a unit; a seventh, printed 2e-3 among neighbours near 1e-5, looks misprinted "
+             "(levtrap: 2e-5). The recoil's "
+             "minimum at R/λ0 = 2.24 and maximum at 2.33 are levtrap's, ±0.01, along all "
+             "three axes (`test_maurer_fig3_extrema_of_the_recoil`; "
+             "[`maurer_2022.py`](../../examples/validation/maurer_2022.py), "
+             "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
+            ("Cavity cooling: Gonzalez-Ballestero et al. 2019",
+             "For the paper's 50 nm silica sphere (#150), levtrap's gas damping is its 2π × 1.1 kHz per mbar "
+             "(1.096; `test_gonzalez_ballestero_gas_damping`), and its photon recoil with the paper's inputs "
+             "gives Table II's 0.09, 0.15 and 1.89 kHz (`test_gonzalez_ballestero_photon_recoil`). A qualitative "
+             "check only, on levtrap's own cavity setup and not the paper's case: at a node of the cavity the "
+             "coupling along the tweezer vanishes and at an antinode the transverse one does, as the paper "
+             "describes (`test_gonzalez_ballestero_node_and_antinode`). The couplings' values are not "
+             "tested: the paper's tweezer is elliptical, and levtrap's foci are round "
+             "([`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py), "
+             "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
+        ],
+    },
 ]
 
 # Every claim, in the order the page shows them.
@@ -396,12 +458,12 @@ PSEUDO_VS_EXACT_INTRO = (
 
 
 THEORY_INTRO = ("Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives "
-                "the method, issue #151). Each figure is digitised into [`digitised/`](digitised/README.md), its "
-                "tolerance set before computing, and [`run.py`](../../examples/validation/run.py) compares levtrap "
-                "point by point.")
+                "the method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into "
+                "[`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it "
+                "point by point. Each tolerance is set before computing.")
 
 #: A theory entry's status in references.json, in words.
-THEORY_STATUS = {"pass": "agrees", "fail": "disagrees", "not read": "not read"}
+THEORY_STATUS = {"pass": "agrees", "partly": "partly agrees", "fail": "disagrees", "not read": "not read"}
 
 
 def _num(v: Any) -> Any:

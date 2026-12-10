@@ -17,7 +17,7 @@ import { beamRadius, scaleBar, unit } from "../scene/geometry.ts";
 import { lightColor } from "../scene/light.ts";
 import { LENSES } from "../../engine/lenses.ts";
 import { mirrorSag } from "../../engine/mirrors.ts";
-import { beamGeometry, electrodeExtent, fitScene, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewName } from "../scene/space.ts";
+import { beamGeometry, electrodeExtent, fitScene, sketchedRods, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewName } from "../scene/space.ts";
 import type { SceneProps } from "../Scene.tsx";
 import { usePalette } from "./palette.ts";
 import { facingPlane, planeName } from "../scene/slice.ts";
@@ -195,11 +195,13 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   if (beams.some((b) => !b.asphere && !b.mirror) && !overlays.toScale) offScale.push("the lens is a symbol, drawn near the focus");
   if (enlarged) offScale.push("the particle is enlarged");
   if (cavities.length) offScale.push("the cavity's mirrors are drawn at the edge of the view");
+  if (!overlays.toScale && pauls.some(({ f }) => sketchedRods(f))) offScale.push("the rods are drawn thin (to scale, round rods that act like ideal hyperbolic electrodes are wider than the gap)");
   // what the sketch changes, for its tooltip while the scene is drawn to scale (#206)
   const sketchOff = [
     ...(beams.some((b) => !b.asphere && !b.mirror) ? ["the lens is drawn as a symbol near the focus"] : []),
     ...(trueRadius * pxPerMetre < MIN_PARTICLE_PX ? ["the particle is enlarged"] : []),
     ...(cavities.length ? ["the cavity's mirrors are drawn at the edge of the view"] : []),
+    ...(pauls.some(({ f }) => sketchedRods(f)) ? ["the rods are drawn thin"] : []),
     ...(overlays.motion ? ["the motion is magnified"] : []),
   ];
   const tiny = overlays.toScale && trueRadius * pxPerMetre < MIN_PARTICLE_PX;
@@ -267,7 +269,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     spots.push({ part: part(`field:${index}`), x, y: y - 12, anchor: project(end) });
   }
   for (const { f, index } of pauls) {
-    const ext = electrodeExtent(f);
+    const ext = electrodeExtent(f, overlays.toScale);
     const [x, y] = project(plus([0, 0, 0], upScreen, Math.max(ext[0], ext[1])));
     spots.push({ part: part(`field:${index}`), x, y: y - 20, anchor: project([0, 0, 0]) });
   }
@@ -439,7 +441,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         <directionalLight position={[-3, 5, -2]} intensity={2.2} />
         <directionalLight position={[4, -1, 3]} intensity={0.6} />
         {pauls.map(({ f, index }) => (
-          <PaulTrap key={index} id={`field:${index}`} paul={f} palette={palette} picking={picking} />
+          <PaulTrap key={index} id={`field:${index}`} paul={f} toScale={overlays.toScale} palette={palette} picking={picking} />
         ))}
         {cavities.map(({ f, index }) => (
           <Cavity key={index} id={`field:${index}`} cavity={f} halfView={fit.halfView} palette={palette} picking={picking} />

@@ -31,6 +31,11 @@ centre is the origin):
   (x^2 + y^2 - 2 z^2) / (r0^2 + 2 z0^2), so a_z = -2 a_r and q_z = -2 q_r.
   ``endcap_voltage`` and ``geometry_factors.axial`` are not used.
 
+kappa_r (``geometry_factors.radial``) is 1 for ideal hyperbolic electrodes.
+A linear trap given ``rod_radius`` (round rods, their surfaces r0 from the
+axis) computes it from the rods instead (:func:`levtrap.fields.rods.rod_factor`):
+0.77 for rods of radius 0.16 r0, about 1 at 1.148 r0.
+
 Above, x, y, z are the trap's own axes; z is its axis (the rods' direction,
 or the ring's normal) and x the RF pair of a linear trap.  ``axis`` turns the
 trap so that its z points along that lab axis, by a quarter turn
@@ -64,6 +69,7 @@ import math
 import numpy as np
 
 from . import ModelInfo, _positions
+from .rods import rod_factor
 
 __all__ = ["PaulField", "mathieu_beta", "floquet_beta", "in_first_region", "FIRST_REGION_Q_MAX", "PSEUDO_Q_LIMIT",
            "E_CHARGE", "AXIS_ROTATIONS"]
@@ -179,7 +185,14 @@ class PaulField:
         self.Omega = 2 * math.pi * float(f["rf_frequency"])
         V, U = float(f["rf_voltage"]), float(f["dc_voltage"])
         r0, z0 = float(f["r0"]), float(f["z0"])
-        kr = float(f["geometry_factors"]["radial"])
+        #: the radial geometry factor, and where it came from: "rods" (computed from rod_radius,
+        #: levtrap.fields.rods) or "input" (geometry_factors.radial)
+        rod = f.get("rod_radius")
+        if self.geometry == "linear" and rod is not None:
+            kr, self.radial_source = rod_factor(float(rod), float(f["r0"])), "rods"
+        else:
+            kr, self.radial_source = float(f["geometry_factors"]["radial"]), "input"
+        self.radial_factor = kr
         kz = float(f["geometry_factors"]["axial"])
         self.notes: list[str] = []
         if self.geometry == "linear":
