@@ -141,3 +141,10 @@ def test_the_axial_stiffness_is_the_solve_s_at_its_equilibrium():
     assert out["position"] == pytest.approx(r["equilibrium"][2], abs=2e-9)
     assert out["stiffness"] == pytest.approx(V.quantity(r, "stiffness.z"), rel=1e-2)
     assert V.setup_quantity(TWEEZER, "axial_stiffness.z") == pytest.approx(out["stiffness"])
+
+
+def test_golden_min_finds_a_parabola_minimum():
+    """max_backward_force refines its minimum without SciPy (#112, #147)."""
+    from levtrap.validation import _golden_min
+    x, fx = _golden_min(lambda z: (z - 0.3) ** 2 - 1.0, -1.0, 2.0, 1e-9)
+    assert abs(x - 0.3) < 1e-8 and abs(fx + 1.0) < 1e-15

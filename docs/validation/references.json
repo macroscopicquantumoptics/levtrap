@@ -1298,7 +1298,7 @@
       ],
       "levtrap_model": "the filled objective (focus.filling = 1/(gamma sin theta0), sine mapping, sqrt(cos theta) apodisation, hard aperture: the paper's Eq. (2) exactly) in water (environment.liquid), the T-matrix force. Read with levtrap.validation.setup_quantity (#147): force_on_axis.z (the force with the sphere centred on the axis), max_backward_force.z (-min_q F_z) and axial_stiffness.z (-dF_z/dq at the stable zero, the paper's Eq. (12)), all from the force along the axis without the solve's 3D search, and a curve's \"set\" for Fig. 1's second radius",
       "short": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. Lond. A 459, 3021 (2003)",
-      "checked": "2026-12-09"
+      "checked": "2026-12-10"
     },
     {
       "id": "lepeshov2023",

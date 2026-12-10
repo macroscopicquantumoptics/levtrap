@@ -149,21 +149,36 @@ def force_on_axis(setup: dict, positions, axis: str = "z") -> np.ndarray:
     return axis_force(setup, axis)(positions)
 
 
+def _golden_min(f, lo: float, hi: float, xtol: float) -> tuple[float, float]:
+    """The minimum of a unimodal f on [lo, hi] by golden-section search: (x, f(x))."""
+    g = (np.sqrt(5.0) - 1) / 2
+    c, d = hi - g * (hi - lo), lo + g * (hi - lo)
+    fc, fd = f(c), f(d)
+    while hi - lo > xtol:
+        if fc < fd:
+            hi, d, fd = d, c, fc
+            c = hi - g * (hi - lo)
+            fc = f(c)
+        else:
+            lo, c, fc = c, d, fd
+            d = lo + g * (hi - lo)
+            fd = f(d)
+    return (c, fc) if fc < fd else (d, fd)
+
+
 def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict:
     """The largest force against the beam on its axis, ``-min_q F(q)`` [N],
     and the q [m] where it is: Maia Neto and Nussenzveig's Q_m (n1 P / c)
     (#147). The axis is scanned over ``+-reach`` radii from the focus
     (``points`` points), then the minimum is refined between the scan points
-    either side of it (bounded Brent)."""
-    from scipy.optimize import minimize_scalar
+    either side of it (golden-section search; the engine imports no SciPy, #112)."""
     F = axis_force(setup, axis)
     a = float(setup["particle"]["radius"])
     q = np.linspace(-reach * a, reach * a, points)
     f = F(q)
     i = int(np.clip(np.argmin(f), 1, points - 2))
-    best = minimize_scalar(lambda z: float(F([z])[0]), bounds=(q[i - 1], q[i + 1]),
-                           method="bounded", options=dict(xatol=1e-4 * a))
-    fmin, qmin = (best.fun, best.x) if best.fun < f[i] else (f[i], q[i])
+    zbest, fbest = _golden_min(lambda z: float(F([z])[0]), q[i - 1], q[i + 1], 1e-4 * a)
+    fmin, qmin = (fbest, zbest) if fbest < f[i] else (f[i], q[i])
     return dict(force=-float(fmin), position=float(qmin))
 
 
@@ -178,7 +193,7 @@ def axial_stiffness(setup: dict, axis: str = "z", reach: float = 3.0, points: in
     the force has no stable zero in the scan. It reads the force along the
     axis only, without the solve's 3D search, so it also works for spheres
     whose 3D search needs more memory than the machine has."""
-    from scipy.optimize import brentq
+    from ._numeric import brentq
     F = axis_force(setup, axis)
     a = float(setup["particle"]["radius"])
     q = np.linspace(-reach * a, reach * a, points)
