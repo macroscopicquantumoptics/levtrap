@@ -13,6 +13,7 @@ import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
 import { PresetPicker } from "./PresetPicker.tsx";
+import type { ViewChoice } from "./scene/space.ts";
 import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
 import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
@@ -149,6 +150,12 @@ function ScreenBody({ engine }: ScreenProps) {
   const [tab, setTab] = useState<TabId | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(params.firstVisit);
+  // the picker opened by Start over or the File menu (#204): what it loads is one undo step, so Undo takes it back.
+  // On a first visit it starts the history afresh
+  const [startingOver, setStartingOver] = useState(false);
+  // the camera's view (Fit, Along, Side) and whether the scene is in 3D, where the views apply (#204)
+  const [view, setView] = useState<ViewChoice>({ name: "fit", tick: 0 });
+  const [three, setThree] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(() => firstNotice(params));
   const [python, setPython] = useState(false);
   // the guided tour on screen (tour/tours.ts)
@@ -279,7 +286,10 @@ function ScreenBody({ engine }: ScreenProps) {
     if (g.part) dispatch({ type: "select", id: g.part });
     if (g.tab) setTab(g.tab);
     if (g.more) setExpanded(true);
-    if (g.action === "presets") setPicker(true);
+    if (g.action === "presets") {
+      setStartingOver(true);
+      setPicker(true);
+    }
     else if (g.action === "mytrap") setMyTrap(true);
     else if (g.action === "tour") startTour("screen");
     else if (g.action === "learn") setLearning(true);
@@ -296,6 +306,7 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const closePicker = () => {
     setPicker(false);
+    setStartingOver(false);
     try {
       window.localStorage.setItem(WELCOMED_KEY, "1");
     } catch {
@@ -345,6 +356,10 @@ function ScreenBody({ engine }: ScreenProps) {
           rays={show.rays ? { lenses: realLens ? (traced.answer.result?.lenses ?? null) : null, realLens, pending: traced.pending } : null}
           pattern={show.pattern ? { pattern: radiated.answer.result?.pattern ?? null, pending: radiated.pending, notice: radiated.answer.notice?.text ?? null } : null}
           onScale={(toScale) => setShow((s) => ({ ...s, toScale }))}
+          view={view}
+          cornerViews={narrow}
+          onView={setView}
+          onThree={setThree}
         />
         <TopBar
           name={name}
@@ -354,7 +369,12 @@ function ScreenBody({ engine }: ScreenProps) {
           onRedo={() => dispatch({ type: "redo" })}
           show={show}
           onShow={setShow}
-          onPresets={() => setPicker(true)}
+          onPresets={() => {
+            setStartingOver(true);
+            setPicker(true);
+          }}
+          view={three && !narrow ? view : undefined}
+          onView={setView}
           onTour={startTour}
           status={status}
           files={files}
@@ -461,13 +481,13 @@ function ScreenBody({ engine }: ScreenProps) {
         open={picker}
         current={state.preset}
         onPick={(preset) => {
-          dispatch({ type: "load", preset });
+          dispatch({ type: "load", preset, keep: startingOver });
           closePicker();
         }}
         onTry={(preset, change) => {
           // the preset, then the change as one edit: Undo goes back to the preset
           const next = change.apply(preset.setup);
-          dispatch({ type: "load", preset });
+          dispatch({ type: "load", preset, keep: startingOver });
           dispatch({ type: "edit", setup: next, select: null });
           setTried({ key: canonical(next), change });
           closePicker();

@@ -11,8 +11,19 @@
   pointer-events: none;
 }
 
-.bar > * {
+.bar > *,
+.start > * {
   pointer-events: auto;
+}
+
+/* the file island and the history island, side by side on the left (#204) */
+.start {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+  justify-self: start;
+  pointer-events: none;
 }
 
 .island {
@@ -23,12 +34,35 @@
   justify-self: start;
 }
 
-.island:nth-child(2) {
+.viewIsland {
   justify-self: center;
 }
 
-.island:last-child {
+.bar > .island:last-child {
   justify-self: end;
+}
+
+/* Start over: a visible way back to the presets (#204) */
+.startOver {
+  padding: 0 8px;
+}
+
+/* Fit, Along, Side: beside Show, apart by a rule */
+.views {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 4px;
+  border-left: 1px solid var(--border);
+}
+
+.view {
+  padding: 0 8px;
+}
+
+.view[aria-pressed="true"] {
+  background: var(--select-soft);
+  color: var(--text);
 }
 
 .wordmark {
@@ -214,8 +248,13 @@
 
   .name,
   .showText,
+  .startOverText,
   .helpText {
     display: none;
+  }
+
+  .start {
+    gap: 6px;
   }
 
   .wordmark {
@@ -256,9 +295,14 @@
     font-size: 0.95rem;
   }
 
-  /* no room for a fifth button (#141): search is in the File menu too */
-  .searchButton {
+  /* no room for a fifth button (#141): search is in the File menu too; so is Start over (#204) */
+  .searchButton,
+  .startOver {
     display: none;
+  }
+
+  .start {
+    gap: 3px;
   }
 
   .tutorialsText {

@@ -164,6 +164,19 @@ export function beamProfile(w0: number, theta: number, from: number, to: number,
 
 export type ViewName = "fit" | "along" | "side";
 
+/** The camera's views, in the view island of the top bar (or the scene's corner on a phone). */
+export const VIEWS: { name: ViewName; label: string; title: string }[] = [
+  { name: "fit", label: "Fit", title: "Show the whole trap" },
+  { name: "along", label: "Along", title: "Look along the beam" },
+  { name: "side", label: "Side", title: "Look from the side" },
+];
+
+/** A view to take: a new tick fits the camera again, though the name is the same. */
+export interface ViewChoice {
+  name: ViewName;
+  tick: number;
+}
+
 export interface Fit {
   /** px per metre */
   pxPerMetre: number;
