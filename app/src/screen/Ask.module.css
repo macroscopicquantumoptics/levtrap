@@ -92,7 +92,7 @@
   gap: 8px;
   width: 100%;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
 }
 
@@ -149,7 +149,7 @@
 .other {
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text-muted);
   font: inherit;
@@ -184,7 +184,7 @@
   height: 100%;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
   font: inherit;
@@ -202,7 +202,7 @@
   place-items: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
+  border-radius: var(--radius-circle);
   background: var(--select-soft);
   color: var(--focus-ring);
   font-weight: 600;

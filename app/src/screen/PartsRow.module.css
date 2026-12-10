@@ -24,7 +24,7 @@
   height: var(--control);
   padding: 0 11px 0 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--island);
   box-shadow: var(--island-shadow);
   font-size: 12.5px;
