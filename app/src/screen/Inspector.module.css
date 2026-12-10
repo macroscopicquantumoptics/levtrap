@@ -222,3 +222,21 @@
   gap: 6px;
   grid-column: 1 / -1;
 }
+
+/* Find the limit (#200): beside Diameter, Power and Wavelength */
+.findLimit {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.findLimit:hover {
+  border-color: var(--select);
+  color: var(--text);
+}

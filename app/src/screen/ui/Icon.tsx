@@ -27,6 +27,15 @@ export type IconName =
   | "pattern"
   | "motion"
   | "axes"
+  | "sweep"
+  | "forces"
+  | "potential"
+  | "spread"
+  | "design"
+  | "heating"
+  | "spectrum"
+  | "wavefront"
+  | "stability"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -58,6 +67,16 @@ const PATHS: Record<IconName, string> = {
   pattern: "M8 8C6 4.5 2 4.5 2 8s4 3.5 6 0c2 3.5 6 3.5 6 0s-4-3.5-6 0Z",
   motion: "M1.5 11.5c1.5-4 4-5.5 6.5-3.5M11 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
   axes: "M8 8.5V2.5M8 8.5l5 3M8 8.5l-5 3M6.5 4 8 2.5 9.5 4",
+  // the drawer's tabs (#200)
+  sweep: "M2 13.5h12M2.5 11c2-.5 3-6 5-6s2.5 3 3.5 3 1.5-2 2.5-2.5M11 2.5v9",
+  forces: "M2 8h4.5M4.5 6 6.5 8l-2 2M14 8H9.5M11.5 6 9.5 8l2 2",
+  potential: "M2 3c1.5 0 2 9.5 6 9.5S12.5 3 14 3",
+  spread: "M8 2.5v11M5.5 2.5h5M5.5 13.5h5M6 8h4",
+  design: "M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5ZM8 8h.01",
+  heating: "M8 2c.5 2.5 3.5 4 3.5 7.5a3.5 3.5 0 0 1-7 0C4.5 7.5 6 7 6 5c1 .7 1.5 1.5 1.5 2.5C8.5 6 8 4 8 2Z",
+  spectrum: "M1.5 13.5h13M2 12.5c2.5 0 3.5-.5 4.5-3S7.5 3 8 3s.5 4 1.5 6.5 2 3 4.5 3",
+  wavefront: "M4 2.5c2 2 2 9 0 11M8 2.5c2 2 2 9 0 11M12 2.5c2 2 2 9 0 11",
+  stability: "M2 13.5 8 2.5l6 11ZM8 6.5v3.5M8 11.8v.2",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   // a light wave going right, not two crossing lines: those read as close or error (#203)
   beam: "M1.5 8c1.1-2.4 2.2-2.4 3.3 0s2.2 2.4 3.3 0 2.2-2.4 3.3 0M11.2 5.2 14.5 8l-3.3 2.8",

@@ -16,26 +16,27 @@ import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
 import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
-import { Icon } from "./ui/Icon.tsx";
+import { Icon, type IconName } from "./ui/Icon.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
 export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "forces", label: "Forces" },
-  { id: "potential", label: "Potential" },
-  { id: "sweep", label: "Sweep" },
+/** Each tab: its label, its icon and what it plots, the tooltip (#200). */
+const TABS: { id: TabId; label: string; icon: IconName; about: string }[] = [
+  { id: "forces", label: "Forces", icon: "forces", about: "The force on the particle along each axis" },
+  { id: "potential", label: "Potential", icon: "potential", about: "The trap's energy along each axis, and its depth" },
+  { id: "sweep", label: "Sweep", icon: "sweep", about: "Change one input over a range: where does the trap stop working?" },
   // each number's range as each uncertain input moves (#159)
-  { id: "spread", label: "How sure?" },
-  { id: "design", label: "Design" },
-  { id: "radiation", label: "Radiation" },
-  { id: "heating", label: "Heating" },
-  { id: "spectrum", label: "Spectrum" },
-  { id: "wavefront", label: "Wavefront" },
+  { id: "spread", label: "How sure?", icon: "spread", about: "Each number's range as the uncertain inputs move" },
+  { id: "design", label: "Design", icon: "design", about: "The power for a frequency or a depth you want" },
+  { id: "radiation", label: "Radiation", icon: "pattern", about: "Where the particle scatters the light, and how much a lens collects" },
+  { id: "heating", label: "Heating", icon: "heating", about: "How fast the gas and the light heat the motion" },
+  { id: "spectrum", label: "Spectrum", icon: "spectrum", about: "The motion's spectrum, as a detector sees it" },
+  { id: "wavefront", label: "Wavefront", icon: "wavefront", about: "A real lens's wavefront error" },
   // a Paul trap's Mathieu a and q on the first stability region (#120)
-  { id: "stability", label: "Stability" },
+  { id: "stability", label: "Stability", icon: "stability", about: "A Paul trap's a and q on the stability diagram" },
 ];
 
 /**
@@ -88,12 +89,21 @@ export interface DockProps {
   saved?: string | null;
   /** the setup's name, as the top bar shows it: it heads the Sweep's Python (#120) */
   name?: string;
+  /** Find the limit asked Sweep to start at this input (#200) */
+  sweepAsk?: { param: string; tick: number } | null;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
   // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
   const unavailable = unavailableTabs(setup);
+  // a greyed tab says why at once on hover or focus, above it (#200): fixed, so the tab row's scrolling does not clip it
+  const [why, setWhy] = useState<{ id: TabId; text: string; left: number; bottom: number } | null>(null);
+  const explain = (id: TabId, text: string | undefined, el: HTMLElement) => {
+    if (!text) return setWhy(null);
+    const r = el.getBoundingClientRect();
+    setWhy({ id, text, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)), bottom: window.innerHeight - r.top + 6 });
+  };
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip
@@ -115,7 +125,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
           {(ref) => (
             <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
               {TABS.map((t) => {
-                const why = unavailable[t.id];
+                const reason = unavailable[t.id];
                 return (
                   <button
                     key={t.id}
@@ -125,11 +135,19 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
                     className={styles.tab}
                     aria-selected={tab === t.id}
                     aria-controls="drawer"
-                    title={why}
-                    data-unavailable={why ? "" : undefined}
+                    aria-describedby={`tab-${t.id}-about`}
+                    // a greyed tab's reason shows at once, above it; an available tab's line is the usual tooltip
+                    title={reason ? undefined : t.about}
+                    data-unavailable={reason ? "" : undefined}
+                    data-why={reason}
                     data-testid={`tab-${t.id}`}
                     onClick={() => onTab(tab === t.id ? null : t.id)}
+                    onPointerEnter={(e) => explain(t.id, reason, e.currentTarget)}
+                    onPointerLeave={() => setWhy(null)}
+                    onFocus={(e) => explain(t.id, reason, e.currentTarget)}
+                    onBlur={() => setWhy(null)}
                   >
+                    <Icon name={t.icon} size={14} />
                     {t.label}
                   </button>
                 );
@@ -137,13 +155,26 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
             </div>
           )}
         </ScrollRow>
+        {/* what each tab plots, or why it cannot: the tabs' descriptions */}
+        <div hidden>
+          {TABS.map((t) => (
+            <span key={t.id} id={`tab-${t.id}-about`}>
+              {unavailable[t.id] ?? t.about}
+            </span>
+          ))}
+        </div>
+        {why && (
+          <span className={styles.why} role="tooltip" data-testid="tab-why" style={{ left: why.left, bottom: why.bottom }}>
+            {why.text}
+          </span>
+        )}
         <StaleEngine status={status} />
         <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
         <Drawer tab={tab} onClose={() => onTab(null)}>
           <div className={styles.panel} data-pending={pending || undefined}>
-            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} />
+            <Panel tab={tab} setup={setup} result={answer.result} source={source} engine={engine} recorded={recorded} onEdit={onEdit} onPattern={onPattern} name={name} sweepAsk={sweepAsk} />
           </div>
         </Drawer>
       )}
@@ -346,6 +377,7 @@ function Panel({
   onEdit,
   onPattern,
   name,
+  sweepAsk,
 }: {
   tab: TabId;
   setup: Setup;
@@ -357,10 +389,12 @@ function Panel({
   onEdit?(setup: Setup): void;
   onPattern?(setup: Setup, pattern: Pattern): void;
   name?: string;
+  sweepAsk?: { param: string; tick: number } | null;
 }) {
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
-  if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
+  // Find the limit (#200): a new ask opens the Sweep afresh, set to its input
+  if (tab === "sweep") return <SweepTab key={sweepAsk?.tick ?? 0} setup={setup} engine={engine} recorded={recorded} name={name} initialParam={sweepAsk?.param} />;
   if (tab === "spread") return <SpreadTab setup={setup} engine={engine} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;

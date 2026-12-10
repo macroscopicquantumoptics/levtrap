@@ -148,6 +148,12 @@ function ScreenBody({ engine }: ScreenProps) {
   const realLens = setup.trap.fields.some((f) => f.kind === "beam" && f.focus.kind === "asphere");
   const traced = useAnswer(setup, engine, params.recorded, ["lens"], show.rays && realLens);
   const [tab, setTab] = useState<TabId | null>(null);
+  // the input Find the limit opened Sweep on (#200); a new tick opens it afresh, set to that input
+  const [sweepAsk, setSweepAsk] = useState<{ param: string; tick: number } | null>(null);
+  const findLimit = (param: string) => {
+    setSweepAsk((s) => ({ param, tick: (s?.tick ?? 0) + 1 }));
+    setTab("sweep");
+  };
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(params.firstVisit);
   // the picker opened by Start over or the File menu (#204): what it loads is one undo step, so Undo takes it back.
@@ -440,6 +446,7 @@ function ScreenBody({ engine }: ScreenProps) {
             onShow={setShow}
             movable={movable}
             onTab={setTab}
+            onSweep={findLimit}
           />
         </div>
       )}
@@ -466,6 +473,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onPin={pinThis}
           onUnpin={() => setPin(null)}
           saved={savedTitle}
+          sweepAsk={sweepAsk}
         />
       </div>
 

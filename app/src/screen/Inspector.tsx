@@ -76,10 +76,12 @@ export interface InspectorProps {
   movable?: boolean;
   /** open a tab of the plots drawer */
   onTab?(tab: TabId): void;
+  /** open Sweep set to one input, to find where the trap stops working (#200); the sweep's input id */
+  onSweep?(param: string): void;
 }
 
 /** The selected thing's inputs: at most six, the rest under one Advanced fold. */
-export function Inspector({ setup, part, result, notice, onEdit, onClose, engine = null, recorded = true, show, onShow, movable = false, onTab }: InspectorProps) {
+export function Inspector({ setup, part, result, notice, onEdit, onClose, engine = null, recorded = true, show, onShow, movable = false, onTab, onSweep }: InspectorProps) {
   const field = part.index === undefined ? undefined : setup.trap.fields[part.index];
   const removable = part.kind === "beam" || part.kind === "paul" || part.kind === "gravity" || part.kind === "cavity";
   const prefix = `${part.kind}${part.index ?? ""}`;
@@ -104,10 +106,10 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         </p>
       )}
 
-      {part.kind === "particle" && <ParticleEditor key={part.id} setup={setup} result={result} prefix={prefix} onEdit={onEdit} />}
+      {part.kind === "particle" && <ParticleEditor key={part.id} setup={setup} result={result} prefix={prefix} onEdit={onEdit} onSweep={onSweep} />}
       {part.kind === "particle" && show && onShow && <ParticleViews show={show} onShow={onShow} movable={movable} onTab={onTab} />}
       {part.kind === "environment" && <EnvironmentEditor key={part.id} setup={setup} prefix={prefix} onEdit={onEdit} />}
-      {part.kind === "beam" && field?.kind === "beam" && <BeamEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} />}
+      {part.kind === "beam" && field?.kind === "beam" && <BeamEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} onSweep={onSweep} />}
       {part.kind === "lens" && field?.kind === "beam" && <LensEditor key={part.id} setup={setup} beam={field} index={part.index!} prefix={prefix} onEdit={onEdit} result={result} engine={engine} recorded={recorded} />}
       {part.kind === "paul" && field?.kind === "paul" && <PaulEditor key={part.id} setup={setup} paul={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
       {part.kind === "cavity" && field?.kind === "cavity" && <CavityEditor key={part.id} setup={setup} cavity={field} index={part.index!} prefix={prefix} onEdit={onEdit} />}
@@ -122,6 +124,18 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         </footer>
       )}
     </aside>
+  );
+}
+
+/**
+ * Find the limit (#200): opens Sweep set to this input, so "the biggest
+ * sphere that stays trapped" is read off a plot rather than found by trial.
+ */
+function FindLimit({ what, testId, onClick }: { what: string; testId: string; onClick(): void }) {
+  return (
+    <button type="button" className={styles.findLimit} aria-label={`Find the limit: sweep the ${what}`} title={`Find the limit: sweep the ${what} and see where the trap stops working`} data-testid={`sweep-${testId}`} onClick={onClick}>
+      <Icon name="sweep" size={14} />
+    </button>
   );
 }
 
@@ -164,7 +178,7 @@ export function rangeWords(name: string): string {
   return (MATERIALS[name]?.range_text ?? "").replaceAll(" um", " µm").replace(/(\d)-(\d)/g, "$1–$2");
 }
 
-function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Result | null }) {
+function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { result: Result | null; onSweep?(param: string): void }) {
   const p = setup.particle;
   const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
   const wavelength = beam?.wavelength ?? 1.064e-6;
@@ -248,7 +262,16 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
-        <NumberField id={`${prefix}-diameter`} label="Diameter" value={2 * p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v / 2 })} />
+        <NumberField
+          id={`${prefix}-diameter`}
+          label="Diameter"
+          value={2 * p.radius}
+          quantity="length"
+          unit="nm"
+          check={positive}
+          onCommit={(v) => edit({ radius: v / 2 })}
+          action={onSweep && <FindLimit what="size" testId={`${prefix}-diameter`} onClick={() => onSweep("particle-radius")} />}
+        />
         {charged && charge}
       </Fields>
       <Advanced changed={[...(custom ? [`n ${formatNumber(n, 3, true)}`] : []), ...(!charged && p.charge ? [`${p.charge} e`] : [])]}>
@@ -422,7 +445,7 @@ const same = (a: Vec3, b: Vec3) => a.every((c, i) => Math.abs(c - b[i]) < 1e-12)
 const opposite = (a: Vec3, b: Vec3) => a.every((c, i) => Math.abs(c + b[i]) < 1e-12);
 const flip = (v: Vec3): Vec3 => [v[0] ? -v[0] : 0, v[1] ? -v[1] : 0, v[2] ? -v[2] : 0];
 
-function BeamEditor({ setup, beam, index, prefix, onEdit, result }: EditorProps & { beam: BeamField; index: number; result: Result | null }) {
+function BeamEditor({ setup, beam, index, prefix, onEdit, result, onSweep }: EditorProps & { beam: BeamField; index: number; result: Result | null; onSweep?(param: string): void }) {
   const edit = (patch: Partial<BeamField>) => onEdit(withField<BeamField>(setup, index, patch));
   const parts = partsOf(setup);
   const beams = setup.trap.fields.map((f, i) => ({ f, i })).filter((b): b is { f: BeamField; i: number } => b.f.kind === "beam");
@@ -462,8 +485,26 @@ function BeamEditor({ setup, beam, index, prefix, onEdit, result }: EditorProps 
   return (
     <>
       <Fields>
-        <NumberField id={`${prefix}-power`} label="Power" value={beam.power} quantity="power" unit="mW" check={notNegative} onCommit={(v) => edit({ power: v })} />
-        <NumberField id={`${prefix}-wavelength`} label="Wavelength" value={beam.wavelength} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ wavelength: v })} />
+        <NumberField
+          id={`${prefix}-power`}
+          label="Power"
+          value={beam.power}
+          quantity="power"
+          unit="mW"
+          check={notNegative}
+          onCommit={(v) => edit({ power: v })}
+          action={onSweep && <FindLimit what="power" testId={`${prefix}-power`} onClick={() => onSweep(`beam${index}-power`)} />}
+        />
+        <NumberField
+          id={`${prefix}-wavelength`}
+          label="Wavelength"
+          value={beam.wavelength}
+          quantity="length"
+          unit="nm"
+          check={positive}
+          onCommit={(v) => edit({ wavelength: v })}
+          action={onSweep && <FindLimit what="wavelength" testId={`${prefix}-wavelength`} onClick={() => onSweep(`beam${index}-wavelength`)} />}
+        />
         <SelectField
           id={`${prefix}-polarisation`}
           label="Polarisation"
