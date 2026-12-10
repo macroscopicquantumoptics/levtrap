@@ -17,8 +17,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# SciPy only checks levtrap._numeric (tests/test_numeric.py) and a few references
-test = ["pytest>=7", "scipy>=1.10"]
+# SciPy only checks levtrap._numeric (tests/test_numeric.py) and a few references; jsonschema the setup schema (#166)
+test = ["pytest>=7", "scipy>=1.10", "jsonschema>=4.18"]
 
 [project.urls]
 Source = "https://github.com/macroscopicquantumoptics/levtrap"
@@ -29,6 +29,8 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# slow: a check that takes minutes (the theory papers, #151); CI runs it, `pytest -m "not slow"` skips it locally
+markers = ["slow: takes minutes; CI runs it, -m 'not slow' skips it"]
 
 [tool.ruff.lint]
 # ruff's long-standing defaults (pyflakes and pycodestyle's errors), pinned so that a newer ruff with a

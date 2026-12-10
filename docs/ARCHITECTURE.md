@@ -135,7 +135,12 @@ reached, so it never goes back when a later file joins a stage's total.
 {
   "version": 1,
   "particle": {"radius": 1e-7, "material": "SiO2",   // or n, k, density given
-               "n": 1.45, "k": 0.0, "density": 2200, "charge": 0},  // charge in e
+               "n": 1.45, "k": 0.0, "density": 2200, "charge": 0,  // charge in e
+               "nk": [[1.0e-6, 1.46, 0.0], [1.1e-6, 1.44, 2e-6]],  // optional: a measured (or
+                                                      //  refractiveindex.info) index, rows [wavelength m, n, k],
+                                                      //  linear between rows at each beam's wavelength; overrides
+                                                      //  the material's index, n or k given override it
+               "nk_source": "our ellipsometry"},      // optional: where the table comes from (kept, shown)
   "environment": {"pressure": 1e-6,                   // Pa
                   "temperature": 300, "gas": "N2", "medium_index": 1.0},
   "trap": {"fields": [
@@ -324,6 +329,17 @@ A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
   "rates": {"gas_damping": …, "recoil_heating": [...], "reheating_phonons_per_s": [...],
             "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78, #95)
             "scattered_moments": {"mean": [...], "second": [[...]]}},  // <n>, <n n> of the Mie pattern (#78)
+  "thermal": {"temperature": 1276, "bound": "lower",   // K: P_abs = gas conduction + radiation, alpha = eps = 1 (#160)
+              "curve": [{"pressure": 1e-7, "temperature": …}, …],  // the same against pressure [Pa]
+              "limit": {"temperature": 373, "what": "softens (glass transition)", "exceeds": true, …},
+              "k_over_10": …},                     // when the material's k is an upper bound. In a gas only;
+                                                   // in a liquid, liquid.heating.rise = P_abs / (4 pi R kappa)
+  "light": {"intensity": 1.3e9, "peak": 1.0e11,    // W/m²: at the equilibrium; the most on the three lab planes (#139)
+            "fraction": 0.013, "dark": true},       // intensity / peak; dark below 0.1. With light and an equilibrium
+  "recoil_ratio": {"wavelength": 1.55e-6,          // Γ/Ω per mode, three ways (#139)
+                   "modes": [{"name": "z", "paper": 0.026,  // ω P_sca/(5 m c² Ω²), P_sca as arXiv:2607.09896 (ED+MD+EQ+MQ, /4)
+                              "physical": 0.10,      // the same formula with the full P_sca
+                              "levtrap": 0.49}]},    // rates' recoil_heating / Ω: beyond the dipole
   "dynamics": {"growth_rate": [9.7e3, 9.7e3, -1.7e-4],  // 1/s per mode, with the curl and the gas damping (#101)
                "unstable": true,                        // some motion grows at this pressure
                "damping_needed": 1.95e4, "gas_damping": 3.3e-4,  // 1/s

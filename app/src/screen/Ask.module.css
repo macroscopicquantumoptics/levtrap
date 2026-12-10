@@ -1,0 +1,220 @@
+/* Question-first start (#140): a question, its form and its plain answer */
+.dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: min(86dvh, 820px);
+  padding: 0;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: var(--overlay);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(86dvh, 820px);
+  padding: 16px;
+  overflow: auto;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.head > div {
+  flex: 1;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.lead,
+.note {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px 14px;
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 14px;
+}
+
+.primary {
+  background: var(--focus-ring);
+  border-color: var(--focus-ring);
+  color: var(--on-focus-ring);
+}
+
+.status {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.status[data-error] {
+  color: var(--danger);
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.answer[data-yes="true"] .sentence {
+  color: var(--ok);
+}
+
+.answer[data-yes="false"] .sentence {
+  color: var(--danger);
+}
+
+.sentence {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.numbers > div {
+  display: contents;
+}
+
+.numbers dt {
+  color: var(--text-muted);
+}
+
+.numbers dd {
+  margin: 0;
+}
+
+.why {
+  font-size: var(--text-sm);
+}
+
+.why p {
+  margin: 0 0 4px;
+}
+
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.other {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.other:hover {
+  color: var(--text);
+}
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--focus-ring);
+}
+
+.number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--select-soft);
+  color: var(--focus-ring);
+  font-weight: 600;
+}
+
+.cardTitle {
+  display: block;
+  font-weight: 600;
+}
+
+.cardBlurb {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}

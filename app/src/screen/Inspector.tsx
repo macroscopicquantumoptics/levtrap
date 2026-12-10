@@ -26,13 +26,15 @@ import {
   removeField,
   subscript,
   wavelengthText,
+  mediumPatch,
   withEnvironment,
+  type Medium,
   withField,
   withParticle,
   type Part,
   type PartId,
 } from "./model.ts";
-import { getMaterial, MATERIAL_NAMES } from "../engine/materials.ts";
+import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon } from "./ui/Icon.tsx";
@@ -40,6 +42,8 @@ import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
 import styles from "./Inspector.module.css";
+import { NkImport } from "./NkImport.tsx";
+import { nkAt, rangeText } from "./nk.ts";
 
 const KIND_NOTE: Record<Part["kind"], string> = {
   particle: "A homogeneous sphere",
@@ -48,7 +52,7 @@ const KIND_NOTE: Record<Part["kind"], string> = {
   paul: "RF electrodes for a charged particle",
   gravity: "The particle's weight",
   cavity: "An optical cavity the particle scatters light into",
-  environment: "The gas around the particle",
+  environment: "The gas or liquid around the particle",
 };
 
 export interface InspectorProps {
@@ -154,6 +158,11 @@ const whole = (v: number) => (Number.isInteger(v) ? null : "Must be a whole numb
 
 // ---- particle -----------------------------------------------------------------
 
+/** Where a material preset has n and k, in words: "1550 nm only", "0.21–3.71 µm" (#162). */
+export function rangeWords(name: string): string {
+  return (MATERIALS[name]?.range_text ?? "").replaceAll(" um", " µm").replace(/(\d)-(\d)/g, "$1–$2");
+}
+
 function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Result | null }) {
   const p = setup.particle;
   const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
@@ -162,23 +171,42 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
   const charged = hasKind(setup, "paul") || Boolean(p.charge);
   // the material's values at the beam's wavelength, as the engine will take them
   const mat = p.material ? getMaterial(p.material, wavelength) : null;
-  const n = p.n ?? (mat?.valid ? mat.n : 1.45);
-  const k = p.k ?? (mat?.valid ? mat.k : 0);
+  // a measured or refractiveindex.info table overrides the material's index (n and k typed override it)
+  const table = p.nk ?? null;
+  const fromTable = table ? nkAt(table, wavelength) : null;
+  const [importing, setImporting] = useState(false);
+  const n = p.n ?? fromTable?.n ?? (mat?.valid ? mat.n : 1.45);
+  const k = p.k ?? fromTable?.k ?? (mat?.valid ? mat.k : 0);
   const density = p.density ?? mat?.density ?? 2200;
   const edit = (patch: Partial<typeof p>) => onEdit(withParticle(setup, patch));
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
-  const note = !mat ? null : mat.valid ? (
+  const tableNote = table && (
+    <span data-testid="particle-nk">
+      {fromTable ? (
+        <>
+          n = {formatNumber(fromTable.n, 4)}, k = {formatNumber(fromTable.k, 2)} at {wavelengthText(wavelength)}, from a table ({rangeText(table)}).{" "}
+        </>
+      ) : (
+        <span data-testid="particle-nk-out">The n, k table covers {rangeText(table)}, not {wavelengthText(wavelength)}: change it or remove it. </span>
+      )}
+      <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
+    </span>
+  );
+  const note = table ? tableNote : !mat ? null : mat.valid ? (
     <>
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
-      <span className={styles.source}>Source: {mat.source}.</span>
+      <span className={styles.source}>
+        Data: {rangeWords(p.material!)}. Source: {mat.source}.
+      </span>
     </>
   ) : (
-    <>
-      No data for {subscript(p.material!)} at {wavelengthText(wavelength)}: choose Custom and type n and k.{" "}
+    <span data-testid="material-out-of-range">
+      {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
+      wavelength.{" "}
       <span className={styles.source}>Source: {mat.source}.</span>
-    </>
+    </span>
   );
   return (
     <>
@@ -188,8 +216,30 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           label="Material"
           value={p.material ?? "custom"}
           options={[...MATERIAL_NAMES.map((m) => ({ value: m, label: subscript(m) })), { value: "custom", label: "Custom" }]}
-          onChange={(m) => edit(m === "custom" ? { material: null, n, k, density } : { material: m, n: undefined, k: undefined, density: undefined })}
+          onChange={(m) =>
+            edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
+          }
           note={note}
+        />
+        <div className={styles.nkActions}>
+          <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
+            {table ? "Change the n, k table…" : "n, k from refractiveindex.info or a measurement…"}
+          </button>
+          {table && (
+            <button type="button" className={ui.button} onClick={() => edit({ nk: undefined, nk_source: undefined })} data-testid="particle-nk-remove">
+              Remove the table
+            </button>
+          )}
+        </div>
+        <NkImport
+          open={importing}
+          setup={setup}
+          onClose={() => setImporting(false)}
+          onApply={(t) => {
+            setImporting(false);
+            // the table's index, not one typed before; a particle with no material keeps its density
+            edit({ nk: t.nk, nk_source: t.nk_source, n: undefined, k: undefined, ...(custom ? { density } : {}) });
+          }}
         />
         <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
@@ -208,11 +258,15 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
         {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom} onCommit={(v) => edit({ k: v })} />
+        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ n: v })} />
+        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ k: v })} />
         <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
         {!charged && charge}
-        {!custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>}
+        {table ? (
+          <p className={ui.fieldNote}>n and k follow the table{custom ? "" : "; the density follows the material"}. Remove the table to type them.</p>
+        ) : (
+          !custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>
+        )}
       </Advanced>
     </>
   );
@@ -252,12 +306,63 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
 
 // ---- environment ----------------------------------------------------------------
 
+const MEDIA: { value: Medium; label: string }[] = [
+  { value: "gas", label: "Gas or vacuum" },
+  { value: "water", label: "Water" },
+  { value: "other", label: "Another liquid" },
+];
+
 function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
   const env = environmentOf(setup);
   const edit = (patch: Partial<typeof env>) => onEdit(withEnvironment(setup, patch));
+  const medium: Medium = env.liquid ?? "gas";
+  // lenses and mirrors computed in a gas only, Paul traps and cavities too: a liquid is not offered with them
+  const noLiquid = setup.trap.fields.some((f) => f.kind === "paul" || f.kind === "cavity" || (f.kind === "beam" && f.focus.kind !== "lens"));
+  if (env.liquid)
+    return (
+      <Fields>
+        <SelectField<Medium>
+          id={`${prefix}-medium`}
+          label="Medium"
+          value={medium}
+          options={MEDIA}
+          onChange={(m) => edit(mediumPatch(m, env))}
+          note="In a liquid the motion is overdamped: the stiffness and the corner frequency, not the trap frequency, are what is measured."
+        />
+        {env.liquid === "other" && (
+          <NumberField
+            id={`${prefix}-viscosity`}
+            label="Viscosity"
+            value={(env.viscosity ?? 1e-3) * 1e3}
+            quantity="number"
+            unit=""
+            check={positive}
+            onCommit={(v) => edit({ viscosity: v / 1e3 })}
+            note="In mPa s (water: 1.00 at 20 °C)."
+          />
+        )}
+        <NumberField
+          id={`${prefix}-medium_index`}
+          label="Medium index"
+          value={env.medium_index}
+          quantity="number"
+          check={(v) => (v > 1 ? null : "A liquid's index is above 1.")}
+          onCommit={(v) => edit({ medium_index: v })}
+        />
+        <NumberField id={`${prefix}-temperature`} label="Temperature" value={env.temperature} quantity="temperature" unit="K" check={positive} onCommit={(v) => edit({ temperature: v })} />
+      </Fields>
+    );
   return (
     <>
       <Fields>
+        <SelectField<Medium>
+          id={`${prefix}-medium`}
+          label="Medium"
+          value={medium}
+          options={MEDIA.map((m) => ({ ...m, disabled: m.value !== "gas" && noLiquid }))}
+          onChange={(m) => edit(mediumPatch(m, env))}
+          note={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+        />
         <NumberField id={`${prefix}-pressure`} label="Pressure" value={env.pressure} quantity="pressure" unit="mbar" check={notNegative} onCommit={(v) => edit({ pressure: v })} />
         <SelectField
           id={`${prefix}-gas`}
@@ -276,7 +381,7 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           quantity="number"
           check={(v) => (v >= 1 ? null : "Must be at least 1.")}
           onCommit={(v) => edit({ medium_index: v })}
-          note="1 for vacuum or a dilute gas."
+          note="1 for vacuum or a dilute gas. For a liquid, choose it as the medium: its drag replaces the gas's."
         />
       </Advanced>
     </>

@@ -13,11 +13,18 @@ import {
   INFO_DIRECTIONS,
   infoCollector,
   informationOutput,
+  anotherTrap,
   jumpsAt,
   logByDefault,
+  MAX_POINTS,
   naLadder,
   OUTPUTS,
   particleIndex,
+  pointsOf,
+  runsAt,
+  SAME_TRAP,
+  sweepRows,
+  twoTrapsAt,
   sweepParams,
   sweepValues,
   unstableRuns,
@@ -244,10 +251,54 @@ test("continuation: the next start is the last stable equilibrium, and jumps are
   assert.deepEqual(jumpsAt([0, 1, 2], [r, lost, moved]), [2]);
 });
 
+// --- #138: the points' limit, and the trap a fresh search finds ----------------------------------
+
+test("the points typed are cut to the limit, rounded, and at least 2 (#138)", () => {
+  assert.equal(MAX_POINTS, 60);
+  assert.equal(pointsOf(100), 60);
+  assert.equal(pointsOf(12.6), 13);
+  assert.equal(pointsOf(1), 2);
+});
+
+test("a fresh search's trap, where it differs from the followed one, is said and tabled (#138)", () => {
+  const r = RECORDED.tweezer!;
+  const at = (z: number, jumped = false) => ({ ...r, equilibrium: [0, 0, z] as [number, number, number], followed: { start: [0, 0, 0] as [number, number, number], jumped } });
+  // the WS₂ case of #138: the dark trap at the focus, a bright fringe 2.13 µm off
+  const followed = [at(0), at(1e-9), at(0, true)];
+  const fresh = [at(1e-9), at(2.13e-6), undefined];
+  assert.equal(anotherTrap(followed[0], fresh[0]), false, "within SAME_TRAP: the same trap");
+  assert.ok(SAME_TRAP < 2.13e-6);
+  assert.equal(anotherTrap(followed[1], fresh[1]), true);
+  assert.equal(anotherTrap(followed[1], { ...at(2.13e-6), stable: false }), false, "an unstable result is no trap");
+  assert.equal(anotherTrap(followed[2], undefined), false);
+  assert.deepEqual(twoTrapsAt([1, 2, 3], followed, fresh), [2]);
+  // shaded halfway to the neighbours
+  assert.deepEqual(runsAt([1, 2, 3], [2]), [[1.5, 2.5]]);
+  const rows = sweepRows([1, 2, 3], followed, fresh, (res) => [{ name: "z", value: res.equilibrium![2] }]);
+  assert.deepEqual(
+    rows.map((row) => [row.x, row.jumped, row.other?.[2] ?? null, row.values.z, row.otherValues.z ?? null]),
+    [
+      [1, false, null, 0, null],
+      [2, false, 2.13e-6, 1e-9, 2.13e-6],
+      [3, true, null, 0, null],
+    ],
+  );
+  // not following: no jump to say
+  assert.equal(sweepRows([1], [{ ...r, followed: undefined }], [undefined], () => [])[0].jumped, null);
+});
+
 test("the new outputs: absorbed power, and recoil heating per mode", () => {
   const r = RECORDED.tweezer!;
   const read = (id: string) => OUTPUTS.find((o) => o.id === id)!.read(r, preset("tweezer"));
   assert.equal(read("absorbed")[0].value, r.optical!.P_abs);
+  // the particle's temperature (#160)
+  assert.equal(read("temperature")[0].value, r.thermal!.temperature);
+  // Γ/Ω and the light at the particle (#139)
+  assert.deepEqual(
+    read("recoil-ratio").map((v) => [v.name, v.value]),
+    r.recoil_ratio!.modes.map((m) => [m.name, m.levtrap]),
+  );
+  assert.equal(read("light")[0].value, r.light!.fraction);
   assert.deepEqual(
     read("recoil").map((v) => [v.name, v.value]),
     r.rates!.modes.map((m) => [m.name, m.recoil_heating]),

@@ -312,3 +312,9 @@
     padding: 12px;
   }
 }
+
+.cardsTitle {
+  margin: 4px 0 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+}

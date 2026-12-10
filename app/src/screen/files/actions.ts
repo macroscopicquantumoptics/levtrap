@@ -4,10 +4,10 @@
  * report a problem with the setup attached (#111).
  */
 import type { Result, Setup } from "../../engine/types.ts";
-import { reportUrl, type Provenance } from "../../lib/version.ts";
+import { PAGE_BUILD, reportUrl, type Provenance } from "../../lib/version.ts";
 import { download } from "./download.ts";
 import { resultsCsv, resultsJson } from "./results.ts";
-import { readSetupText, setupFileText, shareUrl } from "./setupText.ts";
+import { headline, readSetupText, setupFileText, shareUrl, type LinkStamp } from "./setupText.ts";
 
 /**
  * A sentence over the screen: a confirmation goes by itself, a problem waits
@@ -59,7 +59,9 @@ const slug = (name: string) =>
 
 export function fileActions({ setup, name, result, from, engine, open, say, showPython }: Context): FileActions {
   const base = `levtrap-${slug(name)}`;
-  const report = () => reportUrl({ shareLink: shareUrl(setup, window.location.href), name, engine });
+  // the link remembers the build and the numbers on screen, so a later build can say when its own differ (#161)
+  const stamp: LinkStamp = { made: PAGE_BUILD.version, check: result ? headline(result) : null };
+  const report = () => reportUrl({ shareLink: shareUrl(setup, window.location.href, stamp), name, engine });
   return {
     open(text, fileName) {
       const opened = readSetupText(text);
@@ -74,7 +76,7 @@ export function fileActions({ setup, name, result, from, engine, open, say, show
       download(`${base}.json`, new Blob([setupFileText(setup)], { type: "application/json" }));
     },
     async share() {
-      const url = shareUrl(setup, window.location.href);
+      const url = shareUrl(setup, window.location.href, stamp);
       try {
         await navigator.clipboard.writeText(url);
         say({ tone: "ok", text: "A link to this setup is on the clipboard. It holds the whole setup; nothing is sent anywhere.", testId: "link-copied" });
@@ -84,7 +86,7 @@ export function fileActions({ setup, name, result, from, engine, open, say, show
       }
     },
     python: showPython,
-    exportCsv: result && from ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result, from)], { type: "text/csv" })) : null,
+    exportCsv: result && from ? () => download(`${base}-results.csv`, new Blob([resultsCsv(result, from, setup)], { type: "text/csv" })) : null,
     exportJson: result && from ? () => download(`${base}-results.json`, new Blob([resultsJson(setup, result, from)], { type: "application/json" })) : null,
     reportUrl: report,
     report() {

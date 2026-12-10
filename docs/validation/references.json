@@ -4,7 +4,7 @@
   "entry_format": {
     "verified": {
       "id": "short slug, also the preset name",
-      "slot": "one of: single_beam_tweezer | counter_propagating_or_standing_wave | linear_paul | ring_paul | hybrid_paul_optical | parabolic_mirror | dark_trap",
+      "slot": "one of: single_beam_tweezer | counter_propagating_or_standing_wave | linear_paul | ring_paul | hybrid_paul_optical | parabolic_mirror | dark_trap | liquid_tweezer",
       "citation": {
         "authors": "...",
         "title": "...",
@@ -32,6 +32,20 @@
       "agreement_note": "what agreement to expect once the numbers are in, and why",
       "read": "after C3: what the paper does state, in words (no numbers here; references.md has them with locations)",
       "missing": "after C3: the parameters the paper does not state, without which levtrap cannot be compared with it"
+    },
+    "theory": {
+      "id": "short slug",
+      "issue": "the issue that tracks the comparison",
+      "citation": "as above; metadata_source says where the bibliographic data came from",
+      "compares": "what is compared, in words",
+      "tolerance": "how the tolerance is set; each curve's own tolerance_rel is in its case.json, written before computing (#151, step 3)",
+      "folder": "the entry's folder under docs/validation/digitised/ (case.json and the digitised CSVs), or null for a check held by a test",
+      "script": "what runs the comparison: examples/validation/run.py <id>, or the test file",
+      "status": "'pass', 'fail' (with an issue) or 'not read'",
+      "why": "the status in a sentence: what was compared, or what is still to read",
+      "needed": "for 'not read': the inputs and figures still to read from the paper",
+      "levtrap_model": "which levtrap model the paper's corresponds to, and any difference to record",
+      "short": "optional: the citation as the table shows it, where the authors list is not one paper's"
     }
   },
   "verified": [
@@ -1166,6 +1180,190 @@
         "the hole radius"
       ],
       "why_not_verified": "the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam"
+    },
+    {
+      "id": "viana2007_liquid_tweezer",
+      "slot": "liquid_tweezer",
+      "citation": {
+        "authors": "N. B. Viana, M. S. Rocha, O. N. Mesquita, A. Mazolli, P. A. Maia Neto, H. M. Nussenzveig",
+        "title": "Towards absolute calibration of optical tweezers",
+        "journal": "Phys. Rev. E 75, 021914 (2007)",
+        "doi": "10.1103/PhysRevE.75.021914",
+        "arxiv": "physics/0612252",
+        "metadata_source": "the arXiv id from issue #144; authors, title and journal recalled, not checked against the paper (arXiv was not reachable from the session that added this entry)"
+      },
+      "trap_type": "single-beam tweezer in water: a polystyrene bead held by a high-NA oil-immersion objective, through a glass-water interface",
+      "skeleton": {
+        "particle": {
+          "material": "Polystyrene"
+        },
+        "environment": {
+          "liquid": "water"
+        },
+        "trap": {
+          "fields": [
+            {
+              "kind": "beam",
+              "focus": {
+                "kind": "lens"
+              }
+            }
+          ]
+        }
+      },
+      "schema_support": "future: the spherical aberration of the glass-water interface and the focus depth below it",
+      "schema_gaps": [
+        "focus.interface (the glass-water interface and the depth of the focus below it)"
+      ],
+      "needed": [
+        "wavelength",
+        "power at the focus",
+        "objective NA and filling of its pupil",
+        "bead radius and index",
+        "depth of the focus below the coverslip",
+        "temperature"
+      ],
+      "expected_quantities": [
+        "transverse stiffness against bead radius and depth (the paper's figures)"
+      ],
+      "agreement_note": "The paper's theory (Mie-Debye with the interface's spherical aberration) is what it compares its measurements with; levtrap's ideal lens has no interface, so it should give the stiffness the paper's theory gives at zero depth, and more than any measurement deeper in.",
+      "read": "Not read yet: arXiv was not reachable from the session that added the water preset (#144).",
+      "missing": [
+        "not read: every parameter is still to be read"
+      ],
+      "why_not_verified": "not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on"
+    }
+  ],
+  "theory": [
+    {
+      "id": "mie_published",
+      "issue": 145,
+      "citation": {
+        "authors": "W. J. Wiscombe; C. F. Bohren and D. R. Huffman",
+        "title": "Mie scattering calculations (MIEV0 test cases); Absorption and Scattering of Light by Small Particles, Appendix A",
+        "journal": "NCAR/TN-140+STR (1979, rev. 1996); Wiley (1983)",
+        "doi": null,
+        "arxiv": null,
+        "metadata_source": "tests/test_mie_published.py"
+      },
+      "compares": "Q_ext, Q_sca, g and the amplitudes S1, S2 of MIEV0's test cases and BHMIE's example, size parameters up to 1000",
+      "tolerance": "the digits the source prints: 6 decimals for MIEV0, 5 for BHMIE",
+      "folder": null,
+      "script": "tests/test_mie_published.py",
+      "status": "pass",
+      "why": "Every printed value agrees to its printed digits.",
+      "levtrap_model": "levtrap's T-matrix (Mie) coefficients",
+      "short": "Wiscombe (MIEV0); Bohren and Huffman (BHMIE)"
+    },
+    {
+      "id": "analytic_limits",
+      "issue": 146,
+      "citation": {
+        "authors": "L. Novotny and B. Hecht; M. Abramowitz and I. A. Stegun",
+        "title": "Principles of Nano-Optics, ch. 14; Handbook of Mathematical Functions, Table 20.1",
+        "journal": "Cambridge University Press; NBS (1964)",
+        "doi": null,
+        "arxiv": null,
+        "metadata_source": "tests/test_analytic_limits.py"
+      },
+      "compares": "the dipole stiffness of a small sphere in a weak Gaussian focus; the Mathieu stability edges at a != 0; gas damping in its free-molecular and continuum limits",
+      "tolerance": "written beside each check in the test, with where it comes from",
+      "folder": null,
+      "script": "tests/test_analytic_limits.py",
+      "status": "pass",
+      "why": "Each limit agrees within the tolerance written beside it.",
+      "levtrap_model": "Mie forces, the Mathieu solution and the Knudsen interpolation",
+      "short": "Novotny and Hecht; Abramowitz and Stegun"
+    },
+    {
+      "id": "maia_neto_mazolli",
+      "issue": 147,
+      "citation": {
+        "authors": "P. A. Maia Neto, H. M. Nussenzveig; A. Mazolli, P. A. Maia Neto, H. M. Nussenzveig",
+        "title": "Theory of optical tweezers; Theory of trapping forces in optical tweezers",
+        "journal": "Europhys. Lett. 50, 702 (2000); Proc. R. Soc. A 459 (2003)",
+        "doi": "10.1098/rspa.2003.1164",
+        "arxiv": "physics/9909064",
+        "metadata_source": "Maia Neto and Nussenzveig checked against the paper (arXiv version); Mazolli et al. not read"
+      },
+      "compares": "Maia Neto and Nussenzveig 2000: the largest backward axial efficiency Q_m at beta = 18.8 and 28.4, where it lies and where the sphere rests (p. 2-3), on the axis of a filled objective; and levtrap's axial efficiency against the paper's own expansion, Eqs. 4-8, coded from the paper",
+      "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
+      "folder": null,
+      "script": "tests/test_theory_papers.py",
+      "status": "partly",
+      "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's Q_m is 0.0883 and 0.0861 against 0.088 and 0.086, since the pupil's field is projected onto the multipoles (issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download.",
+      "needed": [
+        "Mazolli et al. 2003 (Proc. R. Soc. A): the stiffness against radius"
+      ],
+      "levtrap_model": "the filled objective (focus.filling = 1 / (gamma sin theta0)) in water; examples/validation/maia_neto_2000.py",
+      "short": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. A 459 (2003)"
+    },
+    {
+      "id": "lepeshov2023",
+      "issue": 148,
+      "citation": {
+        "authors": "S. Lepeshov, N. Meyer, P. Maurer, O. Romero-Isart, R. Quidant",
+        "title": "Levitated optomechanics with meta-atoms",
+        "journal": "Phys. Rev. Lett. 130, 233601 (2023)",
+        "doi": "10.1103/PhysRevLett.130.233601",
+        "arxiv": "2211.08235",
+        "metadata_source": "checked against the paper (arXiv version)"
+      },
+      "compares": "the radii at which Si is held at the dark focus (p. 2), where the neighbouring-fringe trap ends, the radii of the deepest dark and bright traps (p. 3), and the detection efficiency along z at NA 0.8 for Si and SiO2 (p. 4)",
+      "tolerance": "+-3 nm on radii quoted with ≈; +-0.005 on efficiencies printed to 2 digits (set before computing)",
+      "folder": null,
+      "script": "tests/test_theory_papers.py",
+      "status": "partly",
+      "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41. An electric-plus-magnetic-dipole calculation, apart from levtrap's T-matrix and pattern code but in levtrap's beam, gives 0.350 (and 0.421 for SiO2), so levtrap is right for the stated case; leaving out the dipole induced by the field's gradient at the dark node gives 0.418, near the paper's value.",
+      "needed": [
+        "which direction the paper's trap depth is taken along",
+        "whether the paper left out the dipole induced at the dark node (it would give 0.418, not 0.41)"
+      ],
+      "levtrap_model": "two counter-propagating OTT Gaussians of NA 0.8 (assumed: the paper says OTT, paraxial); examples/validation/lepeshov_2023.py"
+    },
+    {
+      "id": "maurer2022",
+      "issue": 149,
+      "citation": {
+        "authors": "P. Maurer, C. Gonzalez-Ballestero, O. Romero-Isart",
+        "title": "Quantum theory of light interaction with a Lorenz-Mie particle: optical detection and three-dimensional ground-state cooling",
+        "journal": "arXiv:2212.04838",
+        "doi": null,
+        "arxiv": "2212.04838",
+        "metadata_source": "checked against the paper (arXiv version)"
+      },
+      "compares": "the 60 detection efficiencies printed in Fig. 4 (three axes, both lenses, five radii, NA 0.75 and 0.10) and the radii of Lambda_mu's local minimum (2.24) and maximum (2.33) at NA 0.75 (p. 9)",
+      "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
+      "folder": null,
+      "script": "tests/test_theory_papers.py",
+      "status": "partly",
+      "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024 (projecting the hard-edged pupil's field, issue #157, moved each toward the paper); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5).",
+      "needed": [
+        "Fig. 3 and Figs. 5-11 curves, digitised"
+      ],
+      "levtrap_model": "the filled objective with filling f0 = 10, the sphere at the focus; levtrap.pattern's information and rates.information_heating; examples/validation/maurer_2022.py"
+    },
+    {
+      "id": "gonzalez_ballestero2019",
+      "issue": 150,
+      "citation": {
+        "authors": "C. Gonzalez-Ballestero, P. Maurer, D. Windey, L. Novotny, R. Reimann, O. Romero-Isart",
+        "title": "Theory for cavity cooling of levitated nanoparticles via coherent scattering: master equation approach",
+        "journal": "Phys. Rev. A 100, 013805 (2019)",
+        "doi": "10.1103/PhysRevA.100.013805",
+        "arxiv": "1902.01282",
+        "metadata_source": "checked against the paper (arXiv version)"
+      },
+      "compares": "the gas damping (Eq. 93) and the photon recoil rates of Table II for their 50 nm sphere; and, qualitatively on levtrap's own cavity setup, which motion couples at a node and an antinode",
+      "tolerance": "the printed digits: +-0.05 kHz/mbar, +-0.005 kHz (set before computing)",
+      "folder": null,
+      "script": "tests/test_theory_papers.py",
+      "status": "partly",
+      "why": "The gas damping (1.096 against 1.1 kHz/mbar) and the recoil (0.090, 0.154, 1.892 against 0.09, 0.15, 1.89 kHz, with the paper's heating = 2 Gamma) agree. The couplings and cooling rates, the paper's main results, are not compared: its tweezer is elliptical and has no Gouy phase, and levtrap's foci are round.",
+      "needed": [
+        "an elliptical focus in levtrap, or a case the paper states for a round one, to compare the couplings (Fig. 4) and cooling (Figs. 6-11)"
+      ],
+      "levtrap_model": "rates.gas_damping and rates.recoil_heating with the paper's inputs; the cavity block for the node/antinode check; examples/validation/gonzalez_ballestero_2019.py"
     }
   ]
 }

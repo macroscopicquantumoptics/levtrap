@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { explainDepth, explainFrequency, multipoleShares, secondaryNumbers } from "./explain.ts";
+import { explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { formatSci } from "../lib/format.ts";
@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "damping", "reheating", "recoil", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -91,6 +91,9 @@ test("the second row: every number of a tweezer and of a Paul trap, explained", 
   assert.equal(row("absorbed").value, "4.30 aW");
   assert.equal(row("scattered").explain().formula, "scattered-power");
   assert.equal(row("damping").explain().formula, "gas-damping");
+  // silica barely warms (#160): at least the gas temperature, and its melting point never reached
+  assert.equal(row("temperature").value, "≥ 300 K");
+  assert.match(row("temperature").explain().inputs.find((i) => i.symbol === String.raw`T_\mathrm{limit}`)!.note, /not reached/);
   // the mass formula holds for the numbers shown
   const m = (4 / 3) * Math.PI * tweezer.setup.particle.radius ** 3 * 2200;
   assert.ok(Math.abs(m - RECORDED.tweezer!.particle.mass) < 1e-6 * m);
@@ -214,4 +217,27 @@ test("a parabolic mirror adds how much light it reflects and from how far round"
   assert.equal(row("mirror0-reflected").explain().formula, "mirror-reflected");
   assert.equal(row("mirror0-rim").value, "112.6°");
   assert.match(row("mirror0-rim").explain().title, /deep mirror/);
+});
+
+test("a lossless sphere's absorption reads 0, not round-off (#145)", () => {
+  assert.equal(noRoundOff(-1.2e-16, 1.4), 0);
+  assert.equal(noRoundOff(4.3e-18, 0.2), 4.3e-18); // silica's real absorption stays, however small
+  assert.equal(noRoundOff(-0.1, 0.2), -0.1); // a real negative is no round-off: left for a test to catch
+});
+
+test("in water the second row has the drag, the spread and the undamped frequencies, and no gas number (#144)", () => {
+  const r = RECORDED["water-bead"]!;
+  const setup = PRESETS.find((p) => p.id === "water-bead")!.setup;
+  assert.equal(r.rates, null);
+  const ids = secondaryNumbers(r, setup).map((s) => s.id);
+  for (const id of ["drag", "spread", "undamped"]) assert.ok(ids.includes(id), id);
+  for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "crossover"]) assert.ok(!ids.includes(id), id);
+  // κ in pN/nm, with its corner frequency f_c = κ / (2π · 6πηR)
+  const e = explainLiquidStiffness(r, 0);
+  const m = r.liquid!.modes[0];
+  assert.equal(e.formula, "corner-frequency");
+  assert.match(e.value, /pN\/nm$/);
+  const drag = 6 * Math.PI * r.liquid!.viscosity * setup.particle.radius;
+  assert.ok(Math.abs(m.corner_frequency! - m.stiffness! / (2 * Math.PI * drag)) < 1e-6 * m.corner_frequency!, "recorded to 7 digits");
+  assert.ok(m.quality! < 0.5, "overdamped");
 });

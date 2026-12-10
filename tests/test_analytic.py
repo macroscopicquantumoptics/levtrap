@@ -84,4 +84,5 @@ def test_plane_wave_scattered_power_matches_mie():
     eff = mie_efficiencies(r, 1.0, 1.5 + 0.02j)
     sigma = np.pi * r**2
     np.testing.assert_allclose(pb["sca"] * pw.power / I, eff["Qsca"] * sigma, rtol=1e-8)
-    np.testing.assert_allclose(pb["abs"] * pw.power / I, eff["Qabs"] * sigma, rtol=1e-8)
+    # Q_abs = Q_ext - Q_sca on both sides: the difference of two numbers ten times larger keeps fewer digits
+    np.testing.assert_allclose(pb["abs"] * pw.power / I, eff["Qabs"] * sigma, rtol=1e-7)

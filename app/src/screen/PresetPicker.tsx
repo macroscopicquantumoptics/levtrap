@@ -7,6 +7,8 @@ import { TRIES, type Try } from "./tries.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { SceneThumbnail } from "./Scene.tsx";
 import { Icon } from "./ui/Icon.tsx";
+import { Questions } from "./Ask.tsx";
+import type { QuestionId } from "./ask.ts";
 import ui from "./ui/ui.module.css";
 import styles from "./PresetPicker.module.css";
 
@@ -20,6 +22,8 @@ export interface PresetPickerProps {
   onClose(): void;
   /** close the picker and start a guided tour: the screen's, or a tutorial's */
   onTour?(id: TourId): void;
+  /** close the picker and ask a question (#140) */
+  onAsk?(question: QuestionId): void;
 }
 
 /** What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover. */
@@ -46,7 +50,7 @@ export const START_HERE = "tweezer";
  * each card lists its things to try (tries.ts) and carries a badge for what
  * its numbers are checked against; the details are in Help → Validation (#119).
  */
-export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: PresetPickerProps) {
+export function PresetPicker({ open, current, onPick, onTry, onClose, onTour, onAsk }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -78,11 +82,15 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
                 Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves.
               </p>
               <p className={styles.lead}>New here? Start with the optical tweezer. Everything can be changed afterwards.</p>
+              <p className={styles.lead} data-testid="presets-lab">
+                From the lab? Type your numbers as you measure them (nm, mW, mbar, NA): nothing to convert to dimensionless units. Beside the trap you get the recoil heating and the detection efficiency.
+              </p>
             </div>
             <button type="button" className={ui.iconButton} aria-label="Close" onClick={onClose} data-testid="presets-close">
               <Icon name="close" />
             </button>
           </header>
+          {onAsk && <Questions onAsk={(q) => (q === "paper" ? document.getElementById("presets-cards")?.scrollIntoView({ block: "start" }) : onAsk(q))} />}
           {onTour && (
             <section className={styles.tutorials} aria-labelledby="presets-tutorials" data-testid="presets-tutorials">
               <p className={styles.tutorialsHead} id="presets-tutorials">
@@ -106,6 +114,9 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour }: 
               </ul>
             </section>
           )}
+          <h3 id="presets-cards" className={styles.cardsTitle}>
+            Or start from a trap
+          </h3>
           <ul className={styles.cards}>
             {PRESETS.map((preset) => (
               <li key={preset.id} className={styles.item}>

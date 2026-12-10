@@ -589,12 +589,24 @@ def wavefront(aberration: dict, rho, phi):
 
 
 def _aberrated(beam_type, initial_mode, scale, w0, wscaling, apodisation, truncation_angle,
-               aberration, pol, offset, k, nmax, omega) -> "Bsc":
+               aberration, pol, offset, k, nmax, omega) -> tuple["Bsc", float]:
     """The far field of BscPmGauss's 'sintheta' pupil times exp(2 pi i W), projected onto
-    vector spherical waves by Gauss-Legendre x FFT quadrature over the aperture (#83)."""
+    vector spherical waves by Gauss-Legendre x FFT quadrature over the aperture (#83, #157).
+
+    Returns the beam and the far field's power, the integral of |E|^2 over the aperture: by
+    Parseval it is sum |a|^2 + |b|^2 over every n, of which the beam's Nmax keeps a part. A
+    pupil with an edge spreads power to every n, so the beam is scaled by this power, not by
+    its own truncated sum (#157)."""
+    from ._numeric import gauss_legendre
     from .lens import project_farfield
     nt, npf = 4 * nmax + 40, 2 * nmax + 4
-    x, wx = np.polynomial.legendre.leggauss(nt)
+    # Without an aberration or a sideways offset the field is the modes' e^{i l phi} times the
+    # polarisation's e^{+-i phi}: only m = l +- 1, and phi's samples need resolve only those
+    ms = None
+    if not aberration and (offset is None or not np.any(np.asarray(offset, dtype=float).ravel()[:2])):
+        ms = sorted({int(l) + s for l in initial_mode[:, 1] for s in (-1, 1)})
+        npf = 2 * max(abs(m) for m in ms) + 4
+    x, wx = gauss_legendre(nt)
     c_lo, c_hi = -1.0, math.cos(np.pi - truncation_angle)  # theta from pi (the axis) to pi - aperture
     cos_t = 0.5 * (c_hi - c_lo) * x + 0.5 * (c_hi + c_lo)
     wg = 0.5 * abs(c_hi - c_lo) * wx
@@ -620,8 +632,9 @@ def _aberrated(beam_type, initial_mode, scale, w0, wscaling, apodisation, trunca
     Ex, Ey = pol[0] * env, pol[1] * env
     Et = -Ex * np.cos(PH) - Ey * np.sin(PH)
     Ep = -Ex * np.sin(PH) + Ey * np.cos(PH)
-    a, b = project_farfield(th, ph, Et, Ep, wg, nmax)
-    return Bsc(a, b, basis="regular", type="incident", k_medium=k, omega=omega)
+    a, b = project_farfield(th, ph, Et, Ep, wg, nmax, ms)
+    power = float(np.sum(wg[:, None] * (np.abs(Et) ** 2 + np.abs(Ep) ** 2)) * 2 * np.pi / npf)
+    return Bsc(a, b, basis="regular", type="incident", k_medium=k, omega=omega), power
 
 
 def BscPmGauss(beam_type: str = "lg", mode=(0, 0), *, polarisation=(1, 1j),
@@ -636,7 +649,10 @@ def BscPmGauss(beam_type: str = "lg", mode=(0, 0), *, polarisation=(1, 1j),
     """Focused Gaussian / Laguerre-Gaussian / Hermite-Gaussian beam.
 
     Port of ``ott.BscPmGauss`` (far-field point matching of a paraxial
-    beam mapped onto the back aperture, OTT's 'Default' method).
+    beam mapped onto the back aperture, OTT's 'Default' method). A pupil
+    with an edge (``truncation_angle`` below pi/2 with ``'sintheta'``, a
+    filled objective) or an aberration is projected by quadrature over the
+    aperture instead, and scaled by the far field's power (#157, #83).
 
     Parameters
     ----------
@@ -787,17 +803,24 @@ def BscPmGauss(beam_type: str = "lg", mode=(0, 0), *, polarisation=(1, 1j),
     mode_index_vector = np.unique(np.concatenate(mode_index_vector))
     envelope = envelope.sum(axis=1)
     envelope[theta < np.pi - truncation_angle] = 0
-    if aberration:
-        # an aberrated pupil (#83): the far field is no longer one LG mode's, and point matching
-        # on the reduced mode set misses its new azimuthal orders; project it by quadrature
-        # instead (lens.project_farfield, as the asphere and the mirror do), on the aperture only
+    if aberration or (truncation_angle < np.pi / 2 and angular_scaling == "sintheta"):
+        # A pupil with an edge (#157) or an aberration (#83): project the far field by quadrature
+        # over the aperture (lens.project_farfield, as the asphere and the mirror do). Point
+        # matching fits a field cut off sharply with a finite set of multipoles in least squares,
+        # and the cut's error then reaches every coefficient, the low orders a particle sees
+        # included: a filled objective's force moved by 4e-4 from Nmax 100 to 240 (#147).
+        # Projection gives each coefficient exactly, whatever Nmax. An aberrated far field is also
+        # no longer one LG mode's, and point matching on the reduced mode set misses its new
+        # azimuthal orders.
         scale = [c[ii] / norms[ii][0] * norms[ii][1] for ii in range(c.size)]
-        beam = _aberrated(beam_type, initial_mode, scale, w0, wscaling, apodisation, truncation_angle,
-                          aberration, (xcomp, ycomp), offset, k, nmax, omega)
+        beam, ff_power = _aberrated(beam_type, initial_mode, scale, w0, wscaling, apodisation, truncation_angle,
+                                    aberration, (xcomp, ycomp), offset, k, nmax, omega)
         if Nmax is None:
             beam = beam.shrink_Nmax()
         if power is not None:
-            beam = beam.with_power(power)
+            # scaled by the far field's power, not by the truncated sum (that would inflate every
+            # coefficient by the power the edge puts above Nmax)
+            beam = beam * np.sqrt(power / ff_power)
         beam.info = dict(beam_type=beam_type, mode=mode, polarisation=(xcomp, ycomp),
                          angle=np.radians(beam_angle_deg), truncation_angle=truncation_angle,
                          aberration=dict(aberration))

@@ -22,16 +22,18 @@ expansion:
 - the pupil filled by a Gaussian of 1/e² radius `filling` × the aperture
   radius.
 
-At filling 0.7 and 1.25 the two give the same focal intensity to 2 × 10⁻⁵ of
+At filling 0.7 and 1.25 the two give the same focal intensity to 3 × 10⁻⁸ of
 the peak. This holds along all three axes and the diagonal, out to ±0.6 µm
 across and ±1.2 µm along the beam. The dipole frequency ratios agree to
-10⁻⁴.
+4 × 10⁻⁸. (Before #157 levtrap point-matched the pupil, cut off by the
+aperture, and the agreement was 2 × 10⁻⁵ and 10⁻⁴: the beam now comes from
+projecting the pupil's field onto the multipoles.)
 
 | filling | f_y/f_x (RW, levtrap) | f_y/f_z (RW, levtrap) |
 |---|---|---|
-| 0.7 | 1.2165, 1.2165 | 2.8117, 2.8118 |
-| 1.0 | 1.2835, 1.2835 | 2.8420, 2.8422 |
-| 1.25 | 1.3111, 1.3111 | 2.8789, 2.8791 |
+| 0.7 | 1.2165, 1.2165 | 2.8117, 2.8117 |
+| 1.0 | 1.2835, 1.2835 | 2.8420, 2.8420 |
+| 1.25 | 1.3111, 1.3111 | 2.8789, 2.8789 |
 
 Zheng's own estimate for their objective is 1.31 : 1 : 2.93. Its f_y/f_x is
 the same as levtrap's. Its f_y/f_z is 1.7 % higher because it comes from a

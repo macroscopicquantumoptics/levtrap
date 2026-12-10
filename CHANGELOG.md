@@ -1,0 +1,59 @@
+# Changelog
+
+What changed in each version, for anyone whose numbers moved. A change that
+moves a preset's headline number (the verdict, a trap frequency or the
+depth) must say so here: `app/src/screen/headlines.test.ts` compares every
+preset with `app/src/screen/headlines.json` and fails until both the
+baseline and this file are updated (#161).
+
+A share link remembers the build that made it and its headline numbers. When
+a later build computes different ones, the page says which moved and points
+here.
+
+## Unreleased
+
+### Numbers that changed
+
+- **A filled objective (`focus.filling`)**: the beam of a pupil with an edge is
+  now projected onto the multipoles instead of point matched (#157). Forces
+  and frequencies change by up to about 1e-3 (relative) where the Gaussian is
+  still bright at the aperture. No preset uses a filled objective, so no
+  preset's numbers moved.
+
+### Added
+
+- The particle's n and k from a table: a page of the refractiveindex.info
+  database, searched in the app, or your own measurement pasted or opened
+  from a file (Particle → "n, k from refractiveindex.info or a
+  measurement…"). levtrap interpolates it linearly at each beam's wavelength
+  and refuses a wavelength outside it. In a setup it is `particle.nk`, rows
+  `[wavelength, n, k]`, with `particle.nk_source` naming where it came from.
+- The particle's own temperature from the light it absorbs (`thermal` in the
+  result; "Particle temperature" in the app), with a warning when it reaches
+  the material's melting or decomposition point (#160).
+- Share links keep the defaults they were made with, the build and the
+  headline numbers; setup files name the build that wrote them (`made_with`)
+  (#161).
+- "How sure?": each headline number's range as each uncertain input (radius,
+  density, n, k where it is an upper bound, each beam's power, an
+  objective's filling) moves alone, the input that moves it most, and the
+  inputs at which the verdict flips (`solve(setup, spread=True)`; the "How
+  sure?" tab and the ranges in the results strip) (#159).
+- Materials: Si over 0.25-1.45 um, rutile TiO2, PMMA, gold and silver, each
+  with the range its data cover (`docs/materials.md`) (#162).
+- The setup as a JSON Schema, `docs/setup.schema.json`, and the Python docs
+  site: API reference, every setup key, the materials, and notebooks that
+  run as the site builds and open in Colab (#166).
+- A slow solve says how long it will take and why ("Computing, about 45 s: a
+  large sphere, ka ≈ 35"), calibrated against the page's own last solve; the
+  presets' native solve times in `docs/timings.md` (#165). CI times every
+  commit natively and in Pyodide beside the commit before it, on the same
+  runner, and fails a solve that grows by more than 20 %, or a wheel over
+  400 KB.
+- The site passes an axe-core audit (WCAG 2.1 AA): darker faint text and
+  warnings, and the plot tabs follow the arrow keys (#164).
+
+## 0.1.0
+
+The first release. Preset baselines in `app/src/screen/headlines.json` start
+here.

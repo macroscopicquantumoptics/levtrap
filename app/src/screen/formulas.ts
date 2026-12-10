@@ -63,6 +63,16 @@ export const FORMULAS = {
     text: "P_sca = Σ (P_E,n + P_M,n): each multipole's outgoing wave carries its own power, with no cross terms",
     source: "the scattered beam's coefficients, q on the electric (N) waves and p on the magnetic (M) waves, in OTT's convention (levtrap.derived.multipole_power)",
   },
+  "particle-temperature": {
+    // four short lines: the explanation box is 282 px wide on a phone (layout-followups.spec.ts)
+    tex: tex`\begin{aligned} P_\mathrm{abs} &= G_\mathrm{gas}\,(T - T_\mathrm{gas}) + P_\mathrm{rad} \\ P_\mathrm{rad} &= \varepsilon\sigma\, 4\pi R^2 \left(T^4 - T_\mathrm{gas}^4\right) \\ G_\mathrm{gas}^{-1} &= G_\mathrm{fm}^{-1} + (4\pi R \kappa)^{-1} \\ G_\mathrm{fm} &= \alpha\, \pi R^2 p\, \bar{c}\, \tfrac{\gamma + 1}{2(\gamma - 1)\,T_\mathrm{gas}} \end{aligned}`,
+    text: "P_abs = G_gas (T − T_gas) + εσ 4πR² (T⁴ − T_gas⁴), the gas conductance free-molecular and continuum in series",
+    source: "free-molecular conduction as Millen et al., Nat. Nanotechnol. 9, 425 (2014); levtrap.thermal",
+  },
+  "liquid-heating": {
+    tex: tex`\Delta T = \frac{P_\mathrm{abs}}{4\pi R \kappa}`,
+    text: "ΔT = P_abs / (4πRκ), κ the liquid's thermal conductivity",
+  },
   "absorbed-power": {
     tex: tex`P_\mathrm{abs} = -\oint \mathbf{S} \cdot d\mathbf{A}`,
     text: "P_abs = −∮ S · dA (the total field's net inflow)",
@@ -90,6 +100,16 @@ export const FORMULAS = {
   reheating: {
     tex: tex`\Gamma_i = \frac{\gamma\, k_\mathrm{B} T}{\hbar \Omega_i} + \Gamma_{\mathrm{recoil},i}`,
     text: "Γ = γ k_B T / (ħ Ω) + Γ_recoil",
+  },
+  "corner-frequency": {
+    tex: tex`f_{c,i} = \frac{\kappa_i}{2\pi\,\gamma_\mathrm{s}}, \qquad \gamma_\mathrm{s} = 6\pi\eta R, \qquad \langle x_i^2 \rangle = \frac{k_\mathrm{B}T}{\kappa_i}`,
+    text: "f_c = κ / (2π γ_s), γ_s = 6πηR; ⟨x²⟩ = k_BT / κ",
+    source: "Berg-Sørensen & Flyvbjerg, Rev. Sci. Instrum. 75, 594 (2004) (levtrap.rates.liquid_block)",
+  },
+  "recoil-dipole": {
+    tex: tex`\frac{\Gamma_i}{\Omega_i} = \frac{\omega\, P_\mathrm{sca}}{5\, m c^2\, \Omega_i^2}`,
+    text: "Γ/Ω = ω P_sca / (5 m c² Ω²): a point dipole's scattered photons",
+    source: "Jain et al., Phys. Rev. Lett. 116, 243601 (2016); arXiv:2607.09896 (levtrap.derived.recoil_ratio)",
   },
   recoil: {
     tex: tex`\begin{gathered} \frac{\Gamma_{\mathrm{recoil},i}}{\Omega_i} = \frac{1}{2 m \omega \Omega_i^2} \oint \Big| \frac{\partial \mathbf{F}}{\partial u_i} \Big|^2 d\Omega, \\ \frac{\partial \mathbf{F}}{\partial u_i} = \mathbf{G}_i - i k\, (\hat{u}_i \cdot \hat{n})\, \mathbf{F} \end{gathered}`,

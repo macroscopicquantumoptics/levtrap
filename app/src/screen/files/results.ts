@@ -79,6 +79,33 @@ export function resultRows(result: Result): Row[] {
     for (const m of result.rates.modes) add("recoil heating cross term", m.name, m.recoil_cross, "phonons/s", recoil);
     for (const m of result.rates.modes) add("recoil exceeds gas heating below", m.name, m.crossover_pressure, "Pa", recoil);
   }
+  if (result.liquid) {
+    // in a liquid (#144): Stokes drag and the overdamped motion
+    const model = modelOf(result, "liquid");
+    const l = result.liquid;
+    add("viscosity", "", l.viscosity, "Pa s", model);
+    add("Stokes drag", "", l.drag, "kg/s", model);
+    add("damping rate", "", l.damping, "1/s", model);
+    for (const m of l.modes) add("stiffness", m.name, m.stiffness_pN_per_nm, "pN/nm", model);
+    for (const m of l.modes) add("corner frequency", m.name, m.corner_frequency, "Hz", model);
+    for (const m of l.modes) add("position variance", m.name, m.variance, "m²", model);
+    for (const m of l.modes) add("position rms", m.name, m.rms, "m", model);
+    for (const m of l.modes) add("quality factor", m.name, m.quality, "", model);
+  }
+  if (result.light) {
+    // where the particle sits in the light (#139)
+    const model = "intensity at the equilibrium over its peak on the three lab planes";
+    add("intensity at the particle", "", result.light.intensity, "W/m²", model);
+    add("light at the particle over its peak", "", result.light.fraction, "", model);
+    add("dark trap (below 10 % of the peak)", "", result.light.dark ? "true" : "false", "", model);
+  }
+  if (result.recoil_ratio) {
+    // Γ/Ω three ways (#139): the dipole formula with two P_sca conventions, and levtrap's own
+    const model = "ω P_sca / (5 m c² Ω²)";
+    for (const m of result.recoil_ratio.modes) add("recoil Γ/Ω by the dipole formula with P_sca as in arXiv:2607.09896", m.name, m.paper, "", model);
+    for (const m of result.recoil_ratio.modes) add("recoil Γ/Ω by the dipole formula with the physical P_sca", m.name, m.physical, "", model);
+    for (const m of result.recoil_ratio.modes) add("recoil Γ/Ω by levtrap", m.name, m.levtrap, "", modelOf(result, "recoil_heating"));
+  }
   const dyn = result.dynamics;
   if (dyn) {
     // the motion with the curl of the force and the gas damping (#101); "stable" is the static verdict
@@ -138,11 +165,33 @@ export function withPattern(result: Result | null, pattern: Pattern | null | und
 }
 
 /** The rows, after a first line that says where they came from (pandas: read_csv(path, comment="#")). */
-export function resultsCsv(result: Result, from: Provenance): string {
+export function resultsCsv(result: Result, from: Provenance, setup?: Setup): string {
+  // the outputs, then every input of the setup (#143): one file holds the whole computation
+  const rows = [...resultRows(result), ...(setup ? inputRows(setup) : [])];
   return `${csvHeadLine(from)}\n${csvText(
     ["quantity", "axis", "value", "unit", "model"],
-    resultRows(result).map((r) => [r.quantity, r.axis, r.value, r.unit, r.model]),
+    rows.map((r) => [r.quantity, r.axis, r.value, r.unit, r.model]),
   )}`;
+}
+
+/**
+ * Every input of a setup, one row each (#143): the quantity is "input" and
+ * the axis the key's path ("trap.fields[0].power"), the value as the setup
+ * file holds it (SI units).
+ */
+export function inputRows(setup: Setup): Row[] {
+  const rows: Row[] = [];
+  const walk = (x: unknown, path: string) => {
+    if (x === undefined) return;
+    if (x === null || typeof x !== "object") {
+      rows.push({ quantity: "input", axis: path, value: typeof x === "boolean" ? String(x) : (x as number | string | null), unit: "", model: "" });
+      return;
+    }
+    if (Array.isArray(x)) x.forEach((v, i) => walk(v, `${path}[${i}]`));
+    else for (const [k, v] of Object.entries(x)) walk(v, path ? `${path}.${k}` : k);
+  };
+  walk(setup, "");
+  return rows;
 }
 
 /**

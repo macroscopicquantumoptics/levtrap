@@ -256,6 +256,11 @@
     font-size: 0.95rem;
   }
 
+  /* no room for a fifth button (#141): search is in the File menu too */
+  .searchButton {
+    display: none;
+  }
+
   .tutorialsText {
     display: none;
   }

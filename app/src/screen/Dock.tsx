@@ -1,6 +1,8 @@
 "use client";
 
+import type { KeyboardEvent } from "react";
 import { engineMismatch } from "../engine/build.ts";
+import { solveEstimate } from "../engine/estimate.ts";
 import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
@@ -8,6 +10,7 @@ import { formatSI } from "../lib/format.ts";
 import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
+import { SpreadTab } from "./plots/SpreadTab.tsx";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
@@ -17,12 +20,14 @@ import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
+export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "forces", label: "Forces" },
   { id: "potential", label: "Potential" },
   { id: "sweep", label: "Sweep" },
+  // each number's range as each uncertain input moves (#159)
+  { id: "spread", label: "How sure?" },
   { id: "design", label: "Design" },
   { id: "radiation", label: "Radiation" },
   { id: "heating", label: "Heating" },
@@ -31,6 +36,29 @@ const TABS: { id: TabId; label: string }[] = [
   // a Paul trap's Mathieu a and q on the first stability region (#120)
   { id: "stability", label: "Stability" },
 ];
+
+/**
+ * The ARIA tabs pattern's keys (#164): Left and Right move to the previous or
+ * next tab (round the ends), Home and End to the first and last; Enter or
+ * Space opens the one with the focus, as a click does.
+ */
+export function nextTabIndex(key: string, at: number, count: number): number | null {
+  if (key === "ArrowRight") return (at + 1) % count;
+  if (key === "ArrowLeft") return (at - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return null;
+}
+
+function arrowsBetweenTabs(e: KeyboardEvent<HTMLDivElement>) {
+  const tabs = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+  const at = tabs.indexOf(document.activeElement as HTMLButtonElement);
+  const next = at < 0 ? null : nextTabIndex(e.key, at, tabs.length);
+  if (next === null) return;
+  e.preventDefault();
+  tabs[next].focus();
+  tabs[next].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
 
 export interface DockProps {
   setup: Setup;
@@ -84,7 +112,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
         <ScrollRow testId="tabs-scroll">
           {(ref) => (
-            <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref}>
+            <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
               {TABS.map((t) => {
                 const why = unavailable[t.id];
                 return (
@@ -109,7 +137,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
           )}
         </ScrollRow>
         <StaleEngine status={status} />
-        <EngineLine status={status} answer={answer} />
+        <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
         <div className={styles.drawer} role="tabpanel" id="drawer" aria-labelledby={`tab-${tab}`} data-testid="drawer" data-tab={tab}>
@@ -144,7 +172,7 @@ function StaleEngine({ status }: { status: EngineStatus | null }) {
 }
 
 /** Where the numbers on screen came from, and the state of the engine. */
-function EngineLine({ status, answer }: { status: EngineStatus | null; answer: Answer }) {
+function EngineLine({ status, answer, pending, setup }: { status: EngineStatus | null; answer: Answer; pending: boolean; setup: Setup }) {
   let text: string;
   let tone: "plain" | "bad" = "plain";
   let title: string | undefined;
@@ -161,7 +189,10 @@ function EngineLine({ status, answer }: { status: EngineStatus | null; answer: A
   } else {
     const v = status.versions;
     title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
-    if (answer.origin === "preset") text = "Recorded from the engine for this preset";
+    // a slow solve says how long it will take, and why (#165)
+    const slow = pending ? solveEstimate(setup, v.backend).text : null;
+    if (slow) text = `Computing, ${slow}`;
+    else if (answer.origin === "preset") text = "Recorded from the engine for this preset";
     else if (answer.origin === "saved") text = "Saved from your last visit; computing it again";
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";
@@ -198,6 +229,7 @@ function Panel({
   if (tab === "forces") return <ForcesTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "potential") return <PotentialTab setup={setup} engine={engine} recorded={recorded} />;
   if (tab === "sweep") return <SweepTab setup={setup} engine={engine} recorded={recorded} name={name} />;
+  if (tab === "spread") return <SpreadTab setup={setup} engine={engine} />;
   if (tab === "design") return <DesignTab setup={setup} result={result} engine={engine} onEdit={onEdit} />;
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;

@@ -15,6 +15,8 @@ Unit conventions
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from .bsc import Bsc
@@ -52,7 +54,9 @@ def mie_efficiencies(radius: float, wavelength0: float, n_particle: complex,
     k = 2 * np.pi * n_medium / wavelength0
     x = k * radius
     if Nmax is None:
-        Nmax = max(ka2nmax(x), 3)
+        # Wiscombe's criterion, x + 4.05 x^(1/3) + 2: OTT's ka2nmax (enough for the force T-matrix) leaves
+        # 5e-7 in Q_ext at x = 1, m = 1.5 + i, past MIEV0's printed digits (#145)
+        Nmax = max(ka2nmax(x), int(math.ceil(x + 4.05 * x ** (1 / 3) + 2)), 3)
     tM, tN, _, _ = mie_coefficients(radius, k, n_particle * 2 * np.pi / wavelength0, Nmax)
     a_n, b_n = -tN, -tM
     n = np.arange(1, Nmax + 1)
