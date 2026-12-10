@@ -15,6 +15,7 @@ import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Cards, type CardsProps } from "./prototype/Cards.tsx"; // PROTOTYPE
 import { cardsOn } from "./prototype/variant.ts"; // PROTOTYPE
+import { StripMenu } from "./prototype/StripMenu.tsx"; // PROTOTYPE
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
 
@@ -36,6 +37,7 @@ export interface ResultsStripProps {
   saved?: string | null;
   /** PROTOTYPE: which screen variant (prototype/variant.ts) */
   variant?: string;
+  trust?: { text: string; tone: string; title: string; onOpen(): void } | null;
   /** PROTOTYPE (A): open a plot from a card; which is open; which can compute; level actions */
   onTab?(id: string): void;
   tab?: string | null;
@@ -66,7 +68,7 @@ const AXES = ["x", "y", "z"];
 const Explain = lazy(() => import("./Explain.tsx"));
 
 /** The answer, always on screen: three frequencies, the depth, and the verdict as a sentence. */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, variant = "today", onTab, tab = null, available = () => true, actions }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, variant = "today", trust = null, onTab, tab = null, available = () => true, actions }: ResultsStripProps) {
   const { result, notice } = answer;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
@@ -172,6 +174,27 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       onOpen={(o) => setOpen(o ? "island-temperature" : null)}
       explain={() => tempRow.explain()}
     />
+  ) : null;
+  // PROTOTYPE (A): a calm verdict is a one-word tag by the title; only a warning gets its sentences
+  const lean = variant === "A" && !cardsOn(variant);
+  const calm = lean && v.tone === "ok" && v.more.length === 0 && !v.hint && !notice;
+  const titleNode = lean ? (
+    <div className="pa-title">
+      <span>{result?.liquid ? "Stiffness" : "Oscillation frequencies"}</span>
+      {calm && (
+        <span className="pa-status" title={v.text} data-testid="strip-status">
+          <i aria-hidden="true" />
+          Stable
+        </span>
+      )}
+      {trust && (
+        <button type="button" className="pa-trust" data-tone={trust.tone} title={trust.title} data-testid="strip-trust" onClick={trust.onOpen}>
+          {trust.tone === "checked" ? "✓ " : "≠ "}
+          {trust.text}
+        </button>
+      )}
+      <StripMenu pinned={Boolean(pinned && onUnpin)} onPin={onPin} onUnpin={onUnpin} expanded={expanded} onToggle={onToggle} canExpand={Boolean(result)} />
+    </div>
   ) : null;
   const verdictNode = (
       <Verdict
@@ -281,12 +304,13 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
     <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
       {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
       <div className={styles.numbers}>
+        {titleNode}
         {freqNodes}
         {depthNode}
         {tempNode}
       </div>
 
-      {verdictNode}
+      {calm ? null : verdictNode}
 
       {sideNode}
 

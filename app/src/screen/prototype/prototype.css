@@ -90,7 +90,7 @@
   font-size: 12px;
 }
 
-/* ---- B: Answer | All numbers | Plots ---- */
+/* ---- the segmented control (the Learn | Lab | Research level of the cards) ---- */
 .proto-seg {
   display: inline-flex;
   flex: none;
@@ -116,150 +116,6 @@
   color: var(--text);
   box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
 }
-[data-variant="B"] [data-testid="more"] {
-  display: none;
-}
-
-/* ---- C: the results live in a column beside the scene ---- */
-[data-variant="C"] {
-  grid-template-columns: minmax(0, 1fr) 380px !important;
-  grid-template-rows: auto minmax(0, 1fr) !important;
-}
-[data-variant="C"] > [class*="stage"] {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-}
-[data-variant="C"] > [class*="inspector"] {
-  grid-column: 2;
-  grid-row: 1;
-  justify-self: stretch;
-  align-self: stretch;
-  max-height: 52dvh;
-  margin: 12px 12px 0 0;
-}
-[data-variant="C"] > [class*="inspector"] > * {
-  flex: 1;
-  width: auto;
-}
-[data-variant="C"] > [class*="dock"] {
-  grid-column: 2;
-  grid-row: 2;
-  padding: 12px 12px 12px 0;
-  overflow-y: auto;
-}
-/* the strip, stacked: three frequencies and the depth as a 2 x 2, the verdict under, the rest on request */
-[data-variant="C"] [data-testid="results"] {
-  display: flex !important;
-  flex-direction: column;
-  gap: 0;
-  padding: 0 !important;
-}
-/* the answer as a small table: "Oscillation frequencies" with x y z as the columns, then the trap depth on its own row */
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0;
-  padding: 12px 14px 4px;
-  border: 0 !important;
-}
-[data-variant="C"] [data-testid="results"] > [class*="numbers"]::before {
-  content: "Oscillation frequencies";
-  grid-column: 1 / -1;
-  padding-bottom: 6px;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] > * {
-  min-width: 0;
-  padding: 0 !important;
-  border: 0 !important;
-}
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *::before {
-  display: none !important;
-}
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(-n + 3) button {
-  text-align: left;
-}
-/* the depth: a second row across the whole table, its name left, its value right */
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(4) {
-  grid-column: 1 / -1;
-  margin-top: 10px;
-  padding-top: 8px !important;
-  border-top: 1px solid var(--border) !important;
-}
-[data-variant="C"] [data-testid="results"] > [class*="numbers"] > *:nth-child(4) button {
-  display: flex;
-  width: 100%;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-[data-variant="C"] [data-testid="results"] > [class*="verdict"] {
-  padding: 10px 14px;
-  border: 0 !important;
-  border-top: 1px solid var(--border) !important;
-}
-[data-variant="C"] [data-testid="results"] > [class*="side"] {
-  padding: 6px 12px;
-  border-top: 1px solid var(--border);
-  justify-content: space-between;
-}
-[data-variant="C"] [data-testid="results"] > [class*="secondary"] {
-  grid-template-columns: 1fr 1fr !important;
-}
-/* the plots: a list under the strip, not a row of tabs; they open over the scene, never in the column */
-[data-variant="C"] section[aria-label="Results"] [class*="bar"] {
-  display: block;
-  padding: 8px 12px 10px;
-}
-[data-variant="C"] section[aria-label="Results"] [class*="bar"]::before {
-  content: "Plots";
-  display: block;
-  margin-bottom: 6px;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-[data-variant="C"] [role="tablist"] {
-  flex-wrap: wrap;
-  overflow: visible;
-  gap: 6px;
-}
-[data-variant="C"] {
-  --proto-drawer: min(46dvh, 440px);
-}
-/* a plot open: it runs the whole width of the window from the bottom; the scene and the column both give up its height and are drawn again to fit */
-[data-variant="C"]:has([data-testid="drawer"]) > [class*="stage"],
-[data-variant="C"]:has([data-testid="drawer"]) > [class*="dock"],
-[data-variant="C"]:has([data-testid="drawer"]) > [class*="inspector"] {
-  margin-bottom: calc(var(--proto-drawer-h, var(--proto-drawer)) + 24px);
-}
-[data-variant="C"]:has([data-testid="drawer"]) > [class*="dock"] {
-  padding-bottom: 0;
-}
-[data-variant="C"] [data-testid="drawer"] {
-  position: fixed !important;
-  z-index: 30;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  height: var(--proto-drawer);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: 0 2px 12px rgb(0 0 0 / 12%);
-}
-[data-variant="C"] [data-testid="drawer"][data-sized] {
-  height: auto;
-}
-
-/* narrow windows: the trimmed first island is wider than before (undo and redo moved in), so the preset's name gives way */
-@media (max-width: 1150px) {
-  [data-variant]:not([data-variant="today"]) [data-testid="setup-name"] {
-    display: none;
-  }
-}
 
 /* ---- A: the answer as a small table: "Oscillation frequencies" with x y z as the columns, then the trap depth on its own row ---- */
 [data-variant="A"] [data-testid="results"] > [class*="numbers"] {
@@ -270,14 +126,6 @@
   padding: 10px 20px 8px;
   border: 0 !important;
 }
-[data-variant="A"] [data-testid="results"] > [class*="numbers"]::before {
-  content: "Oscillation frequencies";
-  grid-column: 1 / -1;
-  padding-bottom: 4px;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
 [data-variant="A"] [data-testid="results"] > [class*="numbers"] > * {
   min-width: 0;
   padding: 0 !important;
@@ -286,16 +134,16 @@
 [data-variant="A"] [data-testid="results"] > [class*="numbers"] > *::before {
   display: none !important;
 }
-[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(-n + 3) > button {
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 2):nth-child(-n + 4) > button {
   text-align: left;
 }
-[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 4) {
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 5) {
   grid-column: 1 / -1;
   margin-top: 8px;
   padding-top: 6px !important;
   border-top: 1px solid var(--border) !important;
 }
-[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 4) > button {
+[data-variant="A"] [data-testid="results"] > [class*="numbers"] > *:nth-child(n + 5) > button {
   display: flex;
   width: 100%;
   align-items: baseline;
@@ -663,4 +511,226 @@
 }
 .proto-more-menu button:hover small {
   display: block;
+}
+
+/* ---- A: the title row with its status tag and the "..." menu; Pin and More are in the menu ---- */
+.pa-title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.pa-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok);
+  font-weight: 600;
+}
+.pa-status i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.pa-menu {
+  position: relative;
+  margin-left: auto;
+}
+.pa-dots {
+  width: 28px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pa-dots:hover,
+.pa-dots[aria-expanded="true"] {
+  background: var(--surface-2);
+}
+.pa-menu-list {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  top: calc(100% + 4px);
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+}
+.pa-menu-list button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-menu-list button:hover:not(:disabled) {
+  background: var(--select-soft);
+}
+.pa-menu-list button:disabled {
+  color: var(--text-faint);
+  cursor: default;
+}
+/* the old Pin and More buttons beside the verdict */
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="side"] > button {
+  display: none;
+}
+
+/* ---- A: the "checked" tag in the strip, and the Checks panel ---- */
+.pa-trust {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ok);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+.pa-trust[data-tone="differs"] {
+  color: var(--warn);
+}
+.pa-trust:hover {
+  border-color: var(--select);
+}
+.pk {
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 28%);
+}
+.pk::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+.pk-body {
+  padding: 14px 18px 18px;
+  font-size: var(--text-sm);
+}
+.pk-body header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pk-body h2 {
+  margin: 0;
+  font-size: var(--text-lg, 18px);
+}
+.pk-body header button {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 22px;
+  cursor: pointer;
+}
+.pk-sum {
+  margin: 8px 0;
+}
+.pk-how {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--text-muted);
+}
+.pk-paper {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.pk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.pk-cite {
+  flex: 1;
+  min-width: 200px;
+  font-weight: 600;
+}
+.pk-tone {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pk-tone[data-tone="disagrees"],
+.pk-tone[data-tone="partly"] {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.pk-open {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--select);
+  border-radius: var(--radius);
+  background: var(--select-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.pk-none {
+  color: var(--text-faint);
+}
+.pk-body table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+}
+.pk-body th,
+.pk-body td {
+  padding: 3px 8px 3px 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.pk-body th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.pk-body td:last-child {
+  width: 24px;
+  color: var(--warn);
+}
+.pk-body tr[data-ok] td:last-child {
+  color: var(--ok);
+}
+.pk-foot {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+}
+@media (max-width: 1150px) {
+  .proto-checks-text {
+    display: none;
+  }
+}
+.pk-why {
+  margin: 6px 0 0;
+  color: var(--text-muted);
 }

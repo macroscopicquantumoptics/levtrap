@@ -14,7 +14,7 @@ import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
 import { PresetPicker } from "./PresetPicker.tsx";
 import type { ViewChoice } from "./scene/space.ts";
-import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
+import { DEFAULT_PRESET, presetBadge, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
 import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
 import { fileActions, type Notice } from "./files/actions.ts";
@@ -41,6 +41,7 @@ import ui from "./ui/ui.module.css";
 import styles from "./Screen.module.css";
 import "./prototype/prototype.css"; // PROTOTYPE
 import { PrototypeSwitcher } from "./prototype/PrototypeSwitcher.tsx"; // PROTOTYPE
+import { Checks } from "./prototype/Checks.tsx"; // PROTOTYPE
 import { cardsOn, useVariant } from "./prototype/variant.ts"; // PROTOTYPE
 
 export interface ScreenProps {
@@ -142,6 +143,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
   const variant = useVariant(); // PROTOTYPE
+  const [checking, setChecking] = useState(false); // PROTOTYPE: the Checks panel
   // PROTOTYPE (A): the strip is narrower than the screen, so the scene runs behind it; the scene keeps clear of the strip's height
   const dockRef = useRef<HTMLDivElement>(null);
   const [dockH, setDockH] = useState(0);
@@ -156,6 +158,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // PROTOTYPE (A): no labels on the drawing (the parts row lists the parts), and Fit shows the whole system with the lens, which only the Sketch scale can do
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- PROTOTYPE: follows the variant switcher
     setShow((x) => (x.labels === (variant !== "A") && !x.toScale ? x : { ...x, labels: variant !== "A", toScale: false }));
   }, [variant]);
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
@@ -364,7 +367,11 @@ function ScreenBody({ engine }: ScreenProps) {
   const inspectorOpen = Boolean(part);
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
   const overlay = variant === "A" && !narrow && !tab;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen && variant !== "C" ? 344 : 14, bottom: overlay ? dockH + 2 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
+  // PROTOTYPE (A): the setup on screen is a preset nobody has edited: say what it was checked against
+  const trustPreset = presetForSetup(setup);
+  const trustBadge = trustPreset ? presetBadge(trustPreset) : null;
+  const trust = trustBadge && trustBadge.tone !== "pending" ? { text: trustBadge.text, tone: trustBadge.tone, title: trustBadge.title, onOpen: () => setChecking(true) } : null;
+  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: overlay ? dockH + 2 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
 
   return (
     <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen" data-variant={variant} data-cards={cardsOn(variant) || undefined} data-overlay={overlay || undefined} style={overlay ? ({ "--proto-dock-h": `${dockH}px` } as React.CSSProperties) : undefined}>
@@ -389,6 +396,7 @@ function ScreenBody({ engine }: ScreenProps) {
         />
         <TopBar
           trim={variant !== "today"}
+          onChecks={() => setChecking(true)}
           name={name}
           canUndo={state.past.length > 0}
           canRedo={state.future.length > 0}
@@ -476,6 +484,7 @@ function ScreenBody({ engine }: ScreenProps) {
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
           variant={variant}
+          trust={trust}
           actions={{ learn: () => setLearning(true), myTrap: () => setMyTrap(true), exportCsv: files.exportCsv ?? undefined, exportJson: files.exportJson ?? undefined }}
           setup={setup}
           answer={answer}
@@ -586,6 +595,14 @@ function ScreenBody({ engine }: ScreenProps) {
       />
 
       {tour && <Tour key={tour.id} tour={tour} onEnd={() => setTour(null)} />}
+      <Checks
+        open={checking}
+        onClose={() => setChecking(false)}
+        onOpenPreset={(preset) => {
+          dispatch({ type: "load", preset, keep: false });
+          setChecking(false);
+        }}
+      />
       <PrototypeSwitcher current={variant} />
     </div>
   );

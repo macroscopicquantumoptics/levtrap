@@ -64,10 +64,12 @@ export interface TopBarProps {
   onView?(view: ViewChoice): void;
   /** PROTOTYPE: fewer islands: undo and redo join the first one, Start over leaves (it is in the File menu) */
   trim?: boolean;
+  /** PROTOTYPE: open "How levtrap is checked" */
+  onChecks?(): void;
 }
 
 /** The islands along the top: file menu, name and Start over; undo · redo; the view (Show, Fit, Along, Side); help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView, trim = false }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView, trim = false, onChecks }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -354,7 +356,13 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
               <Icon name="search" />
             </button>
           )}
-          <Tutorials onTour={onTour} />
+          {trim && onChecks && (
+          <button type="button" className={ui.button} aria-label="How levtrap is checked" title="How levtrap is checked: the benchmarks" data-testid="open-checks" onClick={onChecks}>
+            <Icon name="check" />
+            <span className="proto-checks-text">Checks</span>
+          </button>
+        )}
+        <Tutorials onTour={onTour} />
           <Help status={status} files={files} />
           <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
             <Icon name={theme === "dark" ? "sun" : "moon"} />

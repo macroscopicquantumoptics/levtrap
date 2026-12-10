@@ -4,8 +4,6 @@ import { useSyncExternalStore } from "react";
 export const VARIANTS = [
   { key: "today", name: "Today (for comparison)" },
   { key: "A", name: "Trim: same layout, less on it" },
-  { key: "B", name: "Three views: Answer | Numbers | Plots" },
-  { key: "C", name: "Side panel: results beside the scene" },
 ] as const;
 export type VariantKey = (typeof VARIANTS)[number]["key"];
 
