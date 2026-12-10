@@ -23,7 +23,8 @@
           "power": 0.5,
           "focus": {
             "kind": "lens",
-            "waist": 1.08e-06
+            "waist": 1.08e-06,
+            "mapping": "sine"
           },
           "mode": {
             "type": "hg",
@@ -115,9 +116,10 @@
     "trap.fields.0.focus": {
       "value": {
         "kind": "lens",
-        "waist": 1.08e-06
+        "waist": 1.08e-06,
+        "mapping": "sine"
       },
-      "source": "p. 11: W_t = 1.08 um, with A_x = 1.03, A_y = 0.89 (Eqs. 10-14, p. 3: a paraxial zeroth-order Hermite-Gauss beam, elliptical waists A_x W_t, A_y W_t; E0 = sqrt(4 P_t / (pi eps0 c W_t^2 A_x A_y))). levtrap has no elliptical paraxial beam: it takes W_t as the waist of its (vector, OTT point-matched) Gaussian beam, whose own x/y asymmetry comes from the polarisation. A_x, A_y are not represented; their product changes the paper's E0^2 by 1/(A_x A_y) = 1.09. The paper chose W_t, A_x, A_y to match measured frequencies (a fit, not a lens)",
+      "source": "p. 11: W_t = 1.08 um, with A_x = 1.03, A_y = 0.89 (Eqs. 10-14, p. 3: a paraxial zeroth-order Hermite-Gauss beam, W(z) = W_t sqrt(1 + (z/z_R)^2), z_R = pi W_t^2 / lambda0: W_t is the 1/e^2 field radius AT THE FOCUS; elliptical waists A_x W_t, A_y W_t; E0 = sqrt(4 P_t / (pi eps0 c W_t^2 A_x A_y)); the Gouy phase is dropped, phi_t ~ 0, Eq. 11). levtrap's focal waist is that 1/e^2 radius only with mapping 'sine' (#64: the textbook Gaussian, waist lambda / (pi NA)); with OTT's default tan mapping the same 'waist' gives a much wider focus (here Omega_x, Omega_y, Omega_z = 71, 76, 17 kHz against the paper's 120, 140, 40), so the first run, with the default, read W_t wrongly and this was corrected after it (no tolerance or point changed). levtrap has no elliptical paraxial beam: its vector (point-matched) Gaussian at NA ~ 0.42 is not the paper's fitted ellipse, and A_x, A_y are not represented (E0^2 differs by 1/(A_x A_y) = 1.09). The paper chose W_t, A_x, A_y to match measured frequencies (a fit, not a lens)",
       "flag": "inferred"
     },
     "trap.fields.0.mode": {
