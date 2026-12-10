@@ -16,7 +16,7 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
   await page.getByTestId("preset-ws2-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // the recorded result: held above the dark focus by the force, but its circular polarisation spirals it out in vacuum (#101)
-  await expect(page.getByTestId("verdict")).toContainText("so it spirals out");
+  await expect(page.getByTestId("verdict")).toContainText("at this pressure it spirals out");
   // #170: the headline dark trap says "dark" even while it spirals, and the hint names the design's polarisation as the cause
   await expect(page.getByTestId("verdict")).toContainText("It is a dark trap: the particle sits where the light is");
   await expect(page.getByTestId("verdict")).toContainText("downstream of the focus");

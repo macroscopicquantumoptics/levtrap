@@ -43,9 +43,9 @@ tutorial under **Tutorials** at the top right of the app.
    R = 300 nm.
 2. Click the particle and set **Radius** to 298 nm.
 3. Read the strip at the bottom. The frequencies are 12.3 kHz across the beam and
-   15.8 kHz along it. The verdict says the light holds the particle, but
-   also pushes it round in circles (the force's curl), **so it spirals out**:
-   its motion across the beam grows at 10⁻⁶ mbar. It also says **it is a dark
+   15.8 kHz along it. The verdict says the light holds the particle, **but at
+   this pressure it spirals out**: the light also pushes it round in circles
+   (the force's curl), and its motion across the beam grows at 10⁻⁶ mbar. It also says **it is a dark
    trap**: the particle sits where the light is a few % of its peak. The hint
    says it holds with gas above 12.2 mbar.
 4. Click **More** to see the heating. **Photon recoil Γ/Ω** reads 0.277 across

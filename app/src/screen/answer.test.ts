@@ -103,7 +103,7 @@ test("a trap whose curl outgrows the gas damping is not called stable (#101)", (
   const v = verdict(a, ws2);
   assert.equal(v.tone, "bad");
   // #170: what happens first, the term second; and the dark trap says so even when it spirals
-  assert.match(v.text, /^The light holds the particle, but it also pushes it round in circles \(the force's curl\), and at this pressure the gas is too thin to damp that, so it spirals out: its motion along x and y grows by a factor e every 1\.21 ms\. It is a dark trap: the particle sits where the light is 1\.4 % of its peak\.$/);
+  assert.match(v.text, /^The light holds the particle, but at this pressure it spirals out\. It also pushes it round in circles \(the force's curl\), and the gas is too thin to damp that: its motion along x and y grows by a factor e every 1\.21 ms\. It is a dark trap: the particle sits where the light is 1\.4 % of its peak\.$/);
   // the pressure at which it holds first; the polarisation is named as the cause, not as a mistake
   assert.match(v.hint!, /^It holds with gas above 5\.01 mbar\. The push comes from the spin of the circularly polarised light; if the design does not need circular polarisation, linear polarisation removes it\.$/);
   // where it rests still follows; the engine's spiral warning does not repeat
@@ -167,10 +167,11 @@ test("the first sentence of a verdict, for phones (#109)", () => {
     "Stable trap.",
     "Mathieu q = 0.32 on x and y. The particle rests 804 nm below the trap centre.",
   ]);
-  // #170: the curl's parentheses and the "1.21 ms." inside the sentence do not end it; the dark-trap sentence follows
-  const spiral = "The light holds the particle, but it also pushes it round in circles (the force's curl), and at this pressure the gas is too thin to damp that, so it spirals out: its motion along x and y grows by a factor e every 1.21 ms.";
+    // the first sentence stays short for a phone (#170); the curl's parentheses and "1.21 ms." do not end the second
+  const head = "The light holds the particle, but at this pressure it spirals out.";
+  const curl = "It also pushes it round in circles (the force's curl), and the gas is too thin to damp that: its motion along x and y grows by a factor e every 1.21 ms.";
   const dark = "It is a dark trap: the particle sits where the light is 1.4 % of its peak.";
-  assert.deepEqual(firstSentence(spiral), [spiral, ""]);
-  assert.deepEqual(firstSentence(`${spiral} ${dark}`), [spiral, dark]);
+  assert.deepEqual(firstSentence(head), [head, ""]);
+  assert.deepEqual(firstSentence(`${head} ${curl} ${dark}`), [head, `${curl} ${dark}`]);
   assert.deepEqual(firstSentence("No stable trap."), ["No stable trap.", ""]);
 });

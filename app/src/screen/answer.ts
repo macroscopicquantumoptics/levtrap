@@ -191,7 +191,7 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
       tone: "bad",
       // #170: what happens first, the term second
       text: [
-        `The light holds the particle, but it also pushes it round in circles (the force's curl), and at this pressure the gas is too thin to damp that, so it spirals out: its motion along ${listAxes(growing.length ? growing : result.modes.map((m) => m.name))} grows by a factor e every ${formatSI(1 / rate, "s")}.`,
+        `The light holds the particle, but at this pressure it spirals out. It also pushes it round in circles (the force's curl), and the gas is too thin to damp that: its motion along ${listAxes(growing.length ? growing : result.modes.map((m) => m.name))} grows by a factor e every ${formatSI(1 / rate, "s")}.`,
         ...(inLight ? [inLight] : []),
       ].join(" "),
       hint: `${p != null ? `It holds with gas above ${pressureText(p)}.` : "No gas pressure damps it enough."} ${spiralCause(beams)}`,

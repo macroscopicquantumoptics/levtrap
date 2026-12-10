@@ -16,7 +16,7 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
   test(`the WS2 dark trap spirals out in vacuum: the verdict and the Heating marker (${scheme})`, async ({ page }) => {
     await open(page, "preset=ws2-bottle", "desktop", scheme);
     const verdict = page.getByTestId("verdict");
-    await expect(verdict).toContainText("The light holds the particle, but it also pushes it round in circles (the force's curl), and at this pressure the gas is too thin to damp that, so it spirals out: its motion along x and y grows by a factor e every 1.21 ms.");
+    await expect(verdict).toContainText("The light holds the particle, but at this pressure it spirals out. It also pushes it round in circles (the force's curl), and the gas is too thin to damp that: its motion along x and y grows by a factor e every 1.21 ms.");
     await expect(verdict).toHaveAttribute("data-tone", "bad");
     await expect(page.getByTestId("verdict-hint")).toContainText("It holds with gas above 5.01 mbar.");
     await expect(page.getByTestId("verdict-hint")).toContainText("circularly polarised light");

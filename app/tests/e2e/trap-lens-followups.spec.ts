@@ -37,7 +37,7 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await page.getByTestId("preset-ws2-counter-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)
-  await expect(page.getByTestId("verdict")).toContainText("so it spirals out");
+  await expect(page.getByTestId("verdict")).toContainText("at this pressure it spirals out");
   await expect(page.getByTestId("verdict")).toContainText("The particle rests at the focus.");
   await settled(page);
   await selectPart(page, "field:0");
