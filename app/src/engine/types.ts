@@ -15,7 +15,7 @@ export type Vec3 = [number, number, number];
 
 export type Gas = "N2" | "He" | "air";
 /** A liquid around the particle (#144): its Stokes drag replaces the gas's. "other" takes `viscosity`. */
-export type Liquid = "water" | "other";
+export type Liquid = "water" | "glycerol" | "other";
 
 export interface Particle {
   /** m */
@@ -40,8 +40,10 @@ export interface Environment {
   medium_index?: number;
   /** a liquid instead of a gas (#144); null or absent: a gas */
   liquid?: Liquid | null;
-  /** Pa s: the liquid's viscosity; water's follows the temperature when null, "other" needs it */
+  /** Pa s: the liquid's viscosity; water's and glycerol's follow the temperature when null, "other" needs it */
   viscosity?: number | null;
+  /** kg/m³: the liquid's density, for the buoyancy under gravity; null: the liquid's own (1000 for "other") */
+  liquid_density?: number | null;
 }
 
 /**
@@ -668,6 +670,8 @@ export interface LiquidBlock {
   liquid: Liquid;
   /** Pa s */
   viscosity: number;
+  /** kg/m³: the liquid's density, which buoys the particle under gravity; absent before the buoyancy */
+  density?: number;
   /** kg/s: 6πηR */
   drag: number;
   /** 1/s: drag / m */

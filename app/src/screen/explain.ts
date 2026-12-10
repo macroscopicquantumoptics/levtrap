@@ -126,26 +126,28 @@ const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * 
 export const frequencyMeaning = (axis: string) =>
   `How many times a second the particle swings back and forth along ${["x", "y", "z"].includes(axis) ? axis : "one of its three directions of swing"}.`;
 
-/** What the stiffness means in a liquid (#144), where the particle does not swing. */
-export const stiffnessMeaning = (axis: string) =>
-  `How hard the trap pulls the particle back along ${["x", "y", "z"].includes(axis) ? axis : "one of its axes"} per distance it strays; in a liquid it does not swing but drifts back, at the corner frequency.`;
+/** What a corner frequency means (#144): the explanation's first sentence and the strip's hover text in a liquid. */
+export const cornerMeaning = (axis: string) =>
+  `How fast the particle drifts back along ${["x", "y", "z"].includes(axis) ? axis : "one of its axes"} after the liquid's jostling pushes it away: above this frequency its jiggling fades.`;
 
-/** One mode's stiffness and corner frequency in a liquid (#144). */
+/** One mode's corner frequency and stiffness in a liquid (#144): the strip's headline there. */
 export function explainLiquidStiffness(result: Result, index: number): Explanation {
   const block = result.liquid!;
   const m = block.modes[index];
-  const value = `${formatNumber(m.stiffness_pN_per_nm, 3)} pN/nm`;
+  const value = formatSI(m.corner_frequency, "Hz");
+  const kappa = `${formatNumber(m.stiffness_pN_per_nm, 3)} pN/nm`;
+  const where = block.liquid === "other" ? "the liquid" : block.liquid;
   return {
-    title: `Stiffness along ${m.name}, in ${block.liquid === "water" ? "water" : "the liquid"}`,
-    meaning: stiffnessMeaning(m.name),
+    title: `Corner frequency along ${m.name}, in ${where}`,
+    meaning: cornerMeaning(m.name),
     value,
-    copy: m.stiffness == null ? "" : `${m.stiffness} N/m`,
+    copy: m.corner_frequency == null ? "" : `${m.corner_frequency} Hz`,
     formula: "corner-frequency",
     inputs: [
-      { symbol: String.raw`\kappa_${m.name}`, value: `${value} (${formatSI(m.stiffness, "N/m")})`, note: "the trap's stiffness, from the force around the equilibrium" },
-      { symbol: String.raw`f_{c,${m.name}}`, value: formatSI(m.corner_frequency, "Hz"), note: "corner frequency: where the position spectrum falls to half" },
+      { symbol: String.raw`f_{c,${m.name}}`, value, note: "corner frequency: where the position spectrum falls to half" },
+      { symbol: String.raw`\kappa_${m.name}`, value: `${kappa} (${formatSI(m.stiffness, "N/m")})`, note: "the trap's stiffness, from the force around the equilibrium" },
       { symbol: String.raw`\gamma_\mathrm{s}`, value: `${formatSci(block.drag, 3)} kg/s`, note: "Stokes drag 6πηR" },
-      { symbol: String.raw`\eta`, value: `${formatNumber(block.viscosity * 1e3, 3)} mPa s`, note: block.liquid === "water" ? "water's viscosity at the temperature set" : "the liquid's viscosity" },
+      { symbol: String.raw`\eta`, value: `${formatNumber(block.viscosity * 1e3, 3)} mPa s`, note: block.liquid === "other" ? "the liquid's viscosity" : `${block.liquid}'s viscosity at the temperature set` },
       { symbol: String.raw`\sqrt{\langle x^2 \rangle}`, value: formatSI(m.rms, "m"), note: "the thermal spread of the position, √(k_BT/κ)" },
       { symbol: "Q", value: formatNumber(m.quality, 2), note: "√(κm)/γ_s: below 1/2 the particle does not oscillate" },
     ],

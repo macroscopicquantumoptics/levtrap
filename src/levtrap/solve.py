@@ -299,7 +299,15 @@ def _paul_alone(s: dict) -> bool:
 
 
 def _gravity(s: dict, mass: float) -> list:
+    """The gravity fields. In a liquid gravity pulls on the buoyant mass, m (1 - rho_liquid / rho_particle):
+    the liquid the sphere displaces pushes it up (Archimedes); a sphere lighter than the liquid rises."""
     from .fields import GravityField
+    from .rates import liquid_density
+
+    env = s["environment"]
+    if env.get("liquid") is not None:
+        rho = liquid_density(env["liquid"], float(env["temperature"]), env.get("liquid_density"))
+        mass = mass * (1 - rho / float(s["particle"]["density"]))
     return [GravityField(mass, f["g"]) for f in s["trap"]["fields"] if f["kind"] == "gravity"]
 
 

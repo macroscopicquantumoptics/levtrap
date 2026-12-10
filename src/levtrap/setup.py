@@ -145,12 +145,17 @@ def _environment(e: dict, path: str) -> dict:
     out["medium_index"] = _num(_get(e, "medium_index", path, default_index), f"{path}.medium_index", min=1)
     if e.get("viscosity") is not None and liquid is None:
         raise SetupError(f"{path}.viscosity", "is for a liquid: set environment.liquid")
+    if e.get("liquid_density") is not None and liquid is None:
+        raise SetupError(f"{path}.liquid_density", "is for a liquid: set environment.liquid")
     if liquid == "other" and e.get("viscosity") is None:
         raise SetupError(f"{path}.viscosity", "is required for liquid \"other\"")
     if liquid is not None:
         # only a liquid's setup carries the keys: a gas's stays as it was before #144
         out["liquid"] = liquid
         out["viscosity"] = None if e.get("viscosity") is None else _num(e["viscosity"], f"{path}.viscosity", exclusive_min=0)
+        # its density [kg/m^3], for the buoyancy under gravity; None: the liquid's own (1000 for "other")
+        out["liquid_density"] = (None if e.get("liquid_density") is None
+                                 else _num(e["liquid_density"], f"{path}.liquid_density", exclusive_min=0))
         if out["medium_index"] == 1:
             raise SetupError(f"{path}.medium_index", "a liquid's index is above 1")
     return out
@@ -470,7 +475,7 @@ def _check_beam_in_setup(f: dict, path: str, fields: list[dict], n_medium: float
 _KNOWN = {
     "": {"version", "particle", "environment", "trap"},
     "particle": {"radius", "material", "n", "k", "density", "charge"},
-    "environment": {"pressure", "temperature", "gas", "medium_index", "liquid", "viscosity"},
+    "environment": {"pressure", "temperature", "gas", "medium_index", "liquid", "viscosity", "liquid_density"},
     "trap": {"fields"},
     "beam": {"kind", "id", "wavelength", "power", "focus", "mode", "polarisation", "direction",
              "position", "phase", "coherent_with"},

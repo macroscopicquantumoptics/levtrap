@@ -23,9 +23,9 @@ from .solve import solve
 __all__ = ["calibrate_power", "objective_range", "FILLINGS", "SPHERICAL"]
 
 #: pupil fillings of a typical objective (the beam's 1/e^2 radius over the pupil's)
-FILLINGS = (0.7, 1.0)
+FILLINGS = (0.7, 0.85, 1.0)
 #: primary spherical aberration of a typical objective, waves rms over the pupil
-SPHERICAL = (0.0, 0.1)
+SPHERICAL = (0.0, 0.05, 0.1)
 
 
 def _beams(s: dict) -> list[dict]:
@@ -105,7 +105,10 @@ def objective_range(setup: dict, *, fillings: Iterable[float] = FILLINGS,
 
     Each ideal lens given by its NA becomes an objective of that NA whose
     pupil the beam fills by each of ``fillings``, with each of ``spherical``
-    waves rms of primary spherical aberration: four solves by default.
+    waves rms of primary spherical aberration: a 3 x 3 grid, nine solves by default,
+    so a range whose extreme is not at a corner is still caught. The power is the
+    setup's as given: after :func:`calibrate_power`, pass the setup with the power
+    typed, so the range says what the optics leave uncertain at that power.
     Returns ``ideal`` (frequency per mode name), ``corners`` (per objective:
     ``filling``, ``spherical``, ``stable``, ``frequencies``), and ``range``:
     per mode name and per ratio of two ("y/x", "z/x", "z/y"), the

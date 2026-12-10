@@ -62,18 +62,13 @@ test("calibration refuses a frequency that is not positive, and a lost trap", as
   await assert.rejects(calibratePower(tweezer, "x", 1e5, lost), /No stable trap/);
 });
 
-test("the range over a real objective: four objectives, each frequency and each ratio low to high", async () => {
+test("the range over a real objective: a 3 × 3 grid of objectives, each frequency and each ratio low to high", async () => {
   const { solve, calls } = fakeEngine();
   const r = await objectiveRange(tweezer, solve);
-  assert.equal(calls.length, 5, "the ideal lens and four objectives");
+  assert.equal(calls.length, 10, "the ideal lens and nine objectives");
   assert.deepEqual(
     r.corners.map((c) => [c.filling, c.spherical]),
-    [
-      [0.7, 0],
-      [0.7, 0.1],
-      [1, 0],
-      [1, 0.1],
-    ],
+    [0.7, 0.85, 1].flatMap((f) => [0, 0.05, 0.1].map((a) => [f, a])),
   );
   const fx = base.modes[0].frequency!;
   assert.ok(Math.abs(r.range.x![0] - fx * (0.63 - 0.1)) < 1e-6 * fx);

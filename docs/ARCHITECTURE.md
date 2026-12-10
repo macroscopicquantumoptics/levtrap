@@ -137,7 +137,11 @@ reached, so it never goes back when a later file joins a stage's total.
   "particle": {"radius": 1e-7, "material": "SiO2",   // or n, k, density given
                "n": 1.45, "k": 0.0, "density": 2200, "charge": 0},  // charge in e
   "environment": {"pressure": 1e-6,                   // Pa
-                  "temperature": 300, "gas": "N2", "medium_index": 1.0},
+                  "temperature": 300, "gas": "N2", "medium_index": 1.0,
+                  // a liquid instead (#144): "water" (IAPWS 2008 viscosity, Kell density), "glycerol" (Cheng 2008,
+                  // Volk & Kaehler 2018) or "other" with "viscosity" [Pa s]; "liquid_density" [kg/m^3] overrides the
+                  // density that buoys the particle under gravity (1000 for "other"). Its index is the default medium_index.
+                  "liquid": null, "viscosity": null, "liquid_density": null},
   "trap": {"fields": [
     {"kind": "beam", "wavelength": 1.064e-6, "power": 0.1,
      "focus": {"kind": "lens", "NA": 0.8},            // + optional "filling": the beam fills an aplanatic

@@ -63,7 +63,8 @@ __all__ = [
     "gas_damping", "epstein_damping", "stokes_damping", "gas_heating", "jones_vector",
     "dipole_second_moment", "recoil_heating", "recoil_tensors", "information_heating", "information_tensors",
     "crossover_pressure", "damping_pressure", "mode_rates", "rates_block",
-    "LIQUIDS", "liquid_viscosity", "liquid_block",
+    "LIQUIDS", "liquid_viscosity", "liquid_density", "liquid_block", "iapws_viscosity",
+    "water_viscosity", "water_density", "glycerol_viscosity", "glycerol_density",
 ]
 
 HBAR = 1.054_571_817e-34  # reduced Planck constant [J s] (CODATA 2018, exact h / 2 pi)
@@ -620,14 +621,73 @@ def _damping_model(kn: float, T: float, n_medium: float) -> dict:
 # liquid (#144)
 # ---------------------------------------------------------------------------
 
-#: Liquids.  Water's viscosity is Vogel's equation, eta = A 10^(B / (T - C)),
-#: with A = 2.414e-5 Pa s, B = 247.8 K, C = 140 K (Al-Shemmeri, Engineering
-#: Fluid Mechanics (2012); 1.002 mPa s at 20 C, 0.890 mPa s at 25 C, within
-#: about 2.5 % of the IAPWS values from 0 to 370 C).  ``index``: the medium
-#: index set when none is given (water near 1 um).
+#: Liquids (#144).  ``index``: the medium index set when none is given (near
+#: 1 um).  ``range`` [K]: where the viscosity and density formulas hold.
+#: Water: viscosity by IAPWS 2008 (:func:`water_viscosity`), density by Kell
+#: 1975 (:func:`water_density`).  Glycerol: viscosity by Cheng 2008, density
+#: by Volk & Kaehler 2018 (:func:`glycerol_viscosity`, :func:`glycerol_density`).
 LIQUIDS: dict[str, dict] = {
-    "water": dict(A=2.414e-5, B=247.8, C=140.0, index=1.33),
+    "water": dict(index=1.33, range=(273.15, 373.15)),
+    "glycerol": dict(index=1.47, range=(273.15, 373.15)),
 }
+
+# IAPWS R12-08 (Huber et al., J. Phys. Chem. Ref. Data 38, 101 (2009)): reference constants and coefficients
+_T_STAR, _RHO_STAR, _ETA_STAR = 647.096, 322.0, 1.0e-6
+_H0 = (1.67752, 2.20462, 0.6366564, -0.241605)
+_H1 = {(0, 0): 5.20094e-1, (1, 0): 8.50895e-2, (2, 0): -1.08374, (3, 0): -2.89555e-1,
+       (0, 1): 2.22531e-1, (1, 1): 9.99115e-1, (2, 1): 1.88797, (3, 1): 1.26613, (5, 1): 1.20573e-1,
+       (0, 2): -2.81378e-1, (1, 2): -9.06851e-1, (2, 2): -7.72479e-1, (3, 2): -4.89837e-1, (4, 2): -2.57040e-1,
+       (0, 3): 1.61913e-1, (1, 3): 2.57399e-1,
+       (0, 4): -3.25372e-2, (3, 4): 6.98452e-2,
+       (4, 5): 8.72102e-3,
+       (3, 6): -4.35673e-3, (5, 6): -5.93264e-4}
+
+
+def iapws_viscosity(temperature: float, density: float) -> float:
+    """Viscosity [Pa s] of water at ``temperature`` [K] and ``density`` [kg/m^3], IAPWS 2008.
+
+    eta = eta_0(T) eta_1(T, rho) (the critical enhancement eta_2 is 1 away from the
+    critical point), with eta_0 = 100 sqrt(T/T*) / sum H_i (T*/T)^i and
+    eta_1 = exp(rho/rho* sum H_ij (T*/T - 1)^i (rho/rho* - 1)^j)
+    (IAPWS R12-08; Huber et al., J. Phys. Chem. Ref. Data 38, 101 (2009), Eqs. 10-12).
+    """
+    t, r = temperature / _T_STAR, density / _RHO_STAR
+    eta0 = 100 * math.sqrt(t) / sum(h / t**i for i, h in enumerate(_H0))
+    eta1 = math.exp(r * sum(h * (1 / t - 1) ** i * (r - 1) ** j for (i, j), h in _H1.items()))
+    return eta0 * eta1 * _ETA_STAR
+
+
+def water_density(temperature: float) -> float:
+    """Density [kg/m^3] of air-free water at 1 atm, Kell's formula (J. Chem. Eng. Data 20, 97 (1975),
+    0-150 C on the IPTS-68 scale; 997.05 kg/m^3 at 25 C)."""
+    t = temperature - 273.15
+    num = (999.83952 + 16.945176 * t - 7.9870401e-3 * t**2 - 46.170461e-6 * t**3
+           + 105.56302e-9 * t**4 - 280.54253e-12 * t**5)
+    return num / (1 + 16.879850e-3 * t)
+
+
+def water_viscosity(temperature: float) -> float:
+    """Viscosity [Pa s] of water at 1 atm: IAPWS 2008 at Kell's density (0.890 mPa s at 25 C)."""
+    return iapws_viscosity(temperature, water_density(temperature))
+
+
+def glycerol_viscosity(temperature: float) -> float:
+    """Viscosity [Pa s] of pure glycerol: mu = 12100 exp((-1233 + T) T / (9900 + 70 T)) mPa s,
+    T in C (Cheng, Ind. Eng. Chem. Res. 47, 3285 (2008), Eq. 4; 1.41 Pa s at 20 C)."""
+    t = temperature - 273.15
+    return 12100 * math.exp((-1233 + t) * t / (9900 + 70 * t)) * 1e-3
+
+
+def glycerol_density(temperature: float) -> float:
+    """Density [kg/m^3] of pure glycerol: 1273.3 - 0.6121 T, T in C (Volk & Kaehler,
+    Exp. Fluids 59, 75 (2018), Eq. 2; 1261 kg/m^3 at 20 C)."""
+    return 1273.3 - 0.6121 * (temperature - 273.15)
+
+
+_VISCOSITY = {"water": water_viscosity, "glycerol": glycerol_viscosity}
+_DENSITY = {"water": water_density, "glycerol": glycerol_density}
+#: the density [kg/m^3] taken for liquid "other" when none is given
+OTHER_DENSITY = 1000.0
 
 
 def liquid_viscosity(liquid: str, temperature: float, viscosity: float | None = None) -> float:
@@ -635,8 +695,15 @@ def liquid_viscosity(liquid: str, temperature: float, viscosity: float | None = 
     (and is required for ``"other"``)."""
     if viscosity is not None:
         return float(viscosity)
-    w = LIQUIDS[liquid]
-    return w["A"] * 10 ** (w["B"] / (temperature - w["C"]))
+    return _VISCOSITY[liquid](temperature)
+
+
+def liquid_density(liquid: str, temperature: float, density: float | None = None) -> float:
+    """Density [kg/m^3] of ``liquid`` at ``temperature`` [K], for buoyancy; ``density`` given overrides it
+    (:data:`OTHER_DENSITY` for ``"other"`` without one)."""
+    if density is not None:
+        return float(density)
+    return _DENSITY[liquid](temperature) if liquid in _DENSITY else OTHER_DENSITY
 
 
 def liquid_block(s: dict, *, modes: list[dict], mass: float) -> tuple[dict, list[dict]]:
@@ -670,11 +737,19 @@ def liquid_block(s: dict, *, modes: list[dict], mass: float) -> tuple[dict, list
             rms=math.sqrt(KB * T / k) if good else None,
             quality=math.sqrt(k * mass) / drag if good else None,
         ))
-    block = dict(liquid=env["liquid"], viscosity=eta, drag=drag, damping=drag / mass, modes=per_mode)
+    rho = liquid_density(env["liquid"], T, env.get("liquid_density"))
+    block = dict(liquid=env["liquid"], viscosity=eta, density=rho, drag=drag, damping=drag / mass, modes=per_mode)
     notes = ["Stokes drag 6 pi eta R far from any wall (no Faxen correction)",
              "overdamped: the corner frequency, not the trap frequency, is seen in the motion"]
     if env.get("viscosity") is None:
-        notes.append(f"{env['liquid']} viscosity from Vogel's equation at {T:.4g} K")
-        if not 273.0 <= T <= 373.0:
-            notes.append("water viscosity extrapolated outside 0-100 C")
+        source = {"water": "IAPWS 2008", "glycerol": "Cheng 2008"}[env["liquid"]]
+        notes.append(f"{env['liquid']} viscosity from {source} at {T:.4g} K")
+        lo, hi = LIQUIDS[env["liquid"]]["range"]
+        if not lo <= T <= hi:
+            notes.append(f"{env['liquid']} viscosity extrapolated outside 0-100 C")
+    if any(f["kind"] == "gravity" for f in s["trap"]["fields"]):
+        notes.append(f"gravity on the buoyant mass: the liquid ({rho:.4g} kg/m^3) holds up "
+                     f"{rho / float(s['particle']['density']):.1%} of the particle's weight")
+    if env["liquid"] == "other" and env.get("liquid_density") is None:
+        notes.append(f"liquid density taken as {OTHER_DENSITY:.0f} kg/m^3 for buoyancy: set environment.liquid_density")
     return block, [dict(quantity="liquid", model="stokes", validity="ok", notes=notes)]

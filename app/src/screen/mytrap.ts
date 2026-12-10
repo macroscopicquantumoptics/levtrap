@@ -98,8 +98,8 @@ export function calibrationNote(axis: string, frequency: number, c: Calibration)
 }
 
 /** A typical real objective (#143): pupil filled 0.7–1.0, 0–0.1 waves rms of primary spherical aberration. */
-export const FILLINGS = [0.7, 1.0] as const;
-export const SPHERICAL = [0, 0.1] as const;
+export const FILLINGS = [0.7, 0.85, 1.0] as const;
+export const SPHERICAL = [0, 0.05, 0.1] as const;
 
 /** The setup with every ideal lens given by its NA made an objective of that NA, filled and aberrated. */
 export function withObjective(setup: Setup, filling: number, spherical: number): Setup {

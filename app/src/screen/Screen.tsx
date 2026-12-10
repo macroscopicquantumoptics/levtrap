@@ -155,6 +155,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
   // "My trap" (#143): its dialog, open or not
   const [myTrap, setMyTrap] = useState(false);
+  // the setup with the power as typed, kept while its calibrated setup is on screen (#143): My trap's range is taken at it
+  const [calibration, setCalibration] = useState<{ key: string; typed: Setup } | null>(null);
   // the search box (#141), and what it found, highlighted as a tour step highlights a control
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Entry | null>(null);
@@ -504,7 +506,10 @@ function ScreenBody({ engine }: ScreenProps) {
           edit(next, null);
           setMyTrap(false);
         }}
+        typed={calibration && calibration.key === setupKey ? calibration.typed : null}
         onCalibrated={(next, note) => {
+          // fitted again: the power typed is still the first one
+          setCalibration({ key: canonical(next), typed: calibration && calibration.key === setupKey ? calibration.typed : setup });
           // the power is fitted: the screen says so while this setup is on it (#143); Undo goes back
           edit(next, null);
           setTried({ key: canonical(next), change: { id: "calibrated", label: "Power fitted", look: note, apply: (s) => s } });
