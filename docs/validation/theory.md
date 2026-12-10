@@ -23,7 +23,11 @@ each paper has its own issue, and its entry in
    `python examples/validation/run.py <entry>`. It solves the case at every
    digitised point and compares. Then run it with `--record`, which writes
    `pass` or `fail` into `references.json`, and regenerate the table with
-   `python3 -m levtrap.validation`.
+   `python3 -m levtrap.validation`. An entry whose printed numbers are also
+   checked by a test names both in `script` (a list, the test first); there
+   `--record` writes `digitised_status`, the curves' own result, and the
+   entry's `status` sums up both methods and is written by hand, as its `why`
+   is.
 5. **On a mismatch, open an issue** and find out which side is wrong. Papers can
    be wrong too: a factor of 4 in P_sca was found this way (#139).
 6. **For the most important entries, check blind.** A second session
@@ -35,16 +39,18 @@ each paper has its own issue, and its entry in
 |---|---|---|
 | Mie scattering: MIEV0 and BHMIE test values | #145 | agrees ([`test_mie_published.py`](../../tests/test_mie_published.py)) |
 | Analytic limits: dipole force, Mathieu edges, gas damping | #146 | agrees ([`test_analytic_limits.py`](../../tests/test_analytic_limits.py)) |
-| Focused-beam forces: Maia Neto and Nussenzveig, Mazolli et al. | #147 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py); [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py)): the paper's own expansion and Q_m agree (0.0883 and 0.0861 against 0.088 and 0.086). Mazolli et al. not read |
-| Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py); [`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py)): the dark-focus window and eta_z for silica agree; the fringe trap is lost along y from 273 nm; eta_z for silicon disagrees (an independent two-dipole model gives levtrap's 0.350, not 0.41); which depth the paper reports is not known |
-| Recoil beyond the dipole: Maurer et al. | #149 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py); [`maurer_2022.py`](../../examples/validation/maurer_2022.py)): 47 of Fig. 4's 60 detection efficiencies and the recoil's extrema |
-| Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py); [`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py)): gas damping and recoil agree; the couplings and cooling are not compared (an elliptical tweezer) |
+| Focused-beam forces: Maia Neto and Nussenzveig, Mazolli et al. | #147 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py), [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py); [`digitised/maia_neto_mazolli`](digitised/maia_neto_mazolli/case.json)): Maia Neto and Nussenzveig agrees both ways: the paper's own expansion and Q_m (0.0883 and 0.0861 against 0.088 and 0.086), and all six digitised curves (Figs. 1-3 within 0.9-3.3 %). Mazolli et al. not read |
+| Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py), [`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py); [`digitised/lepeshov2023`](digitised/lepeshov2023/case.json)): the dark-focus window and eta_z for silica agree; the fringe trap is lost along y from 273 nm; eta_z for silicon disagrees (an independent two-dipole model gives levtrap's 0.350, not 0.41). Digitised: 2 of 20 curves agree (silica's eta_z, Fig. 4 and printed); Si's sigma_sca agrees at 8 of 9 points; Fig. 3's depths, frequencies and recoil disagree, and its Si and SiO2 curves are not on one footing (their Omega^2 ratio is 3.3-3.6x a two-dipole estimate's, which levtrap gives) |
+| Recoil beyond the dipole: Maurer et al. | #149 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py), [`maurer_2022.py`](../../examples/validation/maurer_2022.py); [`digitised/maurer2022`](digitised/maurer2022/case.json)): 47 of Fig. 4's 60 detection efficiencies and the recoil's extrema. Digitised: 40 of 64 curves agree, Lambda at every NA for a single beam and for the NA 0.75 standing wave; the NA 0.10 standing wave (Fig. 9) is 6.2-6.7 % high, from levtrap's normalisation of a coherent group of beams; Fig. 2(b)'s waist and the efficiencies at R/lambda0 = 2.24 miss |
+| Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | partly agrees ([`test_theory_papers.py`](../../tests/test_theory_papers.py), [`gonzalez_ballestero_2019.py`](../../examples/validation/gonzalez_ballestero_2019.py); [`digitised/gonzalez_ballestero2019`](digitised/gonzalez_ballestero2019/case.json)): gas damping and recoil from the paper's inputs agree. Digitised, the whole case solved by levtrap: 2 of 28 curves agree (gas damping, dispersive shift); the paper's fitted elliptical paraxial tweezer cannot be set up in levtrap, so the frequencies, couplings and cooling part, and its Fig. 3(a) displacements disagree with its own Appendix A, which levtrap matches |
 
-#147-#150 compare numbers the papers print in their text, tables and
-figure labels, each at half a unit in its last printed digit, in
-`tests/test_theory_papers.py`; the README's Validation page lists every
-comparison and what levtrap gives where it misses. No figure curve has been
-digitised yet: those still to read are each entry's `needed`.
+#147-#150 are each checked two ways. `tests/test_theory_papers.py` compares
+numbers the papers print in their text, tables and figure labels, each at
+half a unit in its last printed digit; the README's Validation page lists
+every comparison and what levtrap gives where it misses. Their figure curves
+are digitised in [`digitised/`](digitised/README.md) and compared by
+`run.py`; the entry's `digitised_status` is that comparison's result, and its
+`why` gives both. What is still to read is each entry's `needed`.
 
 ## What `run.py` can compare
 

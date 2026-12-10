@@ -54,6 +54,7 @@ __all__ = [
     "reference_status",
     "setup_quantity",
     "short_citation",
+    "theory_scripts",
     "without_cavity",
     "write_readme",
 ]
@@ -969,15 +970,30 @@ def readme(data: dict | None = None) -> str:
     return "\n".join(lines)
 
 
+def theory_scripts(entry: dict) -> list[str]:
+    """What runs a theory entry's comparisons (#151): its ``script``, one string or a list of them.
+    A test file holds the numbers a paper prints; ``examples/validation/run.py <id>`` its digitised
+    curves; an entry checked both ways names both, the test first."""
+    script = entry["script"]
+    return [script] if isinstance(script, str) else list(script)
+
+
 def theory_rows(refs: dict) -> list[dict]:
-    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and script."""
+    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and
+    scripts. ``script`` joins the scripts with " and " and ``script_path`` is the first's file, for a page
+    that links one; ``scripts`` lists each with its file. ``digitised`` is the digitised curves' own
+    result in words (run.py --record's ``digitised_status``), where the entry also has printed numbers."""
     rows = []
     for e in refs.get("theory", []):
+        scripts = theory_scripts(e)
+        digitised = e.get("digitised_status")
         rows.append({
             "id": e["id"], "paper": e.get("short") or short_citation(e), "url": _paper_url(e["citation"]),
             "issue": e["issue"], "compares": e["compares"], "tolerance": e["tolerance"],
-            "script": e["script"], "script_path": e["script"].split(" ")[0],
-            "status": THEORY_STATUS[e["status"]], "why": e["why"],
+            "script": " and ".join(scripts), "script_path": scripts[0].split(" ")[0],
+            "scripts": [{"script": c, "path": c.split(" ")[0]} for c in scripts],
+            "status": THEORY_STATUS[e["status"]], "digitised": None if digitised is None else THEORY_STATUS[digitised],
+            "why": e["why"],
         })
     return rows
 
@@ -987,8 +1003,9 @@ def theory_section(data: dict) -> list[str]:
     lines = ["## Theory and simulation papers", "", data["theory_intro"], "",
              "| Paper | Compares | Tolerance | Script | Status |", "|---|---|---|---|---|"]
     for t in data["theory"]:
-        link = f"[`{t['script']}`](../../{t['script_path']})"
-        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {link} | **{t['status']}**: {t['why']} |")
+        links = "; ".join(f"[`{c['script']}`](../../{c['path']})" for c in t["scripts"])
+        status = t["status"] if t["digitised"] is None else f"{t['status']}; digitised curves: {t['digitised']}"
+        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {links} | **{status}**: {t['why']} |")
     lines.append("")
     return lines
 

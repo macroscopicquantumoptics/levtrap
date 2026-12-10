@@ -208,11 +208,15 @@ def report(out: dict) -> None:
 
 
 def record(out: dict) -> None:
-    """Write the status into references.json (step 4), as the file is written: indent 2, UTF-8."""
+    """Write the result into references.json (step 4), as the file is written: indent 2, UTF-8.
+    An entry checked only by its digitised curves takes it as its ``status``. One that also names a
+    test of the numbers its paper prints (``script`` a list) takes it as ``digitised_status``: its
+    ``status`` sums up both and is written by hand."""
     data = json.loads(REFERENCES.read_text())
     for e in data["theory"]:
         if e["id"] == out["id"]:
-            e["status"] = out["status"]
+            both = not isinstance(e.get("script", ""), str)
+            e["digitised_status" if both else "status"] = out["status"]
             e["checked"] = datetime.date.today().isoformat()
     REFERENCES.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 

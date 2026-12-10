@@ -19,11 +19,20 @@ THEORY = V.load_references()["theory"]
 @pytest.mark.parametrize("entry", THEORY, ids=[e["id"] for e in THEORY])
 def test_each_entry_is_complete(entry):
     assert entry["status"] in ("pass", "partly", "fail", "not read")
-    assert (ROOT / entry["script"].split(" ")[0]).exists(), entry["script"]
+    scripts = V.theory_scripts(entry)
+    assert scripts and len(set(scripts)) == len(scripts), entry["id"]
+    for script in scripts:
+        assert (ROOT / script.split(" ")[0]).exists(), script
     assert entry["why"].strip() and entry["compares"].strip() and entry["tolerance"].strip()
+    runs = [c for c in scripts if c.startswith("examples/validation/run.py")]
+    # run.py names the entry's own folder; any other script is a test
+    assert runs == ([] if entry["folder"] is None else [f"examples/validation/run.py {entry['id']}"]), entry["id"]
+    assert all(c.startswith("tests/") for c in scripts if c not in runs), entry["id"]
+    # digitised_status is the curves' own result, kept apart only where a test checks printed numbers too
+    assert ("digitised_status" in entry) == (len(runs) == 1 and len(scripts) > 1), entry["id"]
+    if "digitised_status" in entry:
+        assert entry["digitised_status"] in ("pass", "fail") and entry["status"] != "not read", entry["id"]
     if entry["folder"] is None:
-        # a check held by a test, not by digitised curves
-        assert entry["script"].startswith("tests/")
         return
     case = R.DIGITISED / entry["folder"] / "case.json"
     # an entry is read exactly when its case is written down
@@ -84,11 +93,42 @@ def test_a_curve_is_compared_point_by_point_within_its_tolerance(tmp_path):
 
 def test_record_writes_the_status(tmp_path, monkeypatch):
     refs = tmp_path / "references.json"
-    refs.write_text(json.dumps({"theory": [{"id": "a", "status": "not read"}]}))
+    refs.write_text(json.dumps({"theory": [{"id": "a", "status": "not read", "script": "examples/validation/run.py a"}]}))
     monkeypatch.setattr(R, "REFERENCES", refs)
     R.record({"id": "a", "status": "fail"})
     entry = json.loads(refs.read_text())["theory"][0]
-    assert entry["status"] == "fail" and "checked" in entry
+    assert entry["status"] == "fail" and "checked" in entry and "digitised_status" not in entry
+
+
+def test_record_keeps_a_status_that_also_sums_up_printed_numbers(tmp_path, monkeypatch):
+    """An entry with a test of printed numbers and digitised curves (#147-#150): run.py --record writes the
+    curves' result as digitised_status and leaves the entry's status, which sums up both, alone."""
+    refs = tmp_path / "references.json"
+    scripts = ["tests/test_theory_papers.py", "examples/validation/run.py a"]
+    refs.write_text(json.dumps({"theory": [{"id": "a", "status": "partly", "script": scripts}]}))
+    monkeypatch.setattr(R, "REFERENCES", refs)
+    R.record({"id": "a", "status": "pass"})
+    entry = json.loads(refs.read_text())["theory"][0]
+    assert entry["status"] == "partly" and entry["digitised_status"] == "pass" and "checked" in entry
+
+
+def test_an_entry_can_name_a_test_and_its_digitised_curves():
+    """The report and README list every script of an entry, and the digitised curves' own result."""
+    e = {"id": "a", "issue": 1, "citation": {"authors": "A. B", "journal": "J", "doi": None, "arxiv": None},
+         "compares": "c", "tolerance": "t", "status": "partly", "digitised_status": "fail", "why": "w",
+         "script": ["tests/test_theory_papers.py", "examples/validation/run.py a"]}
+    one = dict(e, script="tests/test_mie_published.py", status="pass")
+    one.pop("digitised_status")
+    assert V.theory_scripts(e) == e["script"] and V.theory_scripts(one) == ["tests/test_mie_published.py"]
+    both, single = V.theory_rows({"theory": [e, one]})
+    assert both["script"] == "tests/test_theory_papers.py and examples/validation/run.py a"
+    assert both["script_path"] == "tests/test_theory_papers.py"
+    assert [c["path"] for c in both["scripts"]] == ["tests/test_theory_papers.py", "examples/validation/run.py"]
+    assert both["status"] == "partly agrees" and both["digitised"] == "disagrees" and single["digitised"] is None
+    lines = V.theory_section({"theory_intro": "", "theory": [both, single]})
+    assert "[`examples/validation/run.py a`](../../examples/validation/run.py)" in lines[-3]
+    assert "**partly agrees; digitised curves: disagrees**: w" in lines[-3]
+    assert "**agrees**: w" in lines[-2]
 
 
 TWEEZER = {
