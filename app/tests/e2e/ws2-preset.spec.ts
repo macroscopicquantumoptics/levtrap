@@ -16,7 +16,9 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
   await page.getByTestId("preset-ws2-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // the recorded result: held above the dark focus by the force, but its circular polarisation spirals it out in vacuum (#101)
-  await expect(page.getByTestId("verdict")).toContainText("Stable without the curl, but at this pressure the particle spirals out");
+  await expect(page.getByTestId("verdict")).toContainText("so it spirals out");
+  // #170: the headline dark trap says "dark" even while it spirals, and the hint names the design's polarisation as the cause
+  await expect(page.getByTestId("verdict")).toContainText("It is a dark trap: the particle sits where the light is");
   await expect(page.getByTestId("verdict")).toContainText("downstream of the focus");
   await expect(partButton(page, "field:1")).toContainText("LG");
   await shot(page, "scene-ws2-desktop-light");
@@ -26,6 +28,8 @@ test("the WS2 dark trap's scattered light by multipole, shown under More (#80, #
   await open(page, "preset=ws2-bottle");
   await settled(page);
   await page.getByTestId("more").click();
+  // #170: how dark the trap is, as a row of its own
+  await expect(page.getByTestId("more-light")).toHaveText(/^\d\.\d % of the peak \(dark\)$/);
   const row = page.getByTestId("more-multipoles");
   await expect(page.getByTestId("more-numbers")).toContainText("Scattered by multipole");
   await expect(row).toHaveText(/^MD 5\d\.\d % · MQ 3\d\.\d % · EQ \d\.\d\d %$/);

@@ -37,6 +37,10 @@ export const FORMULAS = {
     tex: tex`U = \min_i \left( -\int_{\mathbf{r}_0}^{\mathbf{r}_{\mathrm{b},i}} \mathbf{F}\cdot d\mathbf{s} \right)`,
     text: "U = −∫ F · ds from the equilibrium to the nearest barrier, the smallest over the axes",
   },
+  "light-fraction": {
+    tex: tex`\frac{I(\mathbf{r}_0)}{I_\mathrm{peak}}`,
+    text: "I(r₀) / I_peak: the intensity at the particle over the largest on the three lab planes through it; a dark trap below 10 %",
+  },
   equilibrium: {
     tex: tex`\mathbf{F}(\mathbf{r}_0) = \sum_j \mathbf{F}_j(\mathbf{r}_0) = 0`,
     text: "F(r₀) = Σ F_j(r₀) = 0",
