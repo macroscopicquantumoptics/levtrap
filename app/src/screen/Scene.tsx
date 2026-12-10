@@ -46,6 +46,8 @@ export interface SceneProps {
   pattern?: PatternData | null;
   /** the "Not to scale" toggle in the corner was pressed */
   onScale?(toScale: boolean): void;
+  /** controls at the head of the view island, top right: the Show menu (#204) */
+  tools?: ReactNode;
 }
 
 interface LabelSpot {
@@ -94,14 +96,20 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
  * SceneThumbnail.
  */
 export function Scene(props: SceneProps) {
-  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale } = props;
+  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale, tools } = props;
   const [ref, size] = useSize();
   const [hover, setHover] = useState<PartId | null>(null);
   const [drawn, setDrawn] = useState(false);
   const ready = size.width > 0 && size.height > 0;
   const three = ready && canDraw3D();
 
+  const flatTools = tools && inset && (
+    <div className={styles.flatViews} role="group" aria-label="View" style={{ right: inset.right + 8, top: inset.top + 4 }}>
+      {tools}
+    </div>
+  );
   const flat = ready && (
+    <>
     <Drawing
       setup={setup}
       result={result}
@@ -113,6 +121,8 @@ export function Scene(props: SceneProps) {
       hover={hover}
       setHover={setHover}
     />
+    {flatTools}
+    </>
   );
 
   return (
@@ -140,6 +150,7 @@ export function Scene(props: SceneProps) {
               rays={rays ?? null}
               pattern={pattern ?? null}
               onScale={onScale}
+              tools={tools}
               onReady={() => setDrawn(true)}
             />
           </Suspense>

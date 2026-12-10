@@ -24,6 +24,7 @@ import { withPattern } from "./files/results.ts";
 import { headlineChanges, linkChangeText, readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
+import { ShowMenu } from "./ShowMenu.tsx";
 import { MyTrap } from "./MyTrap.tsx";
 import { Ask } from "./Ask.tsx";
 import { Lessons } from "./Lessons.tsx";
@@ -345,6 +346,7 @@ function ScreenBody({ engine }: ScreenProps) {
           rays={show.rays ? { lenses: realLens ? (traced.answer.result?.lenses ?? null) : null, realLens, pending: traced.pending } : null}
           pattern={show.pattern ? { pattern: radiated.answer.result?.pattern ?? null, pending: radiated.pending, notice: radiated.answer.notice?.text ?? null } : null}
           onScale={(toScale) => setShow((s) => ({ ...s, toScale }))}
+          tools={<ShowMenu show={show} onShow={setShow} />}
         />
         <TopBar
           name={name}
@@ -352,8 +354,6 @@ function ScreenBody({ engine }: ScreenProps) {
           canRedo={state.future.length > 0}
           onUndo={() => dispatch({ type: "undo" })}
           onRedo={() => dispatch({ type: "redo" })}
-          show={show}
-          onShow={setShow}
           onPresets={() => setPicker(true)}
           onTour={startTour}
           status={status}
@@ -461,13 +461,14 @@ function ScreenBody({ engine }: ScreenProps) {
         open={picker}
         current={state.preset}
         onPick={(preset) => {
-          dispatch({ type: "load", preset });
+          // Undo takes it back (#204): starting over keeps the history
+          dispatch({ type: "load", preset, keep: true });
           closePicker();
         }}
         onTry={(preset, change) => {
           // the preset, then the change as one edit: Undo goes back to the preset
           const next = change.apply(preset.setup);
-          dispatch({ type: "load", preset });
+          dispatch({ type: "load", preset, keep: true });
           dispatch({ type: "edit", setup: next, select: null });
           setTried({ key: canonical(next), change });
           closePicker();

@@ -94,8 +94,8 @@ interface CameraState {
 const MIN_PARTICLE_PX = 4.5;
 /** px: the radiation pattern's largest radius, at the fitted scale */
 const LOBE_PX = 80;
-/** Half the width of the view buttons (Fit, Along, Side), px, as drawn by Scene.module.css .views. */
-const VIEW_BUTTONS_HALF = 68;
+/** Half the width of the view island (Show, then Fit, Along, Side), px, as drawn by Scene3D.module.css .views (#204). */
+const VIEW_BUTTONS_HALF = 104;
 
 /** to scale, an ideal lens (it has no size or distance) is drawn this many half-views upstream: out of the view */
 const IDEAL_LENS_AWAY = 20;
@@ -105,7 +105,7 @@ const VIEWS: { name: ViewName; label: string; title: string }[] = [
   { name: "side", label: "Side", title: "Look from the side" },
 ];
 
-export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, onReady }: Scene3DProps) {
+export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, tools, onReady }: Scene3DProps) {
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
@@ -536,6 +536,12 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
       </button>
 
       <div className={styles.views} role="group" aria-label="View" style={{ right: inset.right + 8, top: inset.top + 4 }}>
+        {tools && (
+          <>
+            {tools}
+            <span className={styles.viewRule} aria-hidden="true" />
+          </>
+        )}
         {VIEWS.map((v) => (
           <button
             key={v.name}

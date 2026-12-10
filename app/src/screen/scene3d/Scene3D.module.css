@@ -30,11 +30,20 @@
 .views {
   position: absolute;
   display: flex;
+  align-items: center;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--island);
+}
+
+/* between the Show menu and the views (#204) */
+.viewRule {
+  align-self: stretch;
+  width: 1px;
+  margin: 2px 2px;
+  background: var(--border);
 }
 
 .view {

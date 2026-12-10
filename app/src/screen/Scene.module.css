@@ -292,3 +292,15 @@
   background: var(--select-soft);
   box-shadow: 0 0 0 1px var(--select);
 }
+
+/* the Show menu in the flat drawing, where the 3D scene's view island is not drawn (#204) */
+.flatViews {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+}

@@ -376,7 +376,7 @@ function Figure({ id, label, value, unit, also, meaning, change, scale, open, on
         aria-haspopup="dialog"
         disabled={!explain}
         onClick={() => onOpen(!open)}
-        title={scale ? `${meaning}\n${DEPTH_SCALE_HINT[scale]}` : meaning}
+        title={meaning}
       >
         <span className={styles.label}>{label}</span>{" "}
         <span className={styles.value}>
@@ -390,7 +390,7 @@ function Figure({ id, label, value, unit, also, meaning, change, scale, open, on
             </span>
           )}
           {scale && (
-            <span className={styles.scale} data-scale={scale} data-testid={`${id}-scale`}>
+            <span className={styles.scale} data-scale={scale} data-testid={`${id}-scale`} title={DEPTH_SCALE_HINT[scale]}>
               {DEPTH_SCALE_LABEL[scale]}
             </span>
           )}

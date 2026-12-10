@@ -41,8 +41,7 @@ export interface TopBarProps {
   canRedo: boolean;
   onUndo(): void;
   onRedo(): void;
-  show: ShowOptions;
-  onShow(show: ShowOptions): void;
+  /** open the preset picker: the menu's "Start from a preset" and the Start over button */
   onPresets(): void;
   /** start a guided tour */
   onTour(id: TourId): void;
@@ -56,8 +55,8 @@ export interface TopBarProps {
   onLearn?(): void;
 }
 
-/** The islands along the top: file menu and name, undo · show · redo, help and theme. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn }: TopBarProps) {
+/** The islands along the top: file menu, name and Start over; undo · redo; help and theme. The Show menu sits with the views (ShowMenu, #204). */
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -218,67 +217,17 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
         <span className={styles.name} data-testid="setup-name">
           {name}
         </span>
+        {/* a visible way to start over (#204): the preset picker; Undo takes it back */}
+        <button type="button" className={`${ui.button} ${styles.startOver}`} aria-label="Start over" title="Start over from a preset. Undo takes it back." data-testid="start-over" onClick={onPresets}>
+          <Icon name="plus" />
+          <span className={styles.startOverText}>Start over</span>
+        </button>
       </div>
 
-      <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History and view">
+      <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History">
         <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
           <Icon name="undo" />
         </button>
-        <Menu
-          label="Show"
-          align="center"
-          button={(p) => (
-            <button type="button" className={ui.button} data-testid="show-menu" {...p}>
-              <Icon name="eye" />
-              <span className={styles.showText}>Show</span>
-            </button>
-          )}
-        >
-          {() => (
-            <>
-              <MenuItem title="Labels" note="Name every part beside it" checked={show.labels} onSelect={() => onShow({ ...show, labels: !show.labels })} testId="show-labels" />
-              <MenuItem title="Grid" checked={show.grid} onSelect={() => onShow({ ...show, grid: !show.grid })} testId="show-grid" />
-              <MenuRule />
-              <MenuHeading>In the 3D scene</MenuHeading>
-              <MenuItem title="Trap axes" note="The eigen-axes through the equilibrium" checked={show.axes} onSelect={() => onShow({ ...show, axes: !show.axes })} testId="show-axes" />
-              <MenuItem
-                title="Force arrows"
-                note="Each field's force on the particle, log length"
-                checked={show.forces}
-                onSelect={() => onShow({ ...show, forces: !show.forces })}
-                testId="show-forces"
-              />
-              <MenuItem
-                title="Radiation pattern"
-                note="Where the particle scatters the light, as a surface about it"
-                checked={show.pattern}
-                onSelect={() => onShow({ ...show, pattern: !show.pattern })}
-                testId="show-pattern"
-              />
-              <MenuItem
-                title="To scale"
-                note="The particle at its true size, the ideal lens left out"
-                checked={show.toScale}
-                onSelect={() => onShow({ ...show, toScale: !show.toScale })}
-                testId="show-to-scale"
-              />
-              <MenuItem
-                title="Intensity slice"
-                note="The light on the plane through the trap that faces you"
-                checked={show.slice}
-                onSelect={() => onShow({ ...show, slice: !show.slice })}
-                testId="show-slice"
-              />
-              <MenuItem
-                title="Traced rays"
-                note="Through a real lens (Lens → Asphere)"
-                checked={show.rays}
-                onSelect={() => onShow({ ...show, rays: !show.rays })}
-                testId="show-rays"
-              />
-            </>
-          )}
-        </Menu>
         <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
           <Icon name="redo" />
         </button>

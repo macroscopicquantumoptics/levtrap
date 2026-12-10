@@ -32,7 +32,7 @@ test("every number explains itself", async ({ page }) => {
 
   // with a sense of scale (#202): 386 k_BT is very deep
   await expect(page.getByTestId("depth-scale")).toHaveText("very deep");
-  await expect(page.getByTestId("depth")).toHaveAttribute("title", /Very deep: above 100 k_BT/);
+  await expect(page.getByTestId("depth-scale")).toHaveAttribute("title", /Very deep: above 100 k_BT/);
 });
 
 test("Copy puts the full SI value on the clipboard", async ({ page, context }) => {
@@ -358,4 +358,23 @@ test.describe("at 375 px", () => {
     }
     await shot(page, "drawer-phone-light");
   });
+});
+
+test("Start over is in sight and undoable; the view controls are one island (#204)", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await expect(page.getByTestId("setup-name")).toContainText("Optical tweezer");
+  // Show sits with Fit, Along and Side; undo and redo stand alone
+  const views = page.getByRole("group", { name: "View" });
+  await expect(views.getByTestId("show-menu")).toBeVisible();
+  await expect(views.getByTestId("view-fit")).toBeVisible();
+  const history = page.getByRole("group", { name: "History" });
+  await expect(history.getByTestId("undo")).toBeVisible();
+  await expect(history.getByTestId("show-menu")).toHaveCount(0);
+  // Start over opens the presets; picking one can be undone
+  await page.getByTestId("start-over").click();
+  await expect(page.getByTestId("presets")).toBeVisible();
+  await page.getByTestId("presets").getByRole("button", { name: /Paul trap/ }).first().click();
+  await expect(page.getByTestId("setup-name")).not.toContainText("Optical tweezer");
+  await page.getByTestId("undo").click();
+  await expect(page.getByTestId("setup-name")).toContainText("Optical tweezer");
 });

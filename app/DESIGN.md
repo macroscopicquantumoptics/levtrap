@@ -18,7 +18,7 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu and name (top left), undo · show · redo (top centre), help and theme (top right), "Add field" and the environment (bottom left). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over (top left), undo · redo (top centre), help and theme (top right), Show with Fit · Along · Side (the view island, top right of the scene), "Add field" and the environment (bottom left). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
 | **Results strip** | Three frequencies, the depth and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |

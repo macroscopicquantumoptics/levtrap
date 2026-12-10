@@ -214,6 +214,7 @@
 
   .name,
   .showText,
+  .startOverText,
   .helpText {
     display: none;
   }
@@ -278,4 +279,9 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* Start over (#204): a visible way back to the presets, beside the name */
+.startOver {
+  margin-left: 4px;
 }
