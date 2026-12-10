@@ -92,10 +92,14 @@ interface CameraState {
 }
 
 const MIN_PARTICLE_PX = 4.5;
+/** px: the particle's radius after Zoom to particle (#206) */
+const ZOOM_PARTICLE_PX = 40;
 /** px: the radiation pattern's largest radius, at the fitted scale */
 const LOBE_PX = 80;
 /** Half the width of the view island (Show, then Fit, Along, Side), px, as drawn by Scene3D.module.css .views (#204). */
 const VIEW_BUTTONS_HALF = 104;
+/** Half the width of Sketch | To scale, px (#206). */
+const SCALE_SWITCH_HALF = 62;
 
 /** to scale, an ideal lens (it has no size or distance) is drawn this many half-views upstream: out of the view */
 const IDEAL_LENS_AWAY = 20;
@@ -109,7 +113,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
-  const [view, setView] = useState<{ name: ViewName; tick: number }>({ name: "fit", tick: 0 });
+  const [view, setView] = useState<ViewRequest>({ name: "fit", tick: 0 });
   const down = useRef<{ x: number; y: number } | null>(null);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
@@ -191,6 +195,14 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   if (beams.some((b) => !b.asphere && !b.mirror) && !overlays.toScale) offScale.push("the lens is a symbol, drawn near the focus");
   if (enlarged) offScale.push("the particle is enlarged");
   if (cavities.length) offScale.push("the cavity's mirrors are drawn at the edge of the view");
+  // what the sketch changes, for its tooltip while the scene is drawn to scale (#206)
+  const sketchOff = [
+    ...(beams.some((b) => !b.asphere && !b.mirror) ? ["the lens is drawn as a symbol near the focus"] : []),
+    ...(trueRadius * pxPerMetre < MIN_PARTICLE_PX ? ["the particle is enlarged"] : []),
+    ...(cavities.length ? ["the cavity's mirrors are drawn at the edge of the view"] : []),
+    ...(overlays.motion ? ["the motion is magnified"] : []),
+  ];
+  const tiny = overlays.toScale && trueRadius * pxPerMetre < MIN_PARTICLE_PX;
 
   // ---- motion (the Play button): thermal at the gas temperature, slowed down ----------------
   const temperature = environmentOf(setup).temperature;
@@ -331,7 +343,10 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   // beams on one axis put their labels on one spot: stagger them so none covers another (#81)
   // the view buttons (Fit, Along, Side) sit in the room's top right corner: a label moves off them as off another label
   const viewButtons = { x: right - 8 - VIEW_BUTTONS_HALF, y: top + 4 + 13, half: VIEW_BUTTONS_HALF };
-  const staggered = staggerLabels([viewButtons, ...laid], top + 14, bottom - 14).slice(1);
+  // Sketch | To scale, lower right (#206): labels keep clear of it as of the views
+  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: bottom - 66 - 13, half: SCALE_SWITCH_HALF };
+  const scaleBarBox = { x: barRight - bar.px / 2, y: bottom - 24, half: bar.px / 2 + 8 };
+  const staggered = staggerLabels([viewButtons, scaleSwitch, scaleBarBox, ...laid], top + 14, bottom - 14).slice(3);
   const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
 
   // ---- the notes over the corner, bottom up ---------------------------------------------------
@@ -516,24 +531,44 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         </g>
       </svg>
 
-      <button
-        type="button"
-        className={styles.scaleToggle}
-        style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}
-        data-testid="scale-toggle"
-        data-to-scale={overlays.toScale || undefined}
-        aria-pressed={overlays.toScale}
-        title={
-          overlays.toScale
-            ? "Drawn to scale: the particle, the beam's waist and cone at their true sizes. The ideal lens has no size, so it is left out. Click to draw it as a sketch again."
-            : offScale.length
-              ? `Not to scale: ${offScale.join("; ")}. Click to draw to scale.`
-              : "Everything drawn is at its true size. Click to keep it so."
-        }
-        onClick={() => onScale?.(!overlays.toScale)}
-      >
-        {overlays.toScale || !offScale.length ? "To scale" : "Not to scale"}
-      </button>
+      {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
+      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}>
+        <button
+          type="button"
+          className={styles.view}
+          data-testid="scale-sketch"
+          aria-pressed={!overlays.toScale}
+          title={
+            offScale.length || overlays.toScale
+              ? `Sketch: ${(overlays.toScale ? sketchOff : offScale).join("; ") || "everything at its true size"}. The beam's waist and cone are at their true size, so the scale bar holds.`
+              : "Everything drawn is at its true size."
+          }
+          onClick={() => overlays.toScale && onScale?.(false)}
+        >
+          Sketch
+        </button>
+        <button
+          type="button"
+          className={styles.view}
+          data-testid="scale-true"
+          aria-pressed={overlays.toScale}
+          title="To scale: the particle, the beam's waist and cone at their true sizes. The ideal lens has no size, so it is left out."
+          onClick={() => !overlays.toScale && onScale?.(true)}
+        >
+          To scale
+        </button>
+      </div>
+
+      {/* to scale, a particle too small to see: a ring where it is, and a way to zoom to it (#206) */}
+      {tiny && camera && (
+        <div className={styles.locator} style={{ left: P[0], top: P[1] }} data-testid="particle-locator">
+          <span className={styles.locatorRing} aria-hidden="true" />
+          <span className={styles.locatorText}>particle, {formatSI(2 * trueRadius, "m", 3, true)} across</span>
+          <button type="button" className={styles.view} data-testid="zoom-to-particle" onClick={() => setView((v) => ({ name: v.name, tick: v.tick + 1, focus: { target: equilibrium, pxPerMetre: Math.min(ZOOM_PARTICLE_PX / trueRadius, 2e9) } }))}>
+            Zoom to particle
+          </button>
+        </div>
+      )}
 
       <div className={styles.views} role="group" aria-label="View" style={{ right: inset.right + 8, top: inset.top + 4 }}>
         {tools && (
@@ -615,6 +650,13 @@ function slowdownText(x: number): string {
 
 // --- camera ----------------------------------------------------------------------------
 
+/** A view to fit: Fit, Along or Side, or a point to zoom to at a scale (Zoom to particle, #206). */
+interface ViewRequest {
+  name: ViewName;
+  tick: number;
+  focus?: { target: Vec3; pxPerMetre: number };
+}
+
 interface RigProps {
   setup: SceneProps["setup"];
   fit: Fit;
@@ -622,7 +664,7 @@ interface RigProps {
   fitKey: string;
   /** m: the farthest anything drawn is from the target */
   extent: number;
-  view: { name: ViewName; tick: number };
+  view: ViewRequest;
   /** px from the canvas centre to where the trap centre is drawn */
   offset: { x: number; y: number };
   onCamera(state: CameraState): void;
@@ -686,14 +728,16 @@ function CameraRig({ setup, fit, fitKey, view, extent, offset, onCamera }: RigPr
   // fit: on a new setup scale, and on Fit / Along / Side
   useLayoutEffect(() => {
     const { setup: s, fit: f, view: v, extent: e } = latest.current;
-    const dir = viewDirection(v.name, s);
-    const target = new Vector3(...toWorld(f.target));
+    const c0 = controls.current;
+    // zoom to a point: keep the direction looked from, move the target, set the scale
+    const dir: Vec3 = v.focus && c0 ? (camera.position.clone().sub(c0.target).normalize().toArray() as Vec3) : viewDirection(v.name, s);
+    const target = new Vector3(...toWorld(v.focus?.target ?? f.target));
     const distance = 40 * Math.max(f.halfView, e) * WORLD;
     camera.up.set(0, 1, 0);
     camera.position.copy(target).addScaledVector(new Vector3(...dir), distance);
     camera.near = distance * 1e-3;
     camera.far = 2 * distance;
-    camera.zoom = f.pxPerMetre / WORLD;
+    camera.zoom = (v.focus?.pxPerMetre ?? f.pxPerMetre) / WORLD;
     camera.lookAt(target);
     camera.updateProjectionMatrix();
     const c = controls.current;

@@ -44,7 +44,7 @@ export interface SceneProps {
   rays?: RayData | null;
   /** the radiation pattern, while shown (Show → Radiation pattern) */
   pattern?: PatternData | null;
-  /** the "Not to scale" toggle in the corner was pressed */
+  /** Sketch | To scale in the corner was pressed (#206) */
   onScale?(toScale: boolean): void;
   /** controls at the head of the view island, top right: the Show menu (#204) */
   tools?: ReactNode;
