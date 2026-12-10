@@ -19,7 +19,7 @@ test("the tweezer's frequencies get a range, moved most by the power", async ({ 
   await expect(fx).toContainText("Power");
   // power ±10 % moves f_x by ±5 %: 216 to 239 kHz
   await expect(fx).toContainText("216 kHz – 239 kHz");
-  await expect(page.getByTestId("freq-x-also")).toHaveText("216 kHz–239 kHz from power and density");
+  await expect(page.getByTestId("freq-x-also")).toHaveText("216–239 kHz from power and density");
   await expect(page.getByTestId("spread-flips")).toHaveCount(0);
   await shot(page, "spread-tweezer-desktop-light");
 });

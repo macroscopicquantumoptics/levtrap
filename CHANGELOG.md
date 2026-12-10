@@ -76,6 +76,15 @@ here.
   for "Reheating in phonons/s"; a preset's status line says its numbers are
   saved and recomputed as soon as you change anything.
 
+### Fixed
+
+- Layout (#215–#217): How sure?'s ranges sit on a line of their own under
+  each frequency ("216–239 kHz"), so the strip keeps its width and the
+  verdict, Depth, Pin and More stay on screen; a sweep's table sits under its
+  plot, never over it, and its jumps share one label; with More and a drawer
+  open the scene keeps at least 280 px: the drawer shrinks first, then the
+  strip scrolls.
+
 ## 0.1.0
 
 The first release. Preset baselines in `app/src/screen/headlines.json` start

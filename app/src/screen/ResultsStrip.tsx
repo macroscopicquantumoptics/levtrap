@@ -9,7 +9,7 @@ import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Ver
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, cornerMeaning, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
-import { spreadWords } from "./plots/spread.ts";
+import { spreadParts } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { HOT_RISE, temperatureTone } from "./plots/temperature.ts";
@@ -77,7 +77,12 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const rowChange = pinnedRows ? rowChanges(rows, pinnedRows) : null;
   // each frequency's range once "How sure?" has run for this setup (#159)
   const spread = useSpread(setup);
-  const range = (key: string) => (spread && !pending ? spreadWords(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
+  const range = (key: string) => {
+    const parts = spread && !pending ? spreadParts(spread, key, (v) => formatSI(v, "Hz", 3)) : null;
+    // "216–239 kHz", not "216 kHz–239 kHz", when both ends share a unit: it fits under the number (#215)
+    const ends = parts?.span.match(/^(\S+) (\S+)–(\S+) \2$/);
+    return parts && ends ? { ...parts, span: `${ends[1]}–${ends[3]} ${ends[2]}` } : parts;
+  };
   const pinnedValue = (id: string) => (pinnedRows ? (pinnedRows.find((r) => r.id === id)?.value ?? "—") : undefined);
 
   return (
@@ -127,7 +132,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               value={f.value}
               unit={f.unit}
               meaning={frequencyMeaning(name)}
-              also={(mode && range(`f_${mode.name}`)) ?? undefined}
+              range={(mode && range(`f_${mode.name}`)) ?? undefined}
               change={head?.frequencies[i]}
               open={open === name}
               onOpen={(o) => setOpen(o ? name : null)}
@@ -389,6 +394,8 @@ interface FigureProps {
   unit: ReactNode;
   /** the same value in another unit, shown small beside it */
   also?: string;
+  /** How sure?'s range (#159), on its own line under the value so the strip never widens (#215) */
+  range?: { span: string; from: string };
   /** what it means, in one plain sentence: the hover text, and the explanation's first sentence (#113) */
   meaning: string;
   /** where the value sits on a scale, beside the label (the depth's weak · solid · very deep, #202) */
@@ -405,7 +412,7 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, label, value, unit, also, range, meaning, tag, change, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -440,6 +447,11 @@ function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOp
             </span>
           )}
         </span>
+        {range && (
+          <span className={styles.range} data-testid={`${id}-also`} title={`${range.span} ${range.from}`}>
+            {range.span} <span className={styles.rangeFrom}>{range.from}</span>
+          </span>
+        )}
         {change && !(change.same && value === "—") && <ChangeNote change={change} id={id} />}
       </button>
       {open && explain && <Popover explain={explain} anchor={node} onClose={close} />}

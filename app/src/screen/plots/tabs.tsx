@@ -911,7 +911,8 @@ export function SweepTab({ setup, engine, name = "This setup", initialParam }: T
         markers={[
           // where the trap starts or stops holding, with its value (#199)
           ...stabilityEdges(done, run.results.map((r) => (r ? r.stable : null))).map((e) => ({ x: e.x, label: edgeText(e, swept) })),
-          ...jumpsAt(done, run.results).map((x) => ({ x, label: "jump" })),
+          // one label for all the jumps (#216): a word over each line crowded into its neighbours
+          ...jumpsAt(done, run.results).map((x, i, all) => ({ x, label: i > 0 ? "" : all.length > 1 ? "the trap jumps here" : "jump" })),
         ]}
         source={sweepSource}
       />

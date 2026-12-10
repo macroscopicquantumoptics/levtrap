@@ -6,8 +6,11 @@
 .screen {
   height: 100dvh;
   display: grid;
+  /* the scene keeps at least this much room: More and the drawer give way first (#217); a short
+     window (200 % zoom) keeps most of its height for the dock */
+  --scene-min: min(280px, 40dvh);
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(var(--scene-min), 1fr) auto;
   background: var(--scene);
   /* clip, not hidden: a hidden box can still be scrolled by scrollIntoView or focus, and nothing scrolls it back (#74) */
   overflow: clip;
@@ -48,6 +51,10 @@
   z-index: 16;
   min-width: 0;
   padding: 0 12px 12px;
+  /* never taller than what the scene leaves: the drawer shrinks, then the strip scrolls (#217) */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--scene-min));
 }
 
 /* an open explanation may reach up to the top of the window: over the top bar, not under it (#109) */
@@ -116,6 +123,8 @@
   .dock {
     padding: 0 8px 8px;
     min-height: 0;
+    /* the narrow grid shares the height out itself (above) */
+    max-height: none;
     overflow-y: auto;
   }
 
