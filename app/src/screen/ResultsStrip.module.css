@@ -63,6 +63,29 @@
   font-size: 10.5px;
 }
 
+/* where the depth sits: weak · solid · very deep (#202), coloured as the verdict is */
+.scaleTag {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.scaleTag[data-tone="weak"] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.scaleTag[data-tone="deep"] {
+  background: var(--ok);
+  color: var(--surface);
+}
+
 /* the axis colour, as a short line beside the label: the text keeps its own colour */
 .key {
   width: 10px;

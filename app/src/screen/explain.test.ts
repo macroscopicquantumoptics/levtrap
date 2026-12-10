@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
+import { DEPTH_DEEP, DEPTH_WEAK, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { formatSci } from "../lib/format.ts";
@@ -240,4 +240,12 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   const drag = 6 * Math.PI * r.liquid!.viscosity * setup.particle.radius;
   assert.ok(Math.abs(m.corner_frequency! - m.stiffness! / (2 * Math.PI * drag)) < 1e-6 * m.corner_frequency!, "recorded to 7 digits");
   assert.ok(m.quality! < 0.5, "overdamped");
+});
+
+test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#202)", () => {
+  assert.deepEqual([3, 9.9, 10, 161, 100, 101, 1e5].map((kT) => depthScale(kT).word), ["weak", "weak", "solid", "very deep", "solid", "very deep", "very deep"]);
+  // Ask's "held firmly" begins where the tag's "solid" does
+  assert.equal(DEPTH_WEAK, 10);
+  assert.equal(DEPTH_DEEP, 100);
+  for (const kT of [1, 50, 500]) assert.match(depthScale(kT).title, /Weak below 10 k_BT, solid up to 100, very deep above\./);
 });

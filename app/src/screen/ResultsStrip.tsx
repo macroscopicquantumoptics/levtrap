@@ -7,7 +7,7 @@ import type { Result, Setup } from "../engine/types.ts";
 import { formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
-import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
+import { DEPTH_MEANING, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
 import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
@@ -141,6 +141,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           }
           also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatSI(result.depth.K, "K")}` : undefined}
           meaning={DEPTH_MEANING}
+          tag={result && result.stable ? depthScale(result.depth.kT) : undefined}
           change={head?.depth}
           open={open === "depth"}
           onOpen={(o) => setOpen(o ? "depth" : null)}
@@ -346,6 +347,8 @@ interface FigureProps {
   also?: string;
   /** what it means, in one plain sentence: the hover text, and the explanation's first sentence (#113) */
   meaning: string;
+  /** where the value sits on a scale, beside the label (the depth's weak · solid · very deep, #202) */
+  tag?: { tone: string; word: string; title: string };
   /** the change from the pinned setup's value (#120) */
   change?: Change;
   open: boolean;
@@ -358,7 +361,7 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -374,7 +377,14 @@ function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, e
         onClick={() => onOpen(!open)}
         title={meaning}
       >
-        <span className={styles.label}>{label}</span>{" "}
+        <span className={styles.label}>
+          {label}
+          {tag && (
+            <span className={styles.scaleTag} data-tone={tag.tone} title={tag.title} data-testid={`${id}-scale`}>
+              {tag.word}
+            </span>
+          )}
+        </span>{" "}
         <span className={styles.value}>
           <span className={styles.figure} data-empty={value === "—" || undefined}>
             {value}

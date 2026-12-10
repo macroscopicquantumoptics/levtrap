@@ -157,6 +157,21 @@ export function explainLiquidStiffness(result: Result, index: number): Explanati
 /** What the depth means (#113): the explanation's first sentence and the strip's hover text. */
 export const DEPTH_MEANING = "How much energy it takes to knock the particle out of the trap, compared with the thermal energy at the gas's temperature.";
 
+/** k_BT: below this a trap is weak, the gas's heat can knock the particle out (#202; the "firmly" of Ask, ask.ts). */
+export const DEPTH_WEAK = 10;
+/** k_BT: above this a trap is very deep. */
+export const DEPTH_DEEP = 100;
+
+export type DepthTone = "weak" | "solid" | "deep";
+
+/** Where a depth sits on the scale (#202): a word for the tag beside Depth, and its hover text. */
+export function depthScale(kT: number): { tone: DepthTone; word: string; title: string } {
+  const scale = `Weak below ${DEPTH_WEAK} k_BT, solid up to ${DEPTH_DEEP}, very deep above.`;
+  if (kT < DEPTH_WEAK) return { tone: "weak", word: "weak", title: `Weak: the gas's heat can knock the particle out. ${scale}` };
+  if (kT <= DEPTH_DEEP) return { tone: "solid", word: "solid", title: `Solid: a gas molecule's kick is far too weak to knock the particle out. ${scale}` };
+  return { tone: "deep", word: "very deep", title: `Very deep: the particle stays however long you wait. ${scale}` };
+}
+
 /** One mode's frequency. */
 export function explainFrequency(result: Result, setup: Setup, index: number): Explanation {
   const mode = result.modes[index];
