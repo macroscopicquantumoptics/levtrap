@@ -21,8 +21,10 @@ from typing import Any, Callable, Iterable
 import numpy as np
 
 from . import __version__
+from .materials import MATERIALS, get_material
 from .particle import particle_at, particle_tmatrix, resolve_particle
 from .rates import liquid_block, rates_block
+from .thermal import liquid_heating, thermal_block
 from .setup import SetupError, parse, size_warnings, unknown_keys
 
 __all__ = ["solve", "solve_json", "check_supported", "scan_box", "resolve_particle", "UnsupportedSetup",
@@ -121,7 +123,7 @@ def optics_reach(beams: list[dict], n_medium: float, radius: float) -> np.ndarra
     return reach + np.abs(pos - pos.mean(axis=0)).max(axis=0)
 
 
-def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
+def solve(setup: dict | str, want: Iterable[str] = (), start=None, spread=None) -> dict:
     """Compute the result of a setup.
 
     Parameters
@@ -132,6 +134,10 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         ``followed`` block says whether the trap stayed (``jumped`` false) or
         the followed equilibrium vanished and the trap was searched afresh.
         A Paul trap alone ignores it.
+    spread : None, True or a dict of inputs and their ranges: adds
+        ``result["spread"]``, each headline output's range as each uncertain
+        input moves alone and which moves it most (:mod:`levtrap.spread`,
+        #159). Two more solves per input.
     want : extra blocks to compute, from :data:`WANTS`.  ``"curves"`` adds the
         force along each eigen-axis of the trap through the equilibrium
         (:func:`_curves`); ``"dipole"`` adds to each curve the same force with
@@ -144,46 +150,52 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
     dict (``json.dumps``-able):
 
     * ``stable`` — a restoring force along all three axes (static: the
-      symmetric part of the stiffness matrix; see ``dynamics`` for the curl).
+        symmetric part of the stiffness matrix; see ``dynamics`` for the curl).
     * ``dynamics`` — for a stable trap with light, its linear stability with
-      the curl of the force and the gas damping (:func:`_dynamics`, #101):
-      ``growth_rate`` [1/s] per mode, ``unstable``, ``damping_needed`` and
-      ``gas_damping`` [1/s], ``pressure_threshold`` [Pa] (dynamically
-      unstable below it), ``curl`` (K's antisymmetric part per block, N/m;
-      0 within the finite-difference error of K), ``curl_ratio``, the full
-      ``K`` [N/m] (with that noise dropped) and ``notes``. ``None`` when not
-      stable, and for a Paul trap alone (no curl).
+        the curl of the force and the gas damping (:func:`_dynamics`, #101):
+        ``growth_rate`` [1/s] per mode, ``unstable``, ``damping_needed`` and
+        ``gas_damping`` [1/s], ``pressure_threshold`` [Pa] (dynamically
+        unstable below it), ``curl`` (K's antisymmetric part per block, N/m;
+        0 within the finite-difference error of K), ``curl_ratio``, the full
+        ``K`` [N/m] (with that noise dropped) and ``notes``. ``None`` when not
+        stable, and for a Paul trap alone (no curl).
     * ``equilibrium`` — [x, y, z] in m, or ``None``.
     * ``modes`` — the three eigen-modes of the stiffness matrix: ``name``
-      (the lab axis each is closest to), ``axis`` (unit vector),
-      ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis
-      and ``depth_lower_bound`` (the barrier lies past the end of the line,
-      where the potential still rises: the true depth along it is higher).
-      ``frequency`` is ``None`` where the stiffness is not positive.
+        (the lab axis each is closest to), ``axis`` (unit vector),
+        ``frequency`` [Hz], ``stiffness`` [N/m], ``depth`` [J] along that axis
+        and ``depth_lower_bound`` (the barrier lies past the end of the line,
+        where the potential still rises: the true depth along it is higher).
+        ``frequency`` is ``None`` where the stiffness is not positive.
     * ``depth`` — the lowest barrier over the three axes and the two
-      diagonals between the axes of the two lowest, as ``J``, ``K`` and
-      ``kT`` (at the environment temperature); ``lower_bound`` (as a mode's),
-      ``along`` (a mode's name, or "between z and x") and ``axis`` (unit
-      vector) say where (#121). Zero, with ``along`` and ``axis`` None,
-      when not stable. A way out in another direction can be lower still.
+        diagonals between the axes of the two lowest, as ``J``, ``K`` and
+        ``kT`` (at the environment temperature); ``lower_bound`` (as a mode's),
+        ``along`` (a mode's name, or "between z and x") and ``axis`` (unit
+        vector) say where (#121). Zero, with ``along`` and ``axis`` None,
+        when not stable. A way out in another direction can be lower still.
     * ``particle`` — resolved ``n``, ``k``, ``density`` and ``mass`` [kg].
     * ``optical`` — scattered and absorbed power [W] at the equilibrium, and
-      the plane-wave Mie efficiencies.
+        the plane-wave Mie efficiencies.
     * ``paul`` — for a Paul trap: Mathieu ``a`` and ``q`` per axis, the
-      ``secular`` frequencies [Hz] (``pseudopotential`` and ``exact``),
-      ``stable`` (every axis in the first stability region, or, with no RF
-      along it, a > 0) and the
-      ``micromotion`` amplitude [m] per axis at the equilibrium.  ``optical``
-      and ``rates`` are ``None`` for a trap without light.
+        ``secular`` frequencies [Hz] (``pseudopotential`` and ``exact``),
+        ``stable`` (every axis in the first stability region, or, with no RF
+        along it, a > 0) and the
+        ``micromotion`` amplitude [m] per axis at the equilibrium.  ``optical``
+        and ``rates`` are ``None`` for a trap without light.
     * ``rates`` — gas damping [1/s], and per mode the gas, recoil and total
-      reheating [phonons/s], Q, coherence time [s], coherent oscillations and
-      the pressure [Pa] where recoil equals gas heating (:mod:`levtrap.rates`).
+        reheating [phonons/s], Q, coherence time [s], coherent oscillations and
+        the pressure [Pa] where recoil equals gas heating (:mod:`levtrap.rates`).
     * ``coherent`` — for each coherent pair of beams (only when there is
-      one): its ``fields``, the ``dark_split`` (fraction of the pair's power
-      in the second beam that darkens the first beam's focus) and the
-      ``residual`` brightness there (:func:`_coherent_pairs`, #79).
+        one): its ``fields``, the ``dark_split`` (fraction of the pair's power
+        in the second beam that darkens the first beam's focus) and the
+        ``residual`` brightness there (:func:`_coherent_pairs`, #79).
     * ``models``, ``warnings`` — what was used and what to be careful about.
     """
+    if spread is not None and spread is not False:
+        from .spread import spread as spread_table
+
+        result = solve(setup, want, start)
+        result["spread"] = spread_table(setup, spread, base=result)
+        return result
     t0 = time.perf_counter()
     want = check_wants(want)
     s, given, warnings = read_setup(setup, want)
@@ -227,10 +239,15 @@ def solve(setup: dict | str, want: Iterable[str] = (), start=None) -> dict:
         # Γ/Ω, but the stiffness, corner frequency and position variance a tweezer is read by (#144)
         result["rates"] = None
         result["liquid"], rate_models = liquid_block(s, modes=modes, mass=mass)
+        result["liquid"]["heating"] = liquid_heating(optics["P_abs"], float(s["particle"]["radius"]),
+                                                     s["environment"]["liquid"])
         if stable:
             warnings.append(liquid_note(result["liquid"]))
     else:
         result["rates"], rate_models = rates_at(s, modes, mass, optics, light.beams)
+        result["thermal"], thermal_model = particle_thermal(s, optics["P_abs"])
+        rate_models = rate_models + [thermal_model]
+        warnings += thermal_warnings(result["thermal"])
     result["models"] += rate_models
     if light.optical and trap.equilibrium is not None:
         result["light"] = light_at_particle(light.optical, trap.equilibrium, ranges)
@@ -637,6 +654,45 @@ def _result_core(s: dict, stable: bool, trap, modes: list[dict], mass: float, op
                 dict(quantity="optical", model="mie", validity="ok", notes=optical_notes(eff, wl))],
         warnings=warnings,
     )
+
+
+def particle_thermal(s: dict, P_abs: float) -> tuple[dict, dict]:
+    """The ``thermal`` block (#160): the particle's temperature from the light it absorbs."""
+    p = s["particle"]
+    material = p.get("material")
+    # the material's k is only an upper bound, and it is the k used (not one typed over it)
+    bound = False
+    if material and "upper bound" in MATERIALS[material].source:
+        m = get_material(material, float(p.get("wavelength") or _first_wavelength(s)))
+        bound = m["valid"] and math.isclose(float(p["k"]), m["k"], rel_tol=1e-9)
+    return thermal_block(P_abs, float(s["particle"]["radius"]), s["environment"], material, bound)
+
+
+def _first_wavelength(s: dict) -> float:
+    return float(next(f for f in s["trap"]["fields"] if f["kind"] == "beam")["wavelength"])
+
+
+def thermal_warnings(th: dict) -> list[str]:
+    """A warning in words when the particle gets hot enough to melt or decompose (#160)."""
+    lim = th.get("limit")
+    if not lim or lim["below_pressure"] is None:
+        return []
+    T, lt = th["temperature"], lim["temperature"]
+    if lim["exceeds"]:
+        head = (f"the absorbed light heats the particle to at least {T:.0f} K at this pressure: "
+                f"above {lt:.0f} K, where it {lim['what']}")
+    else:
+        head = (f"below about {_pressure_words(lim['below_pressure'])} the absorbed light heats the particle "
+                f"past {lt:.0f} K, where it {lim['what']} (at least {T:.0f} K at this pressure)")
+    tail = f" ({lim['source']}); see thermal"
+    if "k_over_10" in th:
+        tail += f"; k is only an upper bound, and with k / 10 it reaches {th['k_over_10']:.0f} K"
+    return [head + tail]
+
+
+def _pressure_words(p: float) -> str:
+    """A pressure in Pa as words with mbar, the unit labs quote: 1e-3 Pa -> '1e-05 mbar'."""
+    return f"{p / 100:.1g} mbar"
 
 
 def rates_at(s: dict, modes: list[dict], mass: float, optics: dict, beams: list[dict]):
@@ -1304,15 +1360,21 @@ def trap_lens(s: dict) -> dict:
     return dict(NA=nas[k], axis=[float(v) for v in axis], fields=group, field=group[k])
 
 
-def solve_json(setup_json: str, want_json: str = "[]", start_json: str = "null") -> str:
+def solve_json(setup_json: str, want_json: str = "[]", start_json: str = "null", spread_json: str = "null") -> str:
     """JSON wrapper for the web worker: ``{"ok": true, "result": …}`` or
     ``{"ok": false, "error": …, "kind": "setup" | "unsupported" | "internal", "path": …}``.
-    ``start_json``: null, or a lab position [m] to follow (see :func:`solve`)."""
+    ``start_json``: null, or a lab position [m] to follow (see :func:`solve`);
+    ``spread_json``: null, true or the inputs to vary (:mod:`levtrap.spread`)."""
     try:
-        return json.dumps(dict(ok=True, result=solve(setup_json, json.loads(want_json), json.loads(start_json))))
+        return json.dumps(dict(ok=True, result=solve(setup_json, json.loads(want_json), json.loads(start_json),
+                                                     json.loads(spread_json))))
     except SetupError as exc:
         return json.dumps(dict(ok=False, kind="setup", path=exc.path, error=exc.message))
     except UnsupportedSetup as exc:
         return json.dumps(dict(ok=False, kind="unsupported", error=str(exc)))
+    except ValueError as exc:
+        if not str(exc).startswith("spread"):
+            return json.dumps(dict(ok=False, kind="internal", error=f"{type(exc).__name__}: {exc}"))
+        return json.dumps(dict(ok=False, kind="setup", path=str(exc).split(":")[0], error=str(exc)))
     except Exception as exc:  # report to the UI rather than crash the worker
         return json.dumps(dict(ok=False, kind="internal", error=f"{type(exc).__name__}: {exc}"))

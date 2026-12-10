@@ -566,6 +566,19 @@ export const OUTPUTS: SweepOutput[] = [
     python: [`return [("absorbed", (result.get("optical") or {}).get("P_abs"))]`],
   },
   {
+    // the particle's own temperature (#160): at least this, in a gas; in a liquid the bead's surface
+    id: "temperature",
+    label: "Particle temperature (K)",
+    unit: "",
+    read: (r) => [
+      {
+        name: "temperature",
+        value: r.thermal?.temperature ?? null,
+      },
+    ],
+    python: [`return [("temperature", (result.get("thermal") or {}).get("temperature"))]`],
+  },
+  {
     id: "recoil",
     label: "Recoil heating (phonons/s)",
     unit: "",

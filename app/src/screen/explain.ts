@@ -44,6 +44,7 @@ const MODELS: Record<string, string> = {
   "dipole-pattern": "Photon recoil with the scattered light's dipole pattern",
   "mie-pattern": "Photon recoil with the scattered light's Mie pattern and plane-wave beam photons",
   information: "Photon recoil from the position information in the scattered light (backaction = information)",
+  "conduction-radiation": "Steady state: the gas and thermal radiation carry off the absorbed power",
 };
 
 const VALIDITY: Record<string, string> = { ok: "Valid here", approximate: "Approximate here" };
@@ -636,6 +637,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
         model: model(result, "optical"),
       }),
     });
+    out.push(...temperatureRows(result, setup));
   }
 
   for (const lens of result.lenses ?? []) {
@@ -1008,4 +1010,84 @@ function cavityNumbers(result: Result, c: NonNullable<Result["cavity"]>, modeNam
  *  above -1e-12 of it (#145). Exports keep the engine's number. */
 export function noRoundOff(value: number, scale: number): number {
   return value < 0 && value >= -1e-12 * Math.abs(scale) ? 0 : value;
+}
+
+/** A pressure in Pa as labs quote it, in mbar. */
+const mbar = pressureText;
+
+/** The particle's temperature from the light it absorbs (#160): in a gas at least T; in a liquid the rise. */
+export function temperatureRows(result: Result, setup: Setup): Secondary[] {
+  const th = result.thermal;
+  const radius = formatSI(setup.particle.radius, "m", 3, true);
+  if (th) {
+    const value = `≥ ${formatNumber(th.temperature, 4, true)} K`;
+    const lim = th.limit;
+    const limitNote = lim
+      ? lim.below_pressure != null
+        ? `it ${lim.what} at ${formatNumber(lim.temperature, 4, true)} K: reached below about ${mbar(lim.below_pressure)} (${lim.source})`
+        : `it ${lim.what} at ${formatNumber(lim.temperature, 4, true)} K: not reached at any pressure (${lim.source})`
+      : "";
+    const hot = th.curve.filter((c) => c.temperature >= th.gas_temperature + 1);
+    return [
+      {
+        id: "temperature",
+        label: "Particle temperature",
+        value,
+        quantity: delta([th.temperature], (v) => `${formatNumber(v, 4, true)} K`),
+        explain: () => ({
+          title: "Particle temperature",
+          meaning:
+            "At least how hot the light the particle absorbs makes it, once the gas and its own glow carry the heat away as fast as it comes in.",
+          value,
+          copy: `${th.temperature} K`,
+          formula: "particle-temperature",
+          inputs: [
+            { symbol: String.raw`P_\mathrm{abs}`, value: formatSI(th.P_abs, "W"), note: "absorbed power at the equilibrium" },
+            { symbol: String.raw`T_\mathrm{gas}`, value: `${formatNumber(th.gas_temperature, 4, true)} K`, note: "the gas and the walls" },
+            { symbol: "p", value: mbar(environmentOf(setup).pressure), note: "pressure" },
+            { symbol: "R", value: radius, note: "radius" },
+            { symbol: String.raw`G_\mathrm{gas}`, value: `${formatSci(th.conductance.gas, 3)} W/K`, note: "heat carried by the gas per kelvin" },
+            { symbol: String.raw`4\varepsilon\sigma A T_\mathrm{gas}^3`, value: `${formatSci(th.conductance.radiation, 3)} W/K`, note: "heat radiated per kelvin, near the gas temperature" },
+            { symbol: String.raw`\alpha, \varepsilon`, value: `${th.accommodation}, ${th.emissivity}`, note: "accommodation and emissivity: 1 loses the most heat, so T is a lower bound" },
+            {
+              symbol: String.raw`T(p)`,
+              value: hot.length ? `${formatNumber(Math.max(...hot.map((c) => c.temperature)), 4, true)} K` : "≈ T_gas",
+              note: hot.length ? `the hottest at any pressure; 1 K above the gas below about ${mbar(Math.max(...hot.map((c) => c.pressure)))}` : "never 1 K above the gas, from 1e-9 to 1e3 mbar",
+            },
+            ...(lim
+              ? [{ symbol: String.raw`T_\mathrm{limit}`, value: `${formatNumber(lim.temperature, 4, true)} K`, note: limitNote }]
+              : []),
+            ...(th.k_over_10 != null
+              ? [{ symbol: String.raw`T(k/10)`, value: `≥ ${formatNumber(th.k_over_10, 4, true)} K`, note: "the material's k is only an upper bound: the same with a tenth of it" }]
+              : []),
+          ],
+          model: model(result, "thermal"),
+        }),
+      },
+    ];
+  }
+  const heat = result.liquid?.heating;
+  if (!heat) return [];
+  const value = `+${formatNumber(heat.rise, 3, true)} K`;
+  return [
+    {
+      id: "temperature",
+      label: "Heating of the bead",
+      value,
+      quantity: delta([heat.rise], (v) => `${formatNumber(v, 3, true)} K`),
+      explain: () => ({
+        title: "Heating of the bead",
+        meaning: "How much warmer than the liquid the absorbed light makes the bead's surface; the liquid around it warms less, falling off with distance.",
+        value,
+        copy: `${heat.rise} K`,
+        formula: "liquid-heating",
+        inputs: [
+          { symbol: String.raw`P_\mathrm{abs}`, value: formatSI(heat.P_abs, "W"), note: "absorbed power at the equilibrium" },
+          { symbol: "R", value: radius, note: "radius" },
+          { symbol: String.raw`\kappa`, value: `${formatNumber(heat.conductivity, 3, true)} W/(m K)`, note: `thermal conductivity of ${heat.liquid}` },
+        ],
+        model: withNote(model(result, "liquid"), "heat leaves by conduction into the liquid (no convection); the liquid warms less with distance, as R / r"),
+      }),
+    },
+  ];
 }

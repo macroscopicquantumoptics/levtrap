@@ -28,4 +28,6 @@ export const PREVIEW_IMAGE = {
 
 /** The source, and the README's "How to cite" section on the main branch (Help → About links to it). */
 export const REPO_URL = "https://github.com/macroscopicquantumoptics/levtrap";
+/** The Python package's docs (mkdocs.yml, served beside the app by pages.yml, #166). */
+export const DOCS_URL = `${SITE_ORIGIN}/levtrap/docs/`;
 export const CITE_URL = `${REPO_URL}/blob/main/README.md#how-to-cite`;

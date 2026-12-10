@@ -1,5 +1,6 @@
-"""The material presets added for #112 (diamond, polystyrene, Si3N4) and #120
-(GaP) against their sources.
+"""The material presets added for #112 (diamond, polystyrene, Si3N4), #120
+(GaP) and #162 (Si over the near infrared, rutile TiO2, PMMA, gold, silver)
+against their sources.
 
 Each expected value is worked out here from the source as published (the
 Sellmeier coefficients, or the table rows), not read back from
@@ -10,7 +11,7 @@ import math
 
 import pytest
 
-from levtrap.materials import MATERIALS, get_material
+from levtrap.materials import DOC, DOC_HEAD, MATERIALS, get_material, markdown_table, range_text
 
 
 def sellmeier(wavelength_um, terms):
@@ -24,7 +25,8 @@ def lerp(x, x0, y0, x1, y1):
 
 
 def test_presets_listed():
-    assert list(MATERIALS)[-4:] == ["Diamond", "Polystyrene", "Si3N4", "GaP"]
+    assert list(MATERIALS)[-8:-4] == ["Diamond", "Polystyrene", "Si3N4", "GaP"]
+    assert list(MATERIALS)[-4:] == ["TiO2", "PMMA", "Au", "Ag"]
     for name in ("Diamond", "Polystyrene", "Si3N4", "GaP"):
         assert MATERIALS[name].source
 
@@ -105,3 +107,62 @@ def test_gap():
         assert m["density"] == 4138.0
     # GaP absorbs at 532 nm: no row there
     assert not get_material("GaP", 532e-9)["valid"]
+
+
+# --- #162: each new entry at two wavelengths, from the source's own rows or formula ----------------
+
+def test_silicon_green_2008():
+    """Green (2008), rows 1.06 um (3.5530, 9.3631e-05) and 1.07 um (3.5500, 6.8118e-05); 0.53 um
+    (4.1500, 0.0353) and 0.54 um (4.1300, 0.0302)... read here from the rows around each wavelength."""
+    m = get_material("Si", 1064e-9)
+    assert m["valid"]
+    assert m["n"] == pytest.approx(lerp(1.064, 1.06, 3.5530, 1.07, 3.5500), abs=1e-9)
+    assert m["k"] == pytest.approx(lerp(1.064, 1.06, 9.3631e-05, 1.07, 6.8118e-05), rel=1e-9)
+    # 1550 nm stays the paper's value; past the table's 1.45 um and off 1550 nm there is none
+    assert get_material("Si", 1550e-9)["n"] == 3.48
+    assert not get_material("Si", 2e-6)["valid"]
+    assert range_text("Si") == "0.25-1.45 um and 1550 nm"
+
+
+def test_rutile_devore():
+    for wl in (0.6, 1.0):
+        m = get_material("TiO2", wl * 1e-6)
+        assert m["valid"] and m["k"] == 0
+        assert m["n"] == pytest.approx(math.sqrt(5.913 + 0.2441 / (wl**2 - 0.0803)), abs=1e-12)
+    # tabulated every 10 nm: between rows the interpolation is within 1e-5 of the formula
+    assert get_material("TiO2", 1064e-9)["n"] == pytest.approx(math.sqrt(5.913 + 0.2441 / (1.064**2 - 0.0803)), abs=1e-5)
+    assert not get_material("TiO2", 1550e-9)["valid"]  # the fit ends at 1.53 um
+    # X-ray density: 2 TiO2 per cell of a^2 c
+    rho = 2 * 79.866 * 1.66053906660e-27 / (4.5937e-10**2 * 2.9587e-10)
+    assert MATERIALS["TiO2"].density == pytest.approx(rho, abs=5)
+
+
+def test_pmma_zhang():
+    """Zhang et al. (2020), PMMA (Tomson): rows 1.06 (1.47483, 1.23E-06) and 1.07 (1.47465, 1.28E-06)."""
+    m = get_material("PMMA", 1064e-9)
+    assert m["n"] == pytest.approx(lerp(1.064, 1.06, 1.47483, 1.07, 1.47465), abs=1e-9)
+    assert m["k"] == pytest.approx(lerp(1.064, 1.06, 1.23e-6, 1.07, 1.28e-6), rel=1e-9)
+    assert get_material("PMMA", 1550e-9)["valid"]
+    assert not get_material("PMMA", 2.5e-6)["valid"]
+
+
+@pytest.mark.parametrize("metal", ["Au", "Ag"])
+def test_noble_metals_johnson_christy(metal):
+    """Johnson and Christy (1972): every metal absorbs strongly in the near infrared (k > 5), and both
+    ends of the table are its own rows (0.1879 um and 1.9370 um)."""
+    first = {"Au": (1.28, 1.188), "Ag": (1.07, 1.212)}[metal]
+    last = {"Au": (0.92, 13.78), "Ag": (0.24, 14.08)}[metal]
+    lo, hi = get_material(metal, 0.1879e-6), get_material(metal, 1.937e-6)
+    assert (lo["n"], lo["k"]) == pytest.approx(first) and (hi["n"], hi["k"]) == pytest.approx(last)
+    assert get_material(metal, 1064e-9)["k"] > 5
+
+
+def test_every_preset_works_at_1064_nm_or_says_why():
+    for name in MATERIALS:
+        if not get_material(name, 1064e-9)["valid"]:
+            assert range_text(name) == "1550 nm only", name
+
+
+def test_the_materials_page_is_current():
+    assert DOC.read_text(encoding="utf-8") == DOC_HEAD + markdown_table(), "run: python3 -m levtrap.materials"
+

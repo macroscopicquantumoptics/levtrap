@@ -381,7 +381,7 @@ def project_rays(tr: TraceResult, P_star_mm, wavelength_um: float, polarisation,
                             np.concatenate(n_list), np.concatenate(m_list), nmax)
 
 
-def project_farfield(theta, phi, Etheta, Ephi, wg, nmax: int):
+def project_farfield(theta, phi, Etheta, Ephi, wg, nmax: int, ms=None):
     """Beam shape coefficients from a far field by quadrature projection.
 
     OTT's point matching (BscPointmatch.bsc_farfield) solves
@@ -389,15 +389,23 @@ def project_farfield(theta, phi, Etheta, Ephi, wg, nmax: int):
     squares; with C = (Yphi, -Ytheta), B = (Ytheta, Yphi) orthogonal on the
     sphere (|C|^2 = |B|^2 = n(n+1) integrated), the coefficients follow by
     projection, here with Gauss-Legendre (theta) x FFT (phi) quadrature.
+
+    ``ms``: the azimuthal orders the field has, when known (an on-axis beam
+    has two); the others are left out. phi's samples need only resolve those.
     """
     nphi = phi.size
     # phi-Fourier components: F_m(theta) = (1/nphi) sum_phi F e^{-i m phi}
     Ft = np.fft.fft(Etheta, axis=1) * (2 * np.pi / nphi)
     Fp = np.fft.fft(Ephi, axis=1) * (2 * np.pi / nphi)
     a_list, b_list, n_list, m_list = [], [], [], []
+    keep = None if ms is None else np.unique(np.asarray(ms, dtype=int))
     for n in range(1, nmax + 1):
         m = np.arange(-n, n + 1)
-        _, Yt, Yp = spharm(n, m, theta, np.zeros_like(theta))  # (ntheta, 2n+1), phi = 0
+        if keep is not None:
+            m = m[np.isin(m, keep)]
+            if m.size == 0:
+                continue
+        _, Yt, Yp = spharm(n, m, theta, np.zeros_like(theta))  # (ntheta, len(m)), phi = 0
         Ftm = Ft[:, m % nphi]
         Fpm = Fp[:, m % nphi]
         # integral of E . conj(C) and E . conj(B); Y(theta, phi) = Y(theta, 0) e^{i m phi}
