@@ -38,9 +38,11 @@ __all__ = [
     "CHECKS",
     "REFERENCES",
     "report",
+    "at_focus",
     "axial_stiffness",
     "axis_force",
     "compare_reference",
+    "encircled_waist",
     "force_on_axis",
     "load_references",
     "max_backward_force",
@@ -93,6 +95,20 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
       information on z collected in a cone of half-angle asin(NA / n_medium)
       about -z), needs ``NA``: the value at that rung, None if NA is not on
       the ladder (#148);
+    * ``recoil_localization.<axis>``: the recoil localization parameter
+      Lambda_u = Gamma_u / r0u^2 = 2 m Omega_u Gamma_u / hbar = T_uu / hbar
+      [1/(s m^2)], T = sum_f M_f / omega_f the information tensor of
+      :func:`levtrap.rates.information_tensors` (beam photons, scattered
+      photons and their interference); it does not depend on the trap
+      frequency. Read from :func:`at_focus`'s ``information`` (#149);
+    * ``detection_efficiency.<backward|forward>.<axis>``: the fraction of the
+      4 pi position information on the axis collected by a cone of
+      half-angle asin(NA / n_medium) about -z (backward) or +z (forward),
+      the pattern block's ``information_efficiency`` at ``NA`` (on its NA
+      ladder; None off it) (#149);
+    * ``focus.waist_encircled``: the radius [m] of the focal-plane circle
+      through which 1 - e^-2 of the first beam's power passes
+      (:func:`encircled_waist`; from :func:`at_focus` with ``waist``) (#149);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -110,6 +126,30 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
         return result["optical"]["Qsca"] * math.pi * radius**2
     if head == "pattern":
         return _pattern_value(result, tail, NA)
+    if head == "recoil_localization":
+        info = result.get("information")
+        if info is None:
+            raise KeyError("recoil_localization needs the information tensor: use at_focus()")
+        i = "xyz".index(tail)
+        return float(info["total"][i][i]) / HBAR
+    if head == "detection_efficiency":
+        way, _, axis = tail.partition(".")
+        det = result.get("detection")
+        if det is not None and NA is not None:
+            key = (way, round(NA, 12))
+            if key not in det["cache"]:
+                from .pattern import DIRECTIONS
+                det["cache"][key] = information_efficiency(det["fields"], NA, DIRECTIONS[way], result["n_medium"])
+            return float(det["cache"][key]["xyz".index(axis)])
+        pattern = result.get("pattern")
+        if pattern is None:
+            raise KeyError("detection_efficiency needs the pattern block: at_focus(..., want=['pattern'])")
+        if NA is None:
+            raise KeyError(f"{name} needs the collection NA")
+        j = next((k for k, na in enumerate(pattern["NA"]) if abs(na - NA) < 1e-9), None)
+        return None if j is None else float(pattern["information_efficiency"][way][axis][j])
+    if head == "focus":
+        return (result.get("focus") or {}).get(tail)
     if head == "frequency":
         freqs = {m["name"]: m["frequency"] for m in result["modes"] if m.get("frequency")}
         if tail == "max":
@@ -278,7 +318,9 @@ def _pattern_value(result: dict, path: str, NA: float | None) -> float | None:
 
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"stiffness": ("modes",), "pattern": ("pattern",), "cross_section": (), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+_MODELS_OF = {"recoil_localization": ("recoil_heating",), "detection_efficiency": ("pattern",), "focus": ("focus",),
+              "stiffness": ("modes",), "pattern": ("pattern",), "cross_section": (), "recoil_ratio": ("recoil_heating",),
+              "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
               "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
@@ -308,6 +350,160 @@ def compare_reference(entry: dict) -> list[dict]:
                         ratio=None if got is None else got / e["value"], tolerance_rel=e["tolerance_rel"],
                         ok=ok, model=model_of(result, e["quantity"])))
     return out
+
+
+# --- the particle held at a point (#149) ---------------------------------------------------
+
+HBAR = 1.054_571_817e-34  # reduced Planck constant [J s]
+
+
+def at_focus(setup: dict, want=(), r=(0.0, 0.0, 0.0)) -> dict:
+    """What the light does to a particle held at ``r`` (the beams' common focus
+    by default), whatever the forces there: a theory paper that puts the
+    particle at the focus (Maurer et al., #149) does not ask where it would
+    rest, and at a node of a standing wave or for a large sphere there is no
+    stable equilibrium there. No trap is searched.
+
+    Returns ``particle`` (``mass`` [kg]), ``optical`` (``P_sca``, ``P_abs``
+    [W]), ``information``: the information tensor of
+    :func:`levtrap.rates.information_tensors`, ``scattered``, ``incident``,
+    ``cross`` and ``total`` (3x3, sum_f M_f / omega_f [J/m^2]); with
+    ``"pattern"`` in ``want`` the ``pattern`` block at r
+    (:func:`levtrap.solve.pattern_result`); with ``"detection"`` what
+    :func:`information_efficiency` needs for a ``detection_efficiency``
+    quantity (the pattern block's fractions without its whole-sphere grids,
+    which take minutes for a filled objective's beam); with ``"waist"``
+    ``focus``:
+    ``waist_encircled`` of the first beam (:func:`encircled_waist`).
+    ``models`` as a Result's.
+    """
+    from .rates import information_tensors
+    from .solve import _mass, build_fields, pattern_result, read_setup
+
+    s, given, warnings = read_setup(setup)
+    mass = _mass(s["particle"])
+    out: dict[str, Any] = dict(particle=dict(mass=mass), n_medium=float(s["environment"]["medium_index"]),
+                               warnings=warnings, models=[])
+    if "waist" in want:
+        from .beams import single_beam
+        beam = next(f for f in s["trap"]["fields"] if f["kind"] == "beam")
+        out["focus"] = dict(waist_encircled=encircled_waist(single_beam(beam, float(s["environment"]["medium_index"]))))
+        out["models"].append(dict(quantity="focus", model="vswf focal field, Poynting flux", validity="ok", notes=[]))
+        if set(want) == {"waist"}:
+            return out
+    light = build_fields(s, given, mass)
+    r = np.asarray(r, dtype=float)
+    parts = [f.scattering(r) for f in light.optical]
+    if any("k" not in p for p in parts):
+        raise ValueError("a field scatters nothing at this point: no position information")
+    tens = information_tensors(parts, float(s["environment"]["medium_index"]))
+    tens["total"] = tens["scattered"] + tens["incident"] + tens["cross"]
+    out["optical"] = dict(P_sca=sum(p["P_sca"] for p in parts), P_abs=sum(p["P_abs"] for p in parts))
+    out["information"] = {k: np.asarray(v).tolist() for k, v in tens.items()}
+    out["models"].append(dict(quantity="recoil_heating", model="information", validity="ok",
+                              notes=["the particle held at a point; no equilibrium searched"]))
+    if "pattern" in want:
+        out["pattern"] = pattern_result(s, r, light.optical)
+        out["models"].append(dict(quantity="pattern", model="mie", validity="ok", notes=[]))
+    if "detection" in want:
+        out["detection"] = dict(fields=[(f.incident_at(r), f.T) for f in light.optical], cache={})
+    return out
+
+
+def information_efficiency(fields, NA: float, direction, n_medium: float = 1.0) -> np.ndarray:
+    """The fraction of the 4 pi position information on x, y, z that a cone
+    of half-angle asin(NA / n_medium) about ``direction`` collects: the
+    pattern block's ``information_efficiency`` (:func:`levtrap.pattern.pattern_block`)
+    for one NA and one direction, computed the cheaper way of
+    :func:`levtrap.pattern.recoil_information` (the incident beam cut to the
+    particle's order + 2, dF/du = G_u - i k n_u F; #149).
+
+    ``fields``: ``(beam, T)`` pairs, each beam expanded about the particle in
+    the lab orientation (:meth:`levtrap.fields.OpticalField.incident_at`);
+    fields that do not interfere add their information, each weighted by
+    1 / omega as the pattern block weights it. Returns (3,)."""
+    from .pattern import _min_nodes, _na_angles, cone_grid, far_field, sphere_grid
+
+    k_ref = abs(fields[0][0].k_medium)
+    cone, total = np.zeros(3), np.zeros(3)
+    for ibeam, T in fields:
+        T = T.to_type("scattered") if T.type == "total" else T
+        k = abs(ibeam.k_medium)
+        h = (2 * np.pi / k) * 1e-4
+        b = ibeam.set_Nmax(min(ibeam.Nmax, int(np.max(T.Nmax)) + 2))
+        s0, _ = b.scatter(T)
+        N = s0.Nmax
+        A, B = [2 * s0.a[:, 0]], [2 * s0.b[:, 0]]
+        for j in range(3):
+            e = np.zeros(3)
+            e[j] = h
+            sp = b.scatter(T, position=e)[0].set_Nmax(N)
+            sm = b.scatter(T, position=-e)[0].set_Nmax(N)
+            A.append((sp.a[:, 0] - sm.a[:, 0]) / h)
+            B.append((sp.b[:, 0] - sm.b[:, 0]) / h)
+        A, B = np.stack(A, axis=1), np.stack(B, axis=1)
+        nt, nph = _min_nodes(N)
+
+        def info(th, ph, w):
+            Ft, Fp = far_field(A, B, th, ph)
+            n = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)], axis=1)
+            F = np.stack([Ft[:, 0], Fp[:, 0]], axis=1)[:, :, None]       # (npts, 2, 1)
+            G = np.stack([Ft[:, 1:], Fp[:, 1:]], axis=1)                 # (npts, 2, 3)
+            dF = G - 1j * k * n[:, None, :] * F
+            return (w[:, None] * np.sum(np.abs(dF) ** 2, axis=1)).sum(axis=0) * (k_ref / k)
+
+        total += info(*sphere_grid(nt + 1, nph + 2))
+        th, ph, w, _ = cone_grid(direction, _na_angles(NA, n_medium), nt + 1, nph + 2)
+        cone += info(th, ph, w)
+    return cone / total
+
+
+def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16) -> float:
+    """The radius [m] of the circle in the focal plane (z = 0, perpendicular
+    to the beam's axis z in its own frame) through which ``fraction`` of the
+    beam's power passes: P(a) = integral over rho < a of Re(E x H*) . e_z
+    (Maurer et al., App. B 1, Eq. (B14); 1 - e^-2, the Gaussian beam's
+    1/e^2 radius, by default).
+
+    ``beam`` is a regular :class:`levtrap.bsc.Bsc` (a unit beam of
+    :func:`levtrap.beams.single_beam`). In the units of
+    :func:`levtrap.vswf.em_field`, the power through a plane is
+    4 k^2 integral Re(E x H*) . dA (the outgoing far field carries
+    sum |a|^2 + |b|^2 = ``beam.power``), so the limit a -> infinity is the
+    beam's power, which is used for it: an overfilled aperture's focus has
+    Airy rings, whose power converges only slowly with a. The flux is
+    integrated out to k r = 0.8 Nmax (as far as the expansion holds the
+    field): phi on ``nphi`` midpoints (the x-polarised flux has only low harmonics in
+    phi), rho by the midpoint rule on ``nr`` rings, then linear
+    interpolation of the cumulative power."""
+    from .special import combined_index, rtpv2xyzv
+    from .vswf import em_field
+
+    k = abs(beam.k_medium)
+    a, b = beam.a[:, 0], beam.b[:, 0]
+    nz = np.nonzero(np.abs(a) + np.abs(b))[0]
+    n, m = combined_index(nz + 1)
+    target = fraction * beam.power
+    rmax = 0.8 * beam.Nmax / k  # the expansion holds the field out to k r ~ Nmax
+    # one pass over the whole range: the 1 - e^-2 level of an overfilled lens's focus lies near the
+    # plateau of its first dark ring, where a coarse first guess can land on the wrong side
+    rho = (np.arange(nr) + 0.5) * rmax / nr
+    phi = (np.arange(nphi) + 0.5) * 2 * math.pi / nphi
+    R_, P_ = np.meshgrid(rho, phi, indexing="ij")
+    rr, pp = R_.ravel(), P_.ravel()
+    tt = np.full_like(rr, math.pi / 2)
+    E, H = em_field(k * rr, tt, pp, beam.basis, n, m, a[nz], b[nz], calc_h=True)
+    Ex = np.stack(rtpv2xyzv(E[:, 0], E[:, 1], E[:, 2], tt, pp), -1)
+    Hx = np.stack(rtpv2xyzv(H[:, 0], H[:, 1], H[:, 2], tt, pp), -1)
+    Sz = np.real(np.cross(Ex, Hx.conj()))[:, 2].reshape(R_.shape)
+    ring = 4 * k**2 * Sz.mean(axis=1) * 2 * math.pi * rho * (rmax / nr)
+    cum = np.concatenate([[0.0], np.cumsum(ring)])
+    edges = np.arange(nr + 1) * rmax / nr
+    i = int(np.searchsorted(cum, target))
+    if i == 0 or i > nr:
+        raise ValueError("the encircled power does not reach the fraction where the expansion holds the field")
+    w = float(edges[i - 1] + (target - cum[i - 1]) / (cum[i] - cum[i - 1]) * (edges[i] - edges[i - 1]))
+    return w
 
 
 # --- cross-checks between models ------------------------------------------------------------

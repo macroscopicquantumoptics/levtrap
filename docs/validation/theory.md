@@ -77,7 +77,15 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
   (`pattern.at_trap_NA.backward.information.z`, `cross_section.sca`, ...).
 - A curve's `set` (dotted path -> value, e.g. `{"particle.radius": 1.42e-6}`)
   is applied to the case before its sweep, for that curve only, so one case
-  holds curves of several radii, materials or phases (#147, #148).
+  holds curves of several radii, materials, NAs or phases, or the two beams
+  of a standing wave (#147, #148, #149).
+- `"at": "focus"` holds the particle at the beams' common focus instead of
+  at its equilibrium (`levtrap.validation.at_focus`; no trap is searched):
+  `recoil_localization.<axis>` (Lambda_u = T_uu / hbar),
+  `detection_efficiency.<backward|forward>.<axis>` (the information pattern's
+  fraction in a cone of the curve's `collection_NA` about -z or +z) and
+  `focus.waist_encircled` (the focal-plane circle passing 1 - e^-2 of the
+  power) are read this way (#149).
 
 A quantity that `run.py` cannot read yet needs a small addition to
 `levtrap.validation.quantity` first. Note the addition in the entry's

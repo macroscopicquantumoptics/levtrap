@@ -1,0 +1,3345 @@
+{
+  "paper": "P. Maurer, C. Gonzalez-Ballestero, O. Romero-Isart, 'Quantum theory of light interaction with a Lorenz-Mie particle: optical detection and three-dimensional ground-state cooling', arXiv:2212.04838 (v3, the source read here); published as Phys. Rev. A 108, 033714 (2023), doi 10.1103/PhysRevA.108.033714 (named on the arXiv page).",
+  "setup": {
+    "version": 1,
+    "particle": {
+      "radius": 1.55e-07,
+      "material": null,
+      "n": 1.4387494569938157,
+      "k": 0.0,
+      "density": 2200.0,
+      "charge": 0
+    },
+    "environment": {
+      "pressure": 1e-07,
+      "temperature": 300.0,
+      "gas": "air",
+      "medium_index": 1.0
+    },
+    "trap": {
+      "fields": [
+        {
+          "kind": "beam",
+          "id": "L",
+          "wavelength": 1.55e-06,
+          "power": 0.2,
+          "focus": {
+            "kind": "lens",
+            "NA": 0.75,
+            "filling": 10
+          },
+          "mode": {
+            "type": "lg",
+            "indices": [
+              0,
+              0
+            ]
+          },
+          "polarisation": "x",
+          "direction": [
+            0,
+            0,
+            1
+          ],
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "phase": 0.0
+        }
+      ]
+    }
+  },
+  "provenance": {
+    "particle.radius": {
+      "value": "swept: R = (R/lambda0) x 1.55e-6 m; 0.02..0.25 in the insets, up to 2.5 in the main panels",
+      "source": "arXiv:2212.04838v3, Figs. 3, 4, 6, 7, 9 (x axes R/lambda0)",
+      "flag": "stated"
+    },
+    "particle.n": {
+      "value": 1.4387494569938157,
+      "source": "arXiv:2212.04838v3, Table I: epsilon = 2.07 (silica, Malitson 1965); n = sqrt(epsilon); Sec. II: 'single scalar and real relative permittivity', lossless",
+      "flag": "inferred"
+    },
+    "particle.k": {
+      "value": 0.0,
+      "source": "arXiv:2212.04838v3, Sec. II: the sphere is 'homogeneous, isotropic, and lossless', epsilon real",
+      "flag": "stated"
+    },
+    "particle.density": {
+      "value": 2200.0,
+      "source": "arXiv:2212.04838v3, Table I: rho = 2200 kg/m^3 (only enters r0 and the gas rate, not Lambda or eta)",
+      "flag": "stated"
+    },
+    "particle.material": {
+      "value": null,
+      "source": "the paper's own epsilon is used, not levtrap's silica dispersion (n(1550 nm) = 1.444 would give epsilon 2.085)",
+      "flag": "stated"
+    },
+    "environment.medium_index": {
+      "value": 1.0,
+      "source": "arXiv:2212.04838v3, Sec. II: 'The sphere is assumed to be in vacuum, interacting only with electromagnetic fields'",
+      "flag": "stated"
+    },
+    "environment.pressure": {
+      "value": 1e-07,
+      "source": "arXiv:2212.04838v3, Table I: p = 1e-9 mbar = 1e-7 Pa (enters only the gas heating of Figs. 5, 8, 11, not compared)",
+      "flag": "stated"
+    },
+    "environment.temperature": {
+      "value": 300.0,
+      "source": "arXiv:2212.04838v3, Table I: T = 300 K",
+      "flag": "stated"
+    },
+    "environment.gas": {
+      "value": "air",
+      "source": "arXiv:2212.04838v3, Table I: molecular mass m0 = 4.81e-26 kg (air) = 28.97 u; levtrap's 'air' is 28.9644 g/mol",
+      "flag": "inferred"
+    },
+    "trap.fields.0.wavelength": {
+      "value": 1.55e-06,
+      "source": "arXiv:2212.04838v3, Table I: lambda0 = 1550 nm",
+      "flag": "stated"
+    },
+    "trap.fields.0.power": {
+      "value": 0.2,
+      "source": "arXiv:2212.04838v3, Table I: 'P = 200 mW power per laser beam'; Sec. IV A: P is the optical power of the focused field; App. B 1, Eq. (B13): P is the power through the lens (overfilled: P ~ 2 pi eps0 c (f E0)^2 sin^2 theta_NA); levtrap's filled objective also takes the power that passes the aperture",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus.NA": {
+      "value": "0.75 by default; per curve 0.10, 0.25, 0.50, 0.75 (Fig. 3), 0.75 (Figs. 4a, 6, 7), 0.10 (Figs. 3a inset, 4b, 9); swept 0.1..1 in Fig. 2(b)",
+      "source": "arXiv:2212.04838v3, Fig. 3, 4, 6, 9 captions; Sec. IV B, C",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus.kind": {
+      "value": "lens",
+      "source": "arXiv:2212.04838v3, App. B, Eqs. (B1)-(B2): aplanatic lens, Richards-Wolf focus, angular spectrum sqrt(|cos theta|) E_in(f sin theta) (sine condition), plane waves only in the cone theta <= theta_NA (evanescent part neglected, f >> lambda0)",
+      "flag": "stated"
+    },
+    "trap.fields.0.focus.filling": {
+      "value": 10,
+      "source": "arXiv:2212.04838v3, Table I and App. B 1 (after Eq. (B13)): filling factor f0 = w0/(f sin theta_NA) = 10, with E_in = E0 exp(-f^2 sin^2 theta / w0^2) (w0 the 1/e field = 1/e^2 intensity radius); levtrap's filling is the same ratio (beam 1/e^2 radius over aperture radius), and 10 is its upper limit",
+      "flag": "stated"
+    },
+    "trap.fields.0.mode": {
+      "value": "LG00",
+      "source": "arXiv:2212.04838v3, App. B (before Eq. (B5)): 'x-polarized paraxial Gaussian beam of waist w0' incident on the lens",
+      "flag": "stated"
+    },
+    "trap.fields.0.polarisation": {
+      "value": "x",
+      "source": "arXiv:2212.04838v3, Fig. 2(a) caption, App. B: E_in parallel to e_x",
+      "flag": "stated"
+    },
+    "trap.fields.0.direction": {
+      "value": [
+        0,
+        0,
+        1
+      ],
+      "source": "arXiv:2212.04838v3, Fig. 2(a), Sec. IV A: single beam propagating along +z from the left lens",
+      "flag": "stated"
+    },
+    "trap.fields (standing wave)": {
+      "value": "two beams, L along +z and R along -z, both NA_L = NA_R, x-polarised, 200 mW each, R coherent with L at phase Phi",
+      "source": "arXiv:2212.04838v3, Sec. IV A and App. B, Eq. (B12): alpha = alpha^L + alpha^R exp(i Phi); Table I: P per beam",
+      "flag": "stated"
+    },
+    "trap.fields.1.phase": {
+      "value": "Phi = 0, pi/2, pi",
+      "source": "arXiv:2212.04838v3, Sec. IV A: the intensity at the focus scales as cos^2(Phi/2): an antinode at Phi = 0, a node at Phi = pi (Fig. 6 inset I(Phi)). levtrap: two opposing beams both polarised x with equal phases interfere constructively at their common focus (levtrap.optics docstring), so levtrap's phase of R = Phi. Audit note: this fixes Phi = 0 and pi only. For Phi = pi/2 the SIGN matters: the paper's field (exp(-i omega t), beam R times exp(i Phi)) has I(z) ~ 1 + cos(2 k z - Phi), rising towards +z at Phi = pi/2. levtrap's beam amplitude is sqrt(P) exp(i phase) on OTT's coefficients; if levtrap's time convention were exp(+i omega t), phase = +pi/2 would be the paper's -pi/2, the mirror image in z. Lambda_mu is unchanged by that mirror (Figs. 6, 9 are safe), but the left and right lenses of Fig. 7 at Phi = pi/2 would swap (0.31/0.22 for x at R/lambda0 = 0.5). Check the sign of levtrap's standing wave at phase pi/2 before reading a Fig. 7 Phi = pi/2 mismatch as physics",
+      "flag": "inferred"
+    },
+    "particle position": {
+      "value": "at the common focus (the origin), whatever the forces",
+      "source": "arXiv:2212.04838v3, Sec. IV: 'In both cases the equilibrium position of the dielectric sphere is assumed to be at the focus'; the trapping mechanism is left unspecified (Sec. IV), so no gravity field is set and levtrap's own equilibrium must NOT be used",
+      "flag": "stated"
+    },
+    "trap frequency": {
+      "value": "not needed",
+      "source": "arXiv:2212.04838v3, Sec. IV B: Lambda = Gamma/r0^2 does not depend on Omega_mu (nor does eta)",
+      "flag": "stated"
+    }
+  },
+  "conventions": {
+    "paper": "P. Maurer, C. Gonzalez-Ballestero, O. Romero-Isart, 'Quantum theory of light interaction with a Lorenz-Mie particle: optical detection and three-dimensional ground-state cooling', arXiv:2212.04838 (v3, the source read here); published as Phys. Rev. A 108, 033714 (2023), doi 10.1103/PhysRevA.108.033714 (named on the arXiv page).",
+    "recoil_rate": "Gamma_mu (Eq. (19); Eq. (18) is Gamma^+-) is a PHONON heating rate, d<b^dag_mu b_mu>/dt = Gamma_mu [1/s], from Fermi's golden rule over Stokes/anti-Stokes transitions into all modes (the broadband limit, Gamma = Gamma+ = Gamma-). It is the total recoil: scattered photons plus the beam photons, through the photon-phonon couplings of the full Lorenz-Mie eigenmodes (no dipole approximation).",
+    "Lambda": "recoil localization parameter Lambda_mu = Gamma_mu / r0mu^2 with r0mu = sqrt(hbar/(2 M Omega_mu)), so Lambda = 2 M Omega_mu Gamma_mu / hbar [1/(s m^2)], independent of Omega. The figures plot Lambda_mu/(2 pi) in kHz/pm^2: paper Lambda [1/(s m^2)] = plotted value x 2 pi x 1e3 x 1e24 (y_scale 6.2832e27). The 2 pi is a plotting convention (a rate divided by 2 pi as if it were angular), not part of the definition: a levtrap phonon rate must be multiplied by 2 M Omega / hbar and compared with value x 2 pi x 1e27. In levtrap terms (rates.information_heating) Gamma_u = T_uu / (2 M Omega_u), T = sum_f M_f/omega_f [J/m^2], so Lambda_u = T_uu / hbar = M_uu / (hbar omega).",
+    "small_particle_check": "Sec. IV B: for R << lambda0 Lambda_mu ~ (R/lambda0)^6 and the dipole (plane-wave-coupling) result is recovered; in Fig. 3(a) inset the read ratios at R/lambda0 = 0.02-0.05 are y/x = 2.0 and z/x = 6.8, the dipole values 2/5 : 1/5 : 7/5 of a plane wave (this is read off the figure, not a levtrap number). Sec. IV C: standing wave, low NA, Phi = pi: Lambda_{x,y} ~ (R/lambda0)^10 (the dipole couplings vanish at the node) -- but note the text calls Phi = pi the intensity MAXIMUM in point (ii) of Sec. IV C, contradicting Sec. IV A, Fig. 6 inset and the I(Phi) insets of Figs. 6 and 9 (Phi = pi is the node).",
+    "IRP_and_eta": "IRP I_mu(theta_k, phi_k) (Eq. (22); explicit form in App. A 3, Eqs. (A45)-(A46)): the normalised angular distribution (integral over the sphere = 1) of the Stokes/anti-Stokes photons, i.e. of the information about r_mu. Detection efficiency eta^d_mu (Eq. (24)) = integral of I_mu over the cone the collection lens covers. Left lens: the cone of half-angle asin(NA_L) about -z (it is the focusing lens of the +z beam, so it sees backscattered light); right lens: the cone asin(NA_R) about +z. theta_k from +z, phi_k from +x. In levtrap this is the pattern block's information_efficiency (|dF/du|^2 integrated over a cone, as a fraction of the 4 pi information) with the cone about backward (-z) or forward (+z): to be checked in stage 2 that levtrap's information pattern counts the beam photons as the paper's S G does.",
+    "n_bar_and_gas": "eta^e = Gamma/(Gamma + Gamma^g), Gamma^g = 0.619 r0^2 p 6 pi R^2 sqrt(8 kB T m0 / pi) / hbar^2 (Eq. (26), Beresnev); n_bar = (1/sqrt(eta) - 1)/2 with eta = eta^d eta^e (ideal feedback). Not compared (Figs. 5, 8, 11 n_bar): depends on that gas formula, not levtrap's.",
+    "waist": "Fig. 2(b) waist w: the radius of the focal-plane circle passing 1 - e^-2 (86 %) of the power (App. B 1, Eq. (B14)), single beam, f0 = 10.",
+    "P_sca": "the paper never uses P_sca or a dipole recoil formula with P_sca; its rates come straight from the coupling rates. No factor of 4 issue (#139) can enter through P_sca here.",
+    "power": "E_in(r,t) = E_in(r) exp(-i omega t) + c.c. (App. B), P = power of one beam through its lens (Eq. (B13)); two beams carry 2 x 200 mW.",
+    "units": "SI; R/lambda0 dimensionless with lambda0 = 1550 nm in vacuum; eta dimensionless."
+  },
+  "curve_keys": {
+    "set": "dotted setup paths set before the sweep (the curve's own NA or standing-wave pair); run.py must apply them",
+    "at": "'focus': the particle is held at the origin (the common focus), not at levtrap's equilibrium",
+    "collection_NA": "NA of the collecting lens for detection_efficiency (cone about -z for backward/left, +z for forward/right)"
+  },
+  "quantity_additions_needed": [
+    "recoil_localization.<axis>: Lambda_u = Gamma_u / r0u^2 = 2 M Omega_u Gamma_u / hbar = T_uu / hbar [1/(s m^2)], T the information tensor sum_f M_f/omega_f of rates.information_tensors (no trap frequency needed), evaluated with the particle at the focus",
+    "detection_efficiency.<backward|forward>.<axis>: the pattern block's information_efficiency fraction for a cone of collection_NA about -z (backward, left lens) or +z (forward, right lens), at the focus",
+    "focus.waist_encircled: radius of the focal-plane circle passing 1 - e^-2 of the beam's power, for the filled aplanatic lens",
+    "run.py: apply a curve's 'set' overrides to the setup before the sweep, and solve with the particle fixed at the focus ('at': 'focus') instead of at its equilibrium (Fig. 3 at large R and Fig. 6/9 at Phi = pi have no stable equilibrium there)"
+  ],
+  "curves": [
+    {
+      "source": "Fig. 3(a), single beam, NA = 0.75 (blue)",
+      "file": "fig3a_lambda_x_NA075.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.32 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 52 px above zero (1.38 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(a), single beam, NA = 0.50 (green)",
+      "file": "fig3a_lambda_x_NA050.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.5
+      },
+      "at": "focus",
+      "tolerance_rel": 0.04,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.32 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 76 px above zero (1.38 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(a), single beam, NA = 0.25 (orange)",
+      "file": "fig3a_lambda_x_NA025.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.25
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.32 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 134 px above zero (1.38 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(a), single beam, NA = 0.10 (pink)",
+      "file": "fig3a_lambda_x_NA010.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.32 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 50 px above zero (1.38 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(b), single beam, NA = 0.75 (blue)",
+      "file": "fig3b_lambda_y_NA075.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.05,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.29 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 63 px above zero (1.23 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(b), single beam, NA = 0.50 (green)",
+      "file": "fig3b_lambda_y_NA050.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.5
+      },
+      "at": "focus",
+      "tolerance_rel": 0.04,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.29 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 95 px above zero (1.23 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(b), single beam, NA = 0.25 (orange)",
+      "file": "fig3b_lambda_y_NA025.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.25
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.29 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 159 px above zero (1.23 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(b), single beam, NA = 0.10 (pink)",
+      "file": "fig3b_lambda_y_NA010.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.29 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 51 px above zero (1.23 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(c), single beam, NA = 0.75 (blue)",
+      "file": "fig3c_lambda_z_NA075.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.05,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.19 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 63 px above zero (2.76 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(c), single beam, NA = 0.50 (green)",
+      "file": "fig3c_lambda_z_NA050.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.5
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.19 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 55 px above zero (2.76 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(c), single beam, NA = 0.25 (orange)",
+      "file": "fig3c_lambda_z_NA025.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.25
+      },
+      "at": "focus",
+      "tolerance_rel": 0.05,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.19 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 67 px above zero (2.76 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(c), single beam, NA = 0.10 (pink)",
+      "file": "fig3c_lambda_z_NA010.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.19 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 55 px above zero (2.76 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(a), standing wave, NA_L = NA_R = 0.75, Phi = 0 (pink)",
+      "file": "fig6a_lambda_x_phi0.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 50 px above zero (4.20 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(a), standing wave, NA_L = NA_R = 0.75, Phi = pi/2 (blue)",
+      "file": "fig6a_lambda_x_phi_pi2.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.04,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 94 px above zero (4.20 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(a), standing wave, NA_L = NA_R = 0.75, Phi = pi (orange)",
+      "file": "fig6a_lambda_x_phi_pi.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 52 px above zero (4.20 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(b), standing wave, NA_L = NA_R = 0.75, Phi = 0 (pink)",
+      "file": "fig6b_lambda_y_phi0.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 54 px above zero (3.62 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(b), standing wave, NA_L = NA_R = 0.75, Phi = pi/2 (blue)",
+      "file": "fig6b_lambda_y_phi_pi2.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.05,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 62 px above zero (3.62 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(b), standing wave, NA_L = NA_R = 0.75, Phi = pi (orange)",
+      "file": "fig6b_lambda_y_phi_pi.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.00 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 50 px above zero (3.62 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(c), standing wave, NA_L = NA_R = 0.75, Phi = 0 (pink)",
+      "file": "fig6c_lambda_z_phi0.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.31 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 50 px above zero (5.35 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 6(c), standing wave, NA_L = NA_R = 0.75, Phi = pi/2 (blue)",
+      "file": "fig6c_lambda_z_phi_pi2.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.31 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 112 px above zero (5.35 kHz/pm^2 per px), 2.7 %; rounded up. Audit before any run: the V-tip point at 2.2433 (55 px) was removed, which set the earlier 0.06; the tolerance follows the rule from the points that remain"
+    },
+    {
+      "source": "Fig. 6(c), standing wave, NA_L = NA_R = 0.75, Phi = pi (orange)",
+      "file": "fig6c_lambda_z_phi_pi.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.31 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 56 px above zero (5.35 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(a), standing wave, NA_L = NA_R = 0.10, Phi = 0 (pink)",
+      "file": "fig9a_lambda_x_phi0.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.05,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.40 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 63 px above zero (1.98 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(a), standing wave, NA_L = NA_R = 0.10, Phi = pi/2 (blue)",
+      "file": "fig9a_lambda_x_phi_pi2.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.40 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 51 px above zero (1.98 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(a), standing wave, NA_L = NA_R = 0.10, Phi = pi (orange)",
+      "file": "fig9a_lambda_x_phi_pi.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.04,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.40 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 90 px above zero (1.98 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(b), standing wave, NA_L = NA_R = 0.10, Phi = 0 (pink)",
+      "file": "fig9b_lambda_y_phi0.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 57 px above zero (1.92 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(b), standing wave, NA_L = NA_R = 0.10, Phi = pi/2 (blue)",
+      "file": "fig9b_lambda_y_phi_pi2.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.06,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 50 px above zero (1.92 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(b), standing wave, NA_L = NA_R = 0.10, Phi = pi (orange)",
+      "file": "fig9b_lambda_y_phi_pi.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 107 px above zero (1.92 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(c), standing wave, NA_L = NA_R = 0.10, Phi = 0 (pink)",
+      "file": "fig9c_lambda_z_phi0.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 105 px above zero (4.47 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(c), standing wave, NA_L = NA_R = 0.10, Phi = pi/2 (blue)",
+      "file": "fig9c_lambda_z_phi_pi2.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 144 px above zero (4.47 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 9(c), standing wave, NA_L = NA_R = 0.10, Phi = pi (orange)",
+      "file": "fig9c_lambda_z_phi_pi.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.1,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.03,
+      "tolerance_why": "line centre +-1.5 px, axis calibration +-0.5 px (worst tick residual 0.20 px), x calibration through a slope <= 0.6 px/px +-0.6 px: 3 px in all, over the lowest point, 132 px above zero (4.47 kHz/pm^2 per px); rounded up"
+    },
+    {
+      "source": "Fig. 3(a) inset, single beam, NA = 0.10, mu = x",
+      "file": "fig3a_inset_lambda_x_NA010.csv",
+      "quantity": "recoil_localization.x",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.11,
+      "tolerance_why": "log axis at 35.5 px per decade: line centre +-1 px and calibration +-0.25 px are +-8.4 %; the x calibration (+-0.5 px, 0.0014 decade, at the grid lines) through the slope 6 is 0.0086 decade, 2.0 %: 10.4 %, rounded up to 11 %. Audit before any run: the first budget took 0.001 decade x 6 as 0.6 % (it is 1.4 %) and the grid-line columns to 0.35 px; corrected from readability alone"
+    },
+    {
+      "source": "Fig. 3(a) inset, single beam, NA = 0.10, mu = y",
+      "file": "fig3a_inset_lambda_y_NA010.csv",
+      "quantity": "recoil_localization.y",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.11,
+      "tolerance_why": "log axis at 35.5 px per decade: line centre +-1 px and calibration +-0.25 px are +-8.4 %; the x calibration (+-0.5 px, 0.0014 decade, at the grid lines) through the slope 6 is 0.0086 decade, 2.0 %: 10.4 %, rounded up to 11 %. Audit before any run: the first budget took 0.001 decade x 6 as 0.6 % (it is 1.4 %) and the grid-line columns to 0.35 px; corrected from readability alone"
+    },
+    {
+      "source": "Fig. 3(a) inset, single beam, NA = 0.10, mu = z",
+      "file": "fig3a_inset_lambda_z_NA010.csv",
+      "quantity": "recoil_localization.z",
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 6.283185307179586e+27,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.11,
+      "tolerance_why": "log axis at 35.5 px per decade: line centre +-1 px and calibration +-0.25 px are +-8.4 %; the x calibration (+-0.5 px, 0.0014 decade, at the grid lines) through the slope 6 is 0.0086 decade, 2.0 %: 10.4 %, rounded up to 11 %. Audit before any run: the first budget took 0.001 decade x 6 as 0.6 % (it is 1.4 %) and the grid-line columns to 0.35 px; corrected from readability alone"
+    },
+    {
+      "source": "Fig. 2(b), single beam, f0 = 10",
+      "file": "fig2b_waist.csv",
+      "quantity": "focus.waist_encircled",
+      "sweep": "trap.fields.0.focus.NA",
+      "x_scale": 1.0,
+      "y_scale": 1.55e-06,
+      "at": "focus",
+      "tolerance_rel": 0.04,
+      "tolerance_why": "line centre +-1.5 px and calibration +-0.5 px over the smallest w (0.51, 68 px) is 3 %; at NA 0.15 the steep line moves 0.3 px of x calibration into ~3 px of y over 450 px (<1 %); 4 % covers both"
+    },
+    {
+      "source": "Fig. 4(a), left lens, mu = x (printed values)",
+      "file": "fig4a_eta_x_left.csv",
+      "quantity": "detection_efficiency.backward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.167,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.03), 16.7 %"
+    },
+    {
+      "source": "Fig. 4(a), right lens, mu = x (printed values)",
+      "file": "fig4a_eta_x_right.csv",
+      "quantity": "detection_efficiency.forward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 4(a), left lens, mu = y (printed values)",
+      "file": "fig4a_eta_y_left.csv",
+      "quantity": "detection_efficiency.backward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.084,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.06), 8.3 %"
+    },
+    {
+      "source": "Fig. 4(a), right lens, mu = y (printed values)",
+      "file": "fig4a_eta_y_right.csv",
+      "quantity": "detection_efficiency.forward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 4(a), left lens, mu = z (printed values)",
+      "file": "fig4a_eta_z_left.csv",
+      "quantity": "detection_efficiency.backward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.019,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.27), 1.9 %"
+    },
+    {
+      "source": "Fig. 4(a), right lens, mu = z (printed values)",
+      "file": "fig4a_eta_z_right.csv",
+      "quantity": "detection_efficiency.forward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.75
+      },
+      "at": "focus",
+      "tolerance_rel": 0.5,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the value it is largest for (0.01; 2e-3 alone would give 25 %), 50.0 %"
+    },
+    {
+      "source": "Fig. 4(b), left lens, mu = x (printed values)",
+      "file": "fig4b_eta_x_left.csv",
+      "quantity": "detection_efficiency.backward.x",
+      "collection_NA": 0.1,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.25,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the value it is largest for (2e-5; it sets the bound, 7e-6 gives 7 %), 25.0 %"
+    },
+    {
+      "source": "Fig. 4(b), right lens, mu = x (printed values)",
+      "file": "fig4b_eta_x_right.csv",
+      "quantity": "detection_efficiency.forward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 4(b), left lens, mu = y (printed values)",
+      "file": "fig4b_eta_y_left.csv",
+      "quantity": "detection_efficiency.backward.y",
+      "collection_NA": 0.1,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.25,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the value it is largest for (2e-5; it sets the bound, 7e-6 gives 7 %), 25.0 %"
+    },
+    {
+      "source": "Fig. 4(b), right lens, mu = y (printed values)",
+      "file": "fig4b_eta_y_right.csv",
+      "quantity": "detection_efficiency.forward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 4(b), left lens, mu = z (printed values)",
+      "file": "fig4b_eta_z_left.csv",
+      "quantity": "detection_efficiency.backward.z",
+      "collection_NA": 0.1,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.5,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.01), 50.0 %"
+    },
+    {
+      "source": "Fig. 4(b), right lens, mu = z (printed values)",
+      "file": "fig4b_eta_z_right.csv",
+      "quantity": "detection_efficiency.forward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields.0.focus.NA": 0.1
+      },
+      "at": "focus",
+      "tolerance_rel": 0.167,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the value it is largest for (0.03; it sets the bound, 5e-3 gives 10 %), 16.7 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, left lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi0_left.csv",
+      "quantity": "detection_efficiency.backward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, right lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi0_right.csv",
+      "quantity": "detection_efficiency.forward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, left lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi0_left.csv",
+      "quantity": "detection_efficiency.backward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, right lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi0_right.csv",
+      "quantity": "detection_efficiency.forward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, left lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi0_left.csv",
+      "quantity": "detection_efficiency.backward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.028,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.18), 2.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = 0, right lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi0_right.csv",
+      "quantity": "detection_efficiency.forward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.028,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.18), 2.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, left lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi_pi2_left.csv",
+      "quantity": "detection_efficiency.backward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, right lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi_pi2_right.csv",
+      "quantity": "detection_efficiency.forward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, left lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi_pi2_left.csv",
+      "quantity": "detection_efficiency.backward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, right lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi_pi2_right.csv",
+      "quantity": "detection_efficiency.forward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.056,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.09), 5.6 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, left lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi_pi2_left.csv",
+      "quantity": "detection_efficiency.backward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.025,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.20), 2.5 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi/2, right lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi_pi2_right.csv",
+      "quantity": "detection_efficiency.forward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 1.5707963267948966,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.039,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.13), 3.8 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, left lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi_pi_left.csv",
+      "quantity": "detection_efficiency.backward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.063,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.08), 6.2 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, right lens, mu = x (printed values)",
+      "file": "fig7_eta_x_phi_pi_right.csv",
+      "quantity": "detection_efficiency.forward.x",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.063,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.08), 6.2 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, left lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi_pi_left.csv",
+      "quantity": "detection_efficiency.backward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.025,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.20), 2.5 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, right lens, mu = y (printed values)",
+      "file": "fig7_eta_y_phi_pi_right.csv",
+      "quantity": "detection_efficiency.forward.y",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.025,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.20), 2.5 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, left lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi_pi_left.csv",
+      "quantity": "detection_efficiency.backward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.032,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.16), 3.1 %"
+    },
+    {
+      "source": "Fig. 7, Phi = pi, right lens, mu = z (printed values)",
+      "file": "fig7_eta_z_phi_pi_right.csv",
+      "quantity": "detection_efficiency.forward.z",
+      "collection_NA": 0.75,
+      "sweep": "particle.radius",
+      "x_scale": 1.55e-06,
+      "y_scale": 1.0,
+      "set": {
+        "trap.fields": [
+          {
+            "kind": "beam",
+            "id": "L",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 0.0
+          },
+          {
+            "kind": "beam",
+            "id": "R",
+            "wavelength": 1.55e-06,
+            "power": 0.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75,
+              "filling": 10
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x",
+            "direction": [
+              0,
+              0,
+              -1
+            ],
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "phase": 3.141592653589793,
+            "coherent_with": "L"
+          }
+        ]
+      },
+      "at": "focus",
+      "tolerance_rel": 0.032,
+      "tolerance_why": "the printed digits: half a unit of the last printed digit over the smallest value (0.16), 3.1 %"
+    }
+  ]
+}

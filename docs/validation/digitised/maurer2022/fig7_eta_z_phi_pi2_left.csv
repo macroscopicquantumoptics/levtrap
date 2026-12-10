@@ -1,0 +1,10 @@
+# Fig. 7 of arXiv:2212.04838v3: detection efficiency eta^d_z printed in the lower left corner = the left lens (NA 0.75, collecting about -z); standing wave of two x-polarised beams, NA_L = NA_R = 0.75, Phi = pi/2 (the row of the figure); columns R/lambda0 = 0.01, 0.50, 1.00, 2.24, 2.33. (The caption names I_z, but the figure has blocks for x, y and z.)
+# read by eye from the numbers printed in the sub-panels (no digitiser: they are text), checked on a 2x Lanczos enlargement of the PNG
+# values as printed (2 decimals); assumed rounded to the printed digit
+# read by a Claude Code session, 2026-12-09
+R_over_lambda0,eta_d
+0.01,0.28
+0.5,0.24
+1,0.20
+2.24,0.22
+2.33,0.46

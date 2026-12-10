@@ -1355,21 +1355,34 @@
       "citation": {
         "authors": "P. Maurer, C. Gonzalez-Ballestero, O. Romero-Isart",
         "title": "Quantum theory of light interaction with a Lorenz-Mie particle: optical detection and three-dimensional ground-state cooling",
-        "journal": "arXiv:2212.04838",
-        "doi": null,
+        "journal": "Phys. Rev. A 108, 033714 (2023)",
+        "doi": "10.1103/PhysRevA.108.033714",
         "arxiv": "2212.04838",
-        "metadata_source": "checked against the paper (arXiv version)"
+        "metadata_source": "authors and title from the paper's first page (arXiv:2212.04838v3); journal, article number, year and DOI as named on its arXiv page (case.json, 'paper')"
       },
       "compares": "the 60 detection efficiencies printed in Fig. 4 (three axes, both lenses, five radii, NA 0.75 and 0.10) and the radii of Lambda_mu's local minimum (2.24) and maximum (2.33) at NA 0.75 (p. 9)",
       "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
-      "folder": null,
-      "script": "tests/test_theory_papers.py",
+      "folder": "maurer2022",
+      "script": [
+        "tests/test_theory_papers.py",
+        "examples/validation/run.py maurer2022"
+      ],
       "status": "partly",
       "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024: not the pupil's convergence (issue #157), as they do not change with the beam's order, but the extrema's steepness, eta moving by about 0.01 per 0.001 in R/lambda0 (at 2.242, inside the printed 2.24, four of the five misses there agree); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5).",
       "needed": [
         "Fig. 3 and Figs. 5-11 curves, digitised"
       ],
-      "levtrap_model": "the filled objective with filling f0 = 10, the sphere at the focus; levtrap.pattern's information and rates.information_heating; examples/validation/maurer_2022.py"
+      "levtrap_model": "the filled objective with filling f0 = 10, the sphere at the focus; levtrap.pattern's information and rates.information_heating; examples/validation/maurer_2022.py",
+      "digitised_status": "fail",
+      "digitised_why": "Read from arXiv:2212.04838v3. 28 of 64 curves agree, 550 of 776 points. Lambda agrees at NA 0.75 and 0.50 (median levtrap/paper 1.000-1.011; 5 of 6 curves within 2-6 %, Fig. 3(c) NA 0.75 at 7.3 % at one point) and for the NA 0.75 standing wave at every Phi (Fig. 6, median 0.988-1.007; 7 of 9 curves). At NA 0.10 levtrap is systematically low (Fig. 3 and Fig. 9 medians 0.934-0.948, the inset 0.92-0.94) and at NA 0.25 high (medians 1.012-1.043): levtrap's 10x-overfilled objective is not converged at BscPmGauss's default Nmax 100 at low NA (its focal intensity per watt moves by about +7 to +10 % at NA 0.10, +3 to +4 % at NA 0.25 and -1.3 % at NA 0.75 going to Nmax 160-220), so the NA 0.10 deficit is at least partly levtrap's. The printed efficiencies agree mostly to a few %; misses are at single points (R/lambda0 = 2.24 near a resonance, the 2-digit Fig. 7 values). Fig. 2(b) disagrees by up to 56 %: the 1 - e^-2 level falls on the plateau of the first dark ring, where levtrap's first lobe holds 84 % (Airy: 83.8 %), so its 86.5 % circle lies beyond that ring; the paper's w (k NA w = 3.1-3.2) is on the ring, as if its P(infinity) were taken at a few lambda. The standing wave's sign at Phi = pi/2 is the paper's (intensity rising towards +z).",
+      "digitised_compares": "the recoil localization parameter Lambda_mu = Gamma_mu / r0^2 against R/lambda0 for a single beam at NA 0.10-0.75 (Fig. 3 and its inset) and for standing waves at Phi = 0, pi/2, pi with NA 0.75 (Fig. 6) and 0.10 (Fig. 9); the detection efficiencies printed in Figs. 4 and 7 (left and right lens, x, y, z); the focal waist of Fig. 2(b); 64 curves, 776 points, the particle held at the focus",
+      "digitised_tolerance": "from how precisely each figure can be read (3-6 % for the Lambda curves, 11 % for the log-scale inset, 4 % for Fig. 2(b)) or half the last printed digit for the printed efficiencies (1.9-50 %); written in case.json and committed before any run",
+      "digitised_needed": [
+        "levtrap's filled objective converged in Nmax at NA 0.10 and 0.25, then this entry run again",
+        "how the paper's Fig. 2(b) took the limit P(a -> infinity) of Eq. (B14)"
+      ],
+      "digitised_levtrap_model": "the particle held at the focus (levtrap.validation.at_focus, no trap search): recoil_localization.<axis> = T_uu / hbar from rates.information_tensors (beam photons, scattered photons and their interference); detection_efficiency.<backward|forward>.<axis>, the information pattern's fraction in a cone of collection_NA about -z or +z (validation.information_efficiency, equal to the pattern block's); focus.waist_encircled from the Poynting flux of the beam's focal field (validation.encircled_waist); added for #149, with run.py's curve 'set' and 'at'",
+      "checked": "2026-12-10"
     },
     {
       "id": "gonzalez_ballestero2019",
