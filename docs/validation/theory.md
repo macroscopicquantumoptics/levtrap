@@ -38,7 +38,7 @@ each paper has its own issue, and its entry in
 | Focused-beam forces: Maia Neto and Nussenzveig, Mazolli et al. | #147 | not read |
 | Mie-resonant particles in a tweezer: Lepeshov et al. 2023 | #148 | not read |
 | Recoil beyond the dipole: Maurer et al. | #149 | not read |
-| Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | not read |
+| Cavity cooling by coherent scattering: Gonzalez-Ballestero et al. 2019 | #150 | disagrees ([`digitised/gonzalez_ballestero2019`](digitised/gonzalez_ballestero2019/case.json)): 2 of 26 curves agree (gas damping, dispersive shift); the paper's fitted elliptical paraxial tweezer cannot be set up in levtrap, and its Fig. 3(a) displacements differ in sign (x, y) and by a factor near 2 (the paper looks low against its own photon momentum flux along z); Fig. 9(c) and Fig. 12 wait for trap-displacement noise |
 
 "Not read" means that no input and no figure has been read yet: the session
 that set up this method could not reach arXiv or the publishers. Each entry
@@ -59,6 +59,14 @@ Each curve in `case.json` names a `quantity`, a `sweep` and its CSV:
 - `sweep` set to `"position"` compares a force against the offset from the
   focus (`force.z`, `force.x`). The case is solved once, and the force is
   read along the trap's own axis through the equilibrium.
+- `set` ({dotted path: value}) changes the case for one curve before its
+  sweep: a figure drawn at another phase, power or pressure.
+- `sweep_angle: [a, b]` makes the swept path a unit vector at angle x from
+  axis a toward axis b, e.g. a cavity axis `[sin Theta, cos Theta, 0]` with
+  `["y", "x"]`.
+- `cavity.photons` and `cavity.dispersive_shift` read the cavity block's own
+  numbers; `cavity_shift.<axis>` is how far the cavity moves the equilibrium
+  (the case solved with it minus without it, #150).
 
 A quantity that `run.py` cannot read yet, such as an information radiation
 pattern for #149, needs a small addition to

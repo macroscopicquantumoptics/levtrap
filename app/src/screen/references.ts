@@ -366,10 +366,10 @@ export const THEORY: TheoryCheck[] = [
     "id": "gonzalez_ballestero2019",
     "issue": 150,
     "cite": "Gonzalez-Ballestero et al., Phys. Rev. A 100, 013805 (2019)",
-    "compares": "the couplings g_x, g_y, g_z against the particle's place along the cavity's standing wave, the cooling rates against detuning, and the final occupations of their worked examples, including kappa below the trap frequency",
-    "tolerance": "from how precisely each figure can be read, written in case.json before computing",
+    "compares": "26 digitised curves and printed numbers of Sec. IV (Table I parameters, R = 50 nm, 0.5 W at 1.55 um, Theta = 10 deg, delta' = 2pi x 400 kHz): the trap frequencies (Eq. 92, Fig. 6a), recoil rates (Table II), gas damping (Eq. 93), couplings g_x, g_y, g_z against phi (Fig. 4a) and Theta (Fig. 4b), the cavity's displacement of the equilibrium and its photons against phi (Fig. 3a), the dispersive shift (p. 11), the cooling rates (Fig. 6b) and the occupations against detuning at phi = pi/4 and pi/2 (Fig. 9a,b)",
+    "tolerance": "from how precisely each figure or printed number can be read (0.27 % to 12.5 %), written in case.json and committed before the first run",
     "script": "examples/validation/run.py gonzalez_ballestero2019",
-    "status": "not read",
-    "why": "arXiv and the publishers were not reachable from the session that added this entry, so no figure is digitised and no input is read yet."
+    "status": "fail",
+    "why": "Only the gas damping (0.4 %) and the dispersive shift (0.5 %) agree. The paper's tweezer is a paraxial elliptical Gaussian fitted to measured frequencies (W_t = 1.08 um, A_x = 1.03, A_y = 0.89, Gouy phase dropped), which levtrap cannot set up: levtrap's vector focus of that waist gives Omega_x, Omega_y, Omega_z 0.875, 0.873, 1.19 of the paper's, and through them the couplings (g_z 0.78), recoil (z 0.64), cooling rates (0.72 to 0.96), occupations (1.14 to 1.37) and photons (0.90 to 0.98) part. The cavity's static displacement of the equilibrium (Fig. 3a) is opposite in sign along x and y, and its size is 2.0 to 2.4 times the paper's along x and y and 1.3 times along z; corrected for the trap frequencies and the tweezer's E0^2 the force is about 1.8 to 2.0 times the paper's on all three axes. Along z the momentum flux of the photons leaving the cavity, 2 kappa hbar k n / (m Omega_z^2), gives 59 nm for levtrap's numbers (levtrap 52 nm) but 92 nm for the paper's own (paper 40 nm), so the paper's Fig. 3(a) looks low by about 2; the x, y sign is not yet traced through its Appendix A."
   }
 ];
