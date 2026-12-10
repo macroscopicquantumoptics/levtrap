@@ -44,8 +44,8 @@ jobs:
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
-          base() { TIMINGS_COMMIT="$BASE_SHA" node scripts/pyodide_check.mjs base-dist/*.whl --json base.json --timings-only > /dev/null; }
-          now() { node scripts/pyodide_check.mjs dist/*.whl --json now.json > /dev/null; }
+          base() { TIMINGS_COMMIT="$BASE_SHA" node scripts/pyodide_check.mjs base-dist/*.whl --json base.json --timings-only | tail -1; }
+          now() { node scripts/pyodide_check.mjs dist/*.whl --json now.json | tail -1; }
           base
           # a slowdown is measured again, both commits, before it fails the job
           python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
@@ -64,19 +64,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # levtrap from the source trees, not installed, so that each run imports the one it names
+      # levtrap from a source tree, not installed: scripts/timings.py imports the one LEVTRAP_SRC names
       - run: pip install "numpy>=1.24"
       - name: The base commit's source
         id: base
         run: scripts/ci_base.sh "${{ github.event.pull_request.base.sha || github.event.before }}" source
-      - run: PYTHONPATH=src python scripts/timings.py --json now.json
+      - run: python scripts/timings.py --json now.json
       - name: Within 20 % of the base commit, on this machine
         if: steps.base.outputs.sha != ''
         env:
           BASE_SHA: ${{ steps.base.outputs.sha }}
         run: |
-          base() { PYTHONPATH="$RUNNER_TEMP/base/src" TIMINGS_COMMIT="$BASE_SHA" python scripts/timings.py --json base.json > /dev/null; }
-          now() { PYTHONPATH=src python scripts/timings.py --json now.json > /dev/null; }
+          base() { LEVTRAP_SRC="$RUNNER_TEMP/base/src" TIMINGS_COMMIT="$BASE_SHA" python scripts/timings.py --json base.json | tail -2; }
+          now() { python scripts/timings.py --json now.json | tail -2; }
           base
           python scripts/timing_gate.py base.json now.json --summary "$GITHUB_STEP_SUMMARY" || {
             echo "::notice::slower than the base commit: measuring both again"

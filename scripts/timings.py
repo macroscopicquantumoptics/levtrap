@@ -25,7 +25,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests" / "fixtures"), str(ROOT / "scripts")]
+# LEVTRAP_SRC: another levtrap's source to time (CI's base commit, scripts/ci_base.sh), else this one's
+SRC = pathlib.Path(os.environ.get("LEVTRAP_SRC") or ROOT / "src").resolve()
+sys.path[:0] = [str(SRC), str(ROOT / "tests" / "fixtures"), str(ROOT / "scripts")]
 
 from calibration import calibration_seconds  # noqa: E402
 from record_solve_regression import FIXTURE, fresh, machine  # noqa: E402
@@ -116,6 +118,11 @@ def main(argv: list[str]) -> int:
         print(f"{name:24s} {t:7.2f} s", flush=True)
     if "--json" in argv:
         out = pathlib.Path(argv[argv.index("--json") + 1])
+        import levtrap
+
+        if pathlib.Path(levtrap.__file__).resolve().parent != SRC / "levtrap":
+            raise SystemExit(f"timed {levtrap.__file__}, not the levtrap in {SRC}")
+        print(f"levtrap from {SRC}")
         out.write_text(json.dumps(dict(runtime="native", machine=machine(), commit=commit(),
                                        calibration=calibration_seconds(),
                                        times={n: t for n, _, _, t in rows}), indent=1) + "\n")
