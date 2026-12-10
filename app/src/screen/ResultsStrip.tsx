@@ -187,6 +187,11 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           Stable
         </span>
       )}
+      {status?.state === "failed" && (
+        <span className="pa-engine" role="alert" title={`The engine did not start: ${status.error}`} data-testid="strip-engine">
+          ⚠ Engine
+        </span>
+      )}
       {trust && (
         <button type="button" className="pa-trust" data-tone={trust.tone} title={trust.title} data-testid="strip-trust" onClick={trust.onOpen}>
           {trust.tone === "checked" ? "✓ " : "≠ "}

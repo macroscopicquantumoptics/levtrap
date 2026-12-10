@@ -42,6 +42,7 @@ import styles from "./Screen.module.css";
 import "./prototype/prototype.css"; // PROTOTYPE
 import { PrototypeSwitcher } from "./prototype/PrototypeSwitcher.tsx"; // PROTOTYPE
 import { Checks } from "./prototype/Checks.tsx"; // PROTOTYPE
+import { EnvButton } from "./prototype/EnvButton.tsx"; // PROTOTYPE
 import { cardsOn, useVariant } from "./prototype/variant.ts"; // PROTOTYPE
 
 export interface ScreenProps {
@@ -370,7 +371,7 @@ function ScreenBody({ engine }: ScreenProps) {
   // PROTOTYPE (A): the setup on screen is a preset nobody has edited: say what it was checked against
   const trustPreset = presetForSetup(setup);
   const trustBadge = trustPreset ? presetBadge(trustPreset) : null;
-  const trust = trustBadge && trustBadge.tone !== "pending" ? { text: trustBadge.text, tone: trustBadge.tone, title: trustBadge.title, onOpen: () => setChecking(true) } : null;
+  const trust = trustBadge && trustBadge.tone !== "pending" ? { text: trustBadge.tone === "checked" ? "Checked" : "Differs", tone: trustBadge.tone, title: trustBadge.title, onOpen: () => setChecking(true) } : null;
   const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: overlay ? dockH + 2 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
 
   return (
@@ -421,7 +422,7 @@ function ScreenBody({ engine }: ScreenProps) {
           <div className={styles.corner}>
             {play}
             <AddField setup={setup} onEdit={edit} />
-            <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
+            {variant === "A" ? <EnvButton parts={parts} selected={selected} onSelect={select} /> : <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />}
           </div>
         )}
         {/* on a phone the motion is one tap away too, in the scene's free lower left corner (#113) */}

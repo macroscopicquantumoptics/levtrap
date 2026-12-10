@@ -179,7 +179,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         {rest.length > 0 && (
           <span className="proto-more">
             <button type="button" className={styles.tab} aria-expanded={moreOpen} data-testid="proto-more-plots" onClick={() => setMoreOpen((o) => !o)}>
-              More plots
+              More
               <Icon name="chevron" size={12} />
             </button>
             {moreOpen && (

@@ -734,3 +734,83 @@
   margin: 6px 0 0;
   color: var(--text-muted);
 }
+
+/* ---- A: the Environment button, in the format of Add field ---- */
+.pa-env {
+  padding: 0 12px 0 9px;
+  color: var(--text);
+  font-weight: 500;
+}
+.pa-env[aria-pressed="true"] {
+  border-color: var(--select);
+  background: var(--select-soft);
+}
+
+/* ---- A: the strip is as wide as its table; a warning goes under the table, not beside it ---- */
+[data-variant="A"]:not([data-cards]) [data-testid="results"] {
+  display: flex !important;
+  flex-direction: column;
+  width: auto;
+}
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="verdict"] {
+  max-width: 380px;
+  margin: 0 20px 12px;
+  padding: 8px 0 0 !important;
+  border: 0 !important;
+  border-top: 1px solid var(--border) !important;
+}
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="side"] {
+  align-self: flex-start;
+  margin: 0 20px 8px !important;
+}
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="side"]:empty {
+  display: none;
+}
+/* the corner frequency of a liquid under the stiffness, not beside it */
+[data-variant="A"] [data-testid="results"] [class*="numbers"] [class*="also"] {
+  display: block;
+}
+[data-variant="A"] section[aria-label="Results"] {
+  min-width: 420px;
+}
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="numbers"] {
+  align-self: flex-start;
+  margin: 0 !important;
+}
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="verdict"] {
+  align-self: flex-start;
+}
+[data-variant="A"] [data-testid^="stiffness-"] [class*="value"] {
+  display: block;
+}
+
+/* ---- A: the plots row is as wide as the table; the engine's status is a tag in the title row, only when it failed ---- */
+[data-variant="A"] [data-testid="engine-status"] {
+  display: none !important;
+}
+.pa-engine {
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: help;
+}
+[data-variant="A"] section[aria-label="Results"] > [class*="bar"] {
+  width: 0;
+  min-width: 100%;
+  gap: 4px;
+}
+[data-variant="A"] section[aria-label="Results"] > [class*="bar"] [role="tab"] svg,
+[data-variant="A"] section[aria-label="Results"] > [class*="bar"] .proto-more svg {
+  display: none;
+}
+[data-variant="A"] section[aria-label="Results"] > [class*="bar"] [role="tab"] {
+  padding: 0 9px;
+}
+
+[data-variant="A"]:not([data-cards]) [data-testid="results"] > [class*="numbers"] {
+  justify-content: start;
+}
