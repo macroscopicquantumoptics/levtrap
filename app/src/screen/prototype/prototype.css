@@ -554,16 +554,6 @@
 [data-variant="A"] button[data-part][data-selected] [class*="labelSummary"] {
   display: inline;
 }
-/* the inspector: a helper sentence under an input is one line; hover for the rest */
-[data-variant="A"] [class*="fieldNote"] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-}
-[data-variant="A"] [class*="fieldNote"]:hover {
-  -webkit-line-clamp: unset;
-}
 /* the camera presets: Fit stays, Along and Side go (the scene can still be turned by hand) */
 [data-variant="A"] [data-testid="view-along"],
 [data-variant="A"] [data-testid="view-side"] {
@@ -576,7 +566,7 @@
   align-items: center;
   gap: 10px;
   justify-self: center;
-  width: 360px;
+  width: 240px;
   max-width: 100%;
   height: 38px;
   padding: 0 12px;
@@ -620,4 +610,57 @@
   .proto-spot {
     width: auto;
   }
+}
+
+/* ---- A: the scene runs behind the narrow strip; with a plot open the dock is a row again ---- */
+[data-overlay] > [class*="stage"] {
+  grid-row: 1 / span 2;
+}
+[data-overlay] > [class*="stage"] > [class*="corner"] {
+  bottom: calc(var(--proto-dock-h, 0px) + 12px);
+}
+[data-overlay] > [class*="dock"] {
+  pointer-events: none;
+}
+[data-overlay] > [class*="dock"] > section {
+  pointer-events: auto;
+}
+
+/* Spotlight: no descriptions under the results */
+[data-spotlight] [class*="where"] {
+  display: none;
+}
+
+
+/* ---- A: sub-descriptions show only on hover ---- */
+/* the helper sentence under an input, and the asides under an inspector's buttons: shown while the pointer is over what they sit in */
+[data-variant="A"] [class*="fieldNote"],
+[data-variant="A"] p[class*="aside"] {
+  display: none;
+}
+[data-variant="A"] :hover > [class*="fieldNote"],
+[data-variant="A"] :hover > p[class*="aside"] {
+  display: block;
+}
+/* the line under a part's name in the inspector ("A focused laser beam") */
+[data-variant="A"] p[class*="kind"] {
+  display: none;
+}
+[data-variant="A"] [class*="titles"]:hover p[class*="kind"] {
+  display: block;
+}
+/* the grey line under a menu entry (File, Show) */
+[data-variant="A"] [class*="menuNote"] {
+  display: none;
+}
+[data-variant="A"] [class*="menuItem"]:hover [class*="menuNote"],
+[data-variant="A"] [class*="menuItem"]:focus-visible [class*="menuNote"] {
+  display: block;
+}
+/* the description under a plot in "More plots" */
+.proto-more-menu small {
+  display: none;
+}
+.proto-more-menu button:hover small {
+  display: block;
 }

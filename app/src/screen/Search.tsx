@@ -11,7 +11,7 @@ import styles from "./Search.module.css";
 
 const KIND: Record<Entry["kind"], string> = { input: "Input", output: "Result", plot: "Plot", action: "Action" };
 
-export function Search({ open, entries, onGo, onClose }: { open: boolean; entries: Entry[]; onGo(entry: Entry): void; onClose(): void }) {
+export function Search({ open, entries, onGo, onClose, spotlight = false }: { open: boolean; entries: Entry[]; onGo(entry: Entry): void; onClose(): void; spotlight?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -30,23 +30,27 @@ export function Search({ open, entries, onGo, onClose }: { open: boolean; entrie
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      {open && <Body entries={entries} onGo={onGo} />}
+      {open && <Body entries={entries} onGo={onGo} spotlight={spotlight} />}
     </dialog>
   );
 }
 
-function Body({ entries, onGo }: { entries: Entry[]; onGo(entry: Entry): void }) {
+function Body({ entries, onGo, spotlight }: { entries: Entry[]; onGo(entry: Entry): void; spotlight: boolean }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const found = useMemo(() => search(entries, query), [entries, query]);
+  // PROTOTYPE (A, like Spotlight): before anything is typed, some suggestions are already listed
+  const found = useMemo(
+    () => (spotlight && !query.trim() ? [...entries.filter((e) => e.kind === "output").slice(0, 5), ...entries.filter((e) => e.kind === "plot").slice(0, 3)] : search(entries, query)),
+    [entries, query, spotlight],
+  );
   const active = Math.min(index, Math.max(0, found.length - 1));
   return (
-    <div className={styles.body}>
+    <div className={styles.body} data-spotlight={spotlight || undefined}>
       <input
         autoFocus
         className={styles.input}
         type="search"
-        placeholder="Find an input, a result, a plot or an action: radius, recoil, Γ/Ω, sweep, share link…"
+        placeholder={spotlight ? "Search" : "Find an input, a result, a plot or an action: radius, recoil, Γ/Ω, sweep, share link…"}
         aria-label="Search"
         aria-controls="search-results"
         aria-activedescendant={found.length ? `search-${found[active].id}` : undefined}

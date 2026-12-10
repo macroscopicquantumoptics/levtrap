@@ -340,8 +340,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
       {trim ? (
         <button type="button" className={`${ui.island} proto-spot`} aria-label="Search everything" data-testid="search-spot" onClick={onSearch}>
           <Icon name="search" />
-          <span>Search inputs, results, plots, actions</span>
-          <kbd>{mod} K</kbd>
+          <span>Search</span>
         </button>
       ) : (
         viewNode

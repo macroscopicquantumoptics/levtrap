@@ -29,7 +29,7 @@ export interface Box {
   width: number;
   height: number;
   /** px kept free on each side (islands, inspector) */
-  inset: { top: number; right: number; bottom: number; left: number };
+  inset: { top: number; right: number; bottom: number; left: number; /** PROTOTYPE: where the corner items (scale bar, axes, Sketch | To scale) sit from the bottom, when not at `bottom` */ cornerBottom?: number };
 }
 
 // --- vectors ---------------------------------------------------------------

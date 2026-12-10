@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Engine } from "../engine/client.ts";
 import type { Pattern, Setup } from "../engine/types.ts";
 import { engineMismatch } from "../engine/build.ts";
@@ -142,7 +142,22 @@ function ScreenBody({ engine }: ScreenProps) {
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
   const variant = useVariant(); // PROTOTYPE
+  // PROTOTYPE (A): the strip is narrower than the screen, so the scene runs behind it; the scene keeps clear of the strip's height
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [dockH, setDockH] = useState(0);
+  useEffect(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setDockH(el.offsetHeight));
+    ro.observe(el);
+    setDockH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [variant]);
   const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  // PROTOTYPE (A): no labels on the drawing (the parts row lists the parts), and Fit shows the whole system with the lens, which only the Sketch scale can do
+  useEffect(() => {
+    setShow((x) => (x.labels === (variant !== "A") && !x.toScale ? x : { ...x, labels: variant !== "A", toScale: false }));
+  }, [variant]);
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
   const radiated = useAnswer(setup, engine, params.recorded, ["pattern"], show.pattern, "scene:pattern");
   const movable = Boolean(answer.result?.stable && answer.result.equilibrium && answer.result.modes.some((m) => (m.stiffness ?? 0) > 0));
@@ -348,10 +363,11 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const inspectorOpen = Boolean(part);
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen && variant !== "C" ? 344 : 14, bottom: 14, left: 14 };
+  const overlay = variant === "A" && !narrow && !tab;
+  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen && variant !== "C" ? 344 : 14, bottom: overlay ? dockH + 2 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
 
   return (
-    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen" data-variant={variant} data-cards={cardsOn(variant) || undefined}>
+    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen" data-variant={variant} data-cards={cardsOn(variant) || undefined} data-overlay={overlay || undefined} style={overlay ? ({ "--proto-dock-h": `${dockH}px` } as React.CSSProperties) : undefined}>
       <div className={styles.stage}>
         <Scene
           setup={setup}
@@ -456,7 +472,7 @@ function ScreenBody({ engine }: ScreenProps) {
         </div>
       )}
 
-      <div className={styles.dock}>
+      <div className={styles.dock} ref={dockRef}>
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
           variant={variant}
@@ -544,7 +560,7 @@ function ScreenBody({ engine }: ScreenProps) {
         }}
       />
 
-      <Search open={searching} entries={searching ? searchEntries(setup, answer.result) : []} onClose={() => setSearching(false)} onGo={go} />
+      <Search spotlight={variant === "A"} open={searching} entries={searching ? searchEntries(setup, answer.result) : []} onClose={() => setSearching(false)} onGo={go} />
       {found && (
         <Tour
           key={found.id}
