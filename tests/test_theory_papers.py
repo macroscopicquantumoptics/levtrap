@@ -26,10 +26,6 @@ import maurer_2022 as MAU  # noqa: E402
 #: about 2.5 minutes in all: CI runs it, ``pytest -m "not slow"`` skips it locally
 pytestmark = pytest.mark.slow
 
-#: #147: a pupil cut off while the Gaussian is at 39 % of its peak is point-matched at Nmax 100, and the
-#: beam is not converged there: levtrap's force tends to the paper's own Eqs. 4-8 as Nmax grows
-#: (q/a = 1.125, beta = 18.8: 3.6e-4 off at Nmax 100, 2.9e-4 at 160, 5e-5 at 240)
-HARD_APERTURE = "levtrap's point-matched beam of a hard-edged pupil is not converged at Nmax 100 (#157)"
 
 
 # --- #147: Maia Neto & Nussenzveig, EPL 50, 702 (2000) ---------------------------------------
@@ -57,10 +53,7 @@ def test_maia_neto_a_soft_pupil_is_the_papers_expansion(qa):
     assert mn_case(beta, 5.0).Q(qa)[0] == pytest.approx(MN.paper_Q(qa, beta, gamma2=5.0), abs=1e-5)
 
 
-@pytest.mark.parametrize("beta", [
-    pytest.param(18.8, marks=pytest.mark.xfail(strict=False, reason=HARD_APERTURE + ": 0.0887 against 0.088 +- 0.0005")),
-    pytest.param(28.4, marks=pytest.mark.xfail(strict=False, reason=HARD_APERTURE + ": 0.0867 against 0.086 +- 0.0005")),
-])
+@pytest.mark.parametrize("beta", [18.8, 28.4])
 def test_maia_neto_largest_backward_efficiency(beta):
     qm, _ = mn_case(beta).backward_maximum()
     assert qm == pytest.approx(MN.PRINTED_QM[beta], abs=MN.QM_TOLERANCE)
@@ -154,17 +147,17 @@ def maurer_eta(na: float, r: float) -> dict:
 
 
 #: Fig. 4's numbers levtrap does not reproduce to the printed digit, with what it gives. At NA 0.75 and
-#: R/lambda0 = 2.24, 2.33 (sharp extrema of the Fabry-Perot oscillation) the hard-edged pupil (f0 = 10)
-#: is not converged: from Nmax 100 to 160 every value there moves toward the paper's (#147).
+#: R/lambda0 = 2.24, 2.33 (sharp extrema of the Fabry-Perot oscillation) the misses are the hard-edged
+#: pupil (f0 = 10): the pupil projection of #157 moved every one of them toward the paper's value, and
+#: four cells there now agree. The NA 0.1 misses are within twice the tolerance, except the likely misprint.
 MAURER_MISSES = {
-    (0.75, 1.00, "yR"): (0.3725, ""),
-    (0.75, 2.24, "xL"): (0.1023, ""), (0.75, 2.24, "yL"): (0.1027, ""), (0.75, 2.24, "zL"): (0.3674, ""),
-    (0.75, 2.24, "xR"): (0.3358, ""), (0.75, 2.24, "yR"): (0.3372, ""), (0.75, 2.24, "zR"): (0.0776, ""),
-    (0.75, 2.33, "yL"): (0.6362, ""), (0.75, 2.33, "xR"): (0.1148, ""), (0.75, 2.33, "yR"): (0.1037, ""),
-    (0.10, 0.01, "xL"): (4.7e-5, ""),
-    (0.10, 2.24, "xL"): (2.2e-5, ""),
-    (0.10, 2.24, "yL"): (2.0e-5, "; the paper's 2e-3 is 100 times its neighbours', likely a misprint"),
-    (0.10, 2.33, "xR"): (0.5084, ""), (0.10, 2.33, "yR"): (0.4773, ""),
+    (0.75, 2.24, "xL"): (0.107, ""), (0.75, 2.24, "yL"): (0.1062, ""), (0.75, 2.24, "zL"): (0.3508, ""),
+    (0.75, 2.24, "xR"): (0.3299, ""), (0.75, 2.24, "zR"): (0.08114, ""),
+    (0.75, 2.33, "yL"): (0.6326, ""),
+    (0.10, 0.01, "xL"): (4.695e-5, ""),
+    (0.10, 2.24, "xR"): (0.378, ""), (0.10, 2.24, "yR"): (0.4454, ""),
+    (0.10, 2.24, "yL"): (1.96e-5, "; the paper's 2e-3 is 100 times its neighbours', likely a misprint"),
+    (0.10, 2.33, "xR"): (0.5147, ""), (0.10, 2.33, "yL"): (4.658e-5, ""), (0.10, 2.33, "yR"): (0.483, ""),
 }
 
 

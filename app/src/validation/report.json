@@ -92,7 +92,7 @@
    "checks": [
     {
      "title": "Focused-beam force: Maia Neto and Nussenzveig 2000",
-     "text": "On the axis of a filled objective (water, polystyrene, 78°, γ² = 0.99; #147), the paper's own partial-wave expansion, coded from the paper, gives its printed numbers (`test_maia_neto_eqs_4_to_8_give_the_printed_maximum`). With a soft pupil levtrap's axial efficiency is that expansion to 1e-5 at every offset (`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). The largest backward efficiency misses the printed 0.088 and 0.086 (±0.0005): levtrap gives 0.0887 and 0.0867. Its beam of a pupil cut at 39 % of its peak is not converged at Nmax 100 (#157); with more terms it tends to the paper's (`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees (`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
+     "text": "On the axis of a filled objective (water, polystyrene, 78°, γ² = 0.99; #147), the paper's own partial-wave expansion, coded from the paper, gives its printed numbers (`test_maia_neto_eqs_4_to_8_give_the_printed_maximum`). With a soft pupil levtrap's axial efficiency is that expansion to 1e-5 at every offset (`test_maia_neto_a_soft_pupil_is_the_papers_expansion`). With the paper's pupil, cut at 39 % of the Gaussian's peak, the largest backward efficiency is the printed 0.088 and 0.086 (±0.0005): levtrap gives 0.0883 and 0.0861, now that the pupil's field is projected onto the multipoles (#157) (`test_maia_neto_largest_backward_efficiency`). Where the maximum and the equilibrium lie agrees (`test_maia_neto_where_the_maximum_and_the_equilibrium_are`; [`maia_neto_2000.py`](../../examples/validation/maia_neto_2000.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
     },
     {
      "title": "Silicon in a dark trap: Lepeshov et al. 2023",
@@ -100,7 +100,7 @@
     },
     {
      "title": "Recoil beyond the dipole: Maurer et al. 2022",
-     "text": "A silica sphere of any size at the focus of an overfilled lens (#149). Of the 60 detection efficiencies Fig. 4 prints, levtrap gives 45 to the printed digit, and all but two up to R/λ0 = 1 (`test_maurer_fig4_detection_efficiency`). At NA 0.75 and R/λ0 = 2.24 and 2.33, on the Fabry–Pérot extrema, 9 miss by up to 0.04; the beam of the cut pupil is not converged there either, and more terms move them toward the paper's. At NA 0.1, two forward ones miss by 0.01 and two of order 1e-5 by up to 0.8 of a unit; a third, printed 2e-3 among neighbours near 1e-5, looks misprinted (levtrap: 2e-5). The recoil's minimum at R/λ0 = 2.24 and maximum at 2.33 are levtrap's, ±0.01, along all three axes (`test_maurer_fig3_extrema_of_the_recoil`; [`maurer_2022.py`](../../examples/validation/maurer_2022.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
+     "text": "A silica sphere of any size at the focus of an overfilled lens (#149). Of the 60 detection efficiencies Fig. 4 prints, levtrap gives 47 to the printed digit, and all but one up to R/λ0 = 1 (`test_maurer_fig4_detection_efficiency`). At NA 0.75 and R/λ0 = 2.24 and 2.33, on the Fabry–Pérot extrema, 6 miss by up to 0.024; projecting the cut pupil's field (#157) moved each toward the paper's. At NA 0.1, four forward ones miss by up to 0.01 and two of order 1e-5 by up to 0.7 of a unit; a seventh, printed 2e-3 among neighbours near 1e-5, looks misprinted (levtrap: 2e-5). The recoil's minimum at R/λ0 = 2.24 and maximum at 2.33 are levtrap's, ±0.01, along all three axes (`test_maurer_fig3_extrema_of_the_recoil`; [`maurer_2022.py`](../../examples/validation/maurer_2022.py), [`test_theory_papers.py`](../../tests/test_theory_papers.py))."
     },
     {
      "title": "Cavity cooling: Gonzalez-Ballestero et al. 2019",
@@ -456,7 +456,7 @@
    "script": "tests/test_theory_papers.py",
    "script_path": "tests/test_theory_papers.py",
    "status": "partly agrees",
-   "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+   "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's Q_m is 0.0883 and 0.0861 against 0.088 and 0.086, since the pupil's field is projected onto the multipoles (issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
    "id": "lepeshov2023",
@@ -480,7 +480,7 @@
    "script": "tests/test_theory_papers.py",
    "script_path": "tests/test_theory_papers.py",
    "status": "partly agrees",
-   "why": "45 of the 60 efficiencies and both extrema on all three axes agree. 10 misses are at NA 0.75, 9 of them at R/lambda0 = 2.24 and 2.33, where the hard-edged pupil's beam is not converged (more terms move them toward the paper); 5 are at NA 0.1, one of them a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
+   "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024 (projecting the hard-edged pupil's field, issue #157, moved each toward the paper); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
   },
   {
    "id": "gonzalez_ballestero2019",

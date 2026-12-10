@@ -340,7 +340,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's Q_m is 0.0883 and 0.0861 against 0.088 and 0.086, since the pupil's field is projected onto the multipoles (issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
     "id": "lepeshov2023",
@@ -360,7 +360,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "half a unit in the last printed digit; +-0.01 in R/lambda0 for the extrema (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "45 of the 60 efficiencies and both extrema on all three axes agree. 10 misses are at NA 0.75, 9 of them at R/lambda0 = 2.24 and 2.33, where the hard-edged pupil's beam is not converged (more terms move them toward the paper); 5 are at NA 0.1, one of them a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
+    "why": "47 of the 60 efficiencies and both extrema on all three axes agree. 6 misses are at NA 0.75 and R/lambda0 = 2.24 and 2.33, the Fabry-Perot extrema, by up to 0.024 (projecting the hard-edged pupil's field, issue #157, moved each toward the paper); 7 are at NA 0.1, within twice the tolerance except a likely misprint in the paper (2e-3 among neighbours near 1e-5)."
   },
   {
     "id": "gonzalez_ballestero2019",
