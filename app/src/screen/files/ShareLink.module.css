@@ -46,7 +46,7 @@
   min-width: 0;
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--scene);
   color: var(--text);
   font-family: var(--font-mono);

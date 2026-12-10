@@ -22,6 +22,18 @@ here.
 
 ### Added
 
+- The screen after a walkthrough of the three tasks of #137 (#200–#205):
+  a **Find the limit** button beside Diameter, Power and Wavelength opens
+  Sweep set to that input; the drawer's tabs are bordered, with icons, and a
+  greyed tab says why at once; **Pin to compare** and **Unpin** share one
+  place, the compare line names the inputs that changed, and each ratio is
+  coloured by its direction; Depth carries a weak · solid · very deep tag
+  (10 and 100 k_BT); the material's sources sit behind an ⓘ, Show in the
+  scene is three icon toggles, the strip has one status, and the beam's icon
+  is a light wave; a visible **Start over** (Undo takes it back), and one
+  view island (Show, Fit, Along, Side); squarer corners, every radius
+  through a token.
+
 - The particle's n and k from a table: a page of the refractiveindex.info
   database, searched in the app, or your own measurement pasted or opened
   from a file (Particle → "n, k from refractiveindex.info or a

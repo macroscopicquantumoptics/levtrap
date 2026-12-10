@@ -31,7 +31,7 @@ test("a check's links lead to their file on main", () => {
 test("the report has every group, a link behind every check, and a tone for every paper", () => {
   assert.deepEqual(
     REPORT.groups.map((x) => x.id),
-    ["codes", "theory", "paper"],
+    ["codes", "theory", "paper", "papers"],
   );
   for (const c of REPORT.groups.flatMap((x) => x.checks)) {
     assert.ok(pieces(c.text, REPO).some((x) => x.kind === "link"), c.title);
@@ -51,6 +51,6 @@ test("the theory papers (#151) are in the report, each with its script and a bad
   assert.ok(REPORT.theory.length > 0);
   for (const t of REPORT.theory) {
     assert.ok(t.script.startsWith(t.script_path), t.id);
-    assert.ok(["agrees", "disagrees", "untested"].includes(theoryTone(t)), t.id);
+    assert.ok(["agrees", "partly", "disagrees", "untested"].includes(theoryTone(t)), t.id);
   }
 });

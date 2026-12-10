@@ -6,9 +6,10 @@
  * difference, "+12.0 nm"; a verdict as unchanged, or what it was. A number
  * that reads the same at the three figures shown is "same".
  */
-import type { Result } from "../engine/types.ts";
+import type { Result, Setup } from "../engine/types.ts";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { shownFrequency } from "./answer.ts";
+import { canonical, partsOf } from "./model.ts";
 
 /** "ratio": now / pinned, "×1.46". "delta": now − pinned, "+12.0 nm". */
 export type Way = "ratio" | "delta";
@@ -133,4 +134,48 @@ export function verdictChange(now: Result | null, then: Result | null): Change {
   const a = verdictWord(now);
   const b = verdictWord(then);
   return a === b ? { text: "verdict unchanged", same: true } : { text: `verdict changed: was ${b}`, same: false };
+}
+
+/** Which way a change went: up, down, or neither (same, or only "was …"). Higher frequencies and depth hold the particle firmer (#201). */
+export function changeDirection(change: Change): "up" | "down" | null {
+  if (change.same) return null;
+  const t = change.text;
+  if (t.startsWith("×")) {
+    const r = Number(t.slice(1));
+    return r > 1 ? "up" : r < 1 ? "down" : null;
+  }
+  if (t.startsWith("+")) return "up";
+  if (t.startsWith("−")) return "down";
+  return null;
+}
+
+/** A part's key values as pieces: "1064 nm · 200 mW" → ["1064 nm", "200 mW"]. */
+const pieces = (summary: string) => summary.split(" · ");
+
+/**
+ * What differs between the pinned setup and the one on screen (#201), in the
+ * parts' own words: "1064 nm → 1550 nm", "Beam 2 added". The first two, and
+ * how many more; "other inputs" when only something no label shows differs;
+ * null when nothing does.
+ */
+export function setupChanges(then: Setup, now: Setup): string | null {
+  const before = new Map(partsOf(then).map((p) => [p.id, p]));
+  const after = partsOf(now);
+  const out: string[] = [];
+  for (const p of after) {
+    const old = before.get(p.id);
+    before.delete(p.id);
+    if (!old || old.kind !== p.kind) {
+      out.push(`${p.name} added`);
+      continue;
+    }
+    if (old.summary === p.summary) continue;
+    const a = pieces(old.summary);
+    const b = pieces(p.summary);
+    if (a.length !== b.length) out.push(`${p.name} changed`);
+    else a.forEach((x, i) => x !== b[i] && out.push(`${x} → ${b[i]}`));
+  }
+  for (const p of before.values()) out.push(`${p.name} removed`);
+  if (!out.length) return canonical(then) === canonical(now) ? null : "other inputs";
+  return out.length > 2 ? `${out.slice(0, 2).join(", ")} and ${out.length - 2} more` : out.join(", ");
 }

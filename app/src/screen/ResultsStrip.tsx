@@ -6,8 +6,8 @@ import { busyText } from "../engine/download.ts";
 import type { Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
-import { headlineChanges, rowChanges, verdictChange, type Change } from "./compare.ts";
-import { DEPTH_MEANING, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
+import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
+import { DEPTH_MEANING, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
 import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
@@ -76,7 +76,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
 
   return (
     <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
-      {pinned && <CompareBar pinned={pinned} result={result} onUnpin={onUnpin} />}
+      {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
       <div className={styles.numbers}>
         {result?.liquid &&
           // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
@@ -141,6 +141,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           }
           also={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${depthKelvin(result.depth.K)}` : undefined}
           meaning={DEPTH_MEANING}
+          tag={result && result.stable ? depthScale(result.depth.kT) : undefined}
           change={head?.depth}
           open={open === "depth"}
           onOpen={(o) => setOpen(o ? "depth" : null)}
@@ -150,7 +151,6 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
 
       <Verdict
         v={v}
-        saved={saved}
         link={
           notice?.kind === "pending" && notice.ticket ? (
             <a className={styles.link} href={issueUrl(notice.ticket)} target="_blank" rel="noreferrer">
@@ -165,24 +165,34 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       />
 
       <div className={styles.side}>
-        {onPin && (
-          <button
-            type="button"
-            className={`${ui.button} ${styles.pin}`}
-            data-testid="pin"
-            disabled={pinned?.same}
-            title={pinned?.same ? "This setup is the pinned one" : pinned ? "Pin this setup instead, to compare with it" : "Pin this setup, then compare its numbers as you edit"}
-            aria-label={pinned?.same ? "This setup is pinned" : pinned ? "Pin this setup instead" : "Pin this setup to compare with"}
-            onClick={onPin}
-          >
+        {/* Pin and Unpin: one button in one place (#201) */}
+        {pinned && onUnpin ? (
+          <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin" title="Stop comparing with the pinned setup" onClick={onUnpin}>
             <Icon name="pin" />
-            <span className={styles.pinLabel}>Pin</span>
+            <span className={styles.pinLabel}>Unpin</span>
           </button>
+        ) : (
+          onPin &&
+          !pinned && (
+            <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="pin" aria-pressed="false" aria-label="Pin to compare" title="Pin this setup, then compare its numbers as you edit" onClick={onPin}>
+              <Icon name="pin" />
+              <span className={styles.pinLabel}>Pin to compare</span>
+            </button>
+          )
         )}
+        {/* one status: computing, the engine loading, or a saved result shown until it is computed again (#203) */}
         {pending && (
-          <span className={styles.busy} data-testid="busy">
+          <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : "Computing the result for this setup; the numbers shown are the last ones")}>
             <span className={styles.spinner} aria-hidden="true" />
-            {loading ? busyText(status) : "Computing"}
+            {saved ? (
+              <span className={styles.savedTag} data-testid="saved-result" title={saved}>
+                Saved result
+              </span>
+            ) : loading ? (
+              busyText(status)
+            ) : (
+              "Computing"
+            )}
           </span>
         )}
         <button
@@ -226,8 +236,9 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
 
 /**
  * The line that says what the numbers are compared with (#120): the pinned
- * setup's name, whether the verdict changed, and Unpin. One line; on a
- * phone the name is cut short, never Unpin.
+ * setup's name, the inputs that differ from it (#201), whether the verdict
+ * changed, and Pin this instead. One line; on a phone the name is cut short.
+ * Unpin is where Pin was, beside More.
  */
 /**
  * The depth as a temperature, under its k_BT on a tile: in whole kelvin (#180), but past a million
@@ -237,7 +248,8 @@ function depthKelvin(K: number): string {
   return Math.abs(K) >= 1e6 ? formatSI(K, "K") : formatKelvin(K);
 }
 
-function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Result | null; onUnpin?(): void }) {
+function CompareBar({ pinned, setup, result, onPin }: { pinned: Pinned; setup: Setup; result: Result | null; onPin?(): void }) {
+  const differs = pinned.same ? null : setupChanges(pinned.setup, setup);
   let status: { text: string; changed?: boolean } | null;
   if (pinned.same) status = { text: "the setup on screen" };
   else if (pinned.pending) status = { text: "computing it" };
@@ -257,6 +269,12 @@ function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Resul
         <strong className={styles.compareName} data-testid="pinned-name" title={pinned.name}>
           {pinned.name}
         </strong>
+        {differs && (
+          <span className={styles.compareDiff} data-testid="pinned-differs" title={`Changed since pinned: ${differs}`}>
+            {" · "}
+            {differs}
+          </span>
+        )}
         {status && (
           <span className={styles.compareStatus} data-changed={status.changed || undefined} data-testid="pinned-verdict">
             {" · "}
@@ -264,9 +282,16 @@ function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Resul
           </span>
         )}
       </span>
-      {onUnpin && (
-        <button type="button" className={styles.link} data-testid="unpin" aria-label="Unpin the pinned setup" onClick={onUnpin}>
-          Unpin
+      {onPin && (
+        <button
+          type="button"
+          className={`${styles.link} ${styles.repin}`}
+          data-testid="pin"
+          disabled={pinned.same}
+          title={pinned.same ? "This setup is the pinned one" : "Pin this setup instead, to compare with it"}
+          onClick={onPin}
+        >
+          Pin this instead
         </button>
       )}
     </div>
@@ -276,7 +301,7 @@ function CompareBar({ pinned, result, onUnpin }: { pinned: Pinned; result: Resul
 /** How a number changed from the pinned setup's, small under it (#120). */
 function ChangeNote({ change, id }: { change: Change; id: string }) {
   return (
-    <span className={styles.change} data-same={change.same || undefined} data-testid={`${id}-change`} title="Change from the pinned setup">
+    <span className={styles.change} data-same={change.same || undefined} data-dir={changeDirection(change) ?? undefined} data-testid={`${id}-change`} title="Change from the pinned setup">
       {change.text}
     </span>
   );
@@ -289,7 +314,7 @@ function ChangeNote({ change, id }: { change: Change; id: string }) {
  * spiral verdict took 300 px, 39 %, of a 320 × 760 phone; folded, 95 px). A verdict with a link keeps
  * it in sight, unfolded.
  */
-function Verdict({ v, link, saved }: { v: VerdictText; link: ReactNode; saved: string | null }) {
+function Verdict({ v, link }: { v: VerdictText; link: ReactNode }) {
   const [unfolded, setUnfolded] = useState(false);
   const [first, after] = firstSentence(v.text);
   const rest = (
@@ -320,13 +345,6 @@ function Verdict({ v, link, saved }: { v: VerdictText; link: ReactNode; saved: s
     <div className={styles.verdict} data-tone={v.tone} data-unfolded={unfolded || undefined} data-testid="verdict" role="status">
       <span className={styles.mark} aria-hidden="true" />
       <p className={styles.sentences}>
-        {saved && (
-          <>
-            <span className={styles.savedTag} data-testid="saved-result" title={saved}>
-              Saved result
-            </span>{" "}
-          </>
-        )}
         <span className={styles.headline}>{first}</span>
         {folds ? (
           <>
@@ -354,6 +372,8 @@ interface FigureProps {
   also?: string;
   /** what it means, in one plain sentence: the hover text, and the explanation's first sentence (#113) */
   meaning: string;
+  /** where the value sits on a scale, beside the label (the depth's weak · solid · very deep, #202) */
+  tag?: { tone: string; word: string; title: string };
   /** the change from the pinned setup's value (#120) */
   change?: Change;
   open: boolean;
@@ -366,7 +386,7 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -382,7 +402,14 @@ function Figure({ id, label, value, unit, also, meaning, change, open, onOpen, e
         onClick={() => onOpen(!open)}
         title={meaning}
       >
-        <span className={styles.label}>{label}</span>{" "}
+        <span className={styles.label}>
+          {label}
+          {tag && (
+            <span className={styles.scaleTag} data-tone={tag.tone} title={tag.title} data-testid={`${id}-scale`}>
+              <span className={styles.scaleWord}>{tag.word}</span>
+            </span>
+          )}
+        </span>{" "}
         <span className={styles.value}>
           <span className={styles.figure} data-empty={value === "—" || undefined}>
             {value}

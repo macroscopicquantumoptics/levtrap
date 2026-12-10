@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Result } from "../engine/types.ts";
+import type { BeamField, Result } from "../engine/types.ts";
 import { formatSI } from "../lib/format.ts";
-import { changeOf, changesOf, headlineChanges, rowChanges, verdictChange, verdictWord } from "./compare.ts";
+import { changeDirection, changeOf, changesOf, headlineChanges, rowChanges, setupChanges, verdictChange, verdictWord } from "./compare.ts";
+import { withField } from "./model.ts";
 import { secondaryNumbers } from "./explain.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
@@ -96,4 +97,24 @@ test("the numbers behind the headline ones compare by id; a row the pinned setup
   assert.deepEqual(paul.get("mathieu-q"), { text: "new", same: false });
   const shown = rowChanges([{ id: "dynamics", value: "held above 1 mbar" }], [{ id: "dynamics", value: "spirals out below 1 mbar" }]);
   assert.deepEqual(shown.get("dynamics"), { text: "was spirals out below 1 mbar", same: false });
+});
+
+test("the compare line names the input that changed (#201)", () => {
+  const tweezer = PRESETS.find((p) => p.id === "tweezer")!.setup;
+  const counterSetup = PRESETS.find((p) => p.id === "counter")!.setup;
+  assert.equal(setupChanges(tweezer, tweezer), null);
+  const longer = withField<BeamField>(tweezer, 0, { wavelength: 1.55e-6 });
+  assert.equal(setupChanges(tweezer, longer), "1064 nm → 1550 nm");
+  const both = withField<BeamField>(longer, 0, { power: 0.4 });
+  assert.equal(setupChanges(tweezer, both), "1064 nm → 1550 nm, 200 mW → 400 mW");
+  assert.match(setupChanges(tweezer, counterSetup)!, /Beam 2 added/);
+});
+
+test("a change has a direction: up, down, or none (#201)", () => {
+  assert.equal(changeDirection({ text: "×1.46", same: false }), "up");
+  assert.equal(changeDirection({ text: "×0.470", same: false }), "down");
+  assert.equal(changeDirection({ text: "+12.0 nm", same: false }), "up");
+  assert.equal(changeDirection({ text: "−12.0 nm", same: false }), "down");
+  assert.equal(changeDirection({ text: "same", same: true }), null);
+  assert.equal(changeDirection({ text: "was 155 kHz", same: false }), null);
 });

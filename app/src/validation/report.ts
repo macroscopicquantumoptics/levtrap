@@ -56,7 +56,7 @@ export interface TheoryRow {
   /** the command that runs the comparison, and the file it names */
   script: string;
   script_path: string;
-  status: "agrees" | "disagrees" | "not read";
+  status: "agrees" | "partly agrees" | "disagrees" | "not read";
   why: string;
 }
 
@@ -116,8 +116,8 @@ export function paperTone(p: Paper): "agrees" | "partly" | "disagrees" | "untest
 }
 
 /** A theory paper's standing, for its badge: "not read" is a paper not yet compared. */
-export function theoryTone(t: TheoryRow): "agrees" | "disagrees" | "untested" {
-  return t.status === "not read" ? "untested" : t.status;
+export function theoryTone(t: TheoryRow): "agrees" | "partly" | "disagrees" | "untested" {
+  return t.status === "not read" ? "untested" : t.status === "partly agrees" ? "partly" : t.status;
 }
 
 export interface Piece {

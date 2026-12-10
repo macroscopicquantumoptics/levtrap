@@ -32,6 +32,8 @@ export interface NumberFieldProps {
    * Run) applies it then, not only on Enter or leaving the field (#138).
    */
   onDraft?(value: number | null): void;
+  /** a small button beside the label (Find the limit, #200) */
+  action?: ReactNode;
 }
 
 /** Significant figures for a value worked out, not typed (#119). */
@@ -41,7 +43,7 @@ export const DERIVED_DIGITS = 4;
  * A number with its unit. Type a value, optionally with a unit ("200 mW");
  * Enter or leaving the field applies it, Esc puts the old value back.
  */
-export function NumberField({ id, label, name, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6, onDraft }: NumberFieldProps) {
+export function NumberField({ id, label, name, value, quantity, unit: firstUnit = "", onCommit, check, note, disabled, digits = 6, onDraft, action }: NumberFieldProps) {
   const [unit, setUnit] = useState(firstUnit);
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,11 +62,21 @@ export function NumberField({ id, label, name, value, quantity, unit: firstUnit 
     if (parsed.value !== value) onCommit(parsed.value);
   }
 
+  const labelled = (
+    <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
+      {label}
+    </label>
+  );
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
-        {label}
-      </label>
+      {action ? (
+        <span className={styles.fieldLabelRow}>
+          {labelled}
+          {action}
+        </span>
+      ) : (
+        labelled
+      )}
       <div className={styles.control} data-invalid={error ? "" : undefined} data-disabled={disabled ? "" : undefined}>
         <input
           id={`field-${id}`}

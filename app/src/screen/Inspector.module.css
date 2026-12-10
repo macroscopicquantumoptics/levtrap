@@ -20,7 +20,7 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   color: var(--text-muted);
 }
@@ -63,7 +63,7 @@
 .problem {
   margin: 0 12px 8px;
   padding: 7px 9px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--danger) 10%, transparent);
   color: var(--danger);
   font-size: 12.5px;
@@ -139,7 +139,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--select-soft);
   color: var(--text);
   font-size: 11.5px;
@@ -158,7 +158,7 @@
 @media (max-width: 720px) {
   .inspector {
     width: auto;
-    border-radius: 12px;
+    border-radius: var(--radius);
   }
 }
 
@@ -173,7 +173,7 @@
   gap: 3px 12px;
   margin: 8px 0 0;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   font-size: 12.5px;
 }
@@ -205,33 +205,10 @@
   font-weight: 500;
 }
 
-.view {
+.toggles {
   display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.view input {
-  margin-top: 2px;
-  accent-color: var(--select);
-}
-
-.view[data-disabled] {
-  cursor: default;
-  opacity: 0.6;
-}
-
-.viewTitle {
-  display: block;
-  color: var(--text);
-}
-
-.viewNote {
-  display: block;
-  color: var(--text-muted);
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .viewsLink {
@@ -244,4 +221,22 @@
   flex-wrap: wrap;
   gap: 6px;
   grid-column: 1 / -1;
+}
+
+/* Find the limit (#200): beside Diameter, Power and Wavelength */
+.findLimit {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.findLimit:hover {
+  border-color: var(--select);
+  color: var(--text);
 }

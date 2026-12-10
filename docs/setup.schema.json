@@ -591,6 +591,14 @@
           "description": "Axial electrode distance [m]",
           "exclusiveMinimum": 0
         },
+        "rod_radius": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The rods' radius, a linear trap only, at most 2 r0: the radial factor is worked out from it and replaces geometry_factors.radial [m]",
+          "exclusiveMinimum": 0
+        },
         "geometry_factors": {
           "type": [
             "object",

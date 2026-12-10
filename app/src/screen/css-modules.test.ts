@@ -40,3 +40,25 @@ test("components only use classes their CSS modules define", () => {
   }
   assert.ok(checked > 100, `checked ${checked} class references`);
 });
+
+function* cssFiles(dir: string): Generator<string> {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) yield* cssFiles(path);
+    else if (path.endsWith(".css") && !path.endsWith("globals.css")) yield path;
+  }
+}
+
+test("every corner radius goes through a token (#205)", () => {
+  let checked = 0;
+  for (const file of cssFiles(src)) {
+    const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, value] of css.matchAll(/border(?:-[a-z]+)*-radius:\s*([^;]+);/g)) {
+      for (const part of value.trim().split(/\s+/)) {
+        assert.ok(part === "0" || /^var\(--radius(-[a-z]+)?\)$/.test(part), `${file.slice(src.length)}: border-radius ${value} is not a token`);
+      }
+      checked += 1;
+    }
+  }
+  assert.ok(checked > 40, `checked ${checked} radii`);
+});

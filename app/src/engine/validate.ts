@@ -273,11 +273,14 @@ function beam(f: Json, path: string): Json {
   return out;
 }
 
+/** Rods larger than this (a / r0) almost touch (levtrap.fields.rods.MAX_ROD_RATIO). */
+export const MAX_ROD_RATIO = 2;
+
 function paul(f: Json, path: string): Json {
-  const gf = obj(get(f, "geometry_factors", path, {}), `${path}.geometry_factors`);
-  return {
+  const geometry = choice(get(f, "geometry", path), `${path}.geometry`, ["linear", "ring"]);
+  const base = {
     ...f,
-    geometry: choice(get(f, "geometry", path), `${path}.geometry`, ["linear", "ring"]),
+    geometry,
     axis: choice(get(f, "axis", path, "z"), `${path}.axis`, ["x", "y", "z"]),
     rf_voltage: num(get(f, "rf_voltage", path), `${path}.rf_voltage`, { min: 0 }),
     rf_frequency: num(get(f, "rf_frequency", path), `${path}.rf_frequency`, { exclusiveMin: 0 }),
@@ -285,6 +288,19 @@ function paul(f: Json, path: string): Json {
     endcap_voltage: num(get(f, "endcap_voltage", path, 0.0), `${path}.endcap_voltage`),
     r0: num(get(f, "r0", path), `${path}.r0`, { exclusiveMin: 0 }),
     z0: num(get(f, "z0", path), `${path}.z0`, { exclusiveMin: 0 }),
+  };
+  // the rods' radius (a linear trap only): the engine computes their radial geometry factor
+  // from it, in place of geometry_factors.radial (levtrap.fields.rods)
+  let rod = get(f, "rod_radius", path, null) as number | null;
+  if (rod !== null) {
+    if (geometry !== "linear") throw new SetupError(`${path}.rod_radius`, "is for a linear trap (four rods); a ring trap has none");
+    rod = num(rod, `${path}.rod_radius`, { exclusiveMin: 0 });
+    if (rod > MAX_ROD_RATIO * base.r0) throw new SetupError(`${path}.rod_radius`, `must be at most ${MAX_ROD_RATIO} r0: larger rods all but touch`);
+  }
+  const gf = obj(get(f, "geometry_factors", path, {}), `${path}.geometry_factors`);
+  return {
+    ...base,
+    rod_radius: rod,
     geometry_factors: {
       ...gf,
       radial: num(gf.radial ?? 1.0, `${path}.geometry_factors.radial`, { exclusiveMin: 0 }),

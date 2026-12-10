@@ -29,7 +29,7 @@
   gap: 1px;
   padding: 6px 16px 7px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: transparent;
   text-align: left;
   cursor: pointer;
@@ -63,11 +63,34 @@
   font-size: 10.5px;
 }
 
+/* where the depth sits: weak · solid · very deep (#202), coloured as the verdict is */
+.scaleTag {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.scaleTag[data-tone="weak"] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.scaleTag[data-tone="deep"] {
+  background: var(--ok);
+  color: var(--surface);
+}
+
 /* the axis colour, as a short line beside the label: the text keeps its own colour */
 .key {
   width: 10px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--text-faint);
 }
 
@@ -140,7 +163,7 @@
 .savedTag {
   display: inline-block;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: 11.5px;
@@ -161,7 +184,7 @@
   padding: 2px 10px 4px 12px;
   border-bottom: 1px solid var(--border);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.35;
 }
 
@@ -182,6 +205,22 @@
 .compareName {
   color: var(--text);
   font-weight: 500;
+}
+
+.compareDiff {
+  color: var(--text);
+}
+
+/* Pin this instead: at the line's end */
+.repin {
+  flex: none;
+  font-size: 12px;
+}
+
+.repin:disabled {
+  color: var(--text-faint);
+  text-decoration: none;
+  cursor: default;
 }
 
 .compareStatus[data-changed] {
@@ -206,6 +245,48 @@
   display: block;
 }
 
+/* under a headline number: readable, and coloured by its direction (#201). Higher frequencies and a deeper
+   trap hold the particle firmer: up is green, down amber, with an arrow so the colour is not alone */
+.number .change {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.number .change[data-same] {
+  color: var(--text-faint);
+  font-weight: 400;
+}
+
+.number .change[data-dir="up"] {
+  color: var(--ok);
+}
+
+.number .change[data-dir="down"] {
+  color: var(--warn);
+}
+
+.number .change[data-dir="up"]::before {
+  content: "▲ ";
+  font-size: 0.8em;
+}
+
+.number .change[data-dir="down"]::before {
+  content: "▼ ";
+  font-size: 0.8em;
+}
+
+/* Pin to compare / Unpin: one button, outlined so it reads as an action (#201) */
+.pin {
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.pin[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--select-soft);
+}
+
 .pin svg {
   flex: none;
 }
@@ -226,7 +307,7 @@
   flex: none;
   width: 9px;
   height: 9px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--text-faint);
   transform: translateY(-1px);
 }
@@ -237,7 +318,7 @@
 }
 
 .verdict[data-tone="bad"] .mark {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--danger);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent);
   transform: translateY(-1px) rotate(45deg);
@@ -327,7 +408,7 @@
   height: 12px;
   border: 2px solid var(--border);
   border-top-color: var(--text-muted);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   animation: spin 700ms linear infinite;
 }
 
@@ -370,7 +451,7 @@
   margin: 0 -4px;
   padding: 1px 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   font: inherit;
@@ -468,7 +549,7 @@
 .formula {
   margin: 6px 0 10px;
   padding: 2px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   color: var(--text);
   overflow-x: auto;
@@ -596,9 +677,35 @@
     padding: 6px 6px 5px;
   }
 
+  /* on a phone the depth's scale is a dot in its colour, the word kept for a screen reader (#202) */
+  .scaleTag {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    flex: none;
+  }
+
+  .scaleTag[data-tone="solid"] {
+    background: var(--ok);
+  }
+
+  .scaleTag[data-tone="weak"] {
+    background: var(--warn);
+  }
+
+  .scaleWord {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   /* on a phone Pin is its icon, and the compare line drops "Compared with" (#120) */
   .pinLabel,
-  .compareLead {
+  .compareLead,
+  .repin {
     display: none;
   }
 
