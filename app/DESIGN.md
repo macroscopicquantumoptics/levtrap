@@ -18,7 +18,7 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu and name (top left), undo · show · redo (top centre), help and theme (top right), "Add field" and the environment (bottom left). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), "Add field" and the environment (bottom left). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
 | **Results strip** | Three frequencies, the depth and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
@@ -370,22 +370,24 @@ stale number on screen for ten seconds is worse than "No result yet": a
 fixed bug would come back until the engine answers. An answer from an engine
 of another build than the page's (#96) is not kept either.
 
-**Compare with a pinned setup** (#120, `src/screen/compare.ts`). **Pin**,
-beside More (its icon only on a phone), pins the setup on screen with its
-result. While you edit, a line across the top of the strip says what the
-numbers are compared with: "Compared with Optical tweezer · verdict
-unchanged" (or "verdict changed: was stable trap"), and **Unpin** ends it.
-Each headline number gets a small line under it: a ratio for what scales
-(the frequencies, the depth: "×0.470"), and "same" when it reads the same at
-three figures. Under More every row compares the same way: a ratio for the
+**Compare with a pinned setup** (#120, #201, `src/screen/compare.ts`).
+**Pin to compare**, an outlined button beside More (its icon only on a
+phone), pins the setup on screen with its result; while a setup is pinned
+**Unpin** takes its place. While you edit, a line across the top of the
+strip says what the numbers are compared with and what differs: "Compared
+with Optical tweezer · 1064 nm → 1550 nm · verdict unchanged" (or "verdict
+changed: was stable trap"), and **Pin this instead** at its end. Each
+headline number gets a line under it: a ratio for what scales (the
+frequencies, the depth: "▼ ×0.470"), green with ▲ when it went up, amber
+with ▼ when down, and "same" when it reads the same at three figures. Under More every row compares the same way: a ratio for the
 stiffness, mass, powers, damping, reheating, recoil and pressures; a
 difference for what can be zero or change sign (the position, Mathieu a,
 the lens's focus shift and clipping, the mirror's share and angle: "−216
 nm"); a row without numbers compares as shown ("was spirals out below 65.4
 mbar"), and one the pinned setup has not got is "new". An explanation
 names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
-On a phone the line keeps to one row: "Compared with" goes, a long name is
-cut short, Unpin stays. The pin is kept in the browser beside the autosave
+On a phone the line keeps to one row: "Compared with" and Pin this instead
+go, and a long name is cut short. The pin is kept in the browser beside the autosave
 (`levtrap.pin`), with its result and that result's build; after a reload
 from another build the engine computes the pinned setup again. Pinning the
 setup on screen while it is the pinned one is disabled; pinning another
