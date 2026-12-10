@@ -366,7 +366,10 @@ CHECK_GROUPS = [
              "reports; levtrap's reported depth, along y, peaks at 205.5 and 244.5 nm. #148 stays open until "
              "the paper's definition is known. The detection efficiency along z is the paper's 0.42 for silica "
              "(`test_lepeshov_detection_efficiency_silica`), but 0.351 for silicon against 0.41 "
-             "(`test_lepeshov_detection_efficiency_silicon`; "
+             "(`test_lepeshov_detection_efficiency_silicon`). An electric and a magnetic dipole, computed apart "
+             "from levtrap's T-matrix, give 0.350 and 0.421: levtrap's values "
+             "(`test_lepeshov_silicon_eta_z_is_the_two_dipole_model`). Without the dipole the field's gradient "
+             "induces at the dark node they would give 0.418, near the paper's number ("
              "[`lepeshov_2023.py`](../../examples/validation/lepeshov_2023.py), "
              "[`test_theory_papers.py`](../../tests/test_theory_papers.py))."),
             ("Recoil beyond the dipole: Maurer et al. 2022",

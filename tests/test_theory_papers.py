@@ -130,11 +130,20 @@ def test_lepeshov_detection_efficiency_silica():
     assert LEP.eta_z(LEP.SIO2, LEP.BRIGHT) == pytest.approx(LEP.ETA_Z["SiO2"], abs=LEP.ETA_TOLERANCE)
 
 
-@pytest.mark.xfail(strict=True, reason="levtrap gives 0.351 (0.34-0.36 with every focus model; at most 0.37 "
-                                       "in the window)")
+@pytest.mark.xfail(strict=True, reason="levtrap gives 0.351; the independent two-dipole model gives 0.350 "
+                                       "(test_lepeshov_silicon_eta_z_is_the_two_dipole_model's)")
 def test_lepeshov_detection_efficiency_silicon():
     """p. 4: eta_z = 0.41 at NA 0.8 for Si at the dark focus, R = 209 nm."""
     assert LEP.eta_z(LEP.SI, LEP.DARK) == pytest.approx(LEP.ETA_Z["Si"], abs=LEP.ETA_TOLERANCE)
+
+
+@pytest.mark.parametrize("material, phase", [(LEP.SI, LEP.DARK), (LEP.SIO2, LEP.BRIGHT)], ids=["Si-dark", "SiO2-bright"])
+def test_lepeshov_silicon_eta_z_is_the_two_dipole_model(material, phase):
+    """The silicon disagreement, cross-checked apart from levtrap's T-matrix and pattern code: an electric and
+    a magnetic dipole (independent Mie a1, b1) in the same beam give 0.350 for Si and 0.421 for SiO2, levtrap's
+    values to 0.002 (the rest is the quadrupoles). So levtrap is right for the paper's stated case, and the
+    paper's 0.41 is not reproduced. Leaving out the dipoles the field's gradient induces gives 0.418 for Si."""
+    assert LEP.eta_z(material, phase) == pytest.approx(LEP.eta_z_two_dipoles(material, phase), abs=0.005)
 
 
 # --- #149: Maurer, Gonzalez-Ballestero & Romero-Isart, arXiv:2212.04838 ------------------------

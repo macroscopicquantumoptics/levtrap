@@ -130,6 +130,61 @@ def eta_z(material: dict, phase: float, radius: float = 209e-9) -> float:
     return float(r["pattern"]["at_trap_NA"]["backward"]["information"]["z"])
 
 
+def eta_z_two_dipoles(material: dict, phase: float, radius: float = 209e-9, parts: str = "both") -> float:
+    """eta_z computed apart from levtrap's T-matrix and pattern code: the sphere as an electric and a
+    magnetic dipole, p = a1 E and m = b1 Z H (a1, b1 from maia_neto_2000.mie_ab, Bohren & Huffman's
+    code), driven by levtrap's beam field (checked against OTT), Z H from the curl of E. Moving the sphere
+    by dz changes the far field F(n) = (n x p) x n - n x m by
+
+        dF/dz = F(a1 dE/dz, b1 Z dH/dz) - i k n_z F(p, m):
+
+    the dipoles the field's gradient induces, and the phase of the moved scatterer. ``parts`` keeps
+    "both" (the physics), or only "induced" or "phase", to show what each contributes. The fraction of
+    integral |dF/dz|^2 inside the backward cone of NA 0.8 is eta_z. Quadrupoles are left out (at
+    R = 209 nm Si they scatter 3e-4 of the magnetic dipole's power)."""
+    import maia_neto_2000 as MN
+    from levtrap.beams import coherent_beam
+    from levtrap.setup import parse
+    from levtrap.solve import resolve_particle
+
+    k = 2 * math.pi / WAVELENGTH
+    h = WAVELENGTH / 4000
+    s = parse(setup(radius, material, phase))
+    resolve_particle(s)
+    beam = coherent_beam(s)
+
+    def field(r):
+        return beam.em_field_xyz(np.atleast_2d(r))[0]
+
+    def zh(r):  # Z H = curl E / (i k) for exp(-i w t), the convention levtrap's beams use
+        J = np.zeros((3, 3), complex)
+        for j in range(3):
+            d = np.zeros(3)
+            d[j] = h
+            J[:, j] = (field(r + d) - field(r - d)) / (2 * h)
+        return np.array([J[2, 1] - J[1, 2], J[0, 2] - J[2, 0], J[1, 0] - J[0, 1]]) / (1j * k)
+
+    a, b = MN.mie_ab(complex(material["n"], material["k"]), k * radius, 2)
+    o, ez = np.zeros(3), np.array([0.0, 0.0, h])
+    E0, H0 = field(o), zh(o)
+    dE, dH = (field(ez) - field(-ez)) / (2 * h), (zh(ez) - zh(-ez)) / (2 * h)
+    ct, wt = np.polynomial.legendre.leggauss(200)
+    phi = np.linspace(0, 2 * np.pi, 200, endpoint=False)
+    CT, PH = np.meshgrid(ct, phi, indexing="ij")
+    W = np.outer(wt, np.full(phi.size, 2 * np.pi / phi.size))
+    st = np.sqrt(1 - CT**2)
+    n = np.stack([st * np.cos(PH), st * np.sin(PH), CT], -1)
+
+    def far(p, m):
+        return np.cross(np.cross(n, p), n) - np.cross(n, m)
+
+    induced = far(a[0] * dE, b[0] * dH)
+    moved = -1j * k * n[..., 2:3] * far(a[0] * E0, b[0] * H0)
+    dF = {"both": induced + moved, "induced": induced, "phase": moved}[parts]
+    info = np.sum(np.abs(dF) ** 2, -1) * W
+    return float(np.sum(info[CT < -math.sqrt(1 - NA**2)]) / np.sum(info))
+
+
 def _edge(f, lo: float, hi: float, steps: int = 12) -> float:
     flo = f(lo)
     for _ in range(steps):
