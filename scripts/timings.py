@@ -2,9 +2,10 @@
 
     python3 scripts/timings.py            # measure and write docs/timings.md
     python3 scripts/timings.py --check    # measure and compare with the table
+    python3 scripts/timings.py --json t.json   # measure and write JSON for scripts/timing_gate.py (CI)
 
 Each preset is solved three times from empty caches (a fresh page's first
-solve) and the median kept. ``--check`` fails when a preset takes more than
+solve) and the fastest kept. ``--check`` fails when a preset takes more than
 20 % longer than the table says, and only on the machine the table was
 measured on (its CPU, NumPy and thread count): elsewhere the times are not
 comparable, so it reports them and passes. The browser (Pyodide) is several
@@ -18,14 +19,14 @@ import json
 import math
 import pathlib
 import re
-import statistics
 import subprocess
 import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests" / "fixtures")]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tests" / "fixtures"), str(ROOT / "scripts")]
 
+from calibration import calibration_seconds  # noqa: E402
 from record_solve_regression import FIXTURE, fresh, machine  # noqa: E402
 
 from levtrap.setup import parse, size_parameter  # noqa: E402
@@ -48,7 +49,7 @@ def measure(setup: dict) -> float:
         t0 = time.perf_counter()
         solve(setup)
         times.append(time.perf_counter() - t0)
-    return statistics.median(times)
+    return min(times)  # the fastest: noise only ever adds time
 
 
 def commit() -> str:
@@ -69,9 +70,13 @@ def write(rows) -> None:
     DOC.write_text(f"""# Solve times
 
 How long each preset takes to solve natively, from empty caches (a fresh
-page's first solve), the median of {RUNS} (#165). Measured by
+page's first solve), the fastest of {RUNS} (#165). Measured by
 `python3 scripts/timings.py`; `--check` fails if one grows by more than
-{GROWTH:.0%} on the same machine. In the browser, Pyodide is several times
+{GROWTH:.0%} on the same machine. CI times every commit, natively and in
+Pyodide, beside a fixed numpy workload (`scripts/calibration.py`), and
+`scripts/timing_gate.py` fails a preset that grows by more than 20 % against
+the branch's last record once both are scaled by that workload; the job
+summary shows the table. In the browser, Pyodide is several times
 slower; the app's "Computing, about N s" calibrates itself against the
 page's own solves.
 
@@ -99,6 +104,13 @@ def main(argv: list[str]) -> int:
         t = measure(setup)
         rows.append((name, size_parameter(s), beams, t))
         print(f"{name:24s} {t:7.2f} s", flush=True)
+    if "--json" in argv:
+        out = pathlib.Path(argv[argv.index("--json") + 1])
+        out.write_text(json.dumps(dict(runtime="native", machine=machine(), commit=commit(),
+                                       calibration=calibration_seconds(),
+                                       times={n: t for n, _, _, t in rows}), indent=1) + "\n")
+        print(f"wrote {out}")
+        return 0
     if "--check" not in argv:
         write(rows)
         print(f"wrote {DOC}")
