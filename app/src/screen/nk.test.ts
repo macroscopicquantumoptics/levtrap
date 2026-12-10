@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { load } from "js-yaml";
+import { getMaterial } from "../engine/materials.ts";
 import { NK_MAX_ROWS } from "../engine/validate.ts";
 import { catalogPages, nkAt, pageIndex, pageRows, parseMeasured, rangeText, riFormula, searchPages, trimRows, type NkRow } from "./nk.ts";
 
@@ -149,4 +151,15 @@ test("a long table is cut to the share link's limit, keeping the rows about each
   assert.ok(cut.length <= NK_MAX_ROWS);
   assert.deepEqual(nkAt(cut, 1064.5e-9), nkAt(rows, 1064.5e-9));
   assert.equal(trimRows(rows.slice(0, 10), [305e-9]).length, 10);
+});
+
+test("silicon from refractiveindex.info is levtrap's silicon (#171): the page the preset cites, read as the picker reads it", () => {
+  // the database's main/Si/nk/Green-2008.yml, verbatim (CC0); getMaterial is held to levtrap.materials in materials.test.ts
+  const page = readFileSync(new URL("../../../tests/data/refractiveindex/main/Si/nk/Green-2008.yml", import.meta.url), "utf8");
+  for (const wl of [400e-9, 532e-9, 780e-9, 976e-9, 1064e-9, 1300e-9, 1450e-9]) {
+    const at = nkAt(pageRows(pageIndex(load(page)), [wl]), wl)!;
+    const si = getMaterial("Si", wl);
+    close(at.n, si.n, 1e-12);
+    close(at.k, si.k, 1e-9);
+  }
 });
