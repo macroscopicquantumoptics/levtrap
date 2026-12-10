@@ -79,10 +79,11 @@ test.describe("2: the last result comes back with the setup", () => {
     await expect(tag).toHaveAttribute("title", /saved with this setup on your last visit.*computing it again/);
     expect(await frequencies(page)).toEqual(computed);
     await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
-    await expect(page.getByTestId("engine-status")).toHaveText("Saved from your last visit; computing it again");
-    // still being computed: not called current
+    // one status in the strip (#203): the engine line does not say it again
+    await expect(page.getByTestId("engine-status")).not.toContainText("Saved from your last visit");
+    // still being computed: not called current, and the one status spins
     await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
-    await expect(page.getByTestId("busy")).toBeVisible();
+    await expect(tag).toHaveAttribute("data-busy", "true");
     for (const scheme of SCHEMES) {
       await theme(page, scheme);
       await shot(page, `remember-saved-desktop-${scheme}`);

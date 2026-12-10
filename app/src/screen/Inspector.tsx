@@ -37,8 +37,9 @@ import {
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
+import { InfoTip } from "./ui/InfoTip.tsx";
 import { FindLimitContext, requestSweep, useFindLimit } from "./plots/sweepRequest.ts";
-import { Icon } from "./ui/Icon.tsx";
+import { Icon, type IconName } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
@@ -204,20 +205,22 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
       <span className={styles.source}>Source: {p.nk_source || "a table"}.</span>
     </span>
   );
-  const note = table ? tableNote : !mat ? null : mat.valid ? (
+  // the values and their sources behind an ⓘ (#203); a problem (no data at this wavelength) stays in sight
+  const problem = table ? (fromTable ? null : tableNote) : mat && !mat.valid ? (
+    <span data-testid="material-out-of-range">
+      {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
+      wavelength.{" "}
+      <span className={styles.source}>Source: {mat.source}.</span>
+    </span>
+  ) : null;
+  const details = table ? (fromTable ? tableNote : null) : mat?.valid ? (
     <>
       n = {formatNumber(mat.n, 4)}, k = {formatNumber(mat.k, 2)}, {formatNumber(mat.density, 4, true)} kg/m³ at {wavelengthText(wavelength)}.{" "}
       <span className={styles.source}>
         Data: {rangeWords(p.material!)}. Source: {mat.source}.
       </span>
     </>
-  ) : (
-    <span data-testid="material-out-of-range">
-      {subscript(p.material!)} has data at {rangeWords(p.material!)}, not at {wavelengthText(wavelength)}: choose Custom and type n and k, or change the
-      wavelength.{" "}
-      <span className={styles.source}>Source: {mat.source}.</span>
-    </span>
-  );
+  ) : null;
   return (
     <>
       <Fields>
@@ -229,7 +232,14 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
           onChange={(m) =>
             edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
           }
-          note={note}
+          note={problem}
+          action={
+            details && (
+              <InfoTip label="The material's n, k, density and their source" testId="material-info">
+                {details}
+              </InfoTip>
+            )
+          }
         />
         <div className={styles.nkActions}>
           <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
@@ -288,23 +298,33 @@ function ParticleEditor({ setup, prefix, onEdit }: EditorProps & { result: Resul
  * switches as the Show menu and the Play button.
  */
 function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; onShow(show: ShowOptions): void; movable: boolean; onTab?(tab: TabId): void }) {
-  const items: { key: "pattern" | "motion" | "axes"; title: string; note: string; disabled?: boolean }[] = [
-    { key: "pattern", title: "Radiation pattern", note: "Where it scatters the light, as a surface about it; follows every edit." },
-    { key: "motion", title: "Motion", note: movable ? "Its thermal motion in the trap, slowed down, with a trail." : "No stable trap: nothing to play.", disabled: !movable && !show.motion },
-    { key: "axes", title: "Trap axes", note: "The eigen-axes of the trap through it." },
+  // icon switches with their sentence as the tooltip, not a checkbox and a sentence each (#203)
+  const items: { key: "pattern" | "motion" | "axes"; icon: IconName; title: string; note: string; disabled?: boolean }[] = [
+    { key: "pattern", icon: "tab-radiation", title: "Pattern", note: "Radiation pattern: where it scatters the light, as a surface about it; follows every edit." },
+    { key: "motion", icon: "play", title: "Motion", note: movable ? "Motion: its thermal motion in the trap, slowed down, with a trail." : "Motion: no stable trap, nothing to play.", disabled: !movable && !show.motion },
+    { key: "axes", icon: "axes", title: "Axes", note: "Trap axes: the eigen-axes of the trap through it." },
   ];
   return (
     <section className={styles.views} aria-label="Show in the scene" data-testid="particle-views">
-      <h3 className={styles.viewsTitle}>Show in the scene</h3>
-      {items.map((it) => (
-        <label key={it.key} className={styles.view} data-disabled={it.disabled || undefined}>
-          <input type="checkbox" checked={show[it.key]} disabled={it.disabled} onChange={() => onShow({ ...show, [it.key]: !show[it.key] })} data-testid={`particle-show-${it.key}`} />
-          <span>
-            <span className={styles.viewTitle}>{it.title}</span>
-            <span className={styles.viewNote}>{it.note}</span>
-          </span>
-        </label>
-      ))}
+      <div className={styles.viewsRow}>
+        <h3 className={styles.viewsTitle}>Show</h3>
+        {items.map((it) => (
+          <button
+            key={it.key}
+            type="button"
+            role="switch"
+            aria-checked={show[it.key]}
+            className={styles.view}
+            title={it.note}
+            disabled={it.disabled}
+            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+            data-testid={`particle-show-${it.key}`}
+          >
+            <Icon name={it.icon} size={14} />
+            {it.title}
+          </button>
+        ))}
+      </div>
       {onTab && (
         <button type="button" className={`${ui.button} ${styles.viewsLink}`} onClick={() => onTab("radiation")} data-testid="particle-radiation-tab">
           Radiation plots and collection efficiency

@@ -149,14 +149,25 @@ export interface SelectFieldProps<T extends string> {
   options: { value: T; label: string; disabled?: boolean }[];
   onChange(value: T): void;
   note?: ReactNode;
+  /** a small action beside the label, e.g. an ⓘ with the details (#203) */
+  action?: ReactNode;
 }
 
-export function SelectField<T extends string>({ id, label, value, options, onChange, note }: SelectFieldProps<T>) {
+export function SelectField<T extends string>({ id, label, value, options, onChange, note, action }: SelectFieldProps<T>) {
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
-        {label}
-      </label>
+      {action ? (
+        <div className={styles.fieldHead}>
+          <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
+            {label}
+          </label>
+          {action}
+        </div>
+      ) : (
+        <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
+          {label}
+        </label>
+      )}
       <div className={styles.control}>
         <select id={`field-${id}`} data-testid={`field-${id}`} className={styles.select} value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => (

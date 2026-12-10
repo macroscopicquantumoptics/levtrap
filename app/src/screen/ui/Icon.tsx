@@ -22,6 +22,7 @@ export type IconName =
   | "search"
   | "target"
   | "info"
+  | "axes"
   | "tab-forces"
   | "tab-potential"
   | "tab-sweep"
@@ -37,6 +38,7 @@ export type IconName =
 /** 16 px line icons, drawn here so the app ships no icon font. */
 const PATHS: Record<IconName, string> = {
   "target": "M8 1.8v2.4M8 11.8v2.4M1.8 8h2.4M11.8 8h2.4M8 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM8 7.4v1.2",
+  "axes": "M3.5 12.5V3M3.5 12.5H13M3.5 12.5l6-6",
   "info": "M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2ZM8 7.2v4M8 5h.01",
   "tab-forces": "M1.8 8h4.6M4.6 6 6.6 8l-2 2M14.2 8H9.6M11.4 6 9.4 8l2 2",
   "tab-potential": "M2 3c2.2 0 3 9 6 9s3.8-9 6-9",
@@ -69,7 +71,7 @@ const PATHS: Record<IconName, string> = {
   pin: "M5.5 2.5h5M6.6 2.5 6.2 6.6 4 9h8L9.8 6.6 9.4 2.5M8 9v4.5",
   search: "M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.3 10.3l3.2 3.2",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
-  beam: "M2 3.5c3 0 4.5 3 6 4.5 1.5-1.5 3-4.5 6-4.5M2 12.5c3 0 4.5-3 6-4.5 1.5 1.5 3 4.5 6 4.5",
+  beam: "M1.8 4.2c4.2 0 4.6 2.6 6.2 2.6s2-2.6 6.2-2.6M1.8 11.8c4.2 0 4.6-2.6 6.2-2.6s2 2.6 6.2 2.6",
   lens: "M8 2c2 2.2 2 9.8 0 12-2-2.200-2-9.800 0-12Z",
   paul: "M2 4h12M2 12h12M3.500 7.200h9M3.500 8.800h9",
   gravity: "M8 2.500v10M4.500 9 8 12.500 11.500 9",

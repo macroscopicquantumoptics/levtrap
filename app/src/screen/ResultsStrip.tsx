@@ -153,7 +153,6 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
 
       <Verdict
         v={v}
-        saved={saved}
         link={
           notice?.kind === "pending" && notice.ticket ? (
             <a className={styles.link} href={issueUrl(notice.ticket)} target="_blank" rel="noreferrer">
@@ -188,10 +187,17 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             Unpin
           </button>
         )}
-        {pending && (
-          <span className={styles.busy} data-testid="busy">
-            <span className={styles.spinner} aria-hidden="true" />
-            {loading ? busyText(status) : "Computing"}
+        {/* one status, not three (#203): computing, loading, or the result saved from the last visit; the whole sentence in its tooltip */}
+        {(pending || saved) && (
+          <span
+            className={styles.busy}
+            data-saved={saved ? "" : undefined}
+            data-busy={pending || undefined}
+            data-testid={saved ? "saved-result" : "busy"}
+            title={saved ?? (loading ? busyText(status) : "Computing the result for this setup")}
+          >
+            {pending && <span className={styles.spinner} aria-hidden="true" />}
+            {saved ? "Saved result" : loading ? busyText(status) : "Computing"}
           </span>
         )}
         <button
@@ -301,7 +307,7 @@ function ChangeNote({ change, id, judged }: { change: Change; id: string; judged
  * spiral verdict took 300 px, 39 %, of a 320 × 760 phone; folded, 95 px). A verdict with a link keeps
  * it in sight, unfolded.
  */
-function Verdict({ v, link, saved }: { v: VerdictText; link: ReactNode; saved: string | null }) {
+function Verdict({ v, link }: { v: VerdictText; link: ReactNode }) {
   const [unfolded, setUnfolded] = useState(false);
   const [first, after] = firstSentence(v.text);
   const rest = (
@@ -332,13 +338,6 @@ function Verdict({ v, link, saved }: { v: VerdictText; link: ReactNode; saved: s
     <div className={styles.verdict} data-tone={v.tone} data-unfolded={unfolded || undefined} data-testid="verdict" role="status">
       <span className={styles.mark} aria-hidden="true" />
       <p className={styles.sentences}>
-        {saved && (
-          <>
-            <span className={styles.savedTag} data-testid="saved-result" title={saved}>
-              Saved result
-            </span>{" "}
-          </>
-        )}
         <span className={styles.headline}>{first}</span>
         {folds ? (
           <>

@@ -220,6 +220,9 @@ function EngineLine({ status, answer, pending, setup }: { status: EngineStatus |
     else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
     else text = "Engine ready";
   }
+  // a result saved from the last visit: the strip's one status says so (#203), not this line too
+  if (answer.origin === "saved" && !pending) text = "Engine ready";
+  if (answer.origin === "saved" && pending && text.startsWith("Saved")) text = "Computing";
   return (
     <p className={styles.engine} data-tone={tone} data-state={status?.state ?? "none"} data-testid="engine-status" title={title}>
       {text}
