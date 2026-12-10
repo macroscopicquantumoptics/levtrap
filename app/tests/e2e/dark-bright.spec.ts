@@ -15,11 +15,12 @@ test("More says the WS2 trap is dark, and gives Γ/Ω in both conventions", asyn
   await page.getByTestId("more").click();
   await expect(page.getByTestId("more-numbers")).toContainText("Light at the particle");
   await expect(page.getByTestId("more-illumination")).toHaveText("dark · 1.4 % of the peak");
-  await expect(page.getByTestId("more-numbers")).toContainText("Γ/Ω by the dipole formula (x, y, z)");
-  await expect(page.getByTestId("more-recoil-formula")).toHaveText(/\(paper\) · .+ \(physical\)$/);
-  await page.getByTestId("more-recoil-formula").click();
+  await expect(page.getByTestId("more-numbers")).toContainText("Γ/Ω, paper's convention (x, y, z)");
+  await expect(page.getByTestId("more-numbers")).toContainText("Γ/Ω, dipole formula (x, y, z)");
+  await expect(page.getByTestId("more-recoil-paper")).toHaveText(/^[\d.]+ · [\d.]+ · [\d.]+$/);
+  await page.getByTestId("more-recoil-paper").click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "recoil-formula");
-  await expect(page.getByTestId("explain")).toContainText("the paper's convention: P_sca over ED, MD, EQ and MQ without the factor 4");
+  await expect(page.getByTestId("explain")).toContainText("P_sca over ED, MD, EQ and MQ without the factor 4");
   await shot(page, "recoil-formula-ws2-desktop-light");
   await page.keyboard.press("Escape");
   await page.getByTestId("more-illumination").click();

@@ -835,7 +835,7 @@ const isLogRun = (run: SweepRun) => run.key.endsWith("|true");
 /** A dot on each line at each value where the trap is dark (#139). */
 function darkDots(names: Map<string, [number, number][]>, dark: number[]): { x: number; y: number; tone: Tone; label: string }[] {
   const at = new Set(dark);
-  return [...names].flatMap(([name, points]) => points.filter(([x]) => at.has(x)).map(([x, y]) => ({ x, y, tone: tone(name), label: "dark trap" })));
+  return [...names].flatMap(([name, points]) => points.filter(([x]) => at.has(x)).map(([x, y]) => ({ x, y, tone: tone(name), label: names.size > 1 ? `dark trap (${name})` : "dark trap" })));
 }
 
 function siUnit(q: string): string {

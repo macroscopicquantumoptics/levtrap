@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "illumination", "multipoles", "absorbed", "damping", "reheating", "recoil", "recoil-formula", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "illumination", "multipoles", "absorbed", "damping", "reheating", "recoil", "recoil-paper", "recoil-dipole", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -108,14 +108,15 @@ test("More says whether the trap is dark, and Γ/Ω by the dipole formula in the
   assert.equal(light.value, "dark · 1.4 % of the peak");
   assert.equal(light.explain().formula, "illumination");
   assert.equal(light.explain().title, "A dark trap");
-  const formula = rows.find((r) => r.id === "recoil-formula")!;
-  assert.match(formula.label, /^Γ\/Ω by the dipole formula \(x, y, z\)$/);
-  assert.match(formula.value, /\(paper\) · .* \(physical\)$/);
-  const e = formula.explain();
-  assert.equal(e.formula, "recoil-formula");
-  // both conventions named, per mode
-  assert.ok(e.inputs.some((i) => /the paper's convention/.test(i.note)));
-  assert.ok(e.inputs.some((i) => /physical/.test(i.note)));
+  const paper = rows.find((r) => r.id === "recoil-paper")!;
+  const dipole = rows.find((r) => r.id === "recoil-dipole")!;
+  assert.equal(paper.label, "Γ/Ω, paper's convention (x, y, z)");
+  assert.equal(dipole.label, "Γ/Ω, dipole formula (x, y, z)");
+  for (const row of [paper, dipole]) assert.equal(row.explain().formula, "recoil-formula");
+  // the paper's P_sca is a quarter of the dipoles' and quadrupoles' share of the physical one: about 4× smaller Γ/Ω
+  const z = (row: typeof paper) => Number(row.value.split(" · ")[2]);
+  assert.ok(Math.abs(z(dipole) / z(paper) - 4) < 0.2);
+  assert.match(paper.explain().inputs.at(-1)!.note, /without the factor 4/);
   // the tweezer is bright
   const tw = secondaryNumbers(RECORDED.tweezer!, tweezer.setup).find((r) => r.id === "illumination")!;
   assert.match(tw.value, /^bright · 9\d % of the peak$/);

@@ -435,7 +435,7 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
           {dots
             .filter((d) => ok(x, d.x) && ok(y, d.y))
             .map((d) => (
-              <circle key={`${d.label}-${d.x}`} className={styles.dot} data-tone={d.tone} cx={px(sx.t(d.x))} cy={py(sy.t(d.y))} r={4.5} data-testid={`plot-${id}-dot`}>
+              <circle key={`${d.label}-${d.tone}-${d.x}-${d.y}`} className={styles.dot} data-tone={d.tone} cx={px(sx.t(d.x))} cy={py(sy.t(d.y))} r={4.5} data-testid={`plot-${id}-dot`}>
                 <title>{d.label}</title>
               </circle>
             ))}
