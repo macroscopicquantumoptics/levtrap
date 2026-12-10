@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { pythonDocs } from "./python.ts";
 import { Icon } from "../ui/Icon.tsx";
 import ui from "../ui/ui.module.css";
 import styles from "./PythonDialog.module.css";
@@ -43,6 +44,7 @@ export function PythonDialog({ open, code, onClose, text = SETUP_TEXT }: { open:
 /** The dialog's content: mounted while open, so "Copied" starts afresh each time. */
 function Body({ code, onClose, text }: { code: string; onClose(): void; text: PythonText }) {
   const [copied, setCopied] = useState(false);
+  const docs = pythonDocs(code);
   return (
         <div className={styles.body}>
           <header className={styles.head}>
@@ -51,6 +53,19 @@ function Body({ code, onClose, text }: { code: string; onClose(): void; text: Py
                 {text.title}
               </h2>
               <p className={styles.lead}>{text.lead}</p>
+              {docs.length > 0 && (
+                <p className={styles.lead} data-testid="python-docs">
+                  Documentation:{" "}
+                  {docs.map((d, i) => (
+                    <span key={d.url}>
+                      {i > 0 && " · "}
+                      <a href={d.url} target="_blank" rel="noreferrer">
+                        {d.label}
+                      </a>
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
             <button
               type="button"
