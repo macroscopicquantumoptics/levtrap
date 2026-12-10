@@ -1,12 +1,20 @@
 # levtrap
 
 **Optical and Paul traps for levitated particles, in your browser.**
-levtrap computes the trap frequencies, depth and heating rates of a
-levitated sphere in optical, Paul and hybrid traps. For the light it
-calculates the force a focused laser beam exerts on a dielectric (or weakly
-absorbing) sphere in vacuum, air or liquid: where the particle is trapped,
-how much light is scattered and absorbed, and the photon-recoil heating. It
-is aimed at levitated optomechanics.
+levtrap computes the trap frequencies, depth, heating rates and detection
+efficiency of a levitated sphere in optical, Paul and hybrid traps, in vacuum,
+gas or liquid. It is aimed at levitated optomechanics.
+
+* **Your lab's numbers, as you measure them.** Wavelength in nm, power in mW,
+  NA, pressure in mbar, the particle's material or its measured n and k (or a
+  page of the refractiveindex.info database). The answers come back in Hz, K
+  and pN/nm: nothing to convert to and from the dimensionless units the
+  Optical Tweezers Toolbox works in.
+* **More than the force.** Where the particle sits and how stiffly; the
+  photon-recoil heating and how much position information the scattered light
+  carries (the detection efficiency into your objective); gas damping; the
+  particle's own temperature; and how far each number moves when an uncertain
+  input does.
 
 The physics is a Python/NumPy port of a subset of the
 [Optical Tweezers Toolbox v1](https://github.com/ilent2/ott) (OTT): the Mie
@@ -85,8 +93,10 @@ is none yet.
   position, whether the verdict changed).
 * **Particles:** SiO₂, Si, five transition-metal dichalcogenides (WS₂, MoS₂,
   WSe₂, MoTe₂, MoSe₂), diamond, polystyrene, Si₃N₄ and gallium phosphide
-  (GaP), or any n, k and density. Each material's values come with their source
-  (`src/levtrap/materials.py`).
+  (GaP), or any n, k and density: typed, a measurement pasted or opened as a
+  file, or a page of the refractiveindex.info database, searched in the app
+  and interpolated at each beam's wavelength. Each value comes with its source
+  (`src/levtrap/materials.py`, `particle.nk_source`).
   In a beam, a particle with a radius up to about twice the wavelength is checked
   (size parameter ka = 2πa/λ up to 12, λ in the medium); a larger one is
   computed with a warning, and one past ka = 40 (a 6.8 µm radius at 1064 nm)
