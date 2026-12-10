@@ -145,6 +145,8 @@ PAUL = obj({
     "endcap_voltage": nullable(num("End-cap voltage", "V", default=0.0)),
     "r0": num("Radial electrode distance", "m", exclusive_minimum=0),
     "z0": num("Axial electrode distance", "m", exclusive_minimum=0),
+    "rod_radius": nullable(num("The rods' radius, a linear trap only, at most 2 r0: the radial factor is worked out "
+                               "from it and replaces geometry_factors.radial", "m", exclusive_minimum=0)),
     "geometry_factors": nullable(obj({"radial": num("Radial efficiency factor", default=1.0, exclusive_minimum=0),
                                       "axial": num("Axial efficiency factor", default=1.0, exclusive_minimum=0)})),
 }, required=["kind", "geometry", "rf_voltage", "rf_frequency", "r0", "z0"], description="A Paul trap.")

@@ -18,6 +18,7 @@ import {
   type Box,
   type Point,
 } from "./scene/geometry.ts";
+import { rodRadius } from "./scene/space.ts";
 import { lightColor } from "./scene/light.ts";
 import { labelHalfWidth, staggerLabels } from "./scene/labels.ts";
 import type { Overlays, PatternData, RayData, SliceData } from "./scene3d/Scene3D.tsx";
@@ -368,7 +369,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
       );
     };
     if (paul.geometry === "linear") {
-      const a = 0.3 * r0;
+      // a sketch: the rods as the 3D view's sketch draws them (scene/space.ts)
+      const a = rodRadius(paul, false);
       const rho = r0 + a;
       const half = z0 + r0;
       const cap = 0.3 * r0;

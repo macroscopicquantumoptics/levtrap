@@ -18,6 +18,7 @@ import json
 import math
 from typing import Any, Callable
 
+from .fields.rods import MAX_ROD_RATIO
 from .materials import MATERIALS
 
 __all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "size_warnings", "loads", "dumps", "DEFAULT_SETUP"]
@@ -343,6 +344,16 @@ def _paul(f: dict, path: str) -> dict:
     out["endcap_voltage"] = _num(_get(f, "endcap_voltage", path, 0.0), f"{path}.endcap_voltage")
     out["r0"] = _num(_get(f, "r0", path), f"{path}.r0", exclusive_min=0)
     out["z0"] = _num(_get(f, "z0", path), f"{path}.z0", exclusive_min=0)
+    # the rods' radius (m, a linear trap only): their radial geometry factor is computed from it
+    # (levtrap.fields.rods) and replaces geometry_factors.radial; None: the factor as given
+    rod = _get(f, "rod_radius", path, None)
+    if rod is not None:
+        if out["geometry"] != "linear":
+            raise SetupError(f"{path}.rod_radius", "is for a linear trap (four rods); a ring trap has none")
+        rod = _num(rod, f"{path}.rod_radius", exclusive_min=0)
+        if rod > MAX_ROD_RATIO * out["r0"]:
+            raise SetupError(f"{path}.rod_radius", f"must be at most {MAX_ROD_RATIO:g} r0: larger rods all but touch")
+    out["rod_radius"] = rod
     gf = _obj(_get(f, "geometry_factors", path, {}), f"{path}.geometry_factors")
     out["geometry_factors"] = {
         **gf,
@@ -527,7 +538,7 @@ _KNOWN = {
               "focal_length", "rim_radius", "hole_radius"},
     "mode": {"type", "indices"},
     "paul": {"kind", "id", "geometry", "axis", "rf_voltage", "rf_frequency", "dc_voltage", "endcap_voltage",
-             "r0", "z0", "geometry_factors"},
+             "r0", "z0", "rod_radius", "geometry_factors"},
     "geometry_factors": {"radial", "axial"},
     "gravity": {"kind", "id", "g"},
     "cavity": {"kind", "id", "driven_by", "direction", "position", "length", "waist", "finesse", "linewidth",
