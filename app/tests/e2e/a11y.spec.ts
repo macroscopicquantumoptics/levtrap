@@ -4,7 +4,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, settled, type Scheme } from "./helpers";
+import { expectNoSidewaysScroll, open, partButton, settled, shot, type Scheme } from "./helpers";
 
 const STATES: [string, string, (page: Page) => Promise<void>][] = [
   ["start window", "", async (page) => void (await expect(page.getByTestId("presets")).toBeVisible())],
@@ -75,3 +75,24 @@ test("the keyboard alone: search opens with Ctrl+K, the plot tabs move with the 
   await expect(page.getByTestId("spread-run")).toBeVisible();
   await expect(page.getByTestId("tab-spread")).toHaveAttribute("aria-selected", "true");
 });
+
+// 1280×800 at 200 % browser zoom is a 640×400 layout; 320 px wide is WCAG's reflow width (1.4.10)
+for (const [name, size] of [["200 % zoom", { width: 640, height: 400 }], ["320 px", { width: 320, height: 640 }]] as const) {
+  test(`at ${name}: nothing scrolls sideways, and the verdict, the numbers, Help and a plot tab are reachable`, async ({ page }) => {
+    await open(page, "preset=tweezer");
+    await page.setViewportSize(size);
+    await settled(page);
+    await expectNoSidewaysScroll(page);
+    await page.getByTestId("verdict").scrollIntoViewIfNeeded();
+    await expect(page.getByTestId("verdict")).toBeVisible();
+    await expect(page.getByTestId("freq-x")).toBeVisible();
+    await page.getByTestId("tab-heating").scrollIntoViewIfNeeded();
+    await page.getByTestId("tab-heating").click();
+    await expect(page.getByTestId("heating")).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await page.getByTestId("help").click();
+    await expect(page.getByTestId("help-authors")).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await shot(page, `a11y-${size.width}px`);
+  });
+}

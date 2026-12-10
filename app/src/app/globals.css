@@ -30,12 +30,13 @@
   /* The three motional axes: one colour each in the scene's axes, the
      results strip and the plots. Validated as a set (app/DESIGN.md). */
   --axis-x: #eb6834;
-  --axis-y: #1baf7a;
-  --axis-z: #2a78d6;
+  /* y and z apart also to protan, deutan and tritan eyes (palette.test.ts, #164) */
+  --axis-y: #11a69c;
+  --axis-z: #0f2699;
 
   /* Two series that are not axes (forward and backward light): validated as
      a pair against each theme's surface, like the axes. */
-  --series-a: #2a78d6;
+  --series-a: #0f2699;
   --series-b: #d0303f;
 
   /* The scene: the table the trap is drawn on, and what stands on it. */
@@ -79,10 +80,10 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
 
   --axis-x: #d95926;
-  --axis-y: #199e70;
-  --axis-z: #3987e5;
+  --axis-y: #00f2d2;
+  --axis-z: #2e5ce6;
 
-  --series-a: #3987e5;
+  --series-a: #2e5ce6;
   --series-b: #e5484d;
 
   --scene: #090c11;
