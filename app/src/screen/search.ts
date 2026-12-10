@@ -117,6 +117,7 @@ const PLOTS: [TabId, string, string[]][] = [
   ["design", "Design plot", ["which radius", "best size", "optimise", "optimize"]],
   ["radiation", "Radiation pattern", ["scattering pattern", "collection efficiency", "detection", "information", "where the light goes"]],
   ["heating", "Heating plot", ["heating against pressure", "gas heating", "recoil heating"]],
+  ["temperature", "Particle temperature plot", ["internal temperature", "particle temperature", "melting", "absorption heating", "how hot", "burn"]],
   ["spectrum", "Spectrum", ["psd", "power spectral density", "displacement spectrum", "linewidth"]],
   ["wavefront", "Wavefront", ["aberration", "wavefront error", "zernike"]],
   ["stability", "Stability diagram", ["mathieu diagram", "a q diagram", "stability region"]],

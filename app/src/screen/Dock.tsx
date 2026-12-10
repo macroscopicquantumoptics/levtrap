@@ -11,7 +11,7 @@ import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
 import { SpreadTab } from "./plots/SpreadTab.tsx";
-import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
+import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, TemperatureTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
@@ -21,7 +21,7 @@ import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
-export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
+export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "temperature" | "spectrum" | "wavefront" | "stability";
 
 /** Each tab: its label, its icon and what it plots, the tooltip (#200). */
 const TABS: { id: TabId; label: string; icon: IconName; about: string }[] = [
@@ -33,6 +33,8 @@ const TABS: { id: TabId; label: string; icon: IconName; about: string }[] = [
   { id: "design", label: "Design", icon: "design", about: "The power for a frequency or a depth you want" },
   { id: "radiation", label: "Radiation", icon: "pattern", about: "Where the particle scatters the light, and how much a lens collects" },
   { id: "heating", label: "Heating", icon: "heating", about: "How fast the gas and the light heat the motion" },
+  // how hot the light it absorbs makes the particle, against the pressure (#160)
+  { id: "temperature", label: "Temperature", icon: "thermometer", about: "How hot the absorbed light makes the particle, against the pressure" },
   { id: "spectrum", label: "Spectrum", icon: "spectrum", about: "The motion's spectrum, as a detector sees it" },
   { id: "wavefront", label: "Wavefront", icon: "wavefront", about: "A real lens's wavefront error" },
   // a Paul trap's Mathieu a and q on the first stability region (#120)
@@ -118,6 +120,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onPin={onPin}
         onUnpin={onUnpin}
         saved={saved}
+        onTemperature={() => onTab("temperature")}
       />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
@@ -400,6 +403,7 @@ function Panel({
   if (tab === "radiation") return <RadiationTab setup={setup} engine={engine} recorded={recorded} onPattern={onPattern} />;
   if (tab === "spectrum") return <SpectrumTab setup={setup} result={result} source={source} />;
   if (tab === "wavefront") return <WavefrontTab setup={setup} engine={engine} recorded={recorded} />;
+  if (tab === "temperature") return <TemperatureTab setup={setup} result={result} source={source} />;
   if (tab === "stability") return <StabilityTab setup={setup} result={result} source={source} />;
   return <HeatingTab setup={setup} result={result} source={source} />;
 }

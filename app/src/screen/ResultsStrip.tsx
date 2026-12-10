@@ -12,6 +12,7 @@ import { useDismiss } from "./hooks.ts";
 import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
+import { HOT_RISE, temperatureTone } from "./plots/temperature.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
@@ -32,6 +33,8 @@ export interface ResultsStripProps {
   onUnpin?(): void;
   /** the answer shown is the one saved with this setup on the last visit (#120): its tooltip */
   saved?: string | null;
+  /** open the Temperature tab: the badge that says the particle runs hot (#160) */
+  onTemperature?(): void;
 }
 
 /** A setup pinned to compare with (#120). */
@@ -57,8 +60,11 @@ const AXES = ["x", "y", "z"];
 const Explain = lazy(() => import("./Explain.tsx"));
 
 /** The answer, always on screen: three frequencies, the depth, and the verdict as a sentence. */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, onTemperature }: ResultsStripProps) {
   const { result, notice } = answer;
+  // the particle runs hot from the light it absorbs (#160): a badge, only when it matters
+  const th = result?.thermal;
+  const hot = th && th.rise >= HOT_RISE ? th : null;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
   const names = result?.modes.length === 3 ? result.modes.map((m) => m.name) : AXES;
@@ -165,6 +171,19 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       />
 
       <div className={styles.side}>
+        {hot && (
+          <button
+            type="button"
+            className={styles.hot}
+            data-tone={temperatureTone(hot)}
+            data-testid="hot"
+            title={`The light it absorbs makes the particle at least ${formatNumber(hot.temperature, 4, true)} K${hot.limit ? `; it ${hot.limit.what} at ${formatNumber(hot.limit.temperature, 4, true)} K` : ""}. Click for its temperature against the pressure.`}
+            onClick={onTemperature}
+            disabled={!onTemperature}
+          >
+            <Icon name="thermometer" size={14} />≥ {formatNumber(hot.temperature, 3, true)} K
+          </button>
+        )}
         {/* Pin and Unpin: one button in one place (#201) */}
         {pinned && onUnpin ? (
           <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin" title="Stop comparing with the pinned setup" onClick={onUnpin}>

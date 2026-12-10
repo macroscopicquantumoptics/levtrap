@@ -276,6 +276,35 @@
   font-size: 0.8em;
 }
 
+/* the particle runs hot (#160): a badge that opens the Temperature tab */
+.hot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hot[data-tone="warn"] {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.hot[data-tone="danger"] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
 /* Pin to compare / Unpin: one button, outlined so it reads as an action (#201) */
 .pin {
   border: 1px solid var(--border);
