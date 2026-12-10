@@ -29,7 +29,7 @@ pytestmark = pytest.mark.slow
 #: #147: a pupil cut off while the Gaussian is at 39 % of its peak is point-matched at Nmax 100, and the
 #: beam is not converged there: levtrap's force tends to the paper's own Eqs. 4-8 as Nmax grows
 #: (q/a = 1.125, beta = 18.8: 3.6e-4 off at Nmax 100, 2.9e-4 at 160, 5e-5 at 240)
-HARD_APERTURE = "levtrap's point-matched beam of a hard-edged pupil is not converged at Nmax 100 (#158)"
+HARD_APERTURE = "levtrap's point-matched beam of a hard-edged pupil is not converged at Nmax 100 (#157)"
 
 
 # --- #147: Maia Neto & Nussenzveig, EPL 50, 702 (2000) ---------------------------------------

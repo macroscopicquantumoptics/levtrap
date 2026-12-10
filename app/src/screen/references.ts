@@ -340,7 +340,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "half a unit in the last printed digit: +-0.0005 on Q_m (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #158). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
+    "why": "The paper's Eqs. 4-8 give its printed Q_m, and with a soft pupil levtrap is that expansion to 1e-5. With the paper's pupil, cut at 39 % of the Gaussian's peak, levtrap's point-matched beam is not converged at Nmax 100: Q_m is 0.0887 and 0.0867 against 0.088 and 0.086 (more terms move it onto the paper; issue #157). Mazolli et al. 2003 is not read: not on arXiv, and the publisher refused the download."
   },
   {
     "id": "lepeshov2023",
@@ -350,7 +350,7 @@ export const THEORY: TheoryCheck[] = [
     "tolerance": "+-3 nm on radii quoted with ≈; +-0.005 on efficiencies printed to 2 digits (set before computing)",
     "script": "tests/test_theory_papers.py",
     "status": "partly",
-    "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41. An independent electric-plus-magnetic-dipole calculation gives 0.350 (and 0.421 for SiO2), so levtrap is right for the stated case; leaving out the dipole induced by the field's gradient at the dark node gives 0.418, near the paper's value."
+    "why": "The dark-focus window (193.6-213.8 nm against ≈ 196-215) and eta_z for SiO2 (0.421 against 0.42) agree. The fringe trap ends at 283 nm along x and z (paper 284), but levtrap loses it along y from 273 nm, which the paper's cylindrically symmetric model leaves out. The depth along x peaks at the paper's 209 and 250 nm, a reading chosen after seeing levtrap's per-axis depths; levtrap's reported depth (along y) peaks at 205.5 and 244.5 nm. eta_z for Si disagrees: 0.351 against 0.41. An electric-plus-magnetic-dipole calculation, apart from levtrap's T-matrix and pattern code but in levtrap's beam, gives 0.350 (and 0.421 for SiO2), so levtrap is right for the stated case; leaving out the dipole induced by the field's gradient at the dark node gives 0.418, near the paper's value."
   },
   {
     "id": "maurer2022",
