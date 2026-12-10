@@ -167,14 +167,14 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       <div className={styles.side}>
         {/* Pin and Unpin: one button in one place (#201) */}
         {pinned && onUnpin ? (
-          <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin the pinned setup" title="Stop comparing with the pinned setup" onClick={onUnpin}>
+          <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin" title="Stop comparing with the pinned setup" onClick={onUnpin}>
             <Icon name="pin" />
             <span className={styles.pinLabel}>Unpin</span>
           </button>
         ) : (
           onPin &&
           !pinned && (
-            <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="pin" aria-pressed="false" aria-label="Pin this setup to compare with" title="Pin this setup, then compare its numbers as you edit" onClick={onPin}>
+            <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="pin" aria-pressed="false" aria-label="Pin to compare" title="Pin this setup, then compare its numbers as you edit" onClick={onPin}>
               <Icon name="pin" />
               <span className={styles.pinLabel}>Pin to compare</span>
             </button>
@@ -280,7 +280,6 @@ function CompareBar({ pinned, setup, result, onPin }: { pinned: Pinned; setup: S
           className={`${styles.link} ${styles.repin}`}
           data-testid="pin"
           disabled={pinned.same}
-          aria-label={pinned.same ? "This setup is pinned" : "Pin this setup instead"}
           title={pinned.same ? "This setup is the pinned one" : "Pin this setup instead, to compare with it"}
           onClick={onPin}
         >
