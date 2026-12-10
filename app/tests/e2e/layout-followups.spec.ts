@@ -283,7 +283,7 @@ test.describe("5: the verdict on a phone", () => {
         test(`the spiral verdict shows its first sentence; Details unfolds the pressure, the cause and the notes (${scheme})`, async ({ page }) => {
           await open(page, "preset=ws2-bottle", view, scheme);
           const verdict = page.getByTestId("verdict");
-          await expect(verdict).toContainText("Stable without the curl, but at this pressure the particle spirals out");
+          await expect(verdict).toContainText("at this pressure it spirals out");
           const hint = page.getByTestId("verdict-hint");
           await expect(hint).toBeHidden();
           await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeHidden();
@@ -297,7 +297,7 @@ test.describe("5: the verdict on a phone", () => {
           await details.click();
           await expect(details).toHaveAttribute("aria-expanded", "true");
           await expect(hint).toBeVisible();
-          await expect(hint).toContainText("The gas damps it enough above 5.01 mbar.");
+          await expect(hint).toContainText("It holds with gas above 5.01 mbar.");
           await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
           await expectNoSidewaysScroll(page);
           await shot(page, `layout-verdict-unfolded-${view}-${scheme}`);

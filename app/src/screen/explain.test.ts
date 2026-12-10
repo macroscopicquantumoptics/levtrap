@@ -242,6 +242,15 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   assert.ok(m.quality! < 0.5, "overdamped");
 });
 
+test("a multi-beam trap has a Light at the particle row under More; one beam does not (#170)", () => {
+  const rows = (id: "ws2-bottle" | "tweezer") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup);
+  const light = rows("ws2-bottle").find((r) => r.id === "light")!;
+  assert.equal(light.label, "Light at the particle");
+  assert.equal(light.value, "1.4 % of the peak (dark)");
+  assert.equal(light.explain().formula, "light-fraction");
+  assert.ok(!rows("tweezer").some((r) => r.id === "light"));
+});
+
 test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#202)", () => {
   assert.deepEqual([3, 9.9, 10, 161, 100, 101, 1e5].map((kT) => depthScale(kT).word), ["weak", "weak", "solid", "very deep", "solid", "very deep", "very deep"]);
   // Ask's "held firmly" begins where the tag's "solid" does

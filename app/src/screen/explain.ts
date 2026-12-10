@@ -6,7 +6,7 @@
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
-import { shownFrequency } from "./answer.ts";
+import { lightPercent, shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
 import type { FormulaId } from "./formulas.ts";
 import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
@@ -334,6 +334,31 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
           })),
         ],
         model: model(result, "modes"),
+      }),
+    });
+  }
+
+  // dark or bright: the light at the particle over its peak (#139, #170)
+  const light = result.light;
+  if (light && light.fraction != null && setup.trap.fields.filter((f) => f.kind === "beam").length > 1) {
+    const fraction = light.fraction;
+    const value = `${lightPercent(fraction)} of the peak (${light.dark ? "dark" : "bright"})`;
+    out.push({
+      id: "light",
+      label: "Light at the particle",
+      value,
+      quantity: ratio([fraction], (v) => lightPercent(v)),
+      explain: () => ({
+        title: "Light at the particle",
+        meaning: "How bright the light is where the particle rests, compared with the brightest light nearby: a dark trap holds it where there is little light.",
+        value,
+        copy: String(fraction),
+        formula: "light-fraction",
+        inputs: [
+          { symbol: String.raw`I(\mathbf{r}_0)`, value: formatSI(light.intensity, "W/m²"), note: "the intensity at the particle" },
+          { symbol: String.raw`I_\mathrm{peak}`, value: formatSI(light.peak, "W/m²"), note: "the largest on the three lab planes through the particle, over the searched box" },
+        ],
+        model: model(result, "optical"),
       }),
     });
   }
