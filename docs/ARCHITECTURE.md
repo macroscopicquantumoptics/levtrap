@@ -326,6 +326,11 @@ A∓ = g²κ/((Δ ± Ω)² + κ²/4), the cooling A− − A+ and the occupation
   "rates": {"gas_damping": …, "recoil_heating": [...], "reheating_phonons_per_s": [...],
             "modes": [{"recoil_scattered": …, "recoil_incident": …, "recoil_cross": …, …}],  // recoil split (#78, #95)
             "scattered_moments": {"mean": [...], "second": [[...]]}},  // <n>, <n n> of the Mie pattern (#78)
+  "thermal": {"temperature": 1276, "bound": "lower",   // K: P_abs = gas conduction + radiation, alpha = eps = 1 (#160)
+              "curve": [{"pressure": 1e-7, "temperature": …}, …],  // the same against pressure [Pa]
+              "limit": {"temperature": 373, "what": "softens (glass transition)", "exceeds": true, …},
+              "k_over_10": …},                     // when the material's k is an upper bound. In a gas only;
+                                                   // in a liquid, liquid.heating.rise = P_abs / (4 pi R kappa)
   "light": {"intensity": 1.3e9, "peak": 1.0e11,    // W/m²: at the equilibrium; the most on the three lab planes (#139)
             "fraction": 0.013, "dark": true},       // intensity / peak; dark below 0.1. With light and an equilibrium
   "recoil_ratio": {"wavelength": 1.55e-6,          // Γ/Ω per mode, three ways (#139)

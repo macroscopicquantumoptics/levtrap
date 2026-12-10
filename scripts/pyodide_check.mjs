@@ -1,12 +1,19 @@
 // Load the levtrap wheel in Pyodide (Node runner), reproduce the OTT
 // testExamples.m axial-equilibrium benchmark, and time solve() on two of
 // the app's setups and the asphere, and the field volume.
-//   node scripts/pyodide_check.mjs dist/levtrap-*.whl
-import { readFileSync } from "node:fs";
+//   node scripts/pyodide_check.mjs dist/levtrap-*.whl [--json timings.json]
+// With --json it also times every preset from empty caches beside a fixed
+// workload (scripts/calibration.py), for scripts/timing_gate.py (#165), and
+// fails when the wheel outgrows its budget.
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadPyodide } from "pyodide";
 
 const wheelPath = process.argv[2];
+const jsonAt = process.argv.indexOf("--json");
+const jsonPath = jsonAt > 0 ? process.argv[jsonAt + 1] : null;
+/** The wheel is all the browser downloads of levtrap's own (Pyodide and numpy come from the CDN): 187 KB at #165. */
+const WHEEL_BUDGET = 400 * 1024;
 const t0 = performance.now();
 const py = await loadPyodide();
 await py.loadPackage(["numpy", "micropip"]);
@@ -57,6 +64,48 @@ for (const [key, setup] of Object.entries(setups)) {
   const out = JSON.parse(solveJson(JSON.stringify(setup), "[]"));
   if (!out.ok) fail.push(`asphere: ${out.error}`);
   else console.log(`asphere (0.5 deg, cold): ${((performance.now() - t) / 1000).toFixed(2)} s, stable=${out.result.stable}`);
+}
+{
+  const size = statSync(wheelPath).size;
+  console.log(`wheel: ${(size / 1024).toFixed(0)} KB (budget ${WHEEL_BUDGET / 1024} KB)`);
+  if (size > WHEEL_BUDGET) fail.push(`the wheel is ${(size / 1024).toFixed(0)} KB, over its ${WHEEL_BUDGET / 1024} KB budget`);
+}
+if (jsonPath) {
+  // the presets from empty caches, as a fresh page's first solve, the fastest of three (as scripts/timings.py)
+  const root = new URL("../", import.meta.url);
+  const cases = JSON.parse(readFileSync(new URL("tests/fixtures/solve_regression.json", root), "utf8")).cases;
+  py.runPython(readFileSync(new URL("scripts/calibration.py", root), "utf8"));
+  const calibration = py.globals.get("calibration_seconds")();
+  py.runPython(`
+import importlib
+from levtrap.bsc import clear_caches
+def fresh():
+    clear_caches()
+    for name, caches in (("levtrap.beams", ("_BEAM_CACHE",)), ("levtrap.focusing", ("_LENS_BEAMS", "_MIRROR_BEAMS"))):
+        try:
+            module = importlib.import_module(name)
+        except ImportError:
+            continue
+        for cache in caches:
+            getattr(module, cache, {}).clear()
+`);
+  const fresh = py.globals.get("fresh");
+  const times = {};
+  for (const c of cases.filter((c) => c.name.startsWith("preset "))) {
+    let best = Infinity;
+    for (let i = 0; i < 3; i++) {
+      fresh();
+      const t = performance.now();
+      const out = JSON.parse(solveJson(JSON.stringify(c.setup), "[]"));
+      best = Math.min(best, (performance.now() - t) / 1000);
+      if (!out.ok) fail.push(`${c.name}: ${out.error}`);
+    }
+    times[c.name.slice("preset ".length)] = best;
+    console.log(`${c.name}: ${best.toFixed(2)} s`);
+  }
+  writeFileSync(jsonPath, JSON.stringify({ runtime: "pyodide", machine: `node ${process.version}, Pyodide ${py.version}`,
+    commit: process.env.GITHUB_SHA?.slice(0, 7) ?? "local", calibration, times }, null, 1) + "\n");
+  console.log(`wrote ${jsonPath}`);
 }
 if (fail.length) { console.error("FAILED:", fail); process.exit(1); }
 console.log("OK: Pyodide reproduces the OTT benchmark");

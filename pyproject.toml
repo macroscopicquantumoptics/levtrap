@@ -17,8 +17,8 @@ classifiers = [
 ]
 
 [project.optional-dependencies]
-# SciPy only checks levtrap._numeric (tests/test_numeric.py) and a few references
-test = ["pytest>=7", "scipy>=1.10"]
+# SciPy only checks levtrap._numeric (tests/test_numeric.py) and a few references; jsonschema the setup schema (#166)
+test = ["pytest>=7", "scipy>=1.10", "jsonschema>=4.18"]
 
 [project.urls]
 Source = "https://github.com/macroscopicquantumoptics/levtrap"

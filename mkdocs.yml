@@ -1,0 +1,51 @@
+# The Python package's docs (#166): API reference from the docstrings, the
+# setup's every key, the materials, and the notebooks, run as the site builds.
+#   pip install -e . -r pydocs/requirements.txt && mkdocs build --strict
+# CI builds it on every push (test.yml) and the site serves it at /levtrap/docs/ (pages.yml).
+site_name: levtrap (Python)
+site_url: https://macroscopicquantumoptics.github.io/levtrap/docs/
+repo_url: https://github.com/macroscopicquantumoptics/levtrap
+edit_uri: ""
+docs_dir: pydocs
+site_dir: site
+strict: true
+exclude_docs: |
+  hooks.py
+  requirements.txt
+  __pycache__/
+theme:
+  name: readthedocs
+hooks:
+  - pydocs/hooks.py
+nav:
+  - Quick start: index.md
+  - Notebooks:
+      - Quick start and "How sure?": notebooks/quickstart.ipynb
+      - The dark trap: notebooks/dark_trap.ipynb
+      - Cavity cooling: notebooks/cavity_cooling.ipynb
+  - The setup: setup.md
+  - Materials: materials.md
+  - API:
+      - solve: api/solve.md
+      - spread: api/spread.md
+      - calibrate: api/calibrate.md
+      - derived: api/derived.md
+      - thermal: api/thermal.md
+      - setup and schema: api/setup.md
+plugins:
+  - search
+  - mkdocs-jupyter:
+      include: ["notebooks/*.ipynb"]
+      execute: true
+      allow_errors: false
+      include_source: true
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            heading_level: 2
+            members_order: source

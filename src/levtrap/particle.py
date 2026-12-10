@@ -3,7 +3,7 @@ wavelength, and its T-matrix (a Mie sphere, :func:`levtrap.tmatrix.TmatrixMie`).
 
 from __future__ import annotations
 
-from .materials import get_material
+from .materials import get_material, range_text
 from .setup import SetupError
 from .tmatrix import TmatrixMie
 
@@ -18,7 +18,8 @@ def particle_at(given: dict, wavelength: float) -> dict:
         m = get_material(p["material"], wavelength)
         if not m["valid"] and p["n"] is None:
             raise SetupError("particle.material", f"no refractive-index data for {p['material']} at "
-                                                  f"{wavelength * 1e9:.0f} nm; give n and k")
+                                                  f"{wavelength * 1e9:.0f} nm (it has {range_text(p['material'])}); "
+                                                  "give n and k")
         for key in ("n", "k", "density"):
             if p[key] is None:
                 p[key] = m[key]

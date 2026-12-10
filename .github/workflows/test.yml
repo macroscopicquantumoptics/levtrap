@@ -30,4 +30,53 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --no-save pyodide@0.29.5
-      - run: node scripts/pyodide_check.mjs dist/*.whl
+      # the last record on this branch, else main's (#165): actions/cache saves a new key per commit
+      - uses: actions/cache@v4
+        with:
+          path: timings
+          key: timings-pyodide-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            timings-pyodide-${{ github.ref_name }}-
+            timings-pyodide-main-
+      - run: node scripts/pyodide_check.mjs dist/*.whl --json now.json
+      - name: Within 20 % of the last record, scaled by the calibration workload
+        run: |
+          python scripts/timing_gate.py timings/pyodide.json now.json --summary "$GITHUB_STEP_SUMMARY"
+          mkdir -p timings && mv now.json timings/pyodide.json
+
+  # the presets in CPython, timed the same way (#165)
+  timings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      # the last record on this branch, else main's (#165): actions/cache saves a new key per commit
+      - uses: actions/cache@v4
+        with:
+          path: timings
+          key: timings-native-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            timings-native-${{ github.ref_name }}-
+            timings-native-main-
+      - run: python scripts/timings.py --json now.json
+      - name: Within 20 % of the last record, scaled by the calibration workload
+        run: |
+          python scripts/timing_gate.py timings/native.json now.json --summary "$GITHUB_STEP_SUMMARY"
+          mkdir -p timings && mv now.json timings/native.json
+
+  # the Python docs (#166): API reference, setup keys, materials, and the notebooks run as it builds;
+  # --strict fails on any warning (a broken link, a docstring griffe cannot read, a notebook that errors)
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e . -r pydocs/requirements.txt ipykernel
+      - name: The notebooks are current with their sources
+        run: python scripts/notebooks.py --check
+      - run: mkdocs build --strict

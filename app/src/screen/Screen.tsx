@@ -21,7 +21,7 @@ import { ShareLink } from "./files/ShareLink.tsx";
 import { PythonDialog } from "./files/PythonDialog.tsx";
 import { pythonSnippet } from "./files/python.ts";
 import { withPattern } from "./files/results.ts";
-import { readLinkFragment } from "./files/setupText.ts";
+import { headlineChanges, linkChangeText, readLinkFragment } from "./files/setupText.ts";
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
 import { MyTrap } from "./MyTrap.tsx";
@@ -99,6 +99,8 @@ function readParams() {
     // the pinned setup to compare with (#120): it stays pinned whatever opens
     pin: store ? restorePin(store, RESULT_BUILD) : null,
     fromLink: link !== null,
+    // what the link remembers of the build that made it (#161)
+    linkStamp: link?.ok ? (link.stamp ?? null) : null,
     recorded: q.get("recorded") !== "0",
     firstVisit: !preset && !tour && !lesson && !ask && !welcomed && restored.kind === "none" && !link,
     tour,
@@ -175,6 +177,18 @@ function ScreenBody({ engine }: ScreenProps) {
   useEffect(() => {
     if (params.fromLink) window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }, [params.fromLink]);
+
+  // a link made on another build: once this build has computed the link's setup, whether a headline number moved (#161).
+  // Shown while that setup is on screen, until dismissed
+  const linkKey = useMemo(() => (params.linkStamp && params.restored.kind === "restored" ? canonical(params.restored.setup) : null), [params]);
+  const [linkDismissed, setLinkDismissed] = useState(false);
+  const linkChanged = useMemo(() => {
+    const stamp = params.linkStamp;
+    const r = solving.answer.result;
+    if (!stamp?.check || linkDismissed || linkKey !== setupKey || pending || solving.answer.origin !== "engine" || !r) return null;
+    const changes = headlineChanges(stamp.check, r);
+    return changes.length ? linkChangeText(stamp, changes) : null;
+  }, [params.linkStamp, linkDismissed, linkKey, setupKey, pending, solving.answer]);
 
   // a confirmation goes away by itself; a problem stays until dismissed
   useEffect(() => {
@@ -365,6 +379,15 @@ function ScreenBody({ engine }: ScreenProps) {
             <strong>{tried.change.label}.</strong> {tried.change.look} Undo goes back.
           </p>
           <button type="button" onClick={() => setTried(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
+
+      {linkChanged && (
+        <div className={styles.notice} data-tone="bad" role="status" data-testid="link-changed">
+          <p>{linkChanged}</p>
+          <button type="button" onClick={() => setLinkDismissed(true)} aria-label="Dismiss">
             ×
           </button>
         </div>

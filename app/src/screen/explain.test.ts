@@ -82,7 +82,7 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "damping", "reheating", "recoil", "recoil-dipole", "crossover"]);
+  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "crossover"]);
   assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
@@ -91,6 +91,9 @@ test("the second row: every number of a tweezer and of a Paul trap, explained", 
   assert.equal(row("absorbed").value, "4.30 aW");
   assert.equal(row("scattered").explain().formula, "scattered-power");
   assert.equal(row("damping").explain().formula, "gas-damping");
+  // silica barely warms (#160): at least the gas temperature, and its melting point never reached
+  assert.equal(row("temperature").value, "≥ 300 K");
+  assert.match(row("temperature").explain().inputs.find((i) => i.symbol === String.raw`T_\mathrm{limit}`)!.note, /not reached/);
   // the mass formula holds for the numbers shown
   const m = (4 / 3) * Math.PI * tweezer.setup.particle.radius ** 3 * 2200;
   assert.ok(Math.abs(m - RECORDED.tweezer!.particle.mass) < 1e-6 * m);

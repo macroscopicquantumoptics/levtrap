@@ -1,5 +1,6 @@
 "use client";
 
+import { calibrate } from "../engine/estimate.ts";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { isAbortError, type Engine, type EngineStatus } from "../engine/client.ts";
 import type { Setup, Want, Vec3 } from "../engine/types.ts";
@@ -90,7 +91,11 @@ export function useAnswer(
           start: from ? (from.split(",").map(Number) as Vec3) : null,
         })
         .then(
-          (result) => setSettled({ key, answer: { result, origin: "engine", notice: null, computed: new Date().toISOString() } }),
+          (result) => {
+            // a plain solve's own time calibrates the next estimate (#165); extra blocks take longer
+            if (!wanted && typeof result.time === "number") calibrate(setup, result.time);
+            setSettled({ key, answer: { result, origin: "engine", notice: null, computed: new Date().toISOString() } });
+          },
           (err: unknown) => {
             if (!isAbortError(err)) setSettled({ key, answer: answerFromError(err, setup) });
           },

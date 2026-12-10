@@ -1,0 +1,729 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://macroscopicquantumoptics.github.io/levtrap/setup.schema.json",
+  "title": "levtrap setup",
+  "description": "A levtrap setup: a particle, an environment and a trap made of fields. SI units throughout (charge in elementary charges). Unknown keys are allowed and kept. levtrap.setup.parse is the authority; docs/ARCHITECTURE.md section 4.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "default": 1
+    },
+    "made_with": {
+      "type": "string",
+      "description": "The build that wrote the file (kept, not used)"
+    },
+    "particle": {
+      "type": "object",
+      "properties": {
+        "radius": {
+          "type": "number",
+          "description": "Sphere radius [m]",
+          "exclusiveMinimum": 0
+        },
+        "material": {
+          "anyOf": [
+            {
+              "enum": [
+                "SiO2",
+                "Si",
+                "WS2",
+                "MoS2",
+                "WSe2",
+                "MoTe2",
+                "MoSe2",
+                "Diamond",
+                "Polystyrene",
+                "Si3N4",
+                "GaP",
+                "TiO2",
+                "PMMA",
+                "Au",
+                "Ag"
+              ],
+              "description": "A material preset (docs/materials.md): n, k and density at each beam's wavelength unless given"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "n": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Refractive index (real part); overrides the material's",
+          "exclusiveMinimum": 0
+        },
+        "k": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Extinction coefficient (imaginary part); 0 when no material is given",
+          "minimum": 0
+        },
+        "density": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Mass density; overrides the material's [kg/m^3]",
+          "exclusiveMinimum": 0
+        },
+        "charge": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Charge, for a Paul trap [elementary charges]",
+          "default": 0
+        }
+      },
+      "required": [
+        "radius"
+      ],
+      "description": "The sphere. Without a material, n and density are required."
+    },
+    "environment": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "pressure": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Gas pressure [Pa]",
+          "default": 0.0001,
+          "minimum": 0
+        },
+        "temperature": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Gas temperature [K]",
+          "default": 300.0,
+          "exclusiveMinimum": 0
+        },
+        "gas": {
+          "anyOf": [
+            {
+              "enum": [
+                "N2",
+                "He",
+                "air"
+              ],
+              "default": "N2",
+              "description": "The gas"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "medium_index": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Refractive index of the medium (a liquid's own when one is set)",
+          "default": 1.0,
+          "minimum": 1
+        },
+        "liquid": {
+          "anyOf": [
+            {
+              "enum": [
+                "water",
+                "other"
+              ],
+              "description": "A liquid instead of a gas: its drag replaces the gas's (#144)"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "viscosity": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The liquid's viscosity; required for liquid \"other\" [Pa s]",
+          "exclusiveMinimum": 0
+        }
+      },
+      "description": "What surrounds the particle."
+    },
+    "trap": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/beam"
+              },
+              {
+                "$ref": "#/$defs/paul"
+              },
+              {
+                "$ref": "#/$defs/gravity"
+              },
+              {
+                "$ref": "#/$defs/cavity"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "fields"
+      ]
+    }
+  },
+  "required": [
+    "particle",
+    "trap"
+  ],
+  "$defs": {
+    "beam": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "beam"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A name other fields refer to (coherent_with, driven_by)"
+        },
+        "wavelength": {
+          "type": "number",
+          "description": "Vacuum wavelength [m]",
+          "exclusiveMinimum": 0
+        },
+        "power": {
+          "type": "number",
+          "description": "Power at the focus [W]",
+          "minimum": 0
+        },
+        "focus": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "enum": [
+                "lens",
+                "asphere",
+                "parabolic_mirror"
+              ],
+              "default": "lens",
+              "description": "An ideal lens (one of NA, waist, angle_deg), a real asphere (ray traced) or a parabolic mirror"
+            },
+            "NA": {
+              "type": "number",
+              "description": "Numerical aperture of an ideal lens",
+              "exclusiveMinimum": 0
+            },
+            "waist": {
+              "type": "number",
+              "description": "Beam waist of an ideal lens [m]",
+              "exclusiveMinimum": 0
+            },
+            "angle_deg": {
+              "type": "number",
+              "description": "Divergence half-angle of an ideal lens [deg]",
+              "exclusiveMinimum": 0,
+              "maximum": 90
+            },
+            "filling": {
+              "type": "number",
+              "description": "An objective's back aperture filled by the Gaussian: its 1/e^2 radius over the aperture's (needs NA)",
+              "exclusiveMinimum": 0,
+              "maximum": 10
+            },
+            "mapping": {
+              "enum": [
+                "ott",
+                "sine"
+              ],
+              "description": "How the paraxial beam meets the far field: OTT's tan (default) or the sine condition"
+            },
+            "aberration": {
+              "type": "object",
+              "properties": {
+                "spherical": {
+                  "type": "number",
+                  "description": "Zernike spherical [waves rms]",
+                  "minimum": -1.0,
+                  "maximum": 1.0
+                },
+                "astigmatism_0": {
+                  "type": "number",
+                  "description": "Zernike astigmatism_0 [waves rms]",
+                  "minimum": -1.0,
+                  "maximum": 1.0
+                },
+                "astigmatism_45": {
+                  "type": "number",
+                  "description": "Zernike astigmatism_45 [waves rms]",
+                  "minimum": -1.0,
+                  "maximum": 1.0
+                },
+                "coma_x": {
+                  "type": "number",
+                  "description": "Zernike coma_x [waves rms]",
+                  "minimum": -1.0,
+                  "maximum": 1.0
+                },
+                "coma_y": {
+                  "type": "number",
+                  "description": "Zernike coma_y [waves rms]",
+                  "minimum": -1.0,
+                  "maximum": 1.0
+                }
+              },
+              "description": "A filled objective's wavefront error",
+              "additionalProperties": false
+            },
+            "lens": {
+              "enum": [
+                "354330-C"
+              ],
+              "default": "354330-C",
+              "description": "The asphere"
+            },
+            "beam_diameter": {
+              "type": "number",
+              "description": "Collimated beam diameter on an asphere or mirror (1/e^2) [m]",
+              "exclusiveMinimum": 0,
+              "maximum": 0.1
+            },
+            "tilt_deg": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "An asphere's tilt about x and y [deg]",
+              "default": [
+                0.0,
+                0.0
+              ]
+            },
+            "decentre": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": -0.0025,
+                "maximum": 0.0025
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "An asphere's offset along x and y [m]",
+              "default": [
+                0.0,
+                0.0
+              ]
+            },
+            "focal_length": {
+              "type": "number",
+              "description": "A parabolic mirror's focal length [m]",
+              "exclusiveMinimum": 0,
+              "maximum": 0.1
+            },
+            "rim_radius": {
+              "type": "number",
+              "description": "A parabolic mirror's rim, from its axis [m]",
+              "exclusiveMinimum": 0,
+              "maximum": 0.1
+            },
+            "hole_radius": {
+              "type": "number",
+              "description": "A parabolic mirror's central hole [m]",
+              "default": 0.0,
+              "minimum": 0
+            }
+          },
+          "description": "How the beam is focused."
+        },
+        "mode": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "lg",
+                "hg"
+              ],
+              "default": "lg"
+            },
+            "indices": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [
+                0,
+                0
+              ],
+              "description": "LG [p, l] or HG [m, n]"
+            }
+          }
+        },
+        "polarisation": {
+          "anyOf": [
+            {
+              "anyOf": [
+                {
+                  "enum": [
+                    "x",
+                    "y",
+                    "circular+",
+                    "circular-"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "A Jones vector [[re, im], [re, im]] in the beam's (x, y)",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              ],
+              "default": "x"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "direction": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Propagation direction (normalised)",
+          "default": [
+            0,
+            0,
+            1
+          ]
+        },
+        "position": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Focus position [m]",
+          "default": [
+            0,
+            0,
+            0
+          ]
+        },
+        "phase": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Phase against beams it is coherent with [rad]",
+          "default": 0.0
+        },
+        "coherent_with": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The id of a beam it interferes with"
+        }
+      },
+      "required": [
+        "kind",
+        "wavelength",
+        "power",
+        "focus"
+      ],
+      "description": "A focused laser beam."
+    },
+    "paul": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "paul"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "geometry": {
+          "enum": [
+            "linear",
+            "ring"
+          ]
+        },
+        "axis": {
+          "anyOf": [
+            {
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ],
+              "default": "z",
+              "description": "The lab axis of the trap's own axis (the end caps)"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rf_voltage": {
+          "type": "number",
+          "description": "RF amplitude [V]",
+          "minimum": 0
+        },
+        "rf_frequency": {
+          "type": "number",
+          "description": "RF frequency [Hz]",
+          "exclusiveMinimum": 0
+        },
+        "dc_voltage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "DC offset [V]",
+          "default": 0.0
+        },
+        "endcap_voltage": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "End-cap voltage [V]",
+          "default": 0.0
+        },
+        "r0": {
+          "type": "number",
+          "description": "Radial electrode distance [m]",
+          "exclusiveMinimum": 0
+        },
+        "z0": {
+          "type": "number",
+          "description": "Axial electrode distance [m]",
+          "exclusiveMinimum": 0
+        },
+        "rod_radius": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The rods' radius, a linear trap only, at most 2 r0: the radial factor is worked out from it and replaces geometry_factors.radial [m]",
+          "exclusiveMinimum": 0
+        },
+        "geometry_factors": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "radial": {
+              "type": "number",
+              "description": "Radial efficiency factor",
+              "default": 1.0,
+              "exclusiveMinimum": 0
+            },
+            "axial": {
+              "type": "number",
+              "description": "Axial efficiency factor",
+              "default": 1.0,
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "geometry",
+        "rf_voltage",
+        "rf_frequency",
+        "r0",
+        "z0"
+      ],
+      "description": "A Paul trap."
+    },
+    "gravity": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "gravity"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "g": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Gravitational acceleration [m/s^2]",
+          "default": [
+            0.0,
+            -9.81,
+            0.0
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "description": "Gravity."
+    },
+    "cavity": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "cavity"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "driven_by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The id of the beam whose scattered light drives it"
+        },
+        "direction": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "The cavity axis",
+          "default": [
+            1,
+            0,
+            0
+          ]
+        },
+        "position": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "A point on the axis [m]",
+          "default": [
+            0,
+            0,
+            0
+          ]
+        },
+        "length": {
+          "type": "number",
+          "description": "Cavity length [m]",
+          "exclusiveMinimum": 0
+        },
+        "waist": {
+          "type": "number",
+          "description": "Mode waist [m]",
+          "exclusiveMinimum": 0
+        },
+        "finesse": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Finesse (or give linewidth)",
+          "minimum": 1
+        },
+        "linewidth": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Linewidth kappa/2pi (or give finesse) [Hz]",
+          "exclusiveMinimum": 0
+        },
+        "detuning": {
+          "type": "number",
+          "description": "Detuning from the drive [Hz]"
+        },
+        "phase": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Where the particle sits on the standing wave (pi/2: a node) [rad]",
+          "default": 1.5707963267948966
+        }
+      },
+      "required": [
+        "kind",
+        "driven_by",
+        "length",
+        "waist",
+        "detuning"
+      ],
+      "description": "An optical cavity (coherent scattering)."
+    }
+  }
+}
