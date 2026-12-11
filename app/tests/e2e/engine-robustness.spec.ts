@@ -13,7 +13,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PYODIDE_URL } from "../../src/engine/protocol";
 import { RESTART_STAGE } from "../../src/engine/transports";
-import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
+import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot, VIEWS } from "./helpers";
 import { LOCAL_API } from "./ports";
 
 const fakePyodide = `
@@ -161,3 +161,30 @@ test("an engine that does not start: a red tag in the strip's title row, the who
   await expect(page.getByTestId("engine-status")).toHaveCount(0);
   await shot(page, "engine-failed-desktop-light");
 });
+
+// on a phone the title row holds the title, Stable, the tag and the ⋯: the title gives way, the ⋯ stays in the strip and works (#221)
+for (const view of ["phone", "narrow"] as const) {
+  test(`with the engine failed the strip's ⋯ menu still works at ${VIEWS[view].width} px (#221)`, async ({ page }) => {
+    await page.context().route(`${PYODIDE_URL}**`, (route) => route.fulfill({ status: 404, body: "" }));
+    await page.setViewportSize(VIEWS[view]);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("./?preset=tweezer");
+    await sceneDrawn(page);
+    const tag = page.getByTestId("engine-failed");
+    await expect(tag).toBeVisible({ timeout: 30_000 });
+    const strip = (await page.getByTestId("results").boundingBox())!;
+    for (const id of ["engine-failed", "strip-menu"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.x, id).toBeGreaterThanOrEqual(strip.x);
+      expect(box.x + box.width, id).toBeLessThanOrEqual(strip.x + strip.width);
+    }
+    // the title is cut short rather than pushing the ⋯ out; its whole text is its hover text
+    await expect(page.getByTestId("results-title")).toHaveAttribute("title", "Oscillation frequencies");
+    await page.getByTestId("strip-menu").click();
+    const pin = page.getByRole("menu").getByTestId("pin");
+    await expect(pin).toBeInViewport({ ratio: 1 });
+    await pin.click();
+    await expect(page.getByTestId("compare")).toBeVisible();
+    await shot(page, `engine-failed-${view}-light`);
+  });
+}

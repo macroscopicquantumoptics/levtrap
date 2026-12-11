@@ -105,7 +105,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
       <div className={styles.table}>
         <div className={styles.title}>
-          <span className={styles.titleText} data-testid="results-title">
+          <span className={styles.titleText} data-testid="results-title" title={result?.liquid ? "Stiffness" : "Oscillation frequencies"}>
             {result?.liquid ? "Stiffness" : "Oscillation frequencies"}
           </span>
           {calm && <Calm v={v} />}
