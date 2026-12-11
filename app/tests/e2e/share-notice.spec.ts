@@ -47,10 +47,19 @@ for (const [view, scheme] of [
       await expect(field).toHaveValue(/#setup=/);
       await stillInPlace(page);
 
-      // under the scene, so it covers none of the scene's labels
-      const sceneBox = (await page.getByTestId("scene").boundingBox())!;
       const noticeBox = (await notice.boundingBox())!;
-      expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
+      if (view === "phone") {
+        // under the scene, so it covers none of the scene's labels
+        const sceneBox = (await page.getByTestId("scene").boundingBox())!;
+        expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
+      } else {
+        // on a desktop the strip floats over the scene's lower left (#220): the notice sits on it, in the
+        // room the scene keeps clear of the strip, so it covers none of the model either
+        const stripBox = (await page.getByTestId("results").boundingBox())!;
+        expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(stripBox.y + 1);
+        expect(noticeBox.x).toBeGreaterThanOrEqual(stripBox.x - 16);
+        await expect(page.getByTestId("screen")).toHaveAttribute("data-float", "");
+      }
       expect(noticeBox.x + noticeBox.width).toBeLessThanOrEqual(VIEWS[view].width);
 
       // focus selects the whole link, ready to copy by hand
