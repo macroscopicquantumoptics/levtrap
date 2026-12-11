@@ -416,9 +416,11 @@ function Chart({ id, x, y, series, bands = [], markers = [], dots = [], region, 
           {markers.map((m, i) => (
             <g key={`${m.label}-${m.x}`} data-testid={`plot-${id}-marker`}>
               <line className={styles.markerLine} x1={px(sx.t(m.x))} x2={px(sx.t(m.x))} y1={MARGIN.top} y2={MARGIN.top + plotH} />
-              <text className={styles.markerLabel} x={markerAt[i].x} y={rowBaseline(MARGIN.top, markerAt[i].row)} textAnchor={markerAt[i].anchor} data-row={markerAt[i].row}>
-                <SvgNotation text={m.label} />
-              </text>
+              {m.label && (
+                <text className={styles.markerLabel} x={markerAt[i].x} y={rowBaseline(MARGIN.top, markerAt[i].row)} textAnchor={markerAt[i].anchor} data-row={markerAt[i].row}>
+                  <SvgNotation text={m.label} />
+                </text>
+              )}
             </g>
           ))}
           {region && regionPath && (

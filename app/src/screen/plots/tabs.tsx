@@ -911,7 +911,8 @@ export function SweepTab({ setup, engine, name = "This setup", initialParam }: T
         markers={[
           // where the trap starts or stops holding, with its value (#199)
           ...stabilityEdges(done, run.results.map((r) => (r ? r.stable : null))).map((e) => ({ x: e.x, label: edgeText(e, swept) })),
-          ...jumpsAt(done, run.results).map((x) => ({ x, label: "jump" })),
+          // one label for the jumps, on the first; the others are lines alone, so the labels do not crowd (#216)
+          ...jumpsAt(done, run.results).map((x, i, all) => ({ x, label: i ? "" : all.length > 1 ? `${all.length} jumps` : "jump" })),
         ]}
         source={sweepSource}
       />
@@ -932,7 +933,7 @@ export function SweepTab({ setup, engine, name = "This setup", initialParam }: T
           Some values could not be computed: {run.error}
         </p>
       )}
-      <div className={styles.tab}>{plot}</div>
+      <div className={`${styles.tab} ${styles.sweepPlot}`}>{plot}</div>
       {run && run.results.length > 0 && !missing.length && !(outputId === INFORMATION.id && noPattern) && (
         <SweepTable run={run} output={output} setup={setup} param={params.find((p) => p.id === run.param) ?? param} source={sourceOf({ result: run.results.find((r) => r) ?? null, origin: "engine", notice: null, computed: run.computed }, engine().status)} />
       )}
