@@ -220,3 +220,44 @@ def test_beams_of_two_wavelengths_each_get_their_own_tmatrix():
     assert [f.beam.wavelength for f in fields] == pytest.approx([WL, 1.55e-6])
     assert fields[0].T is not fields[1].T
     assert solve(s)["stable"]
+
+
+# --- a coherent group's power (#232) -----------------------------------------------
+
+
+def _overfilled(**b):
+    """NA 0.1 overfilled ten times: a hard-edged pupil whose unit beam keeps 0.9385 of its power in Nmax."""
+    return {"focus": {"kind": "lens", "NA": 0.1, "filling": 10, "mapping": "sine"}, **b}
+
+
+def _group(s, normalise=True):
+    p = parse(s)
+    resolve_particle(p)
+    nm = p["environment"]["medium_index"]
+    beams = p["trap"]["fields"]
+    return _group_beam(beams, [single_beam(b, nm) for b in beams], np.zeros(3), 100, normalise=normalise)
+
+
+@pytest.mark.parametrize("phase", [0.0, np.pi / 2, np.pi])
+def test_a_standing_wave_of_hard_edged_pupils_is_the_two_beams_summed(phase):
+    """Two counter-propagating beams overlap in no power, at any phase: the engine's group is their plain sum.
+    Rescaling it to sum(P) instead of the unit beams' own powers put back the truncation #157 took out,
+    1.0656x in Maurer et al.'s NA 0.1 standing wave (Fig. 9), whatever the phase (#232)."""
+    s = setup(_overfilled(power=0.2), _overfilled(id="beam2", power=0.2, direction=[0, 0, -1], coherent_with="beam1", phase=phase))
+    unit = single_beam(parse(s)["trap"]["fields"][0], 1.0).power
+    assert unit == pytest.approx(0.9385, abs=1e-3)
+    group, plain = _group(s), _group(s, normalise=False)
+    assert group.power == pytest.approx(0.4 * unit, rel=2e-3)
+    a, b = (np.concatenate([np.ravel(x.a), np.ravel(x.b)]) for x in (group, plain))
+    assert np.max(np.abs(a - b)) / np.max(np.abs(b)) < 2e-3
+
+
+def test_two_identical_beams_in_phase_are_one_beam_of_both_powers():
+    """Fully overlapping modes are what the rescale is for: two identical coherent beams in phase would carry
+    four times one beam's power summed plainly; the group is one beam of their two powers, truncated alike."""
+    s = setup(_overfilled(power=0.2), _overfilled(id="beam2", power=0.2, coherent_with="beam1"))
+    one = single_beam(parse(s)["trap"]["fields"][0], 1.0) * np.sqrt(0.4)
+    group = _group(s)
+    assert group.power == pytest.approx(one.power, rel=1e-9)
+    a, b = (np.concatenate([np.ravel(x.a), np.ravel(x.b)]) for x in (group, one))
+    assert np.max(np.abs(a - b)) / np.max(np.abs(b)) < 1e-9
