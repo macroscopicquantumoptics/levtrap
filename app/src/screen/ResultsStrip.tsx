@@ -8,7 +8,7 @@ import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts"
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, cornerMeaning, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
-import { useDismiss } from "./hooks.ts";
+import { useDismiss, useMedia } from "./hooks.ts";
 import { spreadRange } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
@@ -58,6 +58,8 @@ const withPinned = (e: Explanation, value: string | undefined, change: Change | 
   value !== undefined && change ? { ...e, pinned: { value, change: change.text } } : e;
 
 const AXES = ["x", "y", "z"];
+/** one column, the dock under the scene (Screen.module.css) */
+const PHONE = "(max-width: 720px)";
 
 // KaTeX comes with the first explanation opened, not with the page
 const Explain = lazy(() => import("./Explain.tsx"));
@@ -136,7 +138,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
                 }
                 value={result.stable && m?.stiffness_pN_per_nm != null ? formatNumber(m.stiffness_pN_per_nm, 3) : "—"}
                 unit="pN/nm"
-                under={fc.value !== "—" ? { text: `corner ${fc.value} ${fc.unit}`, title: cornerMeaning(name) } : undefined}
+                under={fc.value !== "—" ? { lead: "corner", text: `${fc.value} ${fc.unit}`, title: cornerMeaning(name) } : undefined}
                 meaning={stiffnessMeaning(name)}
                 open={open === name}
                 onOpen={(o) => setOpen(o ? name : null)}
@@ -286,12 +288,14 @@ function Calm({ v }: { v: VerdictText }) {
  * Pin to compare becomes Unpin while a setup is pinned; More numbers, Fewer numbers.
  */
 function StripMenu({ pinned, onPin, onUnpin, expanded, onToggle, canExpand }: { pinned: boolean; onPin?(): void; onUnpin?(): void; expanded: boolean; onToggle(): void; canExpand: boolean }) {
+  // on a phone the strip sits under the scene, in a dock that scrolls: the menu opens down, over the strip
+  const phone = useMedia(PHONE);
   return (
     <span className={styles.menu}>
       <Menu
         label="Results"
-        // above the ⋯: the strip sits low on the screen, and a tour's card goes below what it points at
-        side="above"
+        // above the ⋯ on a desktop: the strip sits low on the screen, and a tour's card goes below what it points at
+        side={phone ? "below" : "above"}
         align="end"
         button={(p) => (
           <button type="button" className={ui.iconButton} aria-label="Pin, more numbers" title="Pin to compare, more numbers" data-testid="strip-menu" {...p}>
@@ -345,12 +349,6 @@ function StripMenu({ pinned, onPin, onUnpin, expanded, onToggle, canExpand }: { 
 }
 
 /**
- * The line that says what the numbers are compared with (#120): the pinned
- * setup's name, the inputs that differ from it (#201), whether the verdict
- * changed, and Pin this instead. One line; on a phone the name is cut short.
- * Unpin is in the strip's ⋯ menu (#220).
- */
-/**
  * The depth as a temperature, under its k_BT on a tile: in whole kelvin (#180), but past a million
  * "1.65 MK", as "1.65 × 10⁶ K" does not fit a tile on a 320 px phone; the explanation gives that.
  */
@@ -358,6 +356,13 @@ function depthKelvin(K: number): string {
   return Math.abs(K) >= 1e6 ? formatSI(K, "K") : formatKelvin(K);
 }
 
+/**
+ * The line that says what the numbers are compared with (#120): the pinned
+ * setup's name, the inputs that differ from it (#201), whether the verdict
+ * changed, and Pin this instead. On a desktop it wraps inside the strip's width
+ * (#220); on a phone it is one line, cut short, the whole line its hover text.
+ * Unpin is in the strip's ⋯ menu (#220).
+ */
 function CompareBar({ pinned, setup, result, onPin }: { pinned: Pinned; setup: Setup; result: Result | null; onPin?(): void }) {
   const differs = pinned.same ? null : setupChanges(pinned.setup, setup);
   let status: { text: string; changed?: boolean } | null;
@@ -374,7 +379,7 @@ function CompareBar({ pinned, setup, result, onPin }: { pinned: Pinned; setup: S
       <span className={styles.compareIcon}>
         <Icon name="pin" size={14} />
       </span>
-      <span className={styles.compareText}>
+      <span className={styles.compareText} title={`Compared with ${pinned.name}${differs ? ` · ${differs}` : ""}${status ? ` · ${status.text}` : ""}`}>
         <span className={styles.compareLead}>Compared with </span>
         <strong className={styles.compareName} data-testid="pinned-name" title={pinned.name}>
           {pinned.name}
@@ -481,7 +486,7 @@ interface FigureProps {
   /** the same value in another unit, shown small beside it */
   also?: string;
   /** a line of its own under the value (a liquid's corner frequency under its stiffness, #220), with its hover text */
-  under?: { text: string; title: string };
+  under?: { lead: string; text: string; title: string };
   /** a row of the table (the depth, the temperature): the label at the left, the value at the right (#220) */
   row?: boolean;
   /** beside the number, outside its button (the temperature's mark when the particle runs hot, #160) */
@@ -541,7 +546,8 @@ function Figure({ id, label, value, unit, also, under, row, extra, range, meanin
         </span>
         {under && (
           <span className={styles.under} data-testid={`${id}-under`} title={under.title}>
-            {under.text}
+            {/* on the narrowest phones the value goes to a line of its own, whole, rather than past its column */}
+            {under.lead} <span className={styles.underValue}>{under.text}</span>
           </span>
         )}
         {range && (

@@ -311,7 +311,8 @@ f<sub>z</sub> are three columns, each in its axis colour; then a row
 kelvin, and a row "Particle temperature" ("Heating of the bead" in a
 liquid). Every number opens its explanation. In a liquid each column is the
 stiffness κ in pN/nm, with "corner 1.23 kHz" on a line under it (its hover
-text says what the corner frequency means). With a plot open on a desktop
+text says what the corner frequency means; at 320 px the value goes to a
+line of its own, whole, so it stays in its column). With a plot open on a desktop
 the dock is the window's width and the table is one row of five: the three
 columns, then the depth and the temperature beside them, so the plot keeps
 its room. When the particle runs hot
@@ -331,7 +332,9 @@ focus.") is not in the verdict: it is the second sentence of More numbers →
 Position's explanation (#220, `restsSentence` in `answer.ts`).
 
 **The ⋯ menu** holds "Pin to compare" (or "Unpin" while a setup is
-pinned) and "More numbers" (or "Fewer numbers").
+pinned) and "More numbers" (or "Fewer numbers"). On a desktop it opens
+above the ⋯; on a phone, where the strip sits in a dock that scrolls under
+the scene, it opens below it, over the strip.
 
 | State | What the strip shows |
 |---|---|
@@ -424,8 +427,10 @@ the lens's focus shift and clipping, the mirror's share and angle: "−216
 nm"); a row without numbers compares as shown ("was spirals out below 65.4
 mbar"), and one the pinned setup has not got is "new". An explanation
 names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
-On a phone the line keeps to one row: "Compared with" and Pin this instead
-go, and a long name is cut short. The pin is kept in the browser beside the autosave
+On a desktop the line wraps inside the strip's width (#220), so what
+differs and the verdict always show. On a phone the line keeps to one row:
+"Compared with" and Pin this instead go, a long name is cut short, and the
+whole line is its hover text. The pin is kept in the browser beside the autosave
 (`levtrap.pin`), with its result and that result's build; after a reload
 from another build the engine computes the pinned setup again. Pinning the
 setup on screen while it is the pinned one is disabled; pinning another

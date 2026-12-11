@@ -178,6 +178,15 @@ test.describe("1: compare with a pinned setup", () => {
     }
     await expect(page.getByTestId("depth-change")).toHaveText(/^×\d/);
     await expect(page.getByTestId("pinned-verdict")).toHaveText(/verdict (unchanged|changed: was stable trap)/);
+    // on a desktop the line wraps inside the strip (#220): the input changed and the verdict both show, whole
+    await expect(page.getByTestId("pinned-differs")).toContainText("1064 nm → 1550 nm");
+    const compare = (await bar.boundingBox())!;
+    for (const id of ["pinned-differs", "pinned-verdict"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.x + box.width, id).toBeLessThanOrEqual(compare.x + compare.width);
+      expect(box.y + box.height, id).toBeLessThanOrEqual(compare.y + compare.height);
+    }
+    expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
     // the explanation gives the pinned value and the change
     await page.getByTestId("freq-x").click();

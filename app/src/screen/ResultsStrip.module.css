@@ -232,6 +232,10 @@
   font-family: var(--font-mono);
   font-size: 11.5px;
   line-height: 1.25;
+}
+
+/* the value is never broken; "corner" and it share a line where the column has room */
+.underValue {
   white-space: nowrap;
 }
 
@@ -301,13 +305,12 @@
   flex: none;
 }
 
-/* one line: a long name is cut short, never Unpin */
+/* on a desktop the line wraps inside the strip's width (#220), so the inputs changed and the verdict
+   always show; a long word (a file's name) breaks rather than widening the strip */
 .compareText {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .compareName {
@@ -834,6 +837,13 @@
     white-space: nowrap;
   }
 
+  /* on a phone the compare line is one line, cut short (its hover text the whole line), and drops
+     "Compared with" (#120) */
+  .compareText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* on a phone the compare line drops "Compared with" (#120) */
   .compareLead,
   .repin {

@@ -138,4 +138,54 @@ test.describe("at 320 px", () => {
       await expectNoSidewaysScroll(page);
     }
   });
+
+  test("in water each corner frequency stays in its column, inside the strip", async ({ page }) => {
+    await open(page, "preset=water-bead", "narrow");
+    await settled(page);
+    const strip = (await page.getByTestId("results").boundingBox())!;
+    for (const axis of ["x", "y", "z"]) {
+      const cell = (await page.getByTestId(`stiffness-${axis}`).boundingBox())!;
+      const under = page.getByTestId(`stiffness-${axis}-under`);
+      await expect(under).toHaveText(/^corner [\d.]+ k?Hz$/);
+      const box = (await under.boundingBox())!;
+      expect(box.x, axis).toBeGreaterThanOrEqual(cell.x - 1);
+      expect(box.x + box.width, axis).toBeLessThanOrEqual(cell.x + cell.width + 1);
+      expect(box.x + box.width, axis).toBeLessThanOrEqual(strip.x + strip.width);
+      // the value itself is never broken across lines
+      const value = (await under.locator("span").boundingBox())!;
+      expect(value.height, axis).toBeLessThan(20);
+    }
+    await expectNoSidewaysScroll(page);
+    await shot(page, "strip-water-narrow-light");
+  });
 });
+
+// on a phone the strip sits under the scene in a dock that scrolls: its ⋯ menu must be on top,
+// whole, every item the thing under the finger (the scene's canvas once hid it, #220)
+for (const view of ["phone", "narrow"] as const) {
+  test(`the ⋯ menu can be used at ${VIEWS[view].width} px`, async ({ page }) => {
+    for (const preset of ["tweezer", "water-bead", "ws2-bottle"]) {
+      await open(page, `preset=${preset}`, view);
+      await settled(page);
+      for (const id of ["pin", "more"]) {
+        await page.getByTestId("strip-menu").click();
+        const item = page.getByRole("menu").getByTestId(id);
+        await expect(item).toBeInViewport({ ratio: 1 });
+        const box = (await item.boundingBox())!;
+        const onTop = await page.evaluate(
+          ([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('[role="menu"]')),
+          [box.x + box.width / 2, box.y + box.height / 2],
+        );
+        expect(onTop, `${preset} ${id}`).toBe(true);
+        await item.click();
+      }
+      await expect(page.getByTestId("compare")).toBeVisible();
+      await expect(page.getByTestId("more-numbers")).toBeVisible();
+      // and with More numbers open the menu still works: Unpin, Fewer numbers
+      await fromStripMenu(page, "unpin");
+      await expect(page.getByTestId("compare")).toHaveCount(0);
+      await fromStripMenu(page, "more");
+      await expect(page.getByTestId("more-numbers")).toHaveCount(0);
+    }
+  });
+}
