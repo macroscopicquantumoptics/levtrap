@@ -1303,7 +1303,7 @@
       ],
       "levtrap_model": "the filled objective (focus.filling = 1/(gamma sin theta0), sine mapping, sqrt(cos theta) apodisation, hard aperture projected onto the multipoles (#157): the paper's Eq. (2)) in water (environment.liquid), the T-matrix force; examples/validation/maia_neto_2000.py for the printed numbers. The curves are read with levtrap.validation.setup_quantity (#147): force_on_axis.z (the force with the sphere centred on the axis), max_backward_force.z (-min_q F_z) and axial_stiffness.z (-dF_z/dq at the stable zero, the paper's Eq. (12)), all from the force along the axis without the solve's 3D search, and a curve's \"set\" for Fig. 1's second radius",
       "short": "Maia Neto and Nussenzveig, Europhys. Lett. 50, 702 (2000); Mazolli et al., Proc. R. Soc. Lond. A 459, 3021 (2003)",
-      "checked": "2026-12-10"
+      "checked": "2026-12-11"
     },
     {
       "id": "lepeshov2023",
@@ -1334,7 +1334,7 @@
         "whether the paper left out the dipole induced at the dark node (it would give 0.418, not 0.41)"
       ],
       "levtrap_model": "two counter-propagating OTT Gaussians of NA 0.8 (assumed: the paper says OTT, paraxial); examples/validation/lepeshov_2023.py for the printed numbers. The curves read solve's modes, depth and rates.recoil_heating (frequency.<axis>, depth.K, recoil_heating.<axis>); the plane-wave Mie sigma_sca = Q_sca pi a^2 (cross_section.sca, added for #148); the radiation pattern's information efficiency (pattern.information_efficiency.backward.z against the collection NA, sweep collection_NA; pattern.at_trap_NA.backward.information.z, added for #148); run.py applies each curve's set (Si's n, k, density; the phase) before its sweep",
-      "checked": "2026-12-10"
+      "checked": "2026-12-11"
     },
     {
       "id": "maurer2022",
@@ -1363,7 +1363,7 @@
         "Figs. 5, 8, 10 and 11, not digitised"
       ],
       "levtrap_model": "the filled objective with filling f0 = 10, the sphere at the focus; levtrap.pattern's information and rates.information_heating; examples/validation/maurer_2022.py for the printed numbers. The curves hold the particle at the focus (levtrap.validation.at_focus, no trap search): recoil_localization.<axis> = T_uu / hbar from rates.information_tensors (beam photons, scattered photons and their interference); detection_efficiency.<backward|forward>.<axis>, the information pattern's fraction in a cone of collection_NA about -z or +z (validation.information_efficiency, equal to the pattern block's); focus.waist_encircled from the Poynting flux of the beam's focal field (validation.encircled_waist); added for #149, with run.py's curve 'set' and 'at'",
-      "checked": "2026-12-10"
+      "checked": "2026-12-11"
     },
     {
       "id": "gonzalez_ballestero2019",
@@ -1392,7 +1392,7 @@
         "trap-displacement noise (S_jj^(d), Gamma^(d) = pi m Omega^3 S / (2 hbar) per axis) for Fig. 9(c) and Fig. 12, still pending: a new heating source in the engine"
       ],
       "levtrap_model": "rates.gas_damping and rates.recoil_heating with the paper's inputs, and the cavity block for the node/antinode check (examples/validation/gonzalez_ballestero_2019.py), for the printed numbers. The curves read the cavity block (cavity.coupling.<axis>, cavity.cooling_rate.<axis>, cavity.occupation.<axis>, and its own numbers cavity.photons and cavity.dispersive_shift, read by levtrap.validation.quantity for #150); cavity_shift.<axis> (levtrap.validation.cavity_shift: the equilibrium with the cavity minus without it); run.py's per-curve 'set' and 'sweep_angle' (a cavity axis at Theta). levtrap takes the cavity's spring at the motion's frequency, so resolved-sideband cases test that choice; the tweezer is levtrap's vector Gaussian with mapping 'sine'",
-      "checked": "2026-12-10"
+      "checked": "2026-12-11"
     }
   ]
 }
