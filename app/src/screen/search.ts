@@ -9,7 +9,7 @@ import type { TabId } from "./Dock.tsx";
 import { secondaryNumbers } from "./explain.ts";
 import { partsOf, type PartId, type PartKind } from "./model.ts";
 
-export type EntryKind = "input" | "output" | "plot" | "action";
+export type EntryKind = "part" | "input" | "output" | "plot" | "action";
 export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn";
 
 /** Where an entry is: what to open, and the control to highlight. */
@@ -141,6 +141,17 @@ const ACTIONS: [Action, string, string, string[], string[]][] = [
   ["report", "Report a problem", "File menu", ["bug", "issue", "feedback"], [id("file-menu")]],
 ];
 
+/** Other names for each kind of part. */
+const PART_WORDS: Record<PartKind, string[]> = {
+  particle: ["sphere", "bead", "nanoparticle"],
+  environment: ["gas", "vacuum", "pressure", "medium", "liquid", "water"],
+  beam: ["laser", "light"],
+  lens: ["objective", "optic", "mirror"],
+  paul: ["electrodes", "rods", "ion trap", "rf"],
+  gravity: ["weight"],
+  cavity: ["mirrors", "resonator"],
+};
+
 /** Every entry for this setup and its result: the inputs of its parts, the numbers on screen, the plots and the actions. */
 export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   const out: Entry[] = [];
@@ -157,6 +168,10 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
         target: [id(`field-${prefix}-${field}`), id("inspector")],
       });
     }
+  }
+  // each part by its name (#222): with no labels or chips on a desktop, Search is the keyboard's way to a part
+  for (const part of partsOf(setup)) {
+    out.push({ id: `part:${part.id}`, title: part.name, kind: "part", where: part.summary, words: PART_WORDS[part.kind], go: { part: part.id }, target: [id("inspector")] });
   }
   const names = result?.modes.map((m) => m.name) ?? ["x", "y", "z"];
   if (result?.liquid) {

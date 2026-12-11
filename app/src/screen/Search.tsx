@@ -10,7 +10,7 @@ import ui from "./ui/ui.module.css";
 import styles from "./Search.module.css";
 
 /** No line under a result saying where it is: the kind says enough (#219). */
-const KIND: Record<Entry["kind"], string> = { input: "Input", output: "Result", plot: "Plot", action: "Action" };
+const KIND: Record<Entry["kind"], string> = { part: "Part", input: "Input", output: "Result", plot: "Plot", action: "Action" };
 
 export function Search({ open, entries, onGo, onClose }: { open: boolean; entries: Entry[]; onGo(entry: Entry): void; onClose(): void }) {
   const ref = useRef<HTMLDialogElement>(null);

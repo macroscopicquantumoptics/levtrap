@@ -13,9 +13,10 @@ export interface PartsRowProps {
 }
 
 /**
- * Every part as a button in one row. On a narrow screen this stands in for
- * the labels in the scene, which have no room there; on a wide one it is
- * where the environment, which is not drawn, is found.
+ * Every part as a button in one row, on a narrow screen only: it stands in
+ * for the labels in the scene, which have no room there. A wide screen has
+ * no row (#222): its parts are clicked in the drawing, and the environment is
+ * a button (EnvironmentButton.tsx).
  */
 export function PartsRow({ parts, selected, onSelect }: PartsRowProps) {
   const compact = useCompactEnvironment();

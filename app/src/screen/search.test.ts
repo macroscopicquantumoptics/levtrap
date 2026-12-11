@@ -61,3 +61,18 @@ test("the particle's temperature is found by the words a newcomer uses (#219)", 
   assert.ok(temperature, "the tweezer preset shows the particle's temperature among its numbers");
   for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:particle-temperature", q);
 });
+
+test("every part is found by its name, and goes to it (#222: no labels or chips on a desktop)", () => {
+  const counter = PRESETS.find((p) => p.id === "counter")!;
+  const all = searchEntries(counter.setup, RECORDED.counter ?? null);
+  for (const [q, part] of [
+    ["Particle", "particle"],
+    ["Beam 2", "field:1"],
+    ["Lens 2", "lens:1"],
+    ["Environment", "environment"],
+  ] as const) {
+    const hit = search(all, q)[0];
+    assert.equal(hit?.id, `part:${part}`, q);
+    assert.deepEqual(hit?.go, { part });
+  }
+});

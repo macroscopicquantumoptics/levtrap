@@ -8,6 +8,7 @@ import { engineWords, PAGE_ENGINE_BUILD, resultBuild } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
+import { EnvironmentButton } from "./EnvironmentButton.tsx";
 import { sourceOf, useAnswer, useIsClient, useMedia, useSize } from "./hooks.ts";
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
@@ -50,6 +51,8 @@ const WELCOMED_KEY = "levtrap.welcomed";
 /** The build a kept result must come from to be shown (#120, lib/version.ts); null: none is kept. */
 const RESULT_BUILD = resultBuild();
 const NARROW = "(max-width: 720px)";
+/** px the scene's corner needs right of a floating strip (scale bar, axes, gravity, Sketch | To scale) to sit in the real corner (#222) */
+const CORNER_ROOM = 300;
 
 /**
  * The one screen: the trap drawn, the thing you select and its inputs, and
@@ -139,7 +142,8 @@ function ScreenBody({ engine }: ScreenProps) {
   );
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
-  const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  // the drawing starts without labels (#222): the parts are clicked in it, or found with Search; Show → Labels names them
+  const [show, setShow] = useState<ShowOptions>({ labels: false, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
   const radiated = useAnswer(setup, engine, params.recorded, ["pattern"], show.pattern, "scene:pattern");
   const movable = Boolean(answer.result?.stable && answer.result.equilibrium && answer.result.modes.some((m) => (m.stiffness ?? 0) > 0));
@@ -347,6 +351,7 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const inspectorOpen = Boolean(part);
   const [dockRef, dockSize] = useSize();
+  const [stageRef, stageSize] = useSize();
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
   // on a desktop with no plot open the strip floats over the scene's lower left (#220): the scene runs
   // behind it and keeps the model clear of its height. A plot open makes the dock a row under the scene.
@@ -354,16 +359,21 @@ function ScreenBody({ engine }: ScreenProps) {
   // the dock's own height (its padding below is 12 px): what the scene and the corner keep clear of
   const covered = floating && dockSize.height ? dockSize.height + 12 : 0;
   const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: covered ? covered + 12 : 14, left: 14 };
+  // the corner (scale bar, axes, Sketch | To scale) stays in the real lower right corner beside the floating strip,
+  // where there is room for it right of the strip (#222); its notes keep right of the strip
+  const stripRight = 12 + dockSize.width;
+  const corner = covered && stageSize.width - inset.right - stripRight >= CORNER_ROOM ? { bottom: 14, left: stripRight + 8 } : undefined;
 
   return (
     <div className={styles.screen} data-selected={inspectorOpen || undefined} data-float={floating || undefined} data-testid="screen">
-      <div className={styles.stage}>
+      <div className={styles.stage} ref={stageRef}>
         <Scene
           setup={setup}
           result={answer.result}
           selected={selected}
           onSelect={select}
           inset={inset}
+          corner={corner}
           labels={show.labels && !narrow}
           grid={show.grid}
           overlays={show}
@@ -401,7 +411,8 @@ function ScreenBody({ engine }: ScreenProps) {
           <div className={styles.corner} style={covered ? { bottom: covered + 10 } : undefined}>
             {play}
             <AddField setup={setup} onEdit={edit} />
-            <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
+            {/* no row of parts on a desktop (#222): they are clicked in the drawing; the environment, not drawn, is a button */}
+            <EnvironmentButton parts={parts} selected={selected} onSelect={select} />
           </div>
         )}
         {/* on a phone the motion is one tap away too, in the scene's free lower left corner (#113) */}
