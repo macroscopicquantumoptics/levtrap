@@ -401,8 +401,8 @@ a focused or structured beam excites each order with its own weight.
 the last result the engine computed for the setup, with the build that
 computed it (`lib/version.ts` `resultBuild`: the build string, with the
 wheel's content hash when one is staged). A reload shows it at once, as a
-preset's recording is, but marked: the "Saved result" tag, "Saved from your
-last visit; computing it again" in the engine line, and the strip stays busy
+preset's recording is, but marked: the "Saved result" tag, with "Saved from your
+last visit; computing it again" as its hover text, and the strip stays busy
 until the engine's own answer replaces it. It is dropped, never shown, when
 it was computed for another setup or by another build. A build whose name
 does not pin its code down (uncommitted changes and no wheel hash, or no
@@ -436,30 +436,37 @@ from another build the engine computes the pinned setup again. Pinning the
 setup on screen while it is the pinned one is disabled; pinning another
 replaces the pin.
 
-The line at the right of the tabs says where the numbers came from:
-"Saved numbers for this preset; recomputed as soon as you change anything" or "Computed in 240 ms".
-While the engine loads in the browser it counts the download in megabytes:
-"Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
-come first, so a line cut short on a tablet still shows them, and its
-tooltip holds the whole text. Beside the results, where an edit waits for
-the engine, the short form "Loading 4 of 8.5 MB" shows on every screen,
-phones included (the engine line is hidden there). The worker counts every
+**The engine's state** (#221). A working engine shows nothing: there is no
+line under the results saying where the numbers came from or how long they
+took. If the engine failed to start, a red **⚠ Engine** tag sits in the
+strip's title row, on every screen, with "The engine did not start: …" as
+its hover text and what a screen reader reads; the preset's recorded numbers
+stay on screen. Everything else is the busy note in the title row, shown
+while the strip waits for an answer. While the engine loads in the browser
+it says "Loading 4 of 8.5 MB", and its hover text is the long form, which
+counts the download in megabytes: "Engine: 4 of 8.5 MB loaded, saved for
+later visits" (#112), the numbers first. A preset opens on its recorded
+numbers, so its first visit shows no loading at all until something is
+edited. The worker counts every
 file as it arrives against the size the server sends, and the total grows
 as Pyodide asks for each package. A file without a size, or one the server
 compresses on the way (it gives more bytes than its declared size), leaves
 the total out until it is complete ("Engine: 3.4 MB loaded"); the count of
 arrived megabytes never goes back, and neither does the progress behind
-"Starting the engine 93%". Between downloads the line names the stage
+"Starting the engine 93%". Between downloads the hover text names the stage
 ("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
+A slow solve says how long it will take, and why (#165): "Computing, about
+15 s: a large sphere, ka ≈ 35". `src/engine/estimate.ts`.
 When the page and the engine it loaded come from different builds (a page
 from before a deploy, still cached, with the engine from after it, #96),
-the bar also says "levtrap was updated." with a Reload button. It stays on
-narrow screens, where the engine line is hidden. `src/engine/build.ts`;
+the plots row also says "levtrap was updated." with a Reload button, on
+every screen. `src/engine/build.ts`;
 docs/ARCHITECTURE.md §3 says how the build is known.
 A solve cannot be interrupted in the browser, so when one runs long after
 the setup has changed (a huge sphere typed by mistake, then corrected) and
-the new setup has waited 5 s, the engine is restarted (#122): the line says
-"Engine starting: restarting after a long solve 40%" until the fresh engine
+the new setup has waited 5 s, the engine is restarted (#122): the busy note
+says "Starting the engine 40%", its hover text "Engine starting: restarting
+after a long solve 40%", until the fresh engine
 is ready, and the new setup is computed then. `src/engine/transports.ts`.
 
 ## 7. The plots drawer
@@ -468,11 +475,20 @@ Opened on demand, one tab at a time. A tab asks the engine for its own data
 while it is open (the strip never waits for a plot): Forces and Potential for
 the force cuts, Radiation for the pattern. Heating and Spectrum draw from the
 result the strip already has, and Sweep runs one solve per value when asked.
-A tab that cannot compute for the setup is greyed, with the reason as its
-tooltip (#81): Radiation without light or with an asphere or a mirror (any
+**The plots row** (#221) is words, no icons: **Forces**, **Potential**,
+**Sweep**, **How sure?**, then **More**, a menu of the other plots, each
+with the line that says what it draws. The one open from More joins the
+row while it is open. A plot that cannot compute for the setup is hidden,
+not greyed (#81): Radiation without light or with an asphere or a mirror (any
 other beams have a pattern: counter-propagating and crossed beams, coherent or
-not, #76); Heating and Spectrum without light; Wavefront without an asphere;
-Stability without a Paul trap (#120) (`src/screen/plots/availability.ts`).
+not, #76); Heating, Temperature and Spectrum without light (and in a liquid);
+Wavefront without an asphere; Stability without a Paul trap (#120)
+(`src/screen/plots/availability.ts`). One that is open stays, though: one
+opened from Search, or one the setup changed under. Its panel says why it
+is empty, and so does its tab at once on hover or focus. The row is never
+wider than the results strip: with no plot open the dock is as wide as the
+strip's table, and the tabs scroll inside it. Each plot keeps the caption
+over it, which says how to read it.
 
 On a wide screen the drawer's top edge is a handle (#199): drag it, or focus
 it and press Up or Down (Home and End for the least and the most), to make
@@ -482,17 +498,14 @@ The scene always keeps 240 px above the dock, and the drawer is never less
 than 160 px; opening More with the drawer open shrinks the drawer, and More's
 numbers scroll in their own box, before the scene gives up any of that room. The height is remembered in this browser (`levtrap.drawer`). A
 phone keeps the fixed drawer for now. `src/screen/drawerSize.ts`.
-It still opens, to say the same.
 
-On a phone the nine tabs do not fit; the row scrolls sideways (#103). The
+Where the tabs do not fit (the narrowest phones) the row scrolls sideways (#103); More stays in sight at its end. The
 edge with more tabs past it fades out, and a small round arrow on that edge
 scrolls on by most of the row. Both go away at the end they reached. The
 fade is a mask on the row's own pixels, so it needs no colour and looks the
 same in light and dark. The arrows are for the pointer only (hidden from
 screen readers and not in the Tab order): every tab takes focus itself, and
-a focused tab scrolls clear of the fade. The engine line takes the room the
-tabs leave and is cut short first, so on a desktop every tab shows even with
-a long engine message. `src/screen/ui/ScrollRow.tsx`, used by the tab row
+a focused tab scrolls clear of the fade. `src/screen/ui/ScrollRow.tsx`, used by the tab row
 and the parts row.
 
 | Tab | What it draws |
@@ -765,12 +778,13 @@ shows them in order. Names end in the view and the theme.
 | `unstable-tweezer-*` | A tweezer at NA 0.3: no stable trap. |
 | `invalid-*` | A Paul trap added to a neutral particle: the setup is invalid and the strip names the part to fix. |
 | `drawer-phone-*` | The drawer at 375 px. |
-| `ui-polish-*` | #81: the dark trap's labels staggered, a greyed tab with its reason, the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
-| `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end, light and dark; the parts row scrolled to its end. |
+| `ui-polish-*` | #81: the dark trap's labels staggered, the plots row of a Paul trap without light (its plots that cannot compute hidden, #221), the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
+| `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end (at 320 px since #221: four tabs and More fit at 375), light and dark; the parts row scrolled to its end. |
 | `newcomers-*` | #113: the picker's two sentences and "start here", the depth explained with its plain sentence first, Play in the scene's corner at 320 and 375 px, a thing to try made from the picker with its line on screen; desktop and phone, light and dark. |
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
-| `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. `phone-width-tabs-end-*` shows the tab row ending on Stability. |
+| `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. |
+| `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; the red "⚠ Engine" tag in the title row when the engine did not start. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
 | `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |
