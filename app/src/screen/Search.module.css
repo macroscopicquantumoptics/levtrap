@@ -37,7 +37,7 @@
 
 .result {
   display: grid;
-  grid-template-columns: 64px 1fr auto;
+  grid-template-columns: 64px 1fr;
   align-items: baseline;
   gap: 10px;
   width: 100%;
@@ -62,11 +62,6 @@ li[data-active] > .result {
 
 .title {
   font-weight: 500;
-}
-
-.where {
-  color: var(--text-faint);
-  font-size: var(--text-sm);
 }
 
 .none {

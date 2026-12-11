@@ -1,6 +1,6 @@
 /** #48: the light's intensity on the plane through the trap that faces the camera. */
 import { expect, test, type Page } from "@playwright/test";
-import { open, selectPart, settled, shot } from "./helpers";
+import { open, selectPart, settled, shot, lookFrom } from "./helpers";
 
 async function showSlice(page: Page) {
   await page.getByTestId("show-menu").click();
@@ -15,12 +15,12 @@ test("the intensity slice faces the camera and follows the view", async ({ page 
   const note = page.getByTestId("slice-note");
   await expect(note).toContainText(/Intensity on the .–. plane · peak [\d.]+ [GT]W\/m²/, { timeout: 60_000 });
   // from the side the slice is a plane along the beam (z), through the focus
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   await expect(note).toHaveAttribute("data-plane", /^(xz|yz)$/);
   await expect(note).toContainText(/[xy]–z plane/);
   await shot(page, "slice-side-desktop-light");
   // looking along the beam (z) it is the x–y plane, the beam's cross-section
-  await page.getByTestId("view-along").click();
+  await lookFrom(page, "along");
   await expect(note).toHaveAttribute("data-plane", "xy");
   await shot(page, "slice-along-desktop-light");
   // off again: no note
@@ -37,7 +37,7 @@ test("a standing wave shows its fringes", async ({ page }) => {
   await settled(page);
   await page.keyboard.press("Escape");
   await showSlice(page);
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   await expect(page.getByTestId("slice-note")).toHaveAttribute("data-plane", /^(xz|yz)$/, { timeout: 60_000 });
   await expect(page.getByTestId("slice-note")).toContainText("peak");
   await shot(page, "slice-counter-desktop-light");

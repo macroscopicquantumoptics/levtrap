@@ -59,12 +59,12 @@ export interface TopBarProps {
   onSearch?(): void;
   /** open the lessons: predict, then reveal (#142) */
   onLearn?(): void;
-  /** the camera's view; the buttons show only while the scene is drawn in 3D and there is room (#204) */
+  /** the camera's view; Fit and Show's Along and Side appear only while the scene is drawn in 3D and there is room (#204) */
   view?: ViewChoice;
   onView?(view: ViewChoice): void;
 }
 
-/** The islands along the top: file menu, name and Start over; undo · redo; the view (Show, Fit, Along, Side); help and theme. */
+/** The bar along the top (#219): file menu, name, undo · redo; a centred search; Show, Fit, Tutorials, Help and theme. Along and Side are in Show. */
 export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
@@ -227,27 +227,31 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
           <span className={styles.name} data-testid="setup-name">
             {name}
           </span>
-          {/* starting over is choosing a preset: never an empty screen (DESIGN.md §3). Undo takes it back (#204) */}
-          <button type="button" className={`${ui.button} ${styles.startOver}`} title="Pick a preset to start from. Undo takes it back." data-testid="start-over" onClick={onPresets}>
-            <Icon name="restart" />
-            <span className={styles.startOverText}>Start over</span>
-          </button>
-        </div>
-
-        <div className={`${ui.island} ${styles.island}`} role="group" aria-label="History">
-          <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
-            <Icon name="undo" />
-          </button>
-          <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
-            <Icon name="redo" />
-          </button>
+          {/* starting over is choosing a preset: File → Start from a preset, and Undo takes it back (#204, #219) */}
+          <span className={styles.history} role="group" aria-label="History">
+            <button type="button" className={ui.iconButton} aria-label="Undo" title={`Undo (${mod} Z)`} disabled={!canUndo} onClick={onUndo} data-testid="undo">
+              <Icon name="undo" />
+            </button>
+            <button type="button" className={ui.iconButton} aria-label="Redo" title={`Redo (${mod} Shift Z)`} disabled={!canRedo} onClick={onRedo} data-testid="redo">
+              <Icon name="redo" />
+            </button>
+          </span>
         </div>
       </div>
 
-      <div className={`${ui.island} ${styles.island} ${styles.viewIsland}`} role="group" aria-label="View">
+      {onSearch ? (
+        <button type="button" className={`${ui.island} ${styles.searchBar}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
+          <Icon name="search" />
+          <span className={styles.searchText}>Search</span>
+        </button>
+      ) : (
+        <span />
+      )}
+
+      <div className={`${ui.island} ${styles.island}`}>
         <Menu
           label="Show"
-          align="center"
+          align="end"
           button={(p) => (
             <button type="button" className={ui.button} data-testid="show-menu" {...p}>
               <Icon name="eye" />
@@ -255,7 +259,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             </button>
           )}
         >
-          {() => (
+          {(close) => (
             <>
               <MenuItem title="Labels" note="Name every part beside it" checked={show.labels} onSelect={() => onShow({ ...show, labels: !show.labels })} testId="show-labels" />
               <MenuItem title="Grid" checked={show.grid} onSelect={() => onShow({ ...show, grid: !show.grid })} testId="show-grid" />
@@ -297,34 +301,41 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
                 onSelect={() => onShow({ ...show, rays: !show.rays })}
                 testId="show-rays"
               />
+              {view && onView && (
+                <>
+                  <MenuRule />
+                  <MenuHeading>Look from</MenuHeading>
+                  {VIEWS.filter((v) => v.name !== "fit").map((v) => (
+                    <MenuItem
+                      key={v.name}
+                      title={v.label}
+                      note={v.title}
+                      checked={view.name === v.name}
+                      testId={`view-${v.name}`}
+                      onSelect={() => {
+                        close();
+                        onView({ name: v.name, tick: view.tick + 1 });
+                      }}
+                    />
+                  ))}
+                </>
+              )}
             </>
           )}
         </Menu>
         {view && onView && (
-          <span className={styles.views}>
-            {VIEWS.map((v) => (
-              <button
-                key={v.name}
-                type="button"
-                className={`${ui.button} ${styles.view}`}
-                title={v.title}
-                data-testid={`view-${v.name}`}
-                aria-pressed={view.name === v.name}
-                onClick={() => onView({ name: v.name, tick: view.tick + 1 })}
-              >
-                {v.label}
-              </button>
-            ))}
-          </span>
-        )}
-      </div>
-
-      <div className={`${ui.island} ${styles.island}`}>
-        {onSearch && (
-          <button type="button" className={`${ui.iconButton} ${styles.searchButton}`} aria-label="Search" title={`Find an input, a result, a plot or an action (${mod} K)`} data-testid="search-open" onClick={onSearch}>
-            <Icon name="search" />
+          <button
+            type="button"
+            className={`${ui.button} ${styles.fit}`}
+            title={VIEWS[0].title}
+            data-testid="view-fit"
+            aria-pressed={view.name === "fit"}
+            onClick={() => onView({ name: "fit", tick: view.tick + 1 })}
+          >
+            Fit
           </button>
         )}
+        <span className={styles.rule} aria-hidden="true" />
         <Tutorials onTour={onTour} />
         <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>
@@ -496,9 +507,8 @@ function Tutorials({ onTour }: { onTour(id: TourId): void }) {
   useDismiss(node, open, close);
   return (
     <span className={ui.anchor} ref={setNode}>
-      <button type="button" className={ui.button} aria-label="Tutorials" aria-expanded={open} aria-haspopup="dialog" data-testid="tutorials" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={ui.iconButton} aria-label="Tutorials" title="Tutorials" aria-expanded={open} aria-haspopup="dialog" data-testid="tutorials" onClick={() => setOpen((o) => !o)}>
         <Icon name="book" />
-        <span className={styles.tutorialsText}>Tutorials</span>
       </button>
       {open && (
         <div className={`${ui.island} ${styles.help}`} role="dialog" aria-label="Tutorials" data-testid="tutorials-panel">
@@ -551,9 +561,8 @@ function Help({ status, files }: { status: EngineStatus | null; files: FileActio
   const mod = useModifierKey();
   return (
     <span className={ui.anchor} ref={setNode}>
-      <button type="button" className={ui.button} aria-label="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
+      <button type="button" className={ui.iconButton} aria-label="Help" title="Help" aria-expanded={open} aria-haspopup="dialog" data-testid="help" onClick={() => setOpen((o) => !o)}>
         <Icon name="help" />
-        <span className={styles.helpText}>Help</span>
       </button>
       {open && (
         <div className={`${ui.island} ${styles.help}`} role="dialog" aria-label="Help">

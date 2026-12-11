@@ -1,6 +1,6 @@
 /** The 3D scene (D3, issue #19): every trap drawn, to scale, clickable. */
 import { expect, test, type Page } from "@playwright/test";
-import { clickInScene, collectErrors, drawnPart, open, partAt, partButton, selectPart, setField, settled, shot, type Scheme } from "./helpers";
+import { clickInScene, collectErrors, drawnPart, open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, type Scheme } from "./helpers";
 
 /** A tweezer inside a linear Paul trap, built the way a user would. */
 async function hybrid(page: Page) {
@@ -105,8 +105,7 @@ test("the scale bar tells the truth from the focus to the electrodes", async ({ 
 test("Fit, Along and Side look at the trap from the three useful places", async ({ page }) => {
   await open(page, "preset=tweezer");
   // along the beam: the lens is in front of the focus
-  await page.getByTestId("view-along").click();
-  await expect(page.getByTestId("view-along")).toHaveAttribute("aria-pressed", "true");
+  await lookFrom(page, "along");
   await expect
     .poll(async () => {
       const [a, b] = [await partAt(page, "lens:0"), await partAt(page, "particle")];
@@ -115,10 +114,9 @@ test("Fit, Along and Side look at the trap from the three useful places", async 
     .toBeLessThan(2);
   await shot(page, "scene-tweezer-along-desktop-light");
   // from the side: the beam runs left to right, so the lens is level with the particle and to its left
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   // both at once: in the Along view the lens is already level with the particle (on top of it), so a
   // level lens alone would pass before the camera has turned
-  await expect(page.getByTestId("view-side")).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(async () => {
       const [lens, particle] = [await partAt(page, "lens:0"), await partAt(page, "particle")];
@@ -128,7 +126,7 @@ test("Fit, Along and Side look at the trap from the three useful places", async 
   await shot(page, "scene-tweezer-side-desktop-light");
   // the side view of a linear Paul trap: the rod in front of the centre is drawn faint, so the particle can be clicked
   await open(page, "preset=paul-linear");
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   await clickInScene(page, "particle");
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle");
   await shot(page, "scene-paul-linear-side-desktop-light");
@@ -241,7 +239,7 @@ test("trap axes and force arrows are drawn on request", async ({ page }) => {
   await page.getByTestId("show-axes").click();
   await page.getByTestId("show-forces").click();
   await page.keyboard.press("Escape");
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   const at = await partAt(page, "particle");
   await page.mouse.move(at.x, at.y);
   for (let k = 0; k < 25; k += 1) await page.mouse.wheel(0, -400);

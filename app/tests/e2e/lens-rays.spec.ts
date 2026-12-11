@@ -1,6 +1,6 @@
 /** #49: rays traced through the real lens, and its wavefront error map. */
 import { expect, test, type Page } from "@playwright/test";
-import { open, selectPart, setField, settled, shot } from "./helpers";
+import { open, selectPart, setField, settled, shot, lookFrom } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
@@ -25,7 +25,7 @@ test("the rays run through the lens to its focus", async ({ page }) => {
   await toggleRays(page);
   await expect(page.getByTestId("rays-note")).toContainText("18 rays traced through the lens", { timeout: 60_000 });
   // zoomed out to millimetres from the side: the rays cross both surfaces and meet at the focus
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   const box = (await page.getByTestId("scene").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   for (let i = 0; i < 30; i += 1) await page.mouse.wheel(0, 400);
