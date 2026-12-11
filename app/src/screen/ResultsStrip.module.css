@@ -469,6 +469,14 @@
   transition: opacity 150ms;
 }
 
+/* on a desktop More's numbers scroll in their own box rather than take the scene's room (#217) */
+@media (min-width: 721px) {
+  .secondary {
+    max-height: 30dvh;
+    overflow-y: auto;
+  }
+}
+
 .pair {
   position: relative;
   display: grid;

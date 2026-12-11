@@ -7,7 +7,9 @@
   height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* the scene keeps room to be read (#217): More and the drawer share what is left, the drawer giving way
+     first. 240 px is SCENE_MIN in drawerSize.ts, which bounds a drawer sized by hand the same way */
+  grid-template-rows: minmax(240px, 1fr) minmax(0, auto);
   background: var(--scene);
   /* clip, not hidden: a hidden box can still be scrolled by scrollIntoView or focus, and nothing scrolls it back (#74) */
   overflow: clip;
@@ -46,7 +48,10 @@
   grid-row: 2;
   grid-column: 1;
   z-index: 16;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
   padding: 0 12px 12px;
 }
 
