@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import type { Engine } from "../engine/client.ts";
 import { alignedSetup, compare, misaligned } from "./aligned.ts";
 import { darkened, darkFocus, type DarkFocus } from "./darken.ts";
@@ -353,27 +353,41 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
     },
     { key: "axes", icon: "axes", title: "Axes", note: "Trap axes: the eigen-axes of the trap through it." },
   ];
+  // greyed out with no trap to play: the sentence says why, behind an (i) a tap opens (#223)
+  const [why, setWhy] = useState(false);
+  const stuck = !movable && !show.motion;
+  const whyId = useId();
   return (
-    <section className={styles.views} aria-label="Show in the scene" data-testid="particle-views">
+    <section className={`${styles.views} ${styles.whyHost}`} aria-label="Show in the scene" data-testid="particle-views">
       <h3 className={styles.viewsTitle}>Show in the scene</h3>
       <div className={styles.toggles}>
         {items.map((it) => (
-          <button
-            key={it.key}
-            type="button"
-            role="switch"
-            className={ui.toggle}
-            aria-checked={show[it.key]}
-            title={it.note}
-            disabled={it.disabled}
-            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
-            data-testid={`particle-show-${it.key}`}
-          >
-            <Icon name={it.icon} />
-            {it.title}
-          </button>
+          <span key={it.key} className={styles.toggleRow}>
+            <button
+              type="button"
+              role="switch"
+              className={ui.toggle}
+              aria-checked={show[it.key]}
+              title={it.note}
+              disabled={it.disabled}
+              onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+              data-testid={`particle-show-${it.key}`}
+              aria-describedby={it.key === "motion" && stuck ? whyId : undefined}
+            >
+              <Icon name={it.icon} />
+              {it.title}
+            </button>
+            {it.key === "motion" && stuck && (
+              <WhyButton label="Why Motion is greyed out" open={why} onToggle={() => setWhy((o) => !o)} controls={whyId} testId="particle-show-motion-why" />
+            )}
+          </span>
         ))}
       </div>
+      {stuck && (
+        <p className={`${ui.why} ${styles.whyNote}`} id={whyId} data-open={why || undefined} data-testid="particle-show-motion-why-note">
+          There is no stable trap here, so there is no motion to play.
+        </p>
+      )}
       {onTab && (
         <button type="button" className={`${ui.button} ${styles.viewsLink}`} onClick={() => onTab("radiation")} data-testid="particle-radiation-tab">
           Radiation plots and collection efficiency
@@ -892,6 +906,7 @@ function lensKinds(setup: Setup, beam: BeamField) {
 function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engine, recorded }: EditorProps & EngineProps & { beam: BeamField; focus: AsphereFocus; index: number; result: Result | null }) {
   // compare with the aligned lens (#51): the same setup solved with no tilt and no decentre, on its own channel
   const [comparing, setComparing] = useState(false);
+  const [why, setWhy] = useState(false);
   const off = misaligned(setup, index);
   // the aligned lens solved from the particle's equilibrium as set, so both describe the same trap (continuation)
   const aligned = useAnswer(alignedSetup(setup, index), engine, recorded, [], comparing && off, "aligned", result?.stable ? result.equilibrium : null);
@@ -947,17 +962,36 @@ function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engi
           <dd>{formatNumber(done.rms_waves, 3)} waves rms</dd>
         </dl>
       )}
-      <button
-        type="button"
-        className={ui.button}
-        aria-pressed={comparing}
-        disabled={!off || !engine}
-        title={off ? "Solve the same setup with the lens aligned, and show what the tilt and decentre do" : "The lens is aligned: nothing to compare"}
-        onClick={() => setComparing((c) => !c)}
-        data-testid={`${prefix}-compare`}
-      >
-        {comparing ? "Hide the comparison" : "Compare with the aligned lens"}
-      </button>
+      <div className={`${styles.compare} ${styles.whyHost}`}>
+        <span className={styles.toggleRow}>
+          <button
+            type="button"
+            className={ui.button}
+            aria-pressed={comparing}
+            disabled={!off || !engine}
+            aria-describedby={off ? undefined : `${prefix}-compare-why`}
+            title={off ? "Solve the same setup with the lens aligned, and show what the tilt and decentre do" : undefined}
+            onClick={() => setComparing((c) => !c)}
+            data-testid={`${prefix}-compare`}
+          >
+            {comparing ? "Hide the comparison" : "Compare with the aligned lens"}
+          </button>
+          {!off && (
+            <WhyButton
+              label="Why Compare with the aligned lens is greyed out"
+              open={why}
+              onToggle={() => setWhy((o) => !o)}
+              controls={`${prefix}-compare-why`}
+              testId={`${prefix}-compare-why`}
+            />
+          )}
+        </span>
+        {!off && (
+          <p className={`${ui.why} ${styles.whyNote}`} id={`${prefix}-compare-why`} data-open={why || undefined} data-testid={`${prefix}-compare-why-note`}>
+            The lens is aligned, with no tilt or decentre: there is nothing to compare it with.
+          </p>
+        )}
+      </div>
       {comparing && off && (
         <dl className={styles.readout} data-testid={`${prefix}-comparison`} data-pending={aligned.pending || undefined}>
           {comparison ? (
