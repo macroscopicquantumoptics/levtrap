@@ -176,6 +176,22 @@ function ScreenBody({ engine }: ScreenProps) {
   // the search box (#141), and what it found, highlighted as a tour step highlights a control
   const [searching, setSearching] = useState(false);
   const [found, setFound] = useState<Entry | null>(null);
+  // what the search found may be inside a closed Advanced: open it, once the part it is in is on screen (#243)
+  useEffect(() => {
+    if (!found) return;
+    let frame = 0;
+    let tries = 0;
+    const reveal = () => {
+      const el = found.target.map((s) => document.querySelector(s)).find((e) => e !== null && !e.matches('[data-testid="inspector"]'));
+      if (!el) {
+        if ((tries += 1) < 60) frame = requestAnimationFrame(reveal);
+        return;
+      }
+      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details") ?? null) (d as HTMLDetailsElement).open = true;
+    };
+    reveal();
+    return () => cancelAnimationFrame(frame);
+  }, [found]);
   // the question asked at the start (#140), or null
   const [asked, setAsked] = useState<QuestionId | null>(params.ask);
   // the lessons, open or not (#142)
