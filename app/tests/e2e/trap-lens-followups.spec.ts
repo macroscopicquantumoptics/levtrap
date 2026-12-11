@@ -1,12 +1,12 @@
 /** #97: the trapping lens's NA and whose it is, side lenses in the information sweep, a coherent group's power, and the counter-propagating bottle beams. */
 import { expect, test } from "@playwright/test";
-import { open, selectPart, setField, settled, shot, fromStripMenu } from "./helpers";
+import { open, selectPart, setField, settled, shot, fromStripMenu, openPlot } from "./helpers";
 
 test("the WS2 bottle beam's trapping lens has Beam 2's NA, and the sentence says so", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "preset=ws2-bottle");
   await settled(page);
-  await page.getByTestId("tab-radiation").click();
+  await openPlot(page, "radiation");
   await page.getByTestId("field-radiation-view").selectOption("information");
   const atTrap = page.getByTestId("radiation-at-trap");
   await expect(atTrap).toContainText("At the trapping lens's NA 0.57 (Beam 2's: Beam 1 and Beam 2 go the same way through one lens", { timeout: 90_000 });

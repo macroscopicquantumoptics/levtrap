@@ -192,3 +192,44 @@ export async function lookFrom(page: Page, name: "along" | "side") {
   if (!(await item.isVisible())) await page.getByTestId("show-menu").click();
   await item.click();
 }
+
+/** Each plot's name in Search (src/screen/search.ts), enough to find it. */
+const PLOT_SEARCH: Record<string, string> = {
+  forces: "Forces plot",
+  potential: "Potential plot",
+  sweep: "Sweep",
+  spread: "How sure",
+  design: "Design plot",
+  radiation: "Radiation pattern",
+  heating: "Heating plot",
+  temperature: "Particle temperature plot",
+  spectrum: "Spectrum",
+  wavefront: "Wavefront",
+  stability: "Stability diagram",
+};
+
+/**
+ * Open a plot the way a user would (#221): its tab in the plots row, or from
+ * More when it is one of the others. A plot that cannot compute for the setup
+ * is in neither; it opens from Search, to say why. A tab already open is in
+ * the row, and a click on it closes it, as before.
+ */
+export async function openPlot(page: Page, id: string) {
+  const tab = page.getByTestId(`tab-${id}`);
+  if ((await tab.count()) === 0) {
+    const more = page.getByTestId("tab-more");
+    if ((await more.count()) > 0) {
+      await more.click();
+      await expect(page.getByRole("menu", { name: "More plots" })).toBeVisible();
+    }
+    if ((await tab.count()) === 0) {
+      if ((await more.count()) > 0) await page.keyboard.press("Escape");
+      await page.keyboard.press("Control+k");
+      await page.getByTestId("search-input").fill(PLOT_SEARCH[id]);
+      await page.getByTestId(`search-result-plot:${id}`).click();
+      await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", id);
+      return;
+    }
+  }
+  await tab.click();
+}

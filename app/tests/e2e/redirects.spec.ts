@@ -17,7 +17,7 @@ test("the lens-tilt page opens the app on the tilted asphere", async ({ page }) 
   await sceneDrawn(page);
   await expect(partButton(page, "lens:0")).toContainText("354330-C · 5 mm beam · tilted 1°");
   // the query came along: the local engine answers
-  await expect(page.getByTestId("engine-status")).toContainText(/Computed in|Engine ready/, { timeout: 60_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine", { timeout: 60_000 });
 });
 
 test("the preview address of levtrap 2 leads to the main one", async ({ page }) => {

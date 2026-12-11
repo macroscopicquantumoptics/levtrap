@@ -50,14 +50,14 @@ async function fakeEngine(page: Page) {
   );
   await page.context().route("**/wheels/manifest.json", (route) => route.fulfill({ json: { wheel: "test/levtrap-0.0.0-py3-none-any.whl", build: "test" } }));
   await page.context().route("**/wheels/test/*.whl", (route) => route.fulfill({ body: Buffer.alloc(16), contentType: "application/zip" }));
-  // every text the engine line shows, however briefly
+  // every hover text of the busy note in the results strip (the long form, #221), however briefly
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      const text = document.querySelector('[data-testid="busy"]')?.getAttribute("title");
       if (text && seen.at(-1) !== text) seen.push(text);
-    }).observe(document, { subtree: true, childList: true, characterData: true });
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"] });
   });
 }
 
@@ -69,8 +69,10 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("./?preset=tweezer");
   await sceneDrawn(page);
-  const line = page.getByTestId("engine-status");
-  await expect(line).toHaveText("Saved numbers for this preset; recomputed as soon as you change anything", { timeout: 30_000 });
+  // the busy note: the short text on screen, the whole of it on hover
+  const line = page.getByTestId("busy");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "preset");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-engine", "ready", { timeout: 30_000 });
   await selectPart(page, "particle");
   // a 2 µm sphere: the stand-in engine spins on it for ten minutes
   await setField(page, "particle-radius", "2000 nm");
@@ -79,12 +81,12 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   const t0 = Date.now();
   await setField(page, "particle-radius", "150 nm");
   // after five seconds behind it, the engine restarts and says why
-  await expect(line).toHaveText(new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
+  await expect(line).toHaveAttribute("title", new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
   await shot(page, "engine-restart-desktop-light");
   // answered long before the spinning solve would have ended
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 180_000 });
   expect(Date.now() - t0).toBeLessThan(240_000);
-  await expect(line).toHaveText(/^Computed in /);
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
   await expect(page.getByTestId("field-particle-radius")).toHaveValue("150");
   // the answer for 150 nm, from the local Python engine
   const restarted = await frequencies(page);
@@ -137,4 +139,25 @@ test("the add-field menu stops at twelve fields", async ({ page }) => {
     await expect(page.getByTestId(id)).toHaveAttribute("aria-disabled", "true");
     await expect(page.getByTestId(id)).toContainText("12 fields at most");
   }
+});
+
+test("an engine that does not start: a red tag in the strip's title row, the whole message on hover (#221)", async ({ page }) => {
+  // Pyodide cannot be fetched: the worker cannot load the engine
+  await page.context().route(`${PYODIDE_URL}**`, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("./?preset=tweezer");
+  await sceneDrawn(page);
+  const tag = page.getByTestId("engine-failed");
+  await expect(tag).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-engine", "failed");
+  await expect(tag).toContainText("⚠ Engine");
+  await expect(tag).toHaveAttribute("title", /^The engine did not start: \S/);
+  await expect(tag).toContainText("The engine did not start:");
+  // in the title row, beside "Oscillation frequencies"
+  const row = page.getByTestId("results-title").locator("..");
+  await expect(row.getByTestId("engine-failed")).toBeVisible();
+  // the preset's recorded numbers still show; the line under the results is gone
+  expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
+  await expect(page.getByTestId("engine-status")).toHaveCount(0);
+  await shot(page, "engine-failed-desktop-light");
 });

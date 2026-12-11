@@ -1,6 +1,6 @@
 /** #49: rays traced through the real lens, and its wavefront error map. */
 import { expect, test, type Page } from "@playwright/test";
-import { open, selectPart, setField, settled, shot, lookFrom } from "./helpers";
+import { open, selectPart, setField, settled, shot, lookFrom, openPlot } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
@@ -42,7 +42,7 @@ test("the wavefront map has the lens's rms", async ({ page }) => {
   await expect(readout).toContainText(/Wavefront error\s*0\.237 waves rms/);
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.getByTestId("tab-wavefront").click();
+  await openPlot(page, "wavefront");
   await expect(page.getByTestId("wavefront-map-0")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("wavefront-numbers-0")).toContainText("0.237 λ");
   await shot(page, "plot-wavefront-desktop-light");
@@ -52,6 +52,6 @@ test("without a real lens there are no rays and no wavefront", async ({ page }) 
   await open(page, "preset=tweezer");
   await toggleRays(page);
   await expect(page.getByTestId("rays-note")).toContainText("No real lens to trace");
-  await page.getByTestId("tab-wavefront").click();
+  await openPlot(page, "wavefront");
   await expect(page.getByTestId("tab-note")).toContainText("traced for a real lens");
 });

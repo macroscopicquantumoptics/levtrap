@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
+import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View, openPlot } from "./helpers";
 import { PRESETS } from "../../src/screen/presets.ts";
 
 /** px per metre of the scene as drawn, and the scene's size. */
@@ -159,7 +159,7 @@ test("4: k_BT, f_x, T_eff and γ_fb/2π are set with subscripts", async ({ page 
   await expect(value.locator("sub")).toHaveText("B");
   await page.keyboard.press("Escape");
   // Design's targets
-  await page.getByTestId("tab-design").click();
+  await openPlot(page, "design");
   await expect(page.getByTestId("design").locator('label[for="field-design-x"] sub')).toHaveText("x");
   await expect(page.getByTestId("design").locator('label[for="field-design-depth"] sub')).toHaveText("B");
   // nothing in a tab is written with an underscore: each checked while it is open (a tab is in the page only then)
@@ -173,7 +173,7 @@ test("4: k_BT, f_x, T_eff and γ_fb/2π are set with subscripts", async ({ page 
   await expect(potential.locator("svg text tspan", { hasText: /^B$/ }).first()).toBeAttached();
   await expect(potential).not.toContainText("_");
   // the Spectrum's title, its markers and its feedback field
-  await page.getByTestId("tab-spectrum").click();
+  await openPlot(page, "spectrum");
   const spectrum = page.getByTestId("plot-spectrum");
   // the title's (its feedback field's comes after)
   await expect(spectrum.locator("figcaption sub").nth(0)).toHaveText("B");
@@ -198,7 +198,7 @@ test("5: worked-out values show four figures; typed ones keep theirs", async ({ 
   await expect(page.getByTestId("field-particle-mass")).toHaveValue("9.215");
   // the material's index, read from its data: 1.44963 in four figures
   await expect(page.getByTestId("field-particle-n")).toHaveValue("1.45");
-  await page.getByTestId("tab-design").click();
+  await openPlot(page, "design");
   // the trap's own 227.4997 kHz and 386.25 k_BT, in four figures
   await expect(page.getByTestId("field-design-x")).toHaveValue("227.5");
   await expect(page.getByTestId("field-design-depth")).toHaveValue("386.3");

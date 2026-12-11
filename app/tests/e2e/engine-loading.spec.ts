@@ -13,7 +13,7 @@ import { gzipSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { megabytes } from "../../src/engine/download";
 import { PACKAGES, PYODIDE_URL } from "../../src/engine/protocol";
-import { collectErrors, frequencies, sceneDrawn, selectPart, setField, shot, VIEWS } from "./helpers";
+import { collectErrors, sceneDrawn, selectPart, setField, shot, VIEWS } from "./helpers";
 
 const MB = 1_000_000;
 
@@ -152,43 +152,46 @@ test.beforeEach(async ({ page }) => {
       contentType: "application/zip",
     }),
   );
-  // every text the engine line and the busy note beside the results show, however briefly
+  // every text the busy note in the results strip shows, and its hover text (the long form, #221), however briefly
   await page.addInitScript(() => {
     const seen: Record<string, string[]> = { line: [], busy: [] };
     (window as unknown as { seen: typeof seen }).seen = seen;
     new MutationObserver(() => {
-      for (const [key, id] of [
-        ["line", "engine-status"],
-        ["busy", "busy"],
-      ]) {
-        const text = document.querySelector(`[data-testid="${id}"]`)?.textContent;
+      const busy = document.querySelector('[data-testid="busy"]');
+      for (const [key, text] of [
+        ["line", busy?.getAttribute("title")],
+        ["busy", busy?.textContent],
+      ] as const) {
         if (text && seen[key].at(-1) !== text) seen[key].push(text);
       }
     }).observe(document, {
       subtree: true,
       childList: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: ["title"],
     });
   });
 });
 
 const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: { line: string[]; busy: string[] } }).seen);
 
-test("the engine line counts the download in megabytes", async ({ page }) => {
+test("the busy note counts the download in megabytes, and says it all on hover (#221)", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("./?preset=tweezer");
-  const line = page.getByTestId("engine-status");
+  // without the preset's recorded numbers the strip waits for the engine from the start: the busy note shows the loading
+  await page.goto("./?preset=tweezer&recorded=0");
+  const busy = page.getByTestId("busy");
   // the held package: the total holds every package
   const all = megabytes(WASM + STDLIB + PACKAGES.reduce((s, n) => s + packageSize(n), 0));
-  await expect(line).toHaveText(new RegExp(`^Engine: \\d+(\\.\\d)? of ${all.replace(".", "\\.")} MB loaded, saved for later visits$`), { timeout: 30_000 });
-  // the whole text is the line's title too, for a narrow screen that cuts it short
-  const { text, title } = await line.evaluate((el) => ({ text: el.textContent, title: el.getAttribute("title") }));
-  expect(title).toBe(text);
+  const total = all.replace(".", "\\.");
+  await expect(busy).toHaveAttribute("title", new RegExp(`^Engine: \\d+(\\.\\d)? of ${total} MB loaded, saved for later visits$`), { timeout: 30_000 });
+  // the short form on screen, the whole text on hover
+  await expect(busy).toHaveText(new RegExp(`^Loading \\d+(\\.\\d)? of ${total} MB$`));
+  // no engine line under the results any more (#221)
+  await expect(page.getByTestId("engine-status")).toHaveCount(0);
   release();
-  await expect(line).toContainText("Saved numbers for this preset; recomputed as soon as you change anything", {
-    timeout: 30_000,
-  });
-  expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
+  // the stand-in engine answers (with an error of its own): the wait is over
+  await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 30_000 });
 
   const texts = (await seen(page)).line;
   const log = texts.join("\n");
@@ -226,8 +229,8 @@ test.describe("on a phone", () => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("./?preset=tweezer");
     await sceneDrawn(page);
-    // the engine line is hidden on a phone
-    await expect(page.getByTestId("engine-status")).toBeHidden();
+    // no engine line, on a phone or anywhere (#221)
+    await expect(page.getByTestId("engine-status")).toHaveCount(0);
     await selectPart(page, "field:0");
     await setField(page, "beam0-power", "100 mW");
     const busy = page.getByTestId("busy");

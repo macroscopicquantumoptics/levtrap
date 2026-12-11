@@ -11,7 +11,10 @@ test("the engine solves the default setup", async ({ page }) => {
   // recorded=0: the preset's numbers must come from the engine, not from the recording
   await open(page, "preset=tweezer&recorded=0");
   await settled(page);
-  await expect(page.getByTestId("engine-status")).toContainText("Computed in");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
+  // a working engine shows nothing: no status line, no tag (#221)
+  await expect(page.getByTestId("engine-status")).toHaveCount(0);
+  await expect(page.getByTestId("engine-failed")).toHaveCount(0);
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
   // a calm verdict: its sentence is the tag's hover text; where it rests is under More numbers (#220)
   await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable trap.");
@@ -23,7 +26,7 @@ test("a preset shows its recorded numbers without the engine", async ({ page }) 
   await page.route("**/api", (route) => route.abort());
   await open(page, "preset=tweezer");
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-  await expect(page.getByTestId("engine-status")).toContainText("Saved numbers for this preset; recomputed as soon as you change anything");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "preset");
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false");
 });
 
@@ -33,7 +36,7 @@ test("recorded and computed numbers are the same", async ({ page }) => {
     const recorded = [...(await frequencies(page)), await page.getByTestId("verdict").innerText()];
     await open(page, `preset=${preset}&recorded=0`);
     await settled(page);
-    await expect(page.getByTestId("engine-status")).toContainText("Computed in");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
     expect([...(await frequencies(page)), await page.getByTestId("verdict").innerText()], preset).toEqual(recorded);
   }
 });
@@ -53,17 +56,17 @@ test("theme toggle switches and remembers the theme", async ({ page }) => {
 test("the default setup solves in the Pyodide worker", async ({ page }) => {
   test.skip(!process.env.E2E_PYODIDE, "set E2E_PYODIDE=1 (needs the CDN and a staged wheel)");
   test.setTimeout(300_000);
-  // every text the engine line shows while it loads, however briefly (#112)
+  // every hover text of the busy note while the engine loads, however briefly (#112, #221)
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { engineTexts: string[] }).engineTexts = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      const text = document.querySelector('[data-testid="busy"]')?.getAttribute("title");
       if (text && seen.at(-1) !== text) seen.push(text);
-    }).observe(document, { subtree: true, childList: true, characterData: true });
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"] });
   });
   await page.goto("./?preset=tweezer&recorded=0");
-  await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine", { timeout: 240_000 });
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
   await expect(page.getByTestId("verdict")).toContainText("Stable trap");
   // the download is counted in megabytes: "of" a total while every file arriving is within the size the CDN
@@ -123,7 +126,7 @@ test("a page from another build than its engine offers a reload", async ({ page 
     await route.fulfill({ response: res, json: { ...manifest, build: "000000000000" } });
   });
   await page.goto("./?preset=tweezer&recorded=0");
-  await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine", { timeout: 240_000 });
   await expect(page.getByTestId("engine-stale")).toContainText("levtrap was updated.");
   await expect(page.getByTestId("engine-reload")).toBeVisible();
   // Pyodide's own wheels (numpy, micropip) come from its CDN: only levtrap's is ours

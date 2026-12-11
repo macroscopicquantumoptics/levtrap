@@ -85,8 +85,9 @@ test.describe("at 375 px", () => {
   test.use({ viewport: VIEWS.phone });
 
   for (const scheme of ["light", "dark"] as Scheme[]) {
+    // four tabs and More fit at 375 px since #221; at 320 px the row still scrolls
     test(`the tab row fades and shows an arrow where more tabs are (${scheme})`, async ({ page }) => {
-      await open(page, "preset=ws2-bottle", "phone", scheme);
+      await open(page, "preset=ws2-bottle", "narrow", scheme);
       const row = page.getByTestId("tabs-scroll");
       const tabs = row.getByRole("tablist");
       const end = row.locator('button[data-side="end"]');
@@ -98,8 +99,10 @@ test.describe("at 375 px", () => {
       await expect(end).toBeVisible();
       await expect(start).toHaveCount(0);
       expect(await tabs.evaluate((el) => getComputedStyle(el).maskImage)).toContain("gradient");
-      await expect(page.getByTestId("tab-wavefront")).not.toBeInViewport();
-      await shot(page, `phone-width-tabs-start-phone-${scheme}`);
+      await expect(page.getByTestId("tab-spread")).not.toBeInViewport({ ratio: 0.9 });
+      // More stays in sight at the end of the row
+      await expect(page.getByTestId("tab-more")).toBeInViewport({ ratio: 1 });
+      await shot(page, `phone-width-tabs-start-narrow-${scheme}`);
 
       // the arrow scrolls on: now there is more on the left too
       await end.click();
@@ -110,8 +113,8 @@ test.describe("at 375 px", () => {
       await tabs.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
       await expect(row).not.toHaveAttribute("data-more-end");
       await expect(end).toHaveCount(0);
-      await expect(page.getByTestId("tab-stability")).toBeInViewport();
-      await shot(page, `phone-width-tabs-end-phone-${scheme}`);
+      await expect(page.getByTestId("tab-spread")).toBeInViewport({ ratio: 0.99 });
+      await shot(page, `phone-width-tabs-end-narrow-${scheme}`);
 
       // and back
       await start.click();
@@ -122,7 +125,7 @@ test.describe("at 375 px", () => {
   }
 
   test("a tab reached with the Tab key scrolls clear of the fade", async ({ page }) => {
-    await open(page, "preset=ws2-bottle", "phone");
+    await open(page, "preset=ws2-bottle", "narrow");
     const list = page.getByRole("tablist", { name: "Plots" });
     // the first tab that reaches into the right-hand fade (or past the edge), and the one before it
     const ids = await list.evaluate((el) => {

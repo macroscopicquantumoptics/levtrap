@@ -2,7 +2,8 @@
 
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import type { EngineStatus } from "../engine/client.ts";
-import { busyText } from "../engine/download.ts";
+import { busyText, loadingText } from "../engine/download.ts";
+import { solveEstimate } from "../engine/estimate.ts";
 import type { Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
@@ -81,6 +82,9 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const [open, setOpen] = useState<string | null>(null);
   const names = result?.modes.length === 3 ? result.modes.map((m) => m.name) : AXES;
   const loading = pending && status?.state === "loading";
+  // a slow solve says how long it will take, and why (#165): "Computing, about 15 s: a large sphere, ka ≈ 35"
+  const slow = pending && status?.state === "ready" ? solveEstimate(setup, status.versions.backend).text : null;
+  const computing = slow ? `Computing, ${slow}` : "Computing";
   // against the pinned setup: nothing to show when it is the one on screen, or either has no result
   const against = pinned && !pinned.same ? pinned.result : null;
   const head = against ? headlineChanges(result, against) : null;
@@ -97,7 +101,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const temperatureChange = temperature ? rowChange?.get(temperature.id) : undefined;
 
   return (
-    <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} data-wide={wide || undefined} aria-busy={pending} data-testid="results">
+    <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} data-wide={wide || undefined} data-origin={answer.origin ?? undefined} data-engine={status?.state} aria-busy={pending} data-testid="results">
       {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
       <div className={styles.table}>
         <div className={styles.title}>
@@ -105,16 +109,23 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             {result?.liquid ? "Stiffness" : "Oscillation frequencies"}
           </span>
           {calm && <Calm v={v} />}
+          {/* the engine failed (#221): a red tag, the whole message its hover text; a working engine shows nothing */}
+          {status?.state === "failed" && (
+            <span className={styles.engineFailed} role="alert" title={`The engine did not start: ${status.error}`} data-testid="engine-failed">
+              <span aria-hidden="true">⚠ Engine</span>
+              <span className={styles.srOnly}>The engine did not start: {status.error}</span>
+            </span>
+          )}
           {/* one status: computing, the engine loading, or a saved result shown until it is computed again (#203) */}
           {pending && (
-            <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : "Computing the result for this setup; the numbers shown are the last ones")}>
+            <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? loadingText(status) : slow ? computing : "Computing the result for this setup; the numbers shown are the last ones")}>
               <span className={styles.spinner} aria-hidden="true" />
               {saved ? (
                 <span className={styles.savedTag} data-testid="saved-result" title={saved}>
                   Saved result
                 </span>
               ) : (
-                <span className={styles.busyText}>{loading ? busyText(status) : "Computing"}</span>
+                <span className={styles.busyText}>{loading ? busyText(status) : computing}</span>
               )}
             </span>
           )}

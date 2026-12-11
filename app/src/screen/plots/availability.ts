@@ -1,7 +1,7 @@
 /**
  * Which drawer tabs cannot compute for a setup, and why (#81). A tab that
- * cannot is greyed out, with the reason as its tooltip, rather than opening
- * onto one sentence. Only what the setup alone decides is here; what
+ * cannot is left out of the plots row (#221); opened anyway (from Search, or
+ * kept open while the setup changed), it says why. Only what the setup alone decides is here; what
  * depends on the result (no stable trap) the tab itself says.
  *
  * The radiation pattern's rule mirrors the engine's (`levtrap.solve`, the
@@ -53,4 +53,17 @@ export function unavailableTabs(setup: Setup): Partial<Record<TabId, string>> {
   }
   if (!setup.trap.fields.some((f) => f.kind === "paul")) out.stability = NO_PAUL;
   return out;
+}
+
+/** The tabs always in the plots row (#221); the others are under More. */
+export const FIRST_TABS: readonly TabId[] = ["forces", "potential", "sweep", "spread"];
+
+/**
+ * The plots row (#221): of `tabs` (in their order), the first four, and the
+ * open one when it is one of the others; More holds the rest. A tab that
+ * cannot compute for the setup is in neither, unless it is the one open.
+ */
+export function plotsRow(tabs: readonly TabId[], unavailable: Partial<Record<TabId, string>>, open: TabId | null): { row: TabId[]; more: TabId[] } {
+  const shown = tabs.filter((id) => !unavailable[id] || id === open);
+  return { row: shown.filter((id) => FIRST_TABS.includes(id) || id === open), more: shown.filter((id) => !FIRST_TABS.includes(id) && id !== open) };
 }

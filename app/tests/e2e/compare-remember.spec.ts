@@ -51,7 +51,7 @@ async function editAndSolve(page: Page): Promise<string[]> {
   await selectPart(page, "field:0");
   await setField(page, "beam0-power", "100 mW");
   await settled(page);
-  await expect(page.getByTestId("engine-status")).toContainText("Computed in");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
   return frequencies(page);
 }
 
@@ -79,9 +79,9 @@ test.describe("2: the last result comes back with the setup", () => {
     await expect(tag).toHaveAttribute("title", /saved with this setup on your last visit.*computing it again/);
     expect(await frequencies(page)).toEqual(computed);
     await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
-    // one status says so (#203): the strip's, with the sentence in its tooltip; the engine line does not repeat it
+    // one status says so (#203): the strip's, with the sentence in its tooltip; there is no engine line to repeat it (#221)
     await expect(page.getByTestId("busy")).toHaveAttribute("title", /saved with this setup on your last visit/);
-    await expect(page.getByTestId("engine-status")).not.toContainText("last visit");
+    await expect(page.getByTestId("engine-status")).toHaveCount(0);
     // still being computed: not called current
     await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
     await expect(page.getByTestId("busy")).toBeVisible();
@@ -92,7 +92,7 @@ test.describe("2: the last result comes back with the setup", () => {
     release();
     await settled(page);
     await expect(page.getByTestId("saved-result")).toHaveCount(0);
-    await expect(page.getByTestId("engine-status")).toContainText("Computed in");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
     expect(await frequencies(page)).toEqual(computed);
   });
 
