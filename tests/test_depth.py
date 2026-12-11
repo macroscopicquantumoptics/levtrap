@@ -202,3 +202,19 @@ def test_the_force_vanishes_at_the_far_trap():
     light = build_fields(s, given, _mass(s["particle"]))
     F = total_force(light.fields, np.array([r["equilibrium"]]))[0]
     assert np.linalg.norm(F) < 1e-6 * _mass(s["particle"]) * 9.81
+
+
+def test_tied_modes_keep_their_order_whatever_the_round_off():
+    """x and y of a trap symmetric about the beam have the same depth; round-off,
+    which differs between BLAS kernels, must not pick which one the depth's
+    diagonal is named after (the WS2 bottle beam named "between z and y" on one
+    CI runner and "between z and x" on another)."""
+    from levtrap.solver import _two_lowest
+
+    D = 2.1227642314015187e-17
+    for dy in (-1e-16 * D, 0.0, 1e-16 * D, -1e-12 * D):
+        modes = [dict(name="x", depth=D), dict(name="y", depth=D + dy), dict(name="z", depth=D / 6)]
+        first, second = _two_lowest(modes)
+        assert (first["name"], second["name"]) == ("z", "x")
+    modes = [dict(name="x", depth=D), dict(name="y", depth=D * (1 - 1e-6)), dict(name="z", depth=D / 6)]
+    assert [m["name"] for m in _two_lowest(modes)] == ["z", "y"]
