@@ -223,6 +223,7 @@
 /* ---- fields ---------------------------------------------------------------------- */
 
 .field {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 156px;
   align-items: center;
@@ -354,6 +355,27 @@
   .field:hover > .why {
     display: block;
   }
+}
+
+/*
+ * A note that shows only while the field has focus or the pointer is over it floats under the field,
+ * over what follows, so it never moves the layout: when it closed in the flow, the content under it
+ * jumped up as the field lost focus, and a press on a button below (Run, under Points) missed it.
+ * A sentence opened by its (i) stays in the flow: it is opened on purpose and closed the same way.
+ */
+.field > .fieldNote,
+.field > .why:not([data-open]) {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  pointer-events: none;
 }
 
 .fieldLabelButtons {
