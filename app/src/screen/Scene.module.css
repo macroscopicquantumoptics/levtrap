@@ -263,9 +263,17 @@
   line-height: 1.35;
   white-space: nowrap;
   cursor: pointer;
+  /* dragged out of the way with the mouse or a pen (#222); a finger scrolls the page */
+  touch-action: manipulation;
+  user-select: none;
   transition:
     border-color 120ms,
     background 120ms;
+}
+
+.label:active {
+  cursor: grabbing;
+  transition: none;
 }
 
 .labelName {
@@ -291,4 +299,10 @@
   border-color: var(--select);
   background: var(--select-soft);
   box-shadow: 0 0 0 1px var(--select);
+}
+
+/* the scale bar's hover text (#222): a transparent box over the bar, which is drawn in the SVG */
+.barHint {
+  position: absolute;
+  pointer-events: auto;
 }

@@ -5,7 +5,7 @@
  * (`npm run shots` copies them to design/screens/).
  */
 import { expect, test } from "@playwright/test";
-import { drawnPart, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { drawnPart, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, showLabels, VIEWS, type Scheme, type View } from "./helpers";
 
 interface Variant {
   name: string;
@@ -45,7 +45,8 @@ for (const v of VARIANTS) {
       await page.getByTestId("preset-tweezer").click();
       await expect(page.getByTestId("presets")).toBeHidden();
 
-      // the answer needs no click: the beam says 200 mW and the strip gives the frequencies
+      // the answer needs no click: the beam says 200 mW (its label, once Show → Labels is on; a phone's chip) and the strip gives the frequencies
+      await showLabels(page, true);
       await expect(partButton(page, "field:0")).toContainText("200 mW");
       expect(await frequencies(page)).toEqual(TWEEZER);
       await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);

@@ -117,3 +117,9 @@
   background: var(--island);
   pointer-events: auto;
 }
+
+/* the scale bar's hover text (#222): a transparent box over the bar, which is drawn in the SVG */
+.barHint {
+  position: absolute;
+  pointer-events: auto;
+}

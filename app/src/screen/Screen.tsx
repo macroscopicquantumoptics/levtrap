@@ -12,6 +12,8 @@ import { sourceOf, useAnswer, useIsClient, useMedia, useSize } from "./hooks.ts"
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
+import { EnvironmentButton } from "./EnvironmentButton.tsx";
+import type { LabelOffset, LabelOffsets } from "./scene/labelDrag.ts";
 import { PresetPicker } from "./PresetPicker.tsx";
 import type { ViewChoice } from "./scene/space.ts";
 import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
@@ -138,7 +140,11 @@ function ScreenBody({ engine }: ScreenProps) {
   );
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
-  const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  const [show, setShow] = useState<ShowOptions>({ labels: false, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  // labels dragged out of the way (#222): kept for the session, for the preset they were moved in
+  const [moved, setMoved] = useState<{ preset: string; at: LabelOffsets }>({ preset: "", at: {} });
+  const labelOffsets = moved.preset === state.preset.id ? moved.at : undefined;
+  const moveLabel = (id: string, to: LabelOffset) => setMoved((m) => ({ preset: state.preset.id, at: { ...(m.preset === state.preset.id ? m.at : {}), [id]: to } }));
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
   const radiated = useAnswer(setup, engine, params.recorded, ["pattern"], show.pattern, "scene:pattern");
   const movable = Boolean(answer.result?.stable && answer.result.equilibrium && answer.result.modes.some((m) => (m.stiffness ?? 0) > 0));
@@ -368,6 +374,8 @@ function ScreenBody({ engine }: ScreenProps) {
           onSelect={select}
           inset={inset}
           labels={show.labels && !narrow}
+          labelOffsets={labelOffsets}
+          onLabelMove={moveLabel}
           grid={show.grid}
           overlays={show}
           field={show.slice ? { block: sliced.answer.result?.field ?? null, pending: sliced.pending, notice: sliced.answer.notice?.text ?? null } : null}
@@ -404,7 +412,9 @@ function ScreenBody({ engine }: ScreenProps) {
           <div className={styles.corner}>
             {play}
             <AddField setup={setup} onEdit={edit} />
-            <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
+            {parts.filter((p) => p.kind === "environment").map((p) => (
+              <EnvironmentButton key={p.id} part={p} selected={selected} onSelect={select} />
+            ))}
           </div>
         )}
         {/* on a phone the motion is one tap away too, in the scene's free lower left corner (#113) */}

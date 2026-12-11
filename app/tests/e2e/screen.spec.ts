@@ -1,6 +1,6 @@
 /** The screen's rules (docs/ARCHITECTURE.md §7, app/DESIGN.md), one test each. */
 import { expect, test } from "@playwright/test";
-import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS, inStripMenu } from "./helpers";
+import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, showLabels, settled, shot, VIEWS, inStripMenu } from "./helpers";
 
 const TWEEZER = ["227 kHz", "285 kHz", "96.8 kHz"];
 
@@ -242,6 +242,7 @@ test("the setup being edited survives a reload", async ({ page }) => {
   await page.goto(local());
   await expect(page.getByTestId("screen")).toBeVisible();
   await expect(page.getByTestId("presets")).not.toBeVisible();
+  await showLabels(page, true);
   await expect(partButton(page, "field:0")).toContainText("120 mW");
   await settled(page);
   expect(await frequencies(page)).toEqual(edited);
@@ -314,13 +315,15 @@ test("everything is reachable from the keyboard", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("Show hides the labels and keeps every part reachable", async ({ page }) => {
+test("Show hides the labels and keeps every part reachable: in the drawing, and the environment by its button (#222)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(3);
   await page.getByTestId("show-menu").click();
   await page.getByTestId("show-labels").click();
   await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(0);
-  await expect(page.getByTestId("parts").locator("button[data-part]")).toHaveCount(4);
+  await expect(page.getByTestId("environment-button")).toBeVisible();
+  await clickInScene(page, "particle");
+  await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle");
 });
 
 test("clicking a thing in the drawing selects it, clicking the table deselects", async ({ page }) => {
