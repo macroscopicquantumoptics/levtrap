@@ -425,7 +425,7 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           id={`${prefix}-gas`}
           label="Gas"
           value={env.gas}
-          options={(["N2", "He", "air"] as Gas[]).map((g) => ({ value: g, label: g === "air" ? "Air" : subscript(g) }))}
+          options={(["N2", "He", "air", "H2"] as Gas[]).map((g) => ({ value: g, label: g === "air" ? "Air" : subscript(g) }))}
           onChange={(gas) => edit({ gas })}
         />
         <NumberField id={`${prefix}-temperature`} label="Temperature" value={env.temperature} quantity="temperature" unit="K" check={positive} onCommit={(v) => edit({ temperature: v })} />

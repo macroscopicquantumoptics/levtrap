@@ -25,7 +25,7 @@ __all__ = ["VERSION", "SetupError", "parse", "unknown_keys", "size_warnings", "l
 
 VERSION = 1
 
-GASES = ("N2", "He", "air")
+GASES = ("N2", "He", "air", "H2")
 POLARISATIONS = ("x", "y", "circular+", "circular-")
 #: Zernike terms ``focus.aberration`` may name (#83; :data:`levtrap.bsc.ZERNIKE`), and their limit in waves rms.
 ABERRATIONS = ("spherical", "astigmatism_0", "astigmatism_45", "coma_x", "coma_y")

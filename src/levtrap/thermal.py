@@ -53,6 +53,7 @@ GAS_THERMAL = {
     "N2": dict(gamma=1.4, conductivity=0.026),
     "air": dict(gamma=1.4, conductivity=0.026),
     "He": dict(gamma=5 / 3, conductivity=0.15),
+    "H2": dict(gamma=1.4, conductivity=0.18),
 }
 
 #: thermal conductivity of a liquid at about 300 K [W/(m K)] (water: CRC Handbook, 0.61)
