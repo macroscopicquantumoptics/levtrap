@@ -165,6 +165,9 @@ export function fitView(setup: Setup, box: Box): View & { mode: ScaleMode } {
   return { scale, cx, cy, mode: "focus" };
 }
 
+/** What the scale bar measures, its hover text (#222, decided): the light is always to scale, the sketch's particle and lens are not. */
+export const SCALE_BAR_TITLE = "Scale of the light: the beam's width and focus. In Sketch the particle is enlarged and the lens is a symbol.";
+
 /** A round length (1, 2 or 5 × 10ⁿ m) that draws near `targetPx`. */
 export function scaleBar(scale: number, targetPx = 110): { metres: number; px: number; label: string } {
   const ideal = targetPx / scale;

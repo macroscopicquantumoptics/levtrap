@@ -27,6 +27,12 @@
   pointer-events: auto;
 }
 
+/* the scale bar says what it measures on hover (#222) */
+.hud g[data-testid="scale-bar-hover"] {
+  pointer-events: auto;
+  cursor: help;
+}
+
 .views {
   position: absolute;
   display: flex;
@@ -116,4 +122,11 @@
   border: 1px solid var(--border);
   background: var(--island);
   pointer-events: auto;
+}
+
+/* where the particle is drawn, for a tour's highlight (#222): nothing shown, nothing to click */
+.spot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }

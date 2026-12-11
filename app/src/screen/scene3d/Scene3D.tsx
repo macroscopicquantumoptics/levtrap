@@ -13,11 +13,11 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { BeamField, FieldBlock, FieldShare, GravityField, CavityField, LensResult, PaulField, Pattern, SlicePlane, Vec3 } from "../../engine/types.ts";
 import { formatSI } from "../../lib/format.ts";
 import { environmentOf, gravityOf, partsOf, type Part, type PartId } from "../model.ts";
-import { beamRadius, scaleBar, unit } from "../scene/geometry.ts";
+import { beamRadius, SCALE_BAR_TITLE, scaleBar, unit } from "../scene/geometry.ts";
 import { lightColor } from "../scene/light.ts";
 import { LENSES } from "../../engine/lenses.ts";
 import { mirrorSag } from "../../engine/mirrors.ts";
-import { beamGeometry, electrodeExtent, fitScene, sketchedRods, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewChoice, VIEWS } from "../scene/space.ts";
+import { beamGeometry, electrodeExtent, electrodeSpot, fitScene, sketchedRods, lensDistance, toWorld, viewDirection, WORLD, type Fit, type LensPlacement, type ViewChoice, VIEWS } from "../scene/space.ts";
 import type { SceneProps } from "../Scene.tsx";
 import { usePalette } from "./palette.ts";
 import { facingPlane, planeName } from "../scene/slice.ts";
@@ -26,6 +26,8 @@ import { magnification, motionPlan } from "../scene/motion.ts";
 import { lobe } from "../scene/lobe.ts";
 import { wrapNote } from "../scene/notes.ts";
 import { labelHalfWidth, staggerLabels } from "../scene/labels.ts";
+import { placeLabel } from "../scene/nudges.ts";
+import { useLabelDrag } from "../scene/useLabelDrag.ts";
 import base from "../Scene.module.css";
 import styles from "./Scene3D.module.css";
 
@@ -105,11 +107,13 @@ const SCALE_SWITCH_HALF = 62;
 const IDEAL_LENS_AWAY = 20;
 const FIT: ViewChoice = { name: "fit", tick: 0 };
 
-export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
+export default function Scene3D({ setup, result, selected, onSelect, inset, corner, labels, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
+  // a label can be dragged out of the way, for the session; a drag is not a click (#222)
+  const labelDrag = useLabelDrag(selected, onSelect);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
   const centre = { x: inset.left + room.width / 2, y: inset.top + room.height / 2 };
@@ -241,8 +245,12 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const spots: { part: Part; x: number; y: number; anchor: [number, number]; leader?: [[number, number], [number, number]] }[] = [];
   const top = inset.top;
   const bottom = height - inset.bottom;
+  // the corner (scale bar, axes, gravity, Sketch | To scale, the notes) sits in the scene's real lower right corner,
+  // even where the room ends above a floating strip; its notes keep right of the strip (#222)
+  const cornerBottom = height - (corner?.bottom ?? inset.bottom);
   const left = inset.left;
   const right = width - inset.right;
+  const cornerLeft = Math.max(left, corner?.left ?? left);
   const upScreen = camera?.up ?? new Vector3(0, 1, 0);
   const plus = (p: Vec3, v: Vector3, s: number): Vec3 => [p[0] + v.x * s, p[1] + v.y * s, p[2] + v.z * s];
   for (const { beam, index, g, lens, labelAt } of beams) {
@@ -266,7 +274,10 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   for (const { f, index } of pauls) {
     const ext = electrodeExtent(f, overlays.toScale);
     const [x, y] = project(plus([0, 0, 0], upScreen, Math.max(ext[0], ext[1])));
-    spots.push({ part: part(`field:${index}`), x, y: y - 20, anchor: project([0, 0, 0]) });
+    // the anchor is on an electrode the camera sees, where a click selects the trap (#222), not the centre (the particle's)
+    const toCamera = camera ? (camera.right.clone().cross(camera.up).normalize().toArray() as Vec3) : ([0, 0, 1] as Vec3);
+    const on = electrodeSpot(f, overlays.toScale, toCamera, upScreen.toArray() as Vec3);
+    spots.push({ part: part(`field:${index}`), x, y: y - 20, anchor: project(on) });
   }
   const P = project(equilibrium);
   const particlePx = drawnRadius * pxPerMetre;
@@ -276,7 +287,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
 
   // ---- corner: scale bar, axes, gravity ---------------------------------------------
   const bar = scaleBar(pxPerMetre, Math.min(110, 0.22 * room.width));
-  const axesAt: [number, number] = [right - 40, bottom - 30];
+  const axesAt: [number, number] = [right - 40, cornerBottom - 30];
   const barRight = axesAt[0] - 44;
   const onScreen = (v: Vec3, length: number): [number, number] => {
     const r = camera?.right ?? new Vector3(0, 0, 1);
@@ -291,7 +302,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     const g = unit(gravityOf(fields[gravityIndex] as GravityField));
     const [gu, gv] = onScreen(g, 1);
     const gl = Math.hypot(gu, gv) || 1;
-    const from: [number, number] = [barRight - bar.px - 40, bottom - 44];
+    const from: [number, number] = [barRight - bar.px - 40, cornerBottom - 44];
     const to: [number, number] = [from[0] + (gu / gl) * 26 * Math.min(1, gl * 1.2), from[1] + (gv / gl) * 26 * Math.min(1, gl * 1.2)];
     const wing = (s: number): [number, number] => [to[0] - (gu / gl) * 7 + s * (gv / gl) * 4.5, to[1] - (gv / gl) * 7 - s * (gu / gl) * 4.5];
     gravity = (
@@ -341,11 +352,17 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   // the view buttons (Fit, Along, Side) sit in the room's top right corner: a label moves off them as off another label
   const viewButtons = { x: right - 8 - VIEW_BUTTONS_HALF, y: top + 4 + 13, half: VIEW_BUTTONS_HALF };
   // labels keep clear of the view buttons (on a phone, in the corner) and of Sketch | To scale and the scale bar (#206)
-  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: bottom - 66 - 13, half: SCALE_SWITCH_HALF };
-  const scaleBarBox = { x: barRight - bar.px / 2, y: bottom - 24, half: bar.px / 2 + 8 };
+  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: cornerBottom - 66 - 13, half: SCALE_SWITCH_HALF };
+  const scaleBarBox = { x: barRight - bar.px / 2, y: cornerBottom - 24, half: bar.px / 2 + 8 };
   const obstacles = [...(cornerViews ? [viewButtons] : []), scaleSwitch, scaleBarBox];
   const staggered = staggerLabels([...obstacles, ...laid], top + 14, bottom - 14).slice(obstacles.length);
-  const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
+  // then where it was dragged to, if it was (#222)
+  const shownLabels = laid.map((l, i) => ({ ...l, ...placeLabel(staggered[i], labelDrag.offsets[l.s.part.id], l.half, { left, top, right, bottom }) }));
+  // the particle's leader runs to its label, wherever that is
+  const leaderEnd = (s: (typeof spots)[number]): [number, number] => {
+    const shown = shownLabels.find((l) => l.s === s);
+    return shown && labelDrag.offsets[s.part.id] ? [shown.x, shown.y + (shown.y < s.anchor[1] ? 13 : -13)] : s.leader![1];
+  };
 
   // ---- the notes over the corner, bottom up ---------------------------------------------------
   const notes: { id: string; text: string; data?: Record<string, string | undefined> }[] = [];
@@ -398,9 +415,9 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   }
 
   // bottom up, each wrapped to the width of the scene (#113: a phone's is narrower than the motion's note)
-  let baseline = bottom - 104;
+  let baseline = cornerBottom - 104;
   const placedNotes = notes.map((n) => {
-    const lines = wrapNote(n.text, right - left - 16);
+    const lines = wrapNote(n.text, right - cornerLeft - 16);
     const y = baseline - 15 * (lines.length - 1);
     baseline = y - 18;
     return { ...n, lines, y };
@@ -490,7 +507,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         {labels &&
           spots.map(
             (s) =>
-              s.leader && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />,
+              s.leader && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={leaderEnd(s)[0]} y2={leaderEnd(s)[1]} />,
           )}
         {enlarged && !plan && <circle className={base.enlarged} cx={P[0]} cy={P[1]} r={particlePx + 4} />}
         <g className={base.corner}>
@@ -503,10 +520,15 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
               ))}
             </text>
           ))}
-          <path d={`M${barRight - bar.px} ${bottom - 22}v6h${bar.px}v-6`} className={base.scaleBar} data-testid="scale-bar-line" />
-          <text className={base.cornerText} x={barRight - bar.px / 2} y={bottom - 26} textAnchor="middle" data-testid="scale-bar" data-px-per-metre={pxPerMetre}>
-            {bar.label}
-          </text>
+          {/* what the bar measures, on hover (#222) */}
+          <g data-testid="scale-bar-hover">
+            <title>{SCALE_BAR_TITLE}</title>
+            <rect className={base.hit} x={barRight - bar.px - 6} y={cornerBottom - 40} width={bar.px + 12} height={30} />
+            <path d={`M${barRight - bar.px} ${cornerBottom - 22}v6h${bar.px}v-6`} className={base.scaleBar} data-testid="scale-bar-line" />
+            <text className={base.cornerText} x={barRight - bar.px / 2} y={cornerBottom - 26} textAnchor="middle" data-testid="scale-bar" data-px-per-metre={pxPerMetre}>
+              {bar.label}
+            </text>
+          </g>
           {(
             [
               ["x", [1, 0, 0], base.axisX],
@@ -530,7 +552,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
       </svg>
 
       {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
-      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}>
+      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: (corner?.bottom ?? inset.bottom) + 66 }}>
         <button
           type="button"
           className={styles.view}
@@ -598,12 +620,12 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-away={away || undefined}
-                title={text}
+                title={`${text}. Drag to move it out of the way.`}
                 data-anchor={`${s.anchor[0].toFixed(1)},${s.anchor[1].toFixed(1)}`}
                 data-selected={selected === s.part.id || undefined}
                 data-hover={hover?.id === s.part.id || undefined}
                 aria-pressed={selected === s.part.id}
-                onClick={() => onSelect(selected === s.part.id ? null : s.part.id)}
+                {...labelDrag.props(s.part.id)}
                 onPointerEnter={() => setHover({ id: s.part.id, x, y })}
                 onPointerLeave={() => setHover(null)}
               >
@@ -623,6 +645,10 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         <div className={styles.tip} style={{ left: hover!.x, top: hover!.y }} data-testid="scene-tip">
           {hoverPart.name}
         </div>
+      )}
+      {/* where the particle is drawn: a tour's step points at it when there is no label to point at (#222) */}
+      {camera && (
+        <div className={styles.spot} style={{ left: P[0], top: P[1], width: Math.max(24, 2 * particlePx + 8), height: Math.max(24, 2 * particlePx + 8) }} data-testid="particle-spot" aria-hidden="true" />
       )}
       {/* the anchors, for tests and for anyone reading the page without the canvas */}
       <ul className={styles.anchors} data-testid="scene-anchors">
