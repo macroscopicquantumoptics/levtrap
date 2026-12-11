@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useDismiss } from "../hooks.ts";
 import { fitMenu, fitMenuLeft } from "./menuFit.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -87,6 +87,8 @@ export interface MenuItemProps {
 }
 
 export function MenuItem({ icon, title, note, tag, disabled, checked, onSelect, testId, gutter = true }: MenuItemProps) {
+  // the note shows on hover or keyboard focus only (#223): it is the item's description, so a screen reader still reads it
+  const noteId = useId();
   return (
     <button
       type="button"
@@ -94,6 +96,7 @@ export function MenuItem({ icon, title, note, tag, disabled, checked, onSelect, 
       role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
       aria-checked={checked}
       aria-disabled={disabled || undefined}
+      aria-describedby={note ? noteId : undefined}
       data-testid={testId}
       data-plain={gutter ? undefined : ""}
       onClick={() => {
@@ -103,7 +106,11 @@ export function MenuItem({ icon, title, note, tag, disabled, checked, onSelect, 
       {gutter && <span className={styles.menuIcon}>{checked !== undefined ? checked && <Icon name="check" /> : icon && <Icon name={icon} />}</span>}
       <span className={styles.menuText}>
         <span className={styles.menuTitle}>{title}</span>
-        {note && <span className={styles.menuNote}>{note}</span>}
+        {note && (
+          <span className={styles.menuNote} id={noteId}>
+            {note}
+          </span>
+        )}
       </span>
       {tag && <span className={styles.tag}>{tag}</span>}
     </button>
