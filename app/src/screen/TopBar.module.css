@@ -34,35 +34,63 @@
   justify-self: start;
 }
 
-.viewIsland {
-  justify-self: center;
-}
-
 .bar > .island:last-child {
   justify-self: end;
 }
 
-/* Start over: a visible way back to the presets (#204) */
-.startOver {
-  padding: 0 8px;
-}
-
-/* Fit, Along, Side: beside Show, apart by a rule */
-.views {
+/* undo and redo, in the first island after the name, apart by a rule (#219) */
+.history {
   display: inline-flex;
   gap: 2px;
-  margin-left: 2px;
+  margin-left: -2px;
   padding-left: 4px;
   border-left: 1px solid var(--border);
 }
 
-.view {
+/* the search bar, centred: a Spotlight-style box that says only "Search" (#219) */
+.searchBar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: center;
+  width: 240px;
+  max-width: 100%;
+  height: calc(var(--control) + 6px);
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-md);
+  cursor: text;
+}
+
+.searchBar:hover {
+  border-color: var(--select);
+}
+
+.searchText {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fit: beside Show, apart from the icons by a rule */
+.fit {
   padding: 0 8px;
 }
 
-.view[aria-pressed="true"] {
+.fit[aria-pressed="true"] {
   background: var(--select-soft);
   color: var(--text);
+}
+
+.rule {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--border);
 }
 
 .wordmark {
@@ -238,6 +266,18 @@
   color: var(--text-faint);
 }
 
+/* a narrow window: the preset's name goes and the search bar shows its icon only (#219) */
+@media (max-width: 1150px) {
+  .name,
+  .searchText {
+    display: none;
+  }
+
+  .searchBar {
+    width: auto;
+  }
+}
+
 @media (max-width: 720px) {
   .bar {
     top: 8px;
@@ -246,10 +286,7 @@
     gap: 6px;
   }
 
-  .name,
-  .showText,
-  .startOverText,
-  .helpText {
+  .showText {
     display: none;
   }
 
@@ -280,7 +317,7 @@
   .bar {
     left: 6px;
     right: 6px;
-    grid-template-columns: auto auto auto;
+    grid-template-columns: auto auto;
     justify-content: space-between;
     gap: 3px;
   }
@@ -295,18 +332,13 @@
     font-size: 0.95rem;
   }
 
-  /* no room for a fifth button (#141): search is in the File menu too; so is Start over (#204) */
-  .searchButton,
-  .startOver {
+  /* no room for the search bar (#141): search is in the File menu too, so is Start from a preset */
+  .searchBar {
     display: none;
   }
 
   .start {
     gap: 3px;
-  }
-
-  .tutorialsText {
-    display: none;
   }
 }
 

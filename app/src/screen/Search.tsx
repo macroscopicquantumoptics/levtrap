@@ -1,14 +1,15 @@
 "use client";
 
 /**
- * The search box (#141): ⌘K / Ctrl K, or the magnifier in the top bar. Type a
+ * The search box (#141): ⌘K / Ctrl K, or the search bar at the top. It lists suggestions before anything is typed (#219). Type a
  * name, a synonym or a near-miss; Enter or a click goes there (Screen.tsx).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { search, type Entry } from "./search.ts";
+import { search, suggestions, type Entry } from "./search.ts";
 import ui from "./ui/ui.module.css";
 import styles from "./Search.module.css";
 
+/** No line under a result saying where it is: the kind says enough (#219). */
 const KIND: Record<Entry["kind"], string> = { input: "Input", output: "Result", plot: "Plot", action: "Action" };
 
 export function Search({ open, entries, onGo, onClose }: { open: boolean; entries: Entry[]; onGo(entry: Entry): void; onClose(): void }) {
@@ -38,7 +39,7 @@ export function Search({ open, entries, onGo, onClose }: { open: boolean; entrie
 function Body({ entries, onGo }: { entries: Entry[]; onGo(entry: Entry): void }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
-  const found = useMemo(() => search(entries, query), [entries, query]);
+  const found = useMemo(() => (query.trim() ? search(entries, query) : suggestions(entries)), [entries, query]);
   const active = Math.min(index, Math.max(0, found.length - 1));
   return (
     <div className={styles.body}>
@@ -46,7 +47,7 @@ function Body({ entries, onGo }: { entries: Entry[]; onGo(entry: Entry): void })
         autoFocus
         className={styles.input}
         type="search"
-        placeholder="Find an input, a result, a plot or an action: radius, recoil, Γ/Ω, sweep, share link…"
+        placeholder="Search"
         aria-label="Search"
         aria-controls="search-results"
         aria-activedescendant={found.length ? `search-${found[active].id}` : undefined}
@@ -77,7 +78,6 @@ function Body({ entries, onGo }: { entries: Entry[]; onGo(entry: Entry): void })
                 {KIND[e.kind]}
               </span>
               <span className={styles.title}>{e.title}</span>
-              <span className={styles.where}>{e.where}</span>
             </button>
           </li>
         ))}

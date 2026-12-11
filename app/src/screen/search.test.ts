@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { RECORDED } from "./recorded.ts";
 import { PRESETS } from "./presets.ts";
-import { normalise, search, searchEntries } from "./search.ts";
+import { normalise, search, searchEntries, suggestions } from "./search.ts";
 
 const tweezer = PRESETS.find((p) => p.id === "tweezer")!;
 const entries = searchEntries(tweezer.setup, RECORDED.tweezer!);
@@ -47,4 +47,16 @@ test("liquid results are found as stiffness, not frequency", () => {
   const liquid = searchEntries(water.setup, RECORDED["water-bead"]!);
   assert.match(search(liquid, "stiffness")[0].id, /^output:stiffness-/);
   assert.ok(!liquid.some((e) => e.id.startsWith("output:freq-")));
+});
+
+test("before anything is typed it lists the five main results, then three plots (#219)", () => {
+  const ids = suggestions(entries).map((e) => e.id);
+  assert.deepEqual(ids, ["output:freq-x", "output:freq-y", "output:freq-z", "output:depth", "output:verdict", "plot:forces", "plot:potential", "plot:sweep"]);
+});
+
+test("the particle's temperature is found by the words a newcomer uses (#219)", () => {
+  const hot = searchEntries(tweezer.setup, RECORDED.tweezer!);
+  const temperature = hot.find((e) => e.id === "output:more-temperature");
+  assert.ok(temperature, "the tweezer preset shows the particle's temperature among its numbers");
+  for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:more-temperature", q);
 });

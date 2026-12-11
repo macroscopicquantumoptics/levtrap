@@ -1,7 +1,7 @@
 /** E1 (issue #23): a beam focused by a real lens, the Thorlabs 354330-C. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
@@ -48,7 +48,7 @@ test("the real lens is drawn at its true distance, and back to an ideal lens of 
   test.setTimeout(120_000);
   await toAsphere(page);
   // the lens stands one back focal length (1.8 mm) before the focus: zoomed out to millimetres it is in view
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   const scene = page.getByTestId("scene");
   const box = (await scene.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

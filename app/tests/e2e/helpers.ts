@@ -176,3 +176,10 @@ export async function expectedBuild(page: Page): Promise<ExpectedBuild> {
     manifest: null,
   };
 }
+
+/** Look from Along or Side: both are in the Show menu (#219); the menu may already be open. */
+export async function lookFrom(page: Page, name: "along" | "side") {
+  const item = page.getByTestId(`view-${name}`);
+  if (!(await item.isVisible())) await page.getByTestId("show-menu").click();
+  await item.click();
+}

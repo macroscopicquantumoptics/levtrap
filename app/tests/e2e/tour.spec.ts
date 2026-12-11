@@ -146,9 +146,9 @@ test("the start window and the Tutorials button list the tutorials, each with it
   await expect(page.getByTestId("presets")).not.toBeVisible();
   await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
   await page.getByTestId("tour-end").click();
-  // the top right names the tutorials in words
-  await expect(page.getByTestId("tutorials")).toHaveText("Tutorials");
-  await expect(page.getByTestId("help")).toHaveText("Help");
+  // the top right: icon-only (#219), each with its name for a screen reader and for the hover
+  await expect(page.getByTestId("tutorials")).toHaveAccessibleName("Tutorials");
+  await expect(page.getByTestId("help")).toHaveAccessibleName("Help");
   await page.getByTestId("tutorials").click();
   await expect(page.getByRole("list", { name: "Tutorials" })).toBeVisible();
   await expect(page.getByTestId("tutorials-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);

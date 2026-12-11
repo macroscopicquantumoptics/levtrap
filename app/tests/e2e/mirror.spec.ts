@@ -1,7 +1,7 @@
 /** E3 (issue #25): a beam focused by a parabolic mirror. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom } from "./helpers";
 
 async function toMirror(page: Page) {
   await open(page, "preset=tweezer");
@@ -51,7 +51,7 @@ test("a lens becomes a deep parabolic mirror, which says how much light it sends
 test("the mirror is drawn at its true size around the focus, and back to an ideal lens", async ({ page }) => {
   test.setTimeout(120_000);
   await toMirror(page);
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   const scene = page.getByTestId("scene");
   const box = (await scene.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

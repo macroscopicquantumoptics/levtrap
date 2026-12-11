@@ -156,7 +156,7 @@ function ScreenBody({ engine }: ScreenProps) {
   };
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(params.firstVisit);
-  // the picker opened by Start over or the File menu (#204): what it loads is one undo step, so Undo takes it back.
+  // the picker opened by the File menu (#204, #219): what it loads is one undo step, so Undo takes it back.
   // On a first visit it starts the history afresh
   const [startingOver, setStartingOver] = useState(false);
   // the camera's view (Fit, Along, Side) and whether the scene is in 3D, where the views apply (#204)
