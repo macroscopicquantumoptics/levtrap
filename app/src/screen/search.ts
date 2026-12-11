@@ -161,7 +161,8 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   const names = result?.modes.map((m) => m.name) ?? ["x", "y", "z"];
   if (result?.liquid) {
     for (const n of names)
-      out.push({ id: `output:corner-${n}`, title: `Corner frequency f_c along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength", "f_c"], go: {}, target: [id(`corner-${n}`)] });
+      // the stiffness heads the strip in a liquid, its corner frequency under it (#220)
+      out.push({ id: `output:stiffness-${n}`, title: `Stiffness κ along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength", "f_c"], go: {}, target: [id(`stiffness-${n}`)] });
   } else {
     for (const n of names)
       out.push({
@@ -178,6 +179,11 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   out.push({ id: "output:verdict", title: "Verdict", kind: "output", where: "Results", words: ["is it held", "stable", "will it be trapped", "dark", "bright", "dark trap"], go: {}, target: [id("verdict"), id("results")] });
   if (result) {
     for (const row of secondaryNumbers(result, setup)) {
+      // the particle's temperature is a row of the strip's table, not under More (#220)
+      if (row.id === "temperature") {
+        out.push({ id: "output:particle-temperature", title: row.label, kind: "output", where: "Results", words: OUTPUT_WORDS[row.id] ?? [], go: {}, target: [id("particle-temperature")] });
+        continue;
+      }
       out.push({ id: `output:more-${row.id}`, title: row.label, kind: "output", where: "Results · More", words: OUTPUT_WORDS[row.id] ?? [], go: { more: true }, target: [id(`more-${row.id}`)] });
     }
   }

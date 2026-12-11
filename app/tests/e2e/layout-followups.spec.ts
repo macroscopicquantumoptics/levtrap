@@ -11,7 +11,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FORMULAS } from "../../src/screen/formulas.ts";
-import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View, fromStripMenu } from "./helpers";
 
 const PRESETS = ["tweezer", "counter", "paul-linear", "paul-ring", "ws2-bottle", "ws2-counter-bottle"];
 
@@ -64,7 +64,7 @@ test.describe("1, 2: explanations", () => {
     test(`with Heating open, "Motion with the curl" and the stiffness open inside the window (${scheme})`, async ({ page }) => {
       await open(page, "preset=ws2-bottle", "desktop", scheme);
       await heating(page);
-      await page.getByTestId("more").click();
+      await fromStripMenu(page, "more");
       for (const id of ["dynamics", "stiffness"]) {
         await page.getByTestId(`more-${id}`).click();
         const explain = page.getByTestId("explain");
@@ -93,7 +93,7 @@ test.describe("1, 2: explanations", () => {
           await open(page, `preset=${preset}`, view);
           await settled(page);
           if (view === "desktop") await heating(page);
-          await page.getByTestId("more").click();
+          await fromStripMenu(page, "more");
           n += await expectExplanationsFit(page, preset);
         }
         expect(n).toBeGreaterThan(50);
@@ -286,7 +286,8 @@ test.describe("5: the verdict on a phone", () => {
           await expect(verdict).toContainText("at this pressure it spirals out");
           const hint = page.getByTestId("verdict-hint");
           await expect(hint).toBeHidden();
-          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeHidden();
+          // where it rests is under More numbers → Position, not in the verdict (#220)
+          await expect(verdict).not.toContainText("rests");
           const folded = (await verdict.boundingBox())!.height;
           // was 300 px (39 %) at 320 × 760, with a mouse or a touch screen
           expect(folded).toBeLessThanOrEqual(0.2 * size.height);
@@ -298,7 +299,6 @@ test.describe("5: the verdict on a phone", () => {
           await expect(details).toHaveAttribute("aria-expanded", "true");
           await expect(hint).toBeVisible();
           await expect(hint).toContainText("It holds with gas above 5.01 mbar.");
-          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
           await expectNoSidewaysScroll(page);
           await shot(page, `layout-verdict-unfolded-${view}-${scheme}`);
           await details.click();
@@ -317,21 +317,23 @@ test.describe("5: the verdict on a phone", () => {
         await expect(page.getByTestId("verdict-details")).toHaveCount(0);
       });
 
-      test("a stable trap shows \"Stable trap.\" and folds where the particle rests", async ({ page }) => {
+      test("a stable trap is a \"Stable\" tag in the title row, its sentence the hover text (#220)", async ({ page }) => {
         await open(page, "preset=tweezer", view);
         const verdict = page.getByTestId("verdict");
-        await expect(verdict.getByText("Stable trap.", { exact: true })).toBeVisible();
-        await expect(page.getByTestId("verdict-rest")).toBeHidden();
-        await page.getByTestId("verdict-details").click();
-        await expect(page.getByTestId("verdict-rest")).toBeVisible();
+        await expect(verdict).toHaveAttribute("data-calm", "");
+        await expect(verdict).toBeInViewport();
+        await expect(verdict).toHaveAttribute("title", "Stable trap.");
+        await expect(page.getByTestId("verdict-details")).toHaveCount(0);
+        await expectNoSidewaysScroll(page);
       });
     });
   }
 
-  test("the desktop verdict is unchanged: every sentence, no Details", async ({ page }) => {
+  test("the desktop verdict folds too, under the table (#220): the first sentence, then Details", async ({ page }) => {
     await open(page, "preset=ws2-bottle");
+    await expect(page.getByTestId("verdict-hint")).toBeHidden();
+    await page.getByTestId("verdict-details").click();
     await expect(page.getByTestId("verdict-hint")).toBeVisible();
-    await expect(page.getByTestId("verdict").getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
-    await expect(page.getByTestId("verdict-details")).toBeHidden();
+    await expect(page.getByTestId("verdict")).not.toContainText("rests");
   });
 });

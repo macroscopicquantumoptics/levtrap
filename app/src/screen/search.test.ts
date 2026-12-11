@@ -42,11 +42,11 @@ test("every input it points at is a field the inspector draws", () => {
     }
 });
 
-test("liquid results are found as corner frequency or stiffness, not trap frequency", () => {
+test("liquid results are found as corner frequency or stiffness, not trap frequency (the stiffness heads the strip, #220)", () => {
   const water = PRESETS.find((p) => p.id === "water-bead")!;
   const liquid = searchEntries(water.setup, RECORDED["water-bead"]!);
-  assert.match(search(liquid, "corner frequency")[0].id, /^output:corner-/);
-  assert.match(search(liquid, "stiffness")[0].id, /^output:corner-/);
+  assert.match(search(liquid, "corner frequency")[0].id, /^output:stiffness-/);
+  assert.match(search(liquid, "stiffness")[0].id, /^output:stiffness-/);
   assert.ok(!liquid.some((e) => e.id.startsWith("output:freq-")));
 });
 
@@ -57,7 +57,7 @@ test("before anything is typed it lists the five main results, then three plots 
 
 test("the particle's temperature is found by the words a newcomer uses (#219)", () => {
   const hot = searchEntries(tweezer.setup, RECORDED.tweezer!);
-  const temperature = hot.find((e) => e.id === "output:more-temperature");
+  const temperature = hot.find((e) => e.id === "output:particle-temperature");
   assert.ok(temperature, "the tweezer preset shows the particle's temperature among its numbers");
-  for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:more-temperature", q);
+  for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:particle-temperature", q);
 });

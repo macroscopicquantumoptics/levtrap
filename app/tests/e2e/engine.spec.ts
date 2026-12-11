@@ -13,7 +13,8 @@ test("the engine solves the default setup", async ({ page }) => {
   await settled(page);
   await expect(page.getByTestId("engine-status")).toContainText("Computed in");
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap. The particle rests 216 nm downstream of the focus.");
+  // a calm verdict: its sentence is the tag's hover text; where it rests is under More numbers (#220)
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable trap.");
   await expect(page.getByTestId("depth")).toContainText("386");
   expect(errors).toEqual([]);
 });

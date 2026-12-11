@@ -1,7 +1,7 @@
 /** E1 (issue #23): a beam focused by a real lens, the Thorlabs 354330-C. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot, lookFrom } from "./helpers";
+import { open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
@@ -30,7 +30,7 @@ test("a lens becomes the ray-traced asphere, and says what it does to the focus"
   // the numbers under More explain themselves
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await page.getByTestId("more-lens0-focus").click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "lens-focus-shift");
   await expect(page.getByTestId("explain")).toContainText("ray trace of the Thorlabs Zemax prescription");
@@ -49,9 +49,10 @@ test("the real lens is drawn at its true distance, and back to an ideal lens of 
   await toAsphere(page);
   // the lens stands one back focal length (1.8 mm) before the focus: zoomed out to millimetres it is in view
   await lookFrom(page, "side");
-  const scene = page.getByTestId("scene");
-  const box = (await scene.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // the wheel over the particle, where the drawing zooms about: the scene runs behind the floating
+  // strip (#220), so its centre is not the model's and can hold a label
+  const at = await partAt(page, "particle");
+  await page.mouse.move(at.x, at.y);
   for (let i = 0; i < 30; i += 1) await page.mouse.wheel(0, 400);
   await expect(page.getByTestId("scale-bar")).toContainText("mm");
   await page.keyboard.press("Escape");

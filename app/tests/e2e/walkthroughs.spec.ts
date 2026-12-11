@@ -89,7 +89,7 @@ for (const v of VARIANTS) {
 
       // the scattering forces cancel: the particle moves back to the focus, and the trap is stiffer
       const verdict = page.getByTestId("verdict");
-      await expect(verdict).toContainText(/Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\. The particle rests at the focus\./);
+      await expect(verdict).toHaveAttribute("title", /^Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\.$/);
       expect(await frequencies(page)).toEqual(COUNTER);
       await expectNoSidewaysScroll(page);
       await frame(page, "w2-2-beam-added", true);
@@ -98,7 +98,7 @@ for (const v of VARIANTS) {
       await page.getByTestId("field-beam1-coherent").selectOption("0");
       await settled(page);
       await expect(page.getByTestId("engine-status")).toContainText("Computed in");
-      await expect(verdict).toContainText(/Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\. The particle rests at the focus\./);
+      await expect(verdict).toHaveAttribute("title", /^Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\.$/);
       // along the beams 1.06 MHz, against 139 kHz without interference
       expect(await frequencies(page)).toEqual(["519 kHz", "568 kHz", "1.06 MHz"]);
       await frame(page, "w2-3-standing-wave");
@@ -127,7 +127,8 @@ for (const v of VARIANTS) {
       // the answer is on screen: the trap runs at 5 kHz and the verdict is a sentence
       await expect(partButton(page, "field:0")).toContainText("5 kHz");
       const verdict = page.getByTestId("verdict");
-      await expect(verdict).toContainText("Stable trap. Mathieu q = 0.32 on x and y. The particle rests 804 nm below the trap centre.");
+      // a calm verdict: "Stable" with its sentence as the hover text; where it rests is under More numbers (#220)
+      await expect(verdict).toHaveAttribute("title", "Stable trap. Mathieu q = 0.32 on x and y.");
       expect(await frequencies(page)).toEqual(["556 Hz", "556 Hz", "99.5 Hz"]);
       await expectNoSidewaysScroll(page);
       await frame(page, "w3-2-answer", true);

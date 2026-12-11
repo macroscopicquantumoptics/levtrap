@@ -7,7 +7,9 @@
 
 /* ---- tabs row -------------------------------------------------------------- */
 
+/* the tabs never make the dock wider than the results strip (#220): they scroll inside its width */
 .bar {
+  contain: inline-size;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -231,10 +233,11 @@
     display: none;
   }
 
+  /* a plot's worth at least: a short window scrolls the dock rather than squeeze the plot away (#220) */
   .drawer,
   .drawer[data-sized] {
     height: min(300px, 42dvh) !important;
-    min-height: 0;
+    min-height: min(160px, 30dvh);
     max-height: none;
     padding: 8px;
   }

@@ -49,7 +49,7 @@ for (const [view, width] of [
       }
     });
 
-    test("the dark trap's depth keeps its kelvin figure, under the k_BT", async ({ page }) => {
+    test("the dark trap's depth keeps its kelvin figure, in the Trap depth row (#220)", async ({ page }) => {
       await open(page, "preset=ws2-bottle", view);
       await settled(page);
       const also = page.getByTestId("depth-also");
@@ -57,9 +57,10 @@ for (const [view, width] of [
       await expect(also).toHaveText(/K$/);
       const box = (await also.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(width);
-      // on its own line, under the value
-      const figureBottom = await also.evaluate((el) => el.parentElement!.firstElementChild!.getBoundingClientRect().bottom);
-      expect(box.y).toBeGreaterThanOrEqual(figureBottom - 1);
+      // in the depth's row of the table, at its right (since #220 the depth is a row, not a tile)
+      const row = (await page.getByTestId("depth").boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(row.y - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(row.y + row.height + 1);
       await shot(page, `phone-width-strip-${view}-light`);
     });
   });
@@ -158,8 +159,11 @@ test.describe("at 375 px", () => {
   });
 });
 
-test("on a desktop nothing fades: every tab fits", async ({ page }) => {
+// with no plot open the strip floats as wide as its table (#220) and its tabs scroll inside it;
+// with a plot open the dock is the window's width again, and every tab fits
+test("on a desktop with a plot open nothing fades: every tab fits", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
+  await page.getByTestId("tab-forces").click();
   const row = page.getByTestId("tabs-scroll");
   await expect(row).not.toHaveAttribute("data-more-start");
   await expect(row).not.toHaveAttribute("data-more-end");

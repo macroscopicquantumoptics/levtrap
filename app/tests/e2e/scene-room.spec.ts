@@ -3,7 +3,7 @@
  * keeps a minimum height, and its labels and controls stay clear of the top bar.
  */
 import { expect, test } from "@playwright/test";
-import { local, sceneDrawn, settled, shot } from "./helpers";
+import { local, sceneDrawn, settled, shot, fromStripMenu } from "./helpers";
 
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -18,7 +18,7 @@ for (const [width, height] of [
     await sceneDrawn(page);
     await settled(page);
     await page.getByTestId("tab-sweep").click();
-    await page.getByTestId("more").click();
+    await fromStripMenu(page, "more");
     await expect(page.getByTestId("more-numbers")).toBeVisible();
 
     const scene = (await page.getByTestId("scene").boundingBox())!;

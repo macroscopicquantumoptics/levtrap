@@ -1,20 +1,21 @@
 /**
- * Follow-ups to #143 and #144: in a liquid the strip headlines the corner
- * frequency; glycerol and another liquid's density are offered; My trap's
+ * Follow-ups to #143 and #144: in a liquid the strip headlines the stiffness, the corner
+ * frequency under it (#220); glycerol and another liquid's density are offered; My trap's
  * range over a real objective is taken at the power typed, not the fitted one.
  */
 import { expect, test } from "@playwright/test";
 import { open, selectPart, setField, settled, shot } from "./helpers";
 
-test("in water the strip shows the corner frequencies, with the stiffness beside them", async ({ page }) => {
+test("in water the strip shows the stiffness, with the corner frequency under each (#220)", async ({ page }) => {
   await open(page, "preset=water-bead");
   await settled(page);
+  await expect(page.getByTestId("results-title")).toHaveText("Stiffness");
   for (const axis of ["x", "y", "z"]) {
-    await expect(page.getByTestId(`corner-${axis}`)).toContainText(/Hz/);
-    await expect(page.getByTestId(`corner-${axis}-also`)).toHaveText(/^κ [\d.]+ pN\/nm$/);
+    await expect(page.getByTestId(`stiffness-${axis}`)).toContainText("pN/nm");
+    await expect(page.getByTestId(`stiffness-${axis}-under`)).toHaveText(/^corner [\d.]+ k?Hz$/);
   }
-  await page.getByTestId("corner-x").click();
-  await expect(page.getByTestId("explain")).toContainText("Corner frequency along x, in water");
+  await page.getByTestId("stiffness-x").click();
+  await expect(page.getByTestId("explain")).toContainText("Stiffness along x, in water");
   await shot(page, "liquid-corner-desktop-light");
 });
 
@@ -25,7 +26,7 @@ test("glycerol is a medium, and another liquid takes a density", async ({ page }
   await page.getByTestId("field-environment-medium").selectOption("glycerol");
   await expect(page.getByTestId("field-environment-medium_index")).toHaveValue("1.47");
   await settled(page);
-  await expect(page.getByTestId("corner-x")).toContainText(/Hz/);
+  await expect(page.getByTestId("stiffness-x-under")).toContainText(/Hz/);
   await page.getByTestId("field-environment-medium").selectOption("other");
   await expect(page.getByTestId("field-environment-liquid_density")).toHaveValue("1000");
   await setField(page, "environment-liquid_density", "1100");

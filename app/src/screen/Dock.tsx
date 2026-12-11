@@ -121,6 +121,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onUnpin={onUnpin}
         saved={saved}
         onTemperature={() => onTab("temperature")}
+        wide={tab !== null}
       />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}

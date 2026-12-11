@@ -5,14 +5,14 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { open, settled, shot, type Scheme } from "./helpers";
+import { open, settled, shot, type Scheme, fromStripMenu } from "./helpers";
 
 for (const scheme of ["light", "dark"] as Scheme[]) {
   test(`photon recoil Γ/Ω explains its parts (${scheme})`, async ({ page }) => {
     test.setTimeout(120_000);
     await open(page, "preset=tweezer", "desktop", scheme);
     await settled(page);
-    await page.getByTestId("more").click();
+    await fromStripMenu(page, "more");
     const recoil = page.getByTestId("more-recoil");
     // the row's label is its <dt>; the button holds the three values, x · y · z
     await expect(page.getByTestId("more-numbers")).toContainText("Photon recoil Γ/Ω");

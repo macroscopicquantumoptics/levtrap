@@ -9,7 +9,7 @@
  *    not shown.
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectNoSidewaysScroll, frequencies, local, open, sceneDrawn, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, frequencies, local, open, sceneDrawn, selectPart, setField, settled, shot, type Scheme, type View, fromStripMenu } from "./helpers";
 
 const SCHEMES: Scheme[] = ["light", "dark"];
 
@@ -157,7 +157,8 @@ test.describe("1: compare with a pinned setup", () => {
   test("pin, edit 1064 nm to 1550 nm, see each number's change, reload, unpin", async ({ page }) => {
     await open(page, "preset=tweezer");
     await expect(page.getByTestId("compare")).toHaveCount(0);
-    await page.getByTestId("pin").click();
+    // Pin to compare is in the strip's ⋯ menu (#220)
+    await fromStripMenu(page, "pin");
     const bar = page.getByTestId("compare");
     await expect(bar).toBeVisible();
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
@@ -188,7 +189,7 @@ test.describe("1: compare with a pinned setup", () => {
     await page.keyboard.press("Escape");
 
     // More: the same sphere has the same mass; the rest changed
-    await page.getByTestId("more").click();
+    await fromStripMenu(page, "more");
     await expect(page.getByTestId("more-mass-change")).toHaveText("same");
     await expect(page.getByTestId("more-stiffness-change")).toHaveText(/×0\.\d{3}/);
     await expect(page.getByTestId("more-position-change")).toHaveText(/[+−]\d/);
@@ -196,7 +197,7 @@ test.describe("1: compare with a pinned setup", () => {
       await theme(page, scheme);
       await shot(page, `compare-more-desktop-${scheme}`);
     }
-    await page.getByTestId("more").click();
+    await fromStripMenu(page, "more");
     const changes = await Promise.all(["x", "y", "z"].map((a) => page.getByTestId(`freq-${a}-change`).innerText()));
 
     // a reload keeps the pin, beside the autosaved setup
@@ -206,7 +207,7 @@ test.describe("1: compare with a pinned setup", () => {
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
     expect(await Promise.all(["x", "y", "z"].map((a) => page.getByTestId(`freq-${a}-change`).innerText()))).toEqual(changes);
 
-    await page.getByTestId("unpin").click();
+    await fromStripMenu(page, "unpin");
     await expect(page.getByTestId("compare")).toHaveCount(0);
     await expect(page.getByTestId("freq-x-change")).toHaveCount(0);
     await page.goto(local());
@@ -216,7 +217,7 @@ test.describe("1: compare with a pinned setup", () => {
 
   test("one beam against two: the pin stays while another preset opens", async ({ page }) => {
     await open(page, "preset=tweezer");
-    await page.getByTestId("pin").click();
+    await fromStripMenu(page, "pin");
     await open(page, "preset=counter");
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
     await expect(page.getByTestId("pinned-verdict")).toHaveText(/· verdict unchanged$/);
@@ -233,13 +234,16 @@ test.describe("1: compare with a pinned setup", () => {
     for (const scheme of SCHEMES) {
       test(`unobtrusive on a phone: ${view} ${scheme}`, async ({ page }) => {
         await open(page, "preset=tweezer", view, scheme);
-        await page.getByTestId("pin").click();
+        await fromStripMenu(page, "pin");
         await open(page, "preset=counter", view, scheme);
         const bar = page.getByTestId("compare");
         await expect(bar).toBeVisible();
-        // one line, and Unpin in reach
+        // one line, and Unpin in reach: in the strip's ⋯ menu (#220)
         expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(26);
-        await expect(page.getByTestId("unpin")).toBeInViewport();
+        await expect(page.getByTestId("strip-menu")).toBeInViewport();
+        await page.getByTestId("strip-menu").click();
+        await expect(page.getByRole("menu").getByTestId("unpin")).toBeInViewport();
+        await page.keyboard.press("Escape");
         for (const axis of ["x", "y", "z"]) await expect(page.getByTestId(`freq-${axis}-change`)).toBeVisible();
         await expectNoSidewaysScroll(page);
         await shot(page, `compare-${view}-${scheme}`);

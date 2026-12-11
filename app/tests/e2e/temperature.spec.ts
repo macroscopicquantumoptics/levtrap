@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { open, selectPart, setField, settled, shot } from "./helpers";
 
-test("the particle's temperature: a tab against the pressure, and a badge once it runs hot (#160)", async ({ page }) => {
+test("the particle's temperature: a row of the strip, a tab against the pressure, and a mark once it runs hot (#160, #220)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await settled(page);
-  // silica at 1064 nm barely absorbs: no badge
+  // a row of the strip's table, that explains itself
+  await expect(page.getByTestId("particle-temperature")).toContainText("Particle temperature");
+  await page.getByTestId("particle-temperature").click();
+  await expect(page.getByTestId("explain")).toContainText("At least how hot");
+  await page.keyboard.press("Escape");
+  // silica at 1064 nm barely absorbs: no mark
   await expect(page.getByTestId("hot")).toHaveCount(0);
   await page.getByTestId("tab-temperature").click();
   await expect(page.getByTestId("temperature")).toContainText("a lower bound");
@@ -16,7 +21,8 @@ test("the particle's temperature: a tab against the pressure, and a badge once i
   await setField(page, "particle-k", "2e-4");
   await settled(page);
   const hot = page.getByTestId("hot");
-  await expect(hot).toHaveText(/^≥ \d[\d ]* K$/);
+  await expect(hot).toBeVisible();
+  await expect(page.getByTestId("particle-temperature")).toHaveText(/≥ \d[\d ]* K$/);
   await hot.click();
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "temperature");
   await shot(page, "temperature-hot-desktop-light");

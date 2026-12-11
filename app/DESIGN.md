@@ -20,12 +20,16 @@ answer stays at the bottom and follows every change.
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
 | **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), "Add field" and the environment (bottom left). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
-| **Results strip** | Three frequencies, the depth and the verdict. Always visible. |
+| **Results strip** | A small table: the three frequencies, the depth, the particle's temperature, and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
 
-The strip and the drawer form the **dock**. The dock sits under the scene and
-never covers it: when the drawer opens, the scene gets shorter and is drawn
-again to fit.
+The strip and the drawer form the **dock**. On a desktop with no plot open
+the dock floats over the scene's lower left, as wide as the strip's table
+(about 420 px): the scene runs behind it and keeps the model clear of its
+height, and the corner's Play and Add field sit above it (#220). When a plot
+opens, the dock is a full-width row under the scene again: the scene gets
+shorter and is drawn again to fit. On a phone the dock is always a row under
+the scene.
 
 ## 2. Vocabulary
 
@@ -40,7 +44,7 @@ The screen adds four:
 | **Part** | A thing that can be selected: the particle, a beam, a lens, a Paul trap, gravity, the environment. | object, element, component |
 | **Lens** | The focusing optic of one beam. A part of its own, although the setup stores it inside the beam (`focus`). | objective, optic |
 | **Label** | The pill beside a part with its name and its key values. | tag, chip |
-| **Verdict** | The sentence in the strip that says whether the trap holds. | status, message |
+| **Verdict** | What the strip says about whether the trap holds: a "Stable" tag when all is well, sentences when not. | status, message |
 
 ## 3. The rules, and how the prototype keeps them
 
@@ -52,9 +56,9 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 | **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the sphere of the tweezer and the Paul traps is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
 | **At most six inputs per selected thing.** | The largest inspector (the Paul trap) has six. Everything else is in one Advanced fold. Its summary names what differs from the default ("LG₀₁", "axial factor 0.3"), so a closed fold hides nothing that matters. |
 | **The strip is always visible and always current.** | The strip is outside the scene, so nothing covers it. While a new result is computed the old numbers are dimmed, not removed. |
-| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z or Depth shows the same sentence (its title, also its accessible description). There is no glossary page. |
+| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z (κ_x, κ_y, κ_z in a liquid), Trap depth or Particle temperature shows the same sentence (its title, also its accessible description). There is no glossary page. |
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
-| **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
+| **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change, under the strip's table, folded after the first sentence behind "Details" (#220). Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
 | **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z, ⌘ Z and ⌘ Shift Z on a Mac (Help and the buttons' tooltips say the key of the computer they are on, #119). Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). The last result the engine computed for it is kept with it, tagged with the build that computed it, and shown at once after a reload, marked as saved, until the engine has computed it again (#120, §6). |
 | **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model, the static verdict and, apart, the motion with the curl: spirals out or not, growth rates, damping needed, the pressure below which it spirals out, #101; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Every export names the build that computed its numbers (#111, `src/lib/version.ts`, `docs/RELEASING.md`): the results CSV starts with a line `# levtrap 0.1.0+c48e3c4, computed <ISO 8601 time>`, the JSON has `result.engine` and `result.computed`, and a preset's recorded numbers say they are recorded, with their version and no time; a plot's CSV starts with the same line for the numbers it draws (the tab's own answer, or the strip's for Heating and Spectrum, or the sweep's solves), then when it was exported. Copy as Python installs the commit the page was built from, from GitHub (levtrap is not on PyPI; a build without a commit installs main and says so). The Sweep tab has its own *Copy as Python* (#120), in the same dialog: a script, pinned the same way, that runs the sweep as set there (input, From, To, Points, Log spacing, Follow one trap, Plot) with `levtrap.solve` and writes `levtrap-sweep.csv`, a row per value: the value in SI, whether the trap is stable, whether the followed trap jumped, and the plotted quantity per series, after a first line naming the build and the time (the page's build, `# levtrap 0.1.0+c48e3c4, computed …`, where the installed levtrap has its version; otherwise the installed version and the page's build). A value the engine refuses (a setup error, or one it cannot compute yet) is a row with only its value, a gap, as on the screen. Each input and output keeps its Python beside its TypeScript (`src/screen/plots/sweep.ts`); `src/screen/files/sweepPython.test.ts` checks every one against the page and runs scripts against the engine. Report a problem, last in the menu and in Help, opens a new GitHub issue in a new tab with the setup's share link and the build in its text; a link too long for GitHub's form is left out, and the text says so. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
@@ -299,14 +303,44 @@ is 1 in vacuum.
 
 ## 6. The results strip
 
+The strip is a small table (#220). A title row, "Oscillation frequencies"
+("Stiffness" in a liquid), holds the calm verdict, the busy status and the
+**⋯** menu in its corner. Under it f<sub>x</sub>, f<sub>y</sub>,
+f<sub>z</sub> are three columns, each in its axis colour; then a row
+"Trap depth" with its scale tag (weak · solid · very deep) and the same in
+kelvin, and a row "Particle temperature" ("Heating of the bead" in a
+liquid). Every number opens its explanation. In a liquid each column is the
+stiffness κ in pN/nm, with "corner 1.23 kHz" on a line under it (its hover
+text says what the corner frequency means). With a plot open on a desktop
+the dock is the window's width and the table is one row of five: the three
+columns, then the depth and the temperature beside them, so the plot keeps
+its room. When the particle runs hot
+(#160) a thermometer beside its temperature opens the Temperature tab.
+
+**A calm verdict** (stable, no warning, no hint, no notice) is a small
+"● Stable" tag in the title row; its hover text is the whole sentence
+("Stable trap.", or "Stable dark trap: the particle sits where the light is
+3 % of its peak."), and a screen reader reads that sentence. **Any other
+verdict** (a warning, spirals out, no stable trap, a notice) says its
+sentences under the table, as wide as it, folded after the first sentence
+behind "Details" on every screen. A verdict with a link (the ticket, the
+part to fix) stays unfolded.
+
+**Where the particle rests** ("The particle rests 216 nm downstream of the
+focus.") is not in the verdict: it is the second sentence of More numbers →
+Position's explanation (#220, `restsSentence` in `answer.ts`).
+
+**The ⋯ menu** holds "Pin to compare" (or "Unpin" while a setup is
+pinned) and "More numbers" (or "Fewer numbers").
+
 | State | What the strip shows |
 |---|---|
-| Stable | Numbers, a green dot, "Stable trap." and where the particle rests. For a Paul trap also the largest Mathieu q. |
+| Stable | Numbers and "● Stable" by the title; its hover text is "Stable trap.", for a Paul trap with the largest Mathieu q. |
 | Spirals out | The force holds the particle, but the curl of the light's force grows its motion faster than the gas damps it (#101). A red diamond and "Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 103 µs." Then the pressure above which the gas holds it, the usual cause (circular polarisation), where it rests and the other warnings. The numbers stay: they are the force's. |
 | Not stable | A red diamond, the reason along which axis ("No stable trap along z: …"), then the usual cause and what to change. An axis without a restoring force shows a dash. |
-| Recomputing | The previous numbers, dimmed, and "Computing" on the right. |
+| Recomputing | The previous numbers, dimmed, and "Computing" in the title row. |
 | Engine starting | The same, with "Starting the engine 35%". A preset's numbers are on screen before the engine is ready. |
-| Saved result | After a reload, an edited setup's last result, at full strength, with a "Saved result" tag before the verdict (its tooltip names the build and the time it was computed) and "Computing" on the right, until the engine has computed it again (#120). |
+| Saved result | After a reload, an edited setup's last result, at full strength, with a "Saved result" tag in the title row (its tooltip names the build and the time it was computed), until the engine has computed it again (#120). |
 | Not computed yet | Dashes, an empty ring, the reason, and a link to the issue. |
 | Invalid setup | Dashes, the reason in the engine's words, and a button that selects the part to fix. |
 | Particle too large | A particle past the size levtrap is checked for (size parameter ka above 12) is computed, with "The particle is large for the light: …" and what brings ka down. Past ka = 40 it is an invalid setup: "Particle: radius is too large for the light …" (#122). |
@@ -315,18 +349,16 @@ is 1 in vacuum.
 Numbers have three significant figures and an SI prefix ("96.8 kHz").
 Each frequency carries a short line in its axis colour; the text itself
 stays in the text colour. The depth is in k_BT, with the same in kelvin
-beside it ("386 k_BT 116 000 K"). Below 900 px the four numbers share the
-width: the kelvin figure goes on its own line under the k_BT, and a value
-that still does not fit wraps inside its tile. Below 520 px the figures get
-smaller, and smaller again below 360 px, so each frequency keeps one line.
-Nothing runs past the window from 900 px down to 320 px (#103).
+beside it ("386 k_BT 116 000 K"). Below 900 px a value that does not fit
+wraps inside its column. Below 520 px the figures get smaller, and smaller
+again below 360 px, so each frequency keeps one line. Nothing runs past the
+window from 900 px down to 320 px (#103).
 
-Below 520 px the verdict shows its first sentence only ("Stable trap.", or
-the whole spiral sentence); a "Details" link unfolds the rest: the
-pressure, the cause, where the particle rests and the other notes. The
-spiral verdict took 300 px of a 320 × 760 phone (39 %); folded it takes
-95 px (13 %), with a mouse or a touch screen alike (#109). A verdict with a link (the ticket, the part to fix) stays
-unfolded. The desktop shows every sentence, as before.
+A folded verdict shows its first sentence only (the whole spiral
+sentence); a "Details" link unfolds the rest: the pressure, the cause and
+the other notes. The spiral verdict took 300 px of a 320 × 760 phone (39 %);
+folded it takes 95 px (13 %), with a mouse or a touch screen alike (#109).
+Since #220 the desktop folds it too, under the table.
 
 An explanation opens beside its number (`src/screen/place.ts`): upwards
 when it fits there, else on the side with more room, and no taller than
@@ -339,8 +371,9 @@ phones the formulas are a little smaller. An e2e test typesets every
 formula on the sheet in the explanation's box, desktop and phone, so a new
 one that is too wide fails.
 
-**More** opens the numbers behind the
-headline ones: position, stiffness, mass, scattered and absorbed power, gas
+**More numbers**, in the ⋯ menu, opens the numbers behind the
+headline ones (the particle's temperature is a row of the table, so not
+here): position, stiffness, mass, scattered and absorbed power, gas
 damping, reheating, the photon recoil per radian of swing Γ/Ω (the number papers
 quote; its explanation splits it into scattered photons, beam photons and
 their cross term, #78; the recoil is the backaction of the position
@@ -376,9 +409,9 @@ fixed bug would come back until the engine answers. An answer from an engine
 of another build than the page's (#96) is not kept either.
 
 **Compare with a pinned setup** (#120, #201, `src/screen/compare.ts`).
-**Pin to compare**, an outlined button beside More (its icon only on a
-phone), pins the setup on screen with its result; while a setup is pinned
-**Unpin** takes its place. While you edit, a line across the top of the
+**Pin to compare**, in the ⋯ menu beside More numbers (#220), pins the
+setup on screen with its result; while a setup is pinned **Unpin** takes
+its place. While you edit, a line across the top of the
 strip says what the numbers are compared with and what differs: "Compared
 with Optical tweezer · 1064 nm → 1550 nm · verdict unchanged" (or "verdict
 changed: was stable trap"), and **Pin this instead** at its end. Each

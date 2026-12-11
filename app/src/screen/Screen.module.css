@@ -55,6 +55,28 @@
   padding: 0 12px 12px;
 }
 
+/* no plot open on a desktop (#220): the strip floats over the scene's lower left, as wide as its table;
+   the scene runs behind it (its model kept clear of the strip's height, Screen.tsx). A plot open
+   makes the dock a row under the scene again, and the scene shorter. */
+.screen[data-float] .stage {
+  grid-row: 1 / span 2;
+}
+
+.screen[data-float] .dock {
+  justify-self: start;
+  align-self: end;
+  width: fit-content;
+  /* 420 px for the strip, inside the dock's 12 px sides */
+  min-width: min(444px, 100%);
+  max-width: 100%;
+  /* the scene behind the dock's padding still takes the mouse */
+  pointer-events: none;
+}
+
+.screen[data-float] .dock > * {
+  pointer-events: auto;
+}
+
 /* an open explanation may reach up to the top of the window: over the top bar, not under it (#109) */
 .dock:has([data-testid="explain"]) {
   z-index: 25;

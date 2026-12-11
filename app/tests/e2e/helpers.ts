@@ -113,6 +113,15 @@ export async function frequencies(page: Page): Promise<string[]> {
   return out;
 }
 
+/**
+ * Pin to compare, Unpin, More numbers or Fewer numbers: from the results strip's menu, the "⋯" in
+ * its title row (#220). `id` is the item's test id: "pin", "unpin" or "more".
+ */
+export async function fromStripMenu(page: Page, id: "pin" | "unpin" | "more") {
+  await page.getByTestId("strip-menu").click();
+  await page.getByRole("menu").getByTestId(id).click();
+}
+
 /** Wait until the strip shows the answer to the current setup. */
 export async function settled(page: Page) {
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });

@@ -1,7 +1,7 @@
 /** E3 (issue #25): a beam focused by a parabolic mirror. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot, lookFrom } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu } from "./helpers";
 
 async function toMirror(page: Page) {
   await open(page, "preset=tweezer");
@@ -34,7 +34,7 @@ test("a lens becomes a deep parabolic mirror, which says how much light it sends
   // the numbers under More explain themselves
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await page.getByTestId("more-mirror0-reflected").click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "mirror-reflected");
   await expect(page.getByTestId("explain")).toContainText("Lieb & Meixner");

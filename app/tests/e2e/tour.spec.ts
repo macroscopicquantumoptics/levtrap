@@ -5,7 +5,7 @@
  * docs/tutorials.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, settled, shot } from "./helpers";
+import { open, partButton, settled, shot, fromStripMenu } from "./helpers";
 
 /** The highlight surrounds the element. */
 async function expectHighlighted(page: Page, testId: string) {
@@ -74,7 +74,7 @@ test("the dark-trap tutorial loads its preset, waits for the radius, and opens t
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tour-next").click();
   await expect(page.getByTestId("tour-title")).toHaveText("Open More");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await expect(page.getByTestId("tour-title")).toHaveText("Photon recoil");
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tab-sweep").click();
@@ -102,7 +102,7 @@ test("the cavity tutorial follows Add field → Cavity to the cooling rate's for
   await settled(page);
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tour-next").click();
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await expect(page.getByTestId("tour-title")).toHaveText("Read the y values");
   await still(page);
   await expectHighlighted(page, "more-cavity-cooling");

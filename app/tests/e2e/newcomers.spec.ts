@@ -9,7 +9,7 @@
  *    screen while the setup is that one, and Undo goes back to the preset.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, frequencies, open, settled, shot, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, frequencies, open, settled, shot, type Scheme, type View, fromStripMenu } from "./helpers";
 
 const SCHEMES: Scheme[] = ["light", "dark"];
 
@@ -76,7 +76,7 @@ test.describe("2: every explanation opens with what the number means", () => {
   for (const preset of ["tweezer", "paul-linear", "ws2-bottle"]) {
     test(`every number of the ${preset}, under More too, starts with a plain sentence before its formula`, async ({ page }) => {
       await open(page, `preset=${preset}`);
-      await page.getByTestId("more").click();
+      await fromStripMenu(page, "more");
       const more = await page
         .getByTestId("more-numbers")
         .locator('button[data-testid^="more-"]')

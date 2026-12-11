@@ -8,7 +8,7 @@ import { engineWords, PAGE_ENGINE_BUILD, resultBuild } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
-import { sourceOf, useAnswer, useIsClient, useMedia } from "./hooks.ts";
+import { sourceOf, useAnswer, useIsClient, useMedia, useSize } from "./hooks.ts";
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
@@ -346,11 +346,17 @@ function ScreenBody({ engine }: ScreenProps) {
   }, []);
 
   const inspectorOpen = Boolean(part);
+  const [dockRef, dockSize] = useSize();
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: 14, left: 14 };
+  // on a desktop with no plot open the strip floats over the scene's lower left (#220): the scene runs
+  // behind it and keeps the model clear of its height. A plot open makes the dock a row under the scene.
+  const floating = !narrow && !tab;
+  // the dock's own height (its padding below is 12 px): what the scene and the corner keep clear of
+  const covered = floating && dockSize.height ? dockSize.height + 12 : 0;
+  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: covered ? covered + 12 : 14, left: 14 };
 
   return (
-    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen">
+    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-float={floating || undefined} data-testid="screen">
       <div className={styles.stage}>
         <Scene
           setup={setup}
@@ -392,7 +398,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onLearn={() => setLearning(true)}
         />
         {!narrow && (
-          <div className={styles.corner}>
+          <div className={styles.corner} style={covered ? { bottom: covered + 10 } : undefined}>
             {play}
             <AddField setup={setup} onEdit={edit} />
             <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
@@ -454,7 +460,7 @@ function ScreenBody({ engine }: ScreenProps) {
         </div>
       )}
 
-      <div className={styles.dock}>
+      <div className={styles.dock} ref={dockRef}>
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
           setup={setup}
