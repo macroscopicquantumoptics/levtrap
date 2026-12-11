@@ -1,6 +1,6 @@
 /** #81: UI polish found while building multi-beam traps. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { open, selectPart, shot, VIEWS, type Scheme } from "./helpers";
+import { VIEWS, open, openTab, selectPart, shot, type Scheme } from "./helpers";
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -34,24 +34,18 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
   });
 }
 
-test("tabs that cannot compute are greyed, and say why at once on hover (#200)", async ({ page }) => {
+test("tabs that cannot compute are not offered; the rest say what they plot (#221, #200)", async ({ page }) => {
   // counter-propagating beams have a pattern since #76: a Paul trap without light has none
   await open(page, "preset=paul-linear");
-  const radiation = page.getByTestId("tab-radiation");
-  await expect(radiation).toHaveAttribute("data-unavailable", "");
-  await expect(radiation).toHaveAttribute("data-why", /no light/);
-  await expect(radiation).toHaveAccessibleDescription(/no light/);
-  await expect(page.getByTestId("tab-wavefront")).toHaveAttribute("data-why", /Asphere 354330-C/);
-  await expect(page.getByTestId("tab-forces")).not.toHaveAttribute("data-unavailable");
-  // an available tab says what it plots, as its tooltip; its name is its label alone
+  await page.getByTestId("tabs-more").click();
+  for (const id of ["design", "stability"]) await expect(page.getByTestId(`tab-${id}`)).toBeVisible();
+  for (const id of ["radiation", "heating", "spectrum", "wavefront"]) await expect(page.getByTestId(`tab-${id}`)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  // a tab says what it plots, as its tooltip; its name is its label alone, with no icon
   await expect(page.getByTestId("tab-forces")).toHaveAttribute("title", /force on the particle/);
   await expect(page.getByRole("tab", { name: "Forces", exact: true })).toBeVisible();
-  // the reason shows at once on hover, not after the browser's tooltip delay; it still opens, to say why
-  await radiation.hover();
-  await expect(page.getByTestId("tab-why")).toHaveText(/no light/);
+  await expect(page.getByTestId("tab-forces").locator("svg")).toHaveCount(0);
   await shot(page, "ui-polish-tabs-desktop-light");
-  await radiation.click();
-  await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "radiation");
 });
 
 test("the Forces tab's line labels sit off each other, and the spectrum's peak labels too", async ({ page }) => {
@@ -62,7 +56,7 @@ test("the Forces tab's line labels sit off each other, and the spectrum's peak l
   await expectNoOverlap(labels);
   await shot(page, "ui-polish-forces-desktop-light");
 
-  await page.getByTestId("tab-spectrum").click();
+  await openTab(page, "spectrum");
   await expect(page.getByTestId("plot-spectrum-marker")).toHaveCount(3);
   await expectNoOverlap(page.getByTestId("plot-spectrum").locator("[data-testid=plot-spectrum-marker] text"));
   await shot(page, "ui-polish-spectrum-desktop-light");

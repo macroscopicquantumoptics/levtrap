@@ -1,10 +1,10 @@
 /** The plots drawer (D5, issue #21): one tab per plot, each with its own data. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, expectNoSidewaysScroll, open, shot, VIEWS, type Scheme } from "./helpers";
+import { collectErrors, expectNoSidewaysScroll, open, openTab, shot, VIEWS, type Scheme } from "./helpers";
 
 async function tab(page: Page, id: string) {
-  await page.getByTestId(`tab-${id}`).click();
+  await openTab(page, id);
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", id);
 }
 
@@ -156,12 +156,12 @@ test("the radiation pattern's CSV names the engine that computed it, and when (#
   expect(csv[2]).toMatch(/^x-z plane,[-\d.e]+,[-\d.e]+$/);
 });
 
-test("a Paul trap has no light to scatter, and no heating by light", async ({ page }) => {
+test("a Paul trap has no light to scatter, and no heating by light: those tabs are not offered (#221)", async ({ page }) => {
   await open(page, "preset=paul-linear");
-  await tab(page, "radiation");
-  await expect(page.getByTestId("tab-note")).toContainText("There is no light in this trap");
-  await tab(page, "heating");
-  await expect(page.getByTestId("tab-note")).toContainText("Heating rates are computed for traps with a beam");
+  await page.getByTestId("tabs-more").click();
+  await expect(page.getByTestId("tab-radiation")).toHaveCount(0);
+  await expect(page.getByTestId("tab-heating")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   // its forces are drawn, at the electrodes' scale
   await tab(page, "forces");
   await expect(page.getByTestId("plot-forces").locator("path[data-series]")).toHaveCount(3);

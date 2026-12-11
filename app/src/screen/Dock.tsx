@@ -2,11 +2,8 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { engineMismatch } from "../engine/build.ts";
-import { solveEstimate } from "../engine/estimate.ts";
-import { loadingText } from "../engine/download.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
-import { formatSI } from "../lib/format.ts";
 import { PAGE_ENGINE_BUILD, type Provenance } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import type { PartId } from "./model.ts";
@@ -14,29 +11,34 @@ import { SpreadTab } from "./plots/SpreadTab.tsx";
 import { ForcesTab, HeatingTab, PotentialTab, RadiationTab, SpectrumTab, StabilityTab, SweepTab, WavefrontTab } from "./plots/tabs.tsx";
 import { DesignTab } from "./plots/DesignTab.tsx";
 import { unavailableTabs } from "./plots/availability.ts";
+import { visibleTabs } from "./plots/tabRow.ts";
 import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
 import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
-import { Icon, type IconName } from "./ui/Icon.tsx";
+import { Icon } from "./ui/Icon.tsx";
+import { Menu, MenuItem } from "./ui/Menu.tsx";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
 
 export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "spectrum" | "wavefront" | "stability";
 
-/** Each tab: its label, its icon and what it plots, the tooltip (#200). */
-const TABS: { id: TabId; label: string; icon: IconName; about: string }[] = [
-  { id: "forces", label: "Forces", icon: "forces", about: "The force on the particle along each axis" },
-  { id: "potential", label: "Potential", icon: "potential", about: "The trap's energy along each axis, and its depth" },
-  { id: "sweep", label: "Sweep", icon: "sweep", about: "Change one input over a range: where does the trap stop working?" },
+/**
+ * Each tab: its label and what it plots (the tooltip, #200). Which are in the row and which under
+ * "More" is plots/tabRow.ts (#221).
+ */
+const TABS: { id: TabId; label: string; about: string }[] = [
+  { id: "forces", label: "Forces", about: "The force on the particle along each axis" },
+  { id: "potential", label: "Potential", about: "The trap's energy along each axis, and its depth" },
+  { id: "sweep", label: "Sweep", about: "Change one input over a range: where does the trap stop working?" },
   // each number's range as each uncertain input moves (#159)
-  { id: "spread", label: "How sure?", icon: "spread", about: "Each number's range as the uncertain inputs move" },
-  { id: "design", label: "Design", icon: "design", about: "The power for a frequency or a depth you want" },
-  { id: "radiation", label: "Radiation", icon: "pattern", about: "Where the particle scatters the light, and how much a lens collects" },
-  { id: "heating", label: "Heating", icon: "heating", about: "How fast the gas and the light heat the motion" },
-  { id: "spectrum", label: "Spectrum", icon: "spectrum", about: "The motion's spectrum, as a detector sees it" },
-  { id: "wavefront", label: "Wavefront", icon: "wavefront", about: "A real lens's wavefront error" },
+  { id: "spread", label: "How sure?", about: "Each number's range as the uncertain inputs move" },
+  { id: "design", label: "Design", about: "The power for a frequency or a depth you want" },
+  { id: "radiation", label: "Radiation", about: "Where the particle scatters the light, and how much a lens collects" },
+  { id: "heating", label: "Heating", about: "How fast the gas and the light heat the motion" },
+  { id: "spectrum", label: "Spectrum", about: "The motion's spectrum, as a detector sees it" },
+  { id: "wavefront", label: "Wavefront", about: "A real lens's wavefront error" },
   // a Paul trap's Mathieu a and q on the first stability region (#120)
-  { id: "stability", label: "Stability", icon: "stability", about: "A Paul trap's a and q on the stability diagram" },
+  { id: "stability", label: "Stability", about: "A Paul trap's a and q on the stability diagram" },
 ];
 
 /**
@@ -95,15 +97,11 @@ export interface DockProps {
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
 export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
-  // tabs that cannot compute for this setup are greyed, with the reason as the tooltip (#81)
+  // tabs that cannot compute for this setup are not offered (#221, was greyed with the reason in a tooltip, #81)
   const unavailable = unavailableTabs(setup);
-  // a greyed tab says why at once on hover or focus, above it (#200): fixed, so the tab row's scrolling does not clip it
-  const [why, setWhy] = useState<{ id: TabId; text: string; left: number; bottom: number } | null>(null);
-  const explain = (id: TabId, text: string | undefined, el: HTMLElement) => {
-    if (!text) return setWhy(null);
-    const r = el.getBoundingClientRect();
-    setWhy({ id, text, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)), bottom: window.innerHeight - r.top + 6 });
-  };
+  const shown = visibleTabs(unavailable, tab);
+  const row = shown.row.map((id) => TABS.find((t) => t.id === id)!);
+  const more = shown.more.map((id) => TABS.find((t) => t.id === id)!);
   return (
     <section className={`${ui.island} ${styles.dock}`} data-open={tab !== null || undefined} aria-label="Results">
       <ResultsStrip
@@ -125,52 +123,63 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         <ScrollRow testId="tabs-scroll">
           {(ref) => (
             <div className={styles.tabs} role="tablist" aria-label="Plots" ref={ref} onKeyDown={arrowsBetweenTabs}>
-              {TABS.map((t) => {
-                const reason = unavailable[t.id];
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    id={`tab-${t.id}`}
-                    className={styles.tab}
-                    aria-selected={tab === t.id}
-                    aria-controls="drawer"
-                    aria-describedby={`tab-${t.id}-about`}
-                    // a greyed tab's reason shows at once, above it; an available tab's line is the usual tooltip
-                    title={reason ? undefined : t.about}
-                    data-unavailable={reason ? "" : undefined}
-                    data-why={reason}
-                    data-testid={`tab-${t.id}`}
-                    onClick={() => onTab(tab === t.id ? null : t.id)}
-                    onPointerEnter={(e) => explain(t.id, reason, e.currentTarget)}
-                    onPointerLeave={() => setWhy(null)}
-                    onFocus={(e) => explain(t.id, reason, e.currentTarget)}
-                    onBlur={() => setWhy(null)}
-                  >
-                    <Icon name={t.icon} size={14} />
-                    {t.label}
-                  </button>
-                );
-              })}
+              {row.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${t.id}`}
+                  className={styles.tab}
+                  aria-selected={tab === t.id}
+                  aria-controls="drawer"
+                  aria-describedby={`tab-${t.id}-about`}
+                  title={unavailable[t.id] ?? t.about}
+                  data-testid={`tab-${t.id}`}
+                  onClick={() => onTab(tab === t.id ? null : t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
           )}
         </ScrollRow>
+        {more.length > 0 && (
+          <Menu
+            label="More plots"
+            side="above"
+            fixed
+            button={(p) => (
+              <button type="button" className={`${styles.tab} ${styles.moreTab}`} data-testid="tabs-more" {...p}>
+                More
+                <Icon name="chevron" size={12} />
+              </button>
+            )}
+          >
+            {(close) =>
+              more.map((t) => (
+                <MenuItem
+                  key={t.id}
+                  title={t.label}
+                  note={t.about}
+                  testId={`tab-${t.id}`}
+                  onSelect={() => {
+                    close();
+                    onTab(t.id);
+                  }}
+                />
+              ))
+            }
+          </Menu>
+        )}
         {/* what each tab plots, or why it cannot: the tabs' descriptions */}
         <div hidden>
-          {TABS.map((t) => (
+          {row.map((t) => (
             <span key={t.id} id={`tab-${t.id}-about`}>
               {unavailable[t.id] ?? t.about}
             </span>
           ))}
         </div>
-        {why && (
-          <span className={styles.why} role="tooltip" data-testid="tab-why" style={{ left: why.left, bottom: why.bottom }}>
-            {why.text}
-          </span>
-        )}
         <StaleEngine status={status} />
-        <EngineLine status={status} answer={answer} pending={pending} setup={setup} />
       </div>
       {tab && (
         <Drawer tab={tab} onClose={() => onTab(null)}>
@@ -330,40 +339,6 @@ function StaleEngine({ status }: { status: EngineStatus | null }) {
       <button type="button" className={`${ui.button} ${styles.reload}`} data-testid="engine-reload" onClick={() => window.location.reload()}>
         Reload
       </button>
-    </p>
-  );
-}
-
-/** Where the numbers on screen came from, and the state of the engine. */
-function EngineLine({ status, answer, pending, setup }: { status: EngineStatus | null; answer: Answer; pending: boolean; setup: Setup }) {
-  let text: string;
-  let tone: "plain" | "bad" = "plain";
-  let title: string | undefined;
-  if (!status) {
-    text = "No engine in this preview";
-  } else if (status.state === "failed") {
-    text = `The engine did not start: ${status.error}`;
-    title = text;
-    tone = "bad";
-  } else if (status.state === "loading") {
-    text = loadingText(status);
-    // the whole text, where a narrow line cuts it short
-    title = text;
-  } else {
-    const v = status.versions;
-    title = v.backend === "local" ? "Local Python engine" : `levtrap ${v.levtrap} · Pyodide ${v.pyodide} · Python ${v.python}`;
-    // a slow solve says how long it will take, and why (#165)
-    const slow = pending ? solveEstimate(setup, v.backend).text : null;
-    if (slow) text = `Computing, ${slow}`;
-    else if (answer.origin === "preset") text = "Saved numbers for this preset; recomputed as soon as you change anything";
-    // a saved result says so once, in the strip's status (#203)
-    else if (answer.origin === "saved") text = "Engine ready";
-    else if (answer.origin === "engine" && answer.result) text = `Computed in ${formatSI(answer.result.time, "s", 2, true)}`;
-    else text = "Engine ready";
-  }
-  return (
-    <p className={styles.engine} data-tone={tone} data-state={status?.state ?? "none"} data-testid="engine-status" title={title}>
-      {text}
     </p>
   );
 }
