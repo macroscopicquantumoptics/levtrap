@@ -339,7 +339,7 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
         )}
         <span className={styles.rule} aria-hidden="true" />
         {onChecks && (
-          <button type="button" className={ui.iconButton} aria-label="How levtrap is checked" title="How levtrap is checked: the papers its numbers are compared with" aria-haspopup="dialog" data-testid="checks-open" onClick={onChecks}>
+          <button type="button" className={`${ui.iconButton} ${styles.checks}`} aria-label="How levtrap is checked" title="How levtrap is checked: the papers its numbers are compared with" aria-haspopup="dialog" data-testid="checks-open" onClick={onChecks}>
             <Icon name="check" />
           </button>
         )}

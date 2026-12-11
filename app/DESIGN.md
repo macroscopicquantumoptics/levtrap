@@ -18,7 +18,7 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), Play, "Add field" and "Environment" (bottom left; #222). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); the ✓ of How levtrap is checked (#224), help and theme (top right), Play, "Add field" and "Environment" (bottom left; #222). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
 | **Results strip** | A small table: the three frequencies, the depth, the particle's temperature, and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
@@ -162,6 +162,18 @@ loaded).
   always at their true size. Its hover text says so: "Scale of the light:
   the beam's width and focus. In Sketch the particle is enlarged and the
   lens is a symbol." (#222).
+  To scale, a lens out of view or with no size has an **arrow at the edge**
+  (#225): a pill on the line from the particle towards the lens, with the
+  lens's name and, for a real asphere, its distance from the focus (its
+  back focal length, "Lens 1.8 mm"). An ideal lens has no distance, so its
+  pill gives the name only and its hover text says why. A click opens the
+  lens's settings. The pills give way while Show → Labels is on.
+  To scale, while Play runs, a **zoom inset** (200 px, lower right above the
+  corner; #226) draws the same motion magnified ("×10" for the tweezer: the
+  gain brings the largest spread to about 26 px), with the trap's axes and a
+  short trail. It is fed by the scene's own animation, frame by frame: no
+  second drawing and no extra solve. Sketch magnifies the motion already,
+  so there is no inset there.
 * **The corner** (the scale bar, the axes, gravity's arrow, Sketch | To
   scale and the notes above them) sits in the scene's real lower right
   corner, also while the strip floats over the lower left; the notes wrap
@@ -343,6 +355,15 @@ the dock is the window's width and the table is one row of five: the three
 columns, then the depth and the temperature beside them, so the plot keeps
 its room. When the particle runs hot
 (#160) a thermometer beside its temperature opens the Temperature tab.
+When the setup is an unedited preset whose paper levtrap is compared with,
+a tag in the title row says **Checked** (the paper agrees) or **Differs**
+(it gives other numbers), its hover text the preset badge's sentence; a
+click opens **How levtrap is checked** (#224). That dialog, also behind the
+✓ in the top bar's right island and in Search ("validation", "papers"),
+lists each paper: its values beside levtrap's with ✓ or ✗, why a
+difference is there, Open this setup, how to repeat a check and a link to
+the Validation page. It is built from the validation report, the data
+behind /validation.
 
 **A calm verdict** (stable, no warning, no hint, no notice) is a small
 "● Stable" tag in the title row; its hover text is the whole sentence
@@ -815,6 +836,8 @@ shows them in order. Names end in the view and the theme.
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. |
 | `scene-declutter-*`, `scene-label-dragged-*` | #222: the tweezer and the linear Paul trap without labels or a row of parts, "Environment" beside Add field, the scale bar, axes, gravity's arrow and Sketch | To scale in the real lower right corner beside the floating strip; the particle's label dragged aside with its leader, labels on. |
+| `checks-*` | #224: How levtrap is checked, on a desktop and a phone; each paper's values beside levtrap's, Agrees or Differs. |
+| `lens-arrow-*`, `zoom-inset-*` | #225, #226: To scale, the pill at the edge pointing to the ideal lens and to the asphere with its distance; Play to scale with the magnified inset. |
 | `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; More open and its plot shown in the row at 320 and 375 px; the red "⚠ Engine" tag in the title row when the engine did not start, at desktop, 375 and 320 px. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
