@@ -108,7 +108,14 @@ def _group_beam(specs: list[dict], units: list[Bsc], origin: np.ndarray, particl
                 nmax_factor: float = 1.0, normalise: bool = True) -> Bsc:
     """Coherent sum of a group's beams in the lab orientation, about ``origin``,
     rescaled to the group's total power (``normalise``: overlapping modes make
-    the sum's power depend on their phases)."""
+    the sum's power depend on their phases).
+
+    The total is the beams' own powers as their unit beams carry them,
+    sum(p_i * unit_i.power), not sum(p_i): a unit beam with a hard-edged
+    pupil holds its far-field power (#157), which its truncated coefficients
+    sum to less than 1, and rescaling to sum(p_i) put that factor back, up to
+    6.6 % in a standing wave of overfilled NA 0.1 objectives (#232). Only the
+    part of the sum's power that comes from the beams' overlap is undone."""
     powers = [max(float(b["power"]), 0.0) for b in specs]
     total = None
     for spec, unit, p in zip(specs, units, powers, strict=True):
@@ -124,7 +131,7 @@ def _group_beam(specs: list[dict], units: list[Bsc], origin: np.ndarray, particl
             # a beam seen from a point -offset away from its focus has its focus at +offset
             b = b.translate_xyz(-offset, Nmax=nmax)
         total = b if total is None else total + b
-    target = sum(powers)
+    target = sum(p * unit.power for unit, p in zip(units, powers, strict=True))
     if normalise and len(specs) > 1 and total.power > 0:
         total = total * math.sqrt(target / total.power)
     return total
@@ -192,7 +199,8 @@ def dark_split(specs: list[dict], units: list[Bsc]) -> dict | None:
     there added, P1 |a|^2 + P2 |b|^2. Before the group is rescaled this is
     1 + Re(a* . b) / (|a| |b|), from 0 (a null: the fields are
     antiparallel) to 2 (in phase); :func:`_group_beam` then rescales the
-    coherent sum to the total power P1 + P2, and as the two modes overlap the
+    coherent sum to the beams' own total power (P1 + P2 for unit beams that
+    keep all their power in Nmax), and as the two modes overlap the
     sum's own power depends on their phase, so the residual carries that
     factor too (#79 review). It does not move the split or the null.
 
@@ -208,9 +216,11 @@ def dark_split(specs: list[dict], units: list[Bsc]) -> dict | None:
     cross = float(np.vdot(a, b).real)
     split = ia / (ia + ib)
     residual = 1 + cross / math.sqrt(ia * ib) if ia > 0 and ib > 0 else 1.0
-    # the engine's rescaling of the group at that split: (P1 + P2) / power of the coherent sum
-    at = [dict(s, power=f) for s, f in zip(specs, (1 - split, split), strict=True)]
+    # the engine's rescaling of the group at that split: the beams' own powers (P1 u1 + P2 u2, u the unit
+    # beams' powers, #232) over the power of the coherent sum
+    fractions = (1 - split, split)
+    at = [dict(s, power=f) for s, f in zip(specs, fractions, strict=True)]
     summed = _group_beam(at, units, np.asarray(origin, dtype=float), 0, normalise=False)
     if summed.power > 0:
-        residual *= 1.0 / summed.power
+        residual *= sum(f * u.power for f, u in zip(fractions, units, strict=True)) / summed.power
     return dict(split=split, residual=residual)
