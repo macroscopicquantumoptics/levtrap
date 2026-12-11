@@ -241,6 +241,8 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const spots: { part: Part; x: number; y: number; anchor: [number, number]; leader?: [[number, number], [number, number]] }[] = [];
   const top = inset.top;
   const bottom = height - inset.bottom;
+  // the corner items sit in the window's corner even when the scene keeps clear of the strip (#220)
+  const cornerBottom = height - (inset.cornerBottom ?? inset.bottom);
   const left = inset.left;
   const right = width - inset.right;
   const upScreen = camera?.up ?? new Vector3(0, 1, 0);
@@ -276,7 +278,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
 
   // ---- corner: scale bar, axes, gravity ---------------------------------------------
   const bar = scaleBar(pxPerMetre, Math.min(110, 0.22 * room.width));
-  const axesAt: [number, number] = [right - 40, bottom - 30];
+  const axesAt: [number, number] = [right - 40, cornerBottom - 30];
   const barRight = axesAt[0] - 44;
   const onScreen = (v: Vec3, length: number): [number, number] => {
     const r = camera?.right ?? new Vector3(0, 0, 1);
@@ -291,7 +293,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     const g = unit(gravityOf(fields[gravityIndex] as GravityField));
     const [gu, gv] = onScreen(g, 1);
     const gl = Math.hypot(gu, gv) || 1;
-    const from: [number, number] = [barRight - bar.px - 40, bottom - 44];
+    const from: [number, number] = [barRight - bar.px - 40, cornerBottom - 44];
     const to: [number, number] = [from[0] + (gu / gl) * 26 * Math.min(1, gl * 1.2), from[1] + (gv / gl) * 26 * Math.min(1, gl * 1.2)];
     const wing = (s: number): [number, number] => [to[0] - (gu / gl) * 7 + s * (gv / gl) * 4.5, to[1] - (gv / gl) * 7 - s * (gu / gl) * 4.5];
     gravity = (
@@ -323,7 +325,9 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   // its label at the room's edge, towards it (a real lens stands millimetres away, and a beam's
   // label sits upstream of its lens: four beams on one axis would otherwise have none to select, #97)
   const laid = spots.flatMap((s) => {
-    const away = s.anchor[0] < left - 8 || s.anchor[0] > right + 8 || s.anchor[1] < top - 8 || s.anchor[1] > bottom + 8;
+    // the gravity arrow stands in the window's corner, which is below the room when the strip floats over the scene (#220)
+    const floor = s.part.kind === "gravity" ? Math.max(bottom, cornerBottom) : bottom;
+    const away = s.anchor[0] < left - 8 || s.anchor[0] > right + 8 || s.anchor[1] < top - 8 || s.anchor[1] > floor + 8;
     if (away && s.part.kind !== "lens" && s.part.kind !== "beam") return [];
     let [sx, sy] = [s.x, s.y];
     if (away) {
@@ -334,17 +338,17 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
     const text = `${s.part.name} ${s.part.summary}`;
     const half = labelHalfWidth(text);
     const x = Math.min(Math.max(sx, left + half), right - half);
-    const y = Math.min(Math.max(sy, top + 14), bottom - 14);
+    const y = Math.min(Math.max(sy, top + 14), floor - 14);
     return [{ s, away, text, half, x, y }];
   });
   // beams on one axis put their labels on one spot: stagger them so none covers another (#81)
   // the view buttons (Fit, Along, Side) sit in the room's top right corner: a label moves off them as off another label
   const viewButtons = { x: right - 8 - VIEW_BUTTONS_HALF, y: top + 4 + 13, half: VIEW_BUTTONS_HALF };
   // labels keep clear of the view buttons (on a phone, in the corner) and of Sketch | To scale and the scale bar (#206)
-  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: bottom - 66 - 13, half: SCALE_SWITCH_HALF };
-  const scaleBarBox = { x: barRight - bar.px / 2, y: bottom - 24, half: bar.px / 2 + 8 };
+  const scaleSwitch = { x: right - 8 - SCALE_SWITCH_HALF, y: cornerBottom - 66 - 13, half: SCALE_SWITCH_HALF };
+  const scaleBarBox = { x: barRight - bar.px / 2, y: cornerBottom - 24, half: bar.px / 2 + 8 };
   const obstacles = [...(cornerViews ? [viewButtons] : []), scaleSwitch, scaleBarBox];
-  const staggered = staggerLabels([...obstacles, ...laid], top + 14, bottom - 14).slice(obstacles.length);
+  const staggered = staggerLabels([...obstacles, ...laid], top + 14, Math.max(bottom, cornerBottom) - 14).slice(obstacles.length);
   const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
 
   // ---- the notes over the corner, bottom up ---------------------------------------------------
@@ -398,7 +402,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   }
 
   // bottom up, each wrapped to the width of the scene (#113: a phone's is narrower than the motion's note)
-  let baseline = bottom - 104;
+  let baseline = cornerBottom - 104;
   const placedNotes = notes.map((n) => {
     const lines = wrapNote(n.text, right - left - 16);
     const y = baseline - 15 * (lines.length - 1);
@@ -503,8 +507,8 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
               ))}
             </text>
           ))}
-          <path d={`M${barRight - bar.px} ${bottom - 22}v6h${bar.px}v-6`} className={base.scaleBar} data-testid="scale-bar-line" />
-          <text className={base.cornerText} x={barRight - bar.px / 2} y={bottom - 26} textAnchor="middle" data-testid="scale-bar" data-px-per-metre={pxPerMetre}>
+          <path d={`M${barRight - bar.px} ${cornerBottom - 22}v6h${bar.px}v-6`} className={base.scaleBar} data-testid="scale-bar-line" />
+          <text className={base.cornerText} x={barRight - bar.px / 2} y={cornerBottom - 26} textAnchor="middle" data-testid="scale-bar" data-px-per-metre={pxPerMetre}>
             {bar.label}
           </text>
           {(
@@ -530,7 +534,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
       </svg>
 
       {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
-      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: inset.bottom + 66 }}>
+      <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: (inset.cornerBottom ?? inset.bottom) + 66 }}>
         <button
           type="button"
           className={styles.view}

@@ -9,7 +9,7 @@
  *    screen while the setup is that one, and Undo goes back to the preset.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, frequencies, open, settled, shot, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, frequencies, open, settled, shot, type Scheme, type View, inStripMenu } from "./helpers";
 
 const SCHEMES: Scheme[] = ["light", "dark"];
 
@@ -76,7 +76,7 @@ test.describe("2: every explanation opens with what the number means", () => {
   for (const preset of ["tweezer", "paul-linear", "ws2-bottle"]) {
     test(`every number of the ${preset}, under More too, starts with a plain sentence before its formula`, async ({ page }) => {
       await open(page, `preset=${preset}`);
-      await page.getByTestId("more").click();
+      await inStripMenu(page, "more");
       const more = await page
         .getByTestId("more-numbers")
         .locator('button[data-testid^="more-"]')
@@ -252,6 +252,6 @@ test.describe("4: things to try", () => {
     await settled(page);
     await expect(page.getByTestId("verdict")).toHaveAttribute("data-tone", "ok");
     // two beams cancelling at the focus: dark to rounding (#139)
-    await expect(page.getByTestId("verdict")).toContainText("Stable dark trap: the particle sits where the light is less than 0.01 % of its peak.");
+    await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable dark trap: the particle sits where the light is less than 0.01 % of its peak.");
   });
 });

@@ -2,6 +2,26 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* as wide as the strip's table (#220); a plot open makes it the whole width */
+  width: fit-content;
+  max-width: 100%;
+}
+
+.dock[data-open] {
+  width: 100%;
+}
+
+/* the tabs scroll inside the strip's width rather than widen it; #221 makes them text-only, so they fit */
+.dock:not([data-open]) > .bar {
+  width: 0;
+  min-width: 100%;
+}
+
+/* a phone: the dock is a row under the scene, the window's width */
+@media (max-width: 720px) {
+  .dock {
+    width: auto;
+  }
 }
 
 /* ---- tabs row -------------------------------------------------------------- */

@@ -105,7 +105,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
     setWhy({ id, text, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)), bottom: window.innerHeight - r.top + 6 });
   };
   return (
-    <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
+    <section className={`${ui.island} ${styles.dock}`} data-open={tab !== null || undefined} aria-label="Results">
       <ResultsStrip
         setup={setup}
         answer={answer}
@@ -118,6 +118,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onPin={onPin}
         onUnpin={onUnpin}
         saved={saved}
+        compact={tab !== null}
       />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}

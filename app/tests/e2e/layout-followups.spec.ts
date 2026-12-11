@@ -11,7 +11,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FORMULAS } from "../../src/screen/formulas.ts";
-import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View, inStripMenu } from "./helpers";
 
 const PRESETS = ["tweezer", "counter", "paul-linear", "paul-ring", "ws2-bottle", "ws2-counter-bottle"];
 
@@ -64,7 +64,7 @@ test.describe("1, 2: explanations", () => {
     test(`with Heating open, "Motion with the curl" and the stiffness open inside the window (${scheme})`, async ({ page }) => {
       await open(page, "preset=ws2-bottle", "desktop", scheme);
       await heating(page);
-      await page.getByTestId("more").click();
+      await inStripMenu(page, "more");
       for (const id of ["dynamics", "stiffness"]) {
         await page.getByTestId(`more-${id}`).click();
         const explain = page.getByTestId("explain");
@@ -93,7 +93,7 @@ test.describe("1, 2: explanations", () => {
           await open(page, `preset=${preset}`, view);
           await settled(page);
           if (view === "desktop") await heating(page);
-          await page.getByTestId("more").click();
+          await inStripMenu(page, "more");
           n += await expectExplanationsFit(page, preset);
         }
         expect(n).toBeGreaterThan(50);
@@ -286,7 +286,6 @@ test.describe("5: the verdict on a phone", () => {
           await expect(verdict).toContainText("Stable without the curl, but at this pressure the particle spirals out");
           const hint = page.getByTestId("verdict-hint");
           await expect(hint).toBeHidden();
-          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeHidden();
           const folded = (await verdict.boundingBox())!.height;
           // was 300 px (39 %) at 320 × 760, with a mouse or a touch screen
           expect(folded).toBeLessThanOrEqual(0.2 * size.height);
@@ -298,7 +297,6 @@ test.describe("5: the verdict on a phone", () => {
           await expect(details).toHaveAttribute("aria-expanded", "true");
           await expect(hint).toBeVisible();
           await expect(hint).toContainText("The gas damps it enough above 5.01 mbar.");
-          await expect(verdict.getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
           await expectNoSidewaysScroll(page);
           await shot(page, `layout-verdict-unfolded-${view}-${scheme}`);
           await details.click();
@@ -317,21 +315,25 @@ test.describe("5: the verdict on a phone", () => {
         await expect(page.getByTestId("verdict-details")).toHaveCount(0);
       });
 
-      test("a stable trap shows \"Stable trap.\" and folds where the particle rests", async ({ page }) => {
+      test("a stable trap is a small Stable tag, its sentence the hover text, with nothing to unfold (#220)", async ({ page }) => {
         await open(page, "preset=tweezer", view);
         const verdict = page.getByTestId("verdict");
-        await expect(verdict.getByText("Stable trap.", { exact: true })).toBeVisible();
-        await expect(page.getByTestId("verdict-rest")).toBeHidden();
-        await page.getByTestId("verdict-details").click();
-        await expect(page.getByTestId("verdict-rest")).toBeVisible();
+        await expect(verdict).toHaveText("Stable");
+        await expect(verdict).toHaveAttribute("title", "Stable trap.");
+        await expect(page.getByTestId("verdict-details")).toHaveCount(0);
       });
     });
   }
 
-  test("the desktop verdict is unchanged: every sentence, no Details", async ({ page }) => {
+  test("on a desktop too the verdict shows its first sentence; Details unfolds the rest (#220)", async ({ page }) => {
     await open(page, "preset=ws2-bottle");
-    await expect(page.getByTestId("verdict-hint")).toBeVisible();
-    await expect(page.getByTestId("verdict").getByText("The particle rests 92.0 nm downstream of the focus.")).toBeVisible();
-    await expect(page.getByTestId("verdict-details")).toBeHidden();
+    const hint = page.getByTestId("verdict-hint");
+    await expect(hint).toBeHidden();
+    // where it rests is under More numbers → Position
+    await expect(page.getByTestId("verdict")).not.toContainText("The particle rests");
+    await page.getByTestId("verdict-details").click();
+    await expect(hint).toBeVisible();
+    await page.getByTestId("verdict-details").click();
+    await expect(hint).toBeHidden();
   });
 });

@@ -1,6 +1,6 @@
 /** The screen's rules (docs/ARCHITECTURE.md §7, app/DESIGN.md), one test each. */
 import { expect, test } from "@playwright/test";
-import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS } from "./helpers";
+import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS, inStripMenu } from "./helpers";
 
 const TWEEZER = ["227 kHz", "285 kHz", "96.8 kHz"];
 
@@ -41,7 +41,7 @@ test("Copy puts the full SI value on the clipboard", async ({ page, context }) =
 
 test("the numbers of the second row explain themselves too", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await page.getByTestId("more-absorbed").click();
   const explain = page.getByTestId("explain");
   await expect(explain).toContainText("Absorbed power");
@@ -69,7 +69,7 @@ test("a Paul-trap frequency is explained by a, q and the RF frequency", async ({
 
 test("More shows the numbers behind the headline ones", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   const more = page.getByTestId("more-numbers");
   await expect(more).toContainText("0 · 0 · 216 nm");
   await expect(more).toContainText("18.8 µN/m · 29.5 µN/m · 3.41 µN/m");
@@ -149,8 +149,7 @@ test("an invalid setup names the thing to fix", async ({ page }) => {
   await setField(page, "particle-charge", "30");
   await settled(page);
   // with a charge the setup is valid: a tweezer inside a Paul trap (B3), held by the light
-  await expect(verdict).toContainText("Stable trap.");
-  await expect(verdict).toContainText("Mathieu q = 0.32 on x and y.");
+  await expect(verdict).toHaveAttribute("title", "Stable trap. Mathieu q = 0.32 on x and y.");
   await expect(page.getByTestId("freq-x")).toContainText("kHz");
 });
 
@@ -347,7 +346,7 @@ test.describe("at 375 px", () => {
       await selectPart(page, "particle");
       await expectNoSidewaysScroll(page);
       await page.getByTestId("inspector").getByRole("button", { name: "Close settings" }).click();
-      await page.getByTestId("more").isEnabled().then(async (enabled) => enabled && page.getByTestId("more").click());
+      await inStripMenu(page, "more");
       await page.getByTestId("tab-forces").click();
       await expectNoSidewaysScroll(page);
     }

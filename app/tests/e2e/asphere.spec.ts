@@ -1,7 +1,7 @@
 /** E1 (issue #23): a beam focused by a real lens, the Thorlabs 354330-C. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot, lookFrom } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom, inStripMenu } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
@@ -20,7 +20,7 @@ test("a lens becomes the ray-traced asphere, and says what it does to the focus"
   await expect(readout).toContainText("Focus moved");
   await expect(readout).toContainText("0 m");
   await expect(readout).toContainText("13.6 %");
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
   // tilted: the focus moves, the label says so
   await setField(page, "lens0-tilt_y", "0.3");
   await settled(page);
@@ -30,7 +30,7 @@ test("a lens becomes the ray-traced asphere, and says what it does to the focus"
   // the numbers under More explain themselves
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await page.getByTestId("more-lens0-focus").click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "lens-focus-shift");
   await expect(page.getByTestId("explain")).toContainText("ray trace of the Thorlabs Zemax prescription");
@@ -51,7 +51,8 @@ test("the real lens is drawn at its true distance, and back to an ideal lens of 
   await lookFrom(page, "side");
   const scene = page.getByTestId("scene");
   const box = (await scene.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // zoom with the pointer on empty scene: the strip floats over it now (#220), and the centre can be on a label
+  await page.mouse.move(box.x + box.width / 2, box.y + 140);
   for (let i = 0; i < 30; i += 1) await page.mouse.wheel(0, 400);
   await expect(page.getByTestId("scale-bar")).toContainText("mm");
   await page.keyboard.press("Escape");

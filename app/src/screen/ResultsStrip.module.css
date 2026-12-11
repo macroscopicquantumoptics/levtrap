@@ -1,33 +1,120 @@
+/* the answer is a small island as wide as its table (#220), not as wide as the window */
 .strip {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 420px;
+  max-width: 100%;
+  padding: 6px 8px 8px;
+}
+
+/* More numbers open: the strip widens to hold three columns of them, and they scroll rather than
+   push the scene off the screen */
+.strip[data-expanded] {
+  width: min(100%, 880px);
+}
+
+/* the title row: the table's name, the calm verdict as a tag, a status, and the one menu in the corner */
+.title {
+  display: flex;
   align-items: center;
-  column-gap: 4px;
-  padding: 4px 6px 4px 4px;
+  gap: 10px;
+  padding: 2px 4px 2px 12px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.heading {
+  white-space: nowrap;
+}
+
+/* "● Stable": the full sentence is its hover text */
+.calm {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ok);
+  cursor: help;
+  white-space: nowrap;
+}
+
+.calm .mark {
+  transform: none;
+  width: 8px;
+  height: 8px;
+  background: var(--ok);
+}
+
+.dots {
+  margin-left: auto;
+}
+
+/* a plot is open (#220): one row again. The frequencies, the depth and the temperature side by side, the
+   plot below keeps the room */
+.strip[data-compact] {
+  width: auto;
+  min-width: 0;
+}
+
+.strip[data-compact] .numbers {
+  grid-template-columns: repeat(5, max-content);
+  justify-content: start;
+  column-gap: 12px;
+}
+
+.strip[data-compact] .cell[data-row] {
+  grid-column: auto;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.strip[data-compact] .cell[data-row] .number {
+  display: grid;
+}
+
+.strip[data-compact] .verdict {
+  max-width: none;
+  margin-top: 4px;
 }
 
 /* ---- the headline numbers ---------------------------------------------------- */
 
+/* the frequencies as three columns; the depth and the temperature as rows under them */
 .numbers {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px;
+  padding: 2px 4px 0;
 }
 
 .cell {
   position: relative;
   display: flex;
+  min-width: 0;
 }
 
-.cell + .cell::before {
-  content: "";
-  width: 1px;
-  margin: 10px 0;
-  background: var(--border);
+.cell[data-row] {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.cell[data-row] .number {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .number {
   display: grid;
+  flex: 1;
   gap: 1px;
-  padding: 6px 16px 7px;
+  padding: 4px 8px 5px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -133,6 +220,20 @@
   font-weight: 500;
 }
 
+/* a column: the figure and its unit, and under them the corner frequency or the range; as a grid, so the
+   column is as wide as the widest of the two lines, not the two side by side (#220) */
+.cell:not([data-row]) .value {
+  display: grid;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  column-gap: 4px;
+}
+
+.cell:not([data-row]) .also {
+  grid-column: 1 / -1;
+  margin-left: 0;
+}
+
 .also {
   margin-left: 6px;
   color: var(--text-muted);
@@ -176,7 +277,6 @@
 /* ---- compared with a pinned setup (#120) ------------------------------------------------ */
 
 .compare {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -276,21 +376,6 @@
   font-size: 0.8em;
 }
 
-/* Pin to compare / Unpin: one button, outlined so it reads as an action (#201) */
-.pin {
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.pin[aria-pressed="true"] {
-  border-color: transparent;
-  background: var(--select-soft);
-}
-
-.pin svg {
-  flex: none;
-}
-
 /* ---- the verdict, as sentences --------------------------------------------------- */
 
 .verdict {
@@ -298,8 +383,10 @@
   align-items: baseline;
   gap: 9px;
   min-width: 0;
-  padding: 6px 10px 6px 16px;
-  border-left: 1px solid var(--border);
+  max-width: 380px;
+  margin: 8px 12px 4px;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--border);
   transition: opacity 150ms;
 }
 
@@ -354,13 +441,18 @@
   color: var(--text-muted);
 }
 
-/* everything after the first sentence: folded away on a phone, behind "Details" (#109) */
+/* everything after the first sentence is folded away behind "Details" (#109, and at every width since #220:
+   the strip is as wide as its table) */
+.verdict:not([data-unfolded]) .rest {
+  display: none;
+}
+
 .rest {
   display: inline;
 }
 
 .details {
-  display: none;
+  display: inline;
   padding: 0;
   border: 0;
   background: none;
@@ -386,13 +478,7 @@
   white-space: nowrap;
 }
 
-/* ---- right side: busy, More ----------------------------------------------------------- */
-
-.side {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+/* ---- the status in the title row, the engine and the saved result ----------------------------- */
 
 .busy {
   display: inline-flex;
@@ -418,19 +504,11 @@
   }
 }
 
-.caret {
-  display: inline-flex;
-  transition: transform 120ms;
-}
-
-.caret[data-open] {
-  transform: rotate(180deg);
-}
-
 /* ---- More: the numbers behind the headline ones --------------------------------------- */
 
 .secondary {
-  grid-column: 1 / -1;
+  max-height: 38dvh;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   gap: 10px 22px;
@@ -466,6 +544,14 @@
 
 .pairValue:focus-visible {
   outline: 2px solid var(--focus-ring);
+}
+
+.pairNote {
+  display: block;
+  margin-top: 1px;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
 }
 
 .pair dt {
@@ -623,44 +709,19 @@
 /* ---- narrow screens ----------------------------------------------------------------------- */
 
 @media (max-width: 900px) {
+  /* a phone's strip is as wide as the window; the verdict's sentences too */
   .strip {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 2px;
-  }
-
-  .numbers {
-    grid-column: 1 / -1;
-  }
-
-  .cell {
-    flex: 1;
+    width: auto;
     min-width: 0;
-  }
-
-  .number {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 8px 6px;
   }
 
   .verdict {
-    border-left: 0;
-    padding: 4px 8px 6px;
+    max-width: none;
+    margin: 6px 8px 2px;
   }
 
-  /* the four tiles share the width: a value wraps inside its tile rather than run past it,
-     and the depth's kelvin figure goes on a line of its own under the k_BT (#103) */
-  .value {
-    flex-wrap: wrap;
-    column-gap: 3px;
-    row-gap: 0;
-  }
-
-  .also {
-    flex-basis: 100%;
-    margin-left: 0;
-    font-size: 11px;
-    line-height: 1.2;
+  .number {
+    padding: 4px 6px 5px;
   }
 }
 
@@ -702,8 +763,7 @@
     white-space: nowrap;
   }
 
-  /* on a phone Pin is its icon, and the compare line drops "Compared with" (#120) */
-  .pinLabel,
+  /* on a phone the compare line drops "Compared with" (#120) */
   .compareLead,
   .repin {
     display: none;
@@ -711,15 +771,6 @@
 
   .change {
     font-size: 10.5px;
-  }
-
-  /* a phone shows the verdict's first sentence; "Details" unfolds the rest (#109) */
-  .verdict:not([data-unfolded]) .rest {
-    display: none;
-  }
-
-  .details {
-    display: inline;
   }
 
   /* on a phone, a sheet along the bottom of the window */

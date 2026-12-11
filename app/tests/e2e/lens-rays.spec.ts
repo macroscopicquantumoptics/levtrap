@@ -27,7 +27,8 @@ test("the rays run through the lens to its focus", async ({ page }) => {
   // zoomed out to millimetres from the side: the rays cross both surfaces and meet at the focus
   await lookFrom(page, "side");
   const box = (await page.getByTestId("scene").boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // zoom with the pointer on empty scene: the centre can be on a label (#220)
+  await page.mouse.move(box.x + box.width / 2, box.y + 140);
   for (let i = 0; i < 30; i += 1) await page.mouse.wheel(0, 400);
   await expect(page.getByTestId("scale-bar")).toContainText("mm");
   await shot(page, "lens-rays-desktop-light");

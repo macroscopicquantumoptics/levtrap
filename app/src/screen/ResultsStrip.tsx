@@ -13,6 +13,7 @@ import { spreadWords } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { Icon } from "./ui/Icon.tsx";
+import { Menu, MenuItem } from "./ui/Menu.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
 
@@ -32,6 +33,8 @@ export interface ResultsStripProps {
   onUnpin?(): void;
   /** the answer shown is the one saved with this setup on the last visit (#120): its tooltip */
   saved?: string | null;
+  /** a plot is open: the strip is a row again, the depth and the temperature beside the frequencies, so the plot keeps its room (#220) */
+  compact?: boolean;
 }
 
 /** A setup pinned to compare with (#120). */
@@ -56,8 +59,12 @@ const AXES = ["x", "y", "z"];
 // KaTeX comes with the first explanation opened, not with the page
 const Explain = lazy(() => import("./Explain.tsx"));
 
-/** The answer, always on screen: three frequencies, the depth, and the verdict as a sentence. */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null }: ResultsStripProps) {
+/**
+ * The answer, always on screen (#220): a small table (the three frequencies as columns, the depth and the
+ * particle's temperature as rows), a calm verdict as a "Stable" tag in the title row, and any other
+ * verdict as sentences under the table. Pin and More are in one menu in the title row's corner.
+ */
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, compact = false }: ResultsStripProps) {
   const { result, notice } = answer;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
@@ -73,10 +80,69 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const spread = useSpread(setup);
   const range = (key: string) => (spread && !pending ? spreadWords(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
   const pinnedValue = (id: string) => (pinnedRows ? (pinnedRows.find((r) => r.id === id)?.value ?? "—") : undefined);
+  // the particle's temperature, a row of the table under the depth (also under More numbers)
+  const heat = result ? secondaryNumbers(result, setup).find((r) => r.id === "temperature") : undefined;
+  // a calm verdict is a tag: nothing to warn of, no hint, no notice
+  const calm = v.tone === "ok" && v.more.length === 0 && !v.hint && !notice;
 
   return (
-    <div className={styles.strip} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
+    <div className={styles.strip} data-compact={compact || undefined} data-expanded={(expanded && result) || undefined} data-pending={pending || undefined} data-saved={saved ? "" : undefined} aria-busy={pending} data-testid="results">
       {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
+      <div className={styles.title}>
+        <span className={styles.heading}>{result?.liquid ? "Stiffness" : "Oscillation frequencies"}</span>
+        {calm && (
+          <span className={styles.calm} role="status" title={v.text} data-tone="ok" data-testid="verdict">
+            <span className={styles.mark} data-tone="ok" aria-hidden="true" />
+            Stable
+          </span>
+        )}
+        {/* one status: computing, the engine loading, or a saved result shown until it is computed again (#203) */}
+        {pending && (
+          <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : "Computing the result for this setup; the numbers shown are the last ones")}>
+            <span className={styles.spinner} aria-hidden="true" />
+            {saved ? (
+              <span className={styles.savedTag} data-testid="saved-result" title={saved}>
+                Saved result
+              </span>
+            ) : loading ? (
+              busyText(status)
+            ) : (
+              "Computing"
+            )}
+          </span>
+        )}
+        <Menu
+          label="Results"
+          side="above"
+          align="end"
+          fixed
+          button={(p) => (
+            <button type="button" className={`${ui.iconButton} ${styles.dots}`} aria-label="Pin and more numbers" title="Pin to compare, more numbers" data-testid="strip-menu" {...p}>
+              <Icon name="more" />
+            </button>
+          )}
+        >
+          {(close) => (
+            <>
+              {pinned && onUnpin ? (
+                <MenuItem icon="pin" title="Unpin" note="Stop comparing with the pinned setup" testId="unpin" onSelect={() => { close(); onUnpin(); }} />
+              ) : (
+                onPin &&
+                !pinned && <MenuItem icon="pin" title="Pin to compare" note="Compare its numbers as you edit" testId="pin" onSelect={() => { close(); onPin(); }} />
+              )}
+              <MenuItem
+                title={expanded ? "Fewer numbers" : "More numbers"}
+                testId="more"
+                disabled={!result}
+                onSelect={() => {
+                  close();
+                  onToggle();
+                }}
+              />
+            </>
+          )}
+        </Menu>
+      </div>
       <div className={styles.numbers}>
         {result?.liquid &&
           // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
@@ -131,7 +197,8 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
         })}
         <Figure
           id="depth"
-          label="Depth"
+          row
+          label="Trap depth"
           // "≥" when the barrier lies past the scan and the potential still rises there (#121)
           value={result && result.stable ? `${result.depth.lower_bound ? "≥ " : ""}${formatNumber(result.depth.kT, 3)}` : "—"}
           unit={
@@ -147,8 +214,22 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           onOpen={(o) => setOpen(o ? "depth" : null)}
           explain={result && result.stable ? () => withPinned(explainDepth(result, setup), head?.pinned.depth, head?.depth) : null}
         />
+        {heat && (
+          <Figure
+            id="temperature"
+            row
+            label={heat.label}
+            value={heat.value.replace(/ K$/, "")}
+            unit="K"
+            meaning={heat.explain().meaning}
+            open={open === "table-temperature"}
+            onOpen={(o) => setOpen(o ? "table-temperature" : null)}
+            explain={() => withPinned(heat.explain(), pinnedValue("temperature"), rowChange?.get("temperature"))}
+          />
+        )}
       </div>
 
+      {!calm && (
       <Verdict
         v={v}
         link={
@@ -163,53 +244,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
           ) : null
         }
       />
-
-      <div className={styles.side}>
-        {/* Pin and Unpin: one button in one place (#201) */}
-        {pinned && onUnpin ? (
-          <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin" title="Stop comparing with the pinned setup" onClick={onUnpin}>
-            <Icon name="pin" />
-            <span className={styles.pinLabel}>Unpin</span>
-          </button>
-        ) : (
-          onPin &&
-          !pinned && (
-            <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="pin" aria-pressed="false" aria-label="Pin to compare" title="Pin this setup, then compare its numbers as you edit" onClick={onPin}>
-              <Icon name="pin" />
-              <span className={styles.pinLabel}>Pin to compare</span>
-            </button>
-          )
-        )}
-        {/* one status: computing, the engine loading, or a saved result shown until it is computed again (#203) */}
-        {pending && (
-          <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : "Computing the result for this setup; the numbers shown are the last ones")}>
-            <span className={styles.spinner} aria-hidden="true" />
-            {saved ? (
-              <span className={styles.savedTag} data-testid="saved-result" title={saved}>
-                Saved result
-              </span>
-            ) : loading ? (
-              busyText(status)
-            ) : (
-              "Computing"
-            )}
-          </span>
-        )}
-        <button
-          type="button"
-          className={ui.button}
-          aria-expanded={expanded}
-          aria-controls="more-numbers"
-          data-testid="more"
-          onClick={onToggle}
-          disabled={!result}
-        >
-          More
-          <span className={styles.caret} data-open={expanded || undefined}>
-            <Icon name="chevron" />
-          </span>
-        </button>
-      </div>
+      )}
 
       {expanded && result && (
         <dl className={styles.secondary} id="more-numbers" data-testid="more-numbers">
@@ -221,6 +256,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
                 id={row.id}
                 label={row.label}
                 value={row.value}
+                note={row.note}
                 change={change}
                 explain={() => withPinned(row.explain(), pinnedValue(row.id), change)}
                 open={open === row.id}
@@ -365,6 +401,8 @@ function Verdict({ v, link }: { v: VerdictText; link: ReactNode }) {
 
 interface FigureProps {
   id: string;
+  /** a row of the table, label at the left and value at the right, rather than a column (#220) */
+  row?: boolean;
   label: ReactNode;
   value: string;
   unit: ReactNode;
@@ -386,12 +424,12 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, row, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
   return (
-    <div className={styles.cell} ref={setNode}>
+    <div className={styles.cell} data-row={row || undefined} ref={setNode}>
       <button
         type="button"
         className={styles.number}
@@ -441,6 +479,8 @@ interface PairProps {
   id: string;
   label: string;
   value: string;
+  /** a line in words under the value (#220) */
+  note?: string;
   change?: Change;
   explain(): Explanation;
   open: boolean;
@@ -448,7 +488,7 @@ interface PairProps {
 }
 
 /** One number of the second row; it too explains itself. */
-function Pair({ id, label, value, change, explain, open, onOpen }: PairProps) {
+function Pair({ id, label, value, note, change, explain, open, onOpen }: PairProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -468,6 +508,11 @@ function Pair({ id, label, value, change, explain, open, onOpen }: PairProps) {
           {value}
         </button>
         {change && <ChangeNote change={change} id={`more-${id}`} />}
+        {note && (
+          <span className={styles.pairNote} data-testid={`more-${id}-note`}>
+            {note}
+          </span>
+        )}
       </dd>
       {open && <Popover explain={explain} anchor={node} onClose={close} />}
     </div>

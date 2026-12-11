@@ -1,6 +1,6 @@
 /** #52, #108: the WS2 bottle-beam dark trap, the setup of a verified paper. */
 import { expect, test } from "@playwright/test";
-import { open, partButton, settled, shot } from "./helpers";
+import { open, partButton, settled, shot, inStripMenu } from "./helpers";
 
 test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dark trap", async ({ page }) => {
   await open(page, "preset=tweezer");
@@ -17,7 +17,6 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
   await expect(page.getByTestId("presets")).toBeHidden();
   // the recorded result: held above the dark focus by the force, but its circular polarisation spirals it out in vacuum (#101)
   await expect(page.getByTestId("verdict")).toContainText("Stable without the curl, but at this pressure the particle spirals out");
-  await expect(page.getByTestId("verdict")).toContainText("downstream of the focus");
   await expect(partButton(page, "field:1")).toContainText("LG");
   await shot(page, "scene-ws2-desktop-light");
 });
@@ -25,7 +24,7 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
 test("the WS2 dark trap's scattered light by multipole, shown under More (#80, #108)", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
   await settled(page);
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   const row = page.getByTestId("more-multipoles");
   await expect(page.getByTestId("more-numbers")).toContainText("Scattered by multipole");
   await expect(row).toHaveText(/^MD 5\d\.\d % · MQ 3\d\.\d % · EQ \d\.\d\d %$/);
@@ -39,7 +38,7 @@ test("the WS2 dark trap's scattered light by multipole, shown under More (#80, #
 test("the multipole shares in the dark scheme (#80)", async ({ page }) => {
   await open(page, "preset=ws2-bottle", "desktop", "dark");
   await settled(page);
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await page.getByTestId("more-multipoles").click();
   await expect(page.getByTestId("explain")).toContainText("Scattered power by multipole");
   await shot(page, "multipoles-ws2-desktop-dark");
@@ -48,6 +47,6 @@ test("the multipole shares in the dark scheme (#80)", async ({ page }) => {
 test("a small silica sphere in the tweezer is an electric dipole (#80)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await settled(page);
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await expect(page.getByTestId("more-multipoles")).toHaveText(/^ED 99\.\d %/);
 });

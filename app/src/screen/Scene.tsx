@@ -221,6 +221,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
   const right = box.width - box.inset.right;
   const top = box.inset.top;
   const bottom = box.height - box.inset.bottom;
+  const cornerBottom = box.height - (box.inset.cornerBottom ?? box.inset.bottom);
 
   /** Props that make an SVG group select its part on click. */
   const pick = (id: PartId) => ({
@@ -516,7 +517,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
 
   // ---- corner: scale bar, axes, gravity ----------------------------------------------
   const bar = scaleBar(view.scale, Math.min(110, 0.22 * (right - left)));
-  const axesAt: Point = [right - 44, bottom - 18];
+  const axesAt: Point = [right - 44, cornerBottom - 18];
   const axisTip = (v: Vec3, length = 30): Point => {
     const [u, w] = projectVector(length, v);
     return [axesAt[0] + u, axesAt[1] + w];
@@ -529,7 +530,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     const g = unit(gravityOf(fields[gravityIndex] as GravityField));
     const [gu, gv] = projectVector(1, g);
     const gl = Math.hypot(gu, gv) || 1;
-    const from: Point = [barRight - bar.px - 44, bottom - 46];
+    const from: Point = [barRight - bar.px - 44, cornerBottom - 46];
     const to: Point = [from[0] + (gu / gl) * 30, from[1] + (gv / gl) * 30];
     const wing = (sign: number): Point => [to[0] - (gu / gl) * 8 + sign * (gv / gl) * 5, to[1] - (gv / gl) * 8 - sign * (gu / gl) * 5];
     gravity = (
@@ -592,8 +593,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
             ),
         )}
         <g className={styles.corner} display={thumbnail ? "none" : undefined}>
-          <path d={`M${barRight - bar.px} ${bottom - 22}v6h${bar.px}v-6`} className={styles.scaleBar} />
-          <text className={styles.cornerText} x={barRight - bar.px / 2} y={bottom - 26} textAnchor="middle" data-testid={thumbnail ? undefined : "scale-bar"}>
+          <path d={`M${barRight - bar.px} ${cornerBottom - 22}v6h${bar.px}v-6`} className={styles.scaleBar} />
+          <text className={styles.cornerText} x={barRight - bar.px / 2} y={cornerBottom - 26} textAnchor="middle" data-testid={thumbnail ? undefined : "scale-bar"}>
             {bar.label}
           </text>
           {(

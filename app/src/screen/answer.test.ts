@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { EngineError } from "../engine/client.ts";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField, Result } from "../engine/types.ts";
-import { answerFromError, firstSentence, instantAnswer, lightPercent, pending, shownFrequency, verdict } from "./answer.ts";
+import { answerFromError, firstSentence, instantAnswer, lightPercent, pending, restSentence, shownFrequency, verdict } from "./answer.ts";
 import { addField, newBeam, newPaulTrap, withField, withParticle } from "./model.ts";
 import { PRESETS } from "./presets.ts";
 
@@ -74,23 +74,23 @@ test("what the engine cannot compute yet, with its ticket", () => {
 test("the verdict is a sentence", () => {
   assert.deepEqual(verdict(instantAnswer(DEFAULT_SETUP)!, DEFAULT_SETUP), {
     tone: "ok",
-    text: "Stable trap. The particle rests 216 nm downstream of the focus.",
+    text: "Stable trap.",
     more: [],
   });
   assert.deepEqual(verdict(instantAnswer(preset("paul-linear"))!, preset("paul-linear")), {
     tone: "ok",
-    text: "Stable trap. Mathieu q = 0.32 on x and y. The particle rests 804 nm below the trap centre.",
+    text: "Stable trap. Mathieu q = 0.32 on x and y.",
     more: [],
   });
   assert.deepEqual(verdict(instantAnswer(preset("paul-ring"))!, preset("paul-ring")), {
     tone: "ok",
-    text: "Stable trap. Mathieu q = 0.25 on z. The particle rests 1.98 µm below the trap centre.",
+    text: "Stable trap. Mathieu q = 0.25 on z.",
     more: [],
   });
   // two beams: whether the particle sits in the light is said first (#139)
   assert.deepEqual(verdict(instantAnswer(preset("counter"))!, preset("counter")), {
     tone: "ok",
-    text: "Stable bright trap: the particle sits where the light is 100 % of its peak. The particle rests at the focus.",
+    text: "Stable bright trap: the particle sits where the light is 100 % of its peak.",
     more: [],
   });
 });
@@ -104,13 +104,14 @@ test("a trap whose curl outgrows the gas damping is not called stable (#101)", (
   assert.equal(v.tone, "bad");
   assert.match(v.text, /^Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 1\.21 ms\.$/);
   assert.match(v.hint!, /^The gas damps it enough above 5\.01 mbar\. Usually the spin of circularly polarised light/);
-  // where it rests still follows; the engine's spiral warning does not repeat
-  assert.equal(v.more[0], "The particle rests 92.0 nm downstream of the focus.");
+  // where it rests is under More numbers → Position, not here; the engine's spiral warning does not repeat
+  assert.ok(!v.more.some((s) => s.includes("rests")));
   assert.ok(!v.more.some((s) => s.includes("spirals out")));
+  assert.equal(restSentence(a.result!, ws2), "The particle rests 92.0 nm downstream of the focus.");
   // with linear polarisation there is no curl: a stable trap
   const linear = { ...a.result!, warnings: [], dynamics: { ...a.result!.dynamics!, unstable: false, damping_needed: 0, pressure_threshold: null } };
   // two beams: the verdict says whether the particle sits in the dark (#139)
-  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable dark trap: the particle sits where the light is 1\.\d % of its peak\. /);
+  assert.match(verdict({ ...a, result: linear }, ws2).text, /^Stable dark trap: the particle sits where the light is 1\.\d % of its peak\.$/);
   const bright = { ...linear, light: { ...linear.light!, fraction: 0.97, dark: false } };
   assert.match(verdict({ ...a, result: bright }, ws2).text, /^Stable bright trap: the particle sits where the light is 97 % of its peak\./);
 });

@@ -8,7 +8,7 @@ import { engineWords, PAGE_ENGINE_BUILD, resultBuild } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
-import { sourceOf, useAnswer, useIsClient, useMedia } from "./hooks.ts";
+import { sourceOf, useAnswer, useIsClient, useMedia, useSize } from "./hooks.ts";
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
@@ -344,10 +344,22 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const inspectorOpen = Boolean(part);
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: 14, left: 14 };
+  // the results strip floats over the scene, which runs behind it and keeps clear of its height (#220); with a plot
+  // open the dock is a full-width row again and the scene shrinks, and on a phone it is a row under the scene
+  const [dockRef, dockSize] = useSize();
+  const overlay = !narrow && !tab;
+  const inset = narrow
+    ? { top: 54, right: 8, bottom: 8, left: 8 }
+    : { top: 60, right: inspectorOpen ? 344 : 14, bottom: overlay ? dockSize.height + 24 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
 
   return (
-    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen">
+    <div
+      className={styles.screen}
+      data-selected={inspectorOpen || undefined}
+      data-overlay={overlay || undefined}
+      style={overlay ? ({ "--dock-h": `${dockSize.height + 12}px` } as React.CSSProperties) : undefined}
+      data-testid="screen"
+    >
       <div className={styles.stage}>
         <Scene
           setup={setup}
@@ -451,7 +463,7 @@ function ScreenBody({ engine }: ScreenProps) {
         </div>
       )}
 
-      <div className={styles.dock}>
+      <div className={styles.dock} ref={dockRef}>
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
           setup={setup}

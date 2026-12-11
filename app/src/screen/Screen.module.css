@@ -31,6 +31,24 @@
   max-width: calc(100% - 300px);
 }
 
+/* the strip floats over the scene (#220): the stage spans the dock's row too, and the scene keeps clear of
+   the strip's height itself. Only the dock's own boxes take the pointer; the corner items rise above it */
+.screen[data-overlay] .stage {
+  grid-row: 1 / span 2;
+}
+
+.screen[data-overlay] .corner {
+  bottom: calc(var(--dock-h, 0px) + 12px);
+}
+
+.screen[data-overlay] .dock {
+  pointer-events: none;
+}
+
+.screen[data-overlay] .dock > * {
+  pointer-events: auto;
+}
+
 .inspector {
   grid-row: 1;
   grid-column: 1;

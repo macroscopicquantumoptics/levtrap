@@ -4,7 +4,7 @@
  * inspector, and its numbers (coupling, cooling, occupation) come under More.
  */
 import { expect, test } from "@playwright/test";
-import { drawnPart, open, setField, settled, shot } from "./helpers";
+import { drawnPart, open, setField, settled, shot, inStripMenu } from "./helpers";
 
 test("a cavity cools the tweezer's motion, and heats it above its resonance", async ({ page }) => {
   test.setTimeout(180_000);
@@ -18,10 +18,10 @@ test("a cavity cools the tweezer's motion, and heats it above its resonance", as
   await expect(page.getByTestId("field-cavity1-finesse")).toHaveValue("73000");
   await expect(inspector).toContainText("Linewidth κ/2π = 192 kHz.");
   await settled(page);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
   await expect(drawnPart(page, "field:1")).toHaveCount(1);
 
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   const more = page.getByTestId("more-numbers");
   await expect(more).toContainText("Cavity coupling g/2π (x, y, z)");
   await expect(more).toContainText("Occupation with the cavity (x, y, z)");

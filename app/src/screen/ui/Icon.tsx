@@ -36,11 +36,13 @@ export type IconName =
   | "spectrum"
   | "wavefront"
   | "stability"
+  | "more"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
 const PATHS: Record<IconName, string> = {
   menu: "M2.5 4.5h11M2.5 8h11M2.5 11.5h11",
+  more: "M3.500 8h.010M8 8h.010M12.500 8h.010",
   undo: "M6 3.5 3 6.5l3 3M3.2 6.5H9a4 4 0 0 1 0 8H6.5",
   redo: "M10 3.5l3 3-3 3M12.8 6.5H7a4 4 0 0 0 0 8h2.5",
   eye: "M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z",
@@ -88,7 +90,7 @@ const PATHS: Record<IconName, string> = {
 };
 
 const FILLED: Partial<Record<IconName, true>> = { particle: true, play: true };
-const DOTTED: Partial<Record<IconName, true>> = { environment: true };
+const DOTTED: Partial<Record<IconName, true>> = { environment: true, more: true };
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (
