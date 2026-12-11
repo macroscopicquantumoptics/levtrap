@@ -268,6 +268,26 @@ loaded).
 "Visible" inputs are the ones a lab changes between one experiment and the
 next. The reason each one is visible is in the last column.
 
+**Notes on hover (#223).** The grey sentence under an input, the line under
+the part's name ("A focused laser beam"), the asides under the inspector's
+buttons ("Sets 60.59 % of the pair's power…", "Drawn with its true cone
+angle…") and the grey line under a menu entry (File, Show, Add field, More)
+show only while the pointer is over what they belong to (the field, the
+title, the settings, the entry), or while it has keyboard focus. Each is
+still the input's or the entry's accessible description, so a screen reader
+reads it. What stays in sight: an error sentence under a field, the
+material's values and sources (its ⓘ and any problem, such as a table that
+misses the beam's wavelength), a menu entry's tag ("in the trap", "needs a
+beam"), and the plots' captions. A sentence that says **why something is
+greyed out** has an (i) beside it: a tap opens it, so a touch screen, which
+has no hover, reads it; it also shows on hover and when the (i) or the field
+has keyboard focus. There are four: Medium ("A liquid is computed for ideal
+lenses alone, without a Paul trap or a cavity."), n, k and density (the
+material's or the table's, "Choose Custom" or "Remove the table" to type
+them), and Darken the focus once its split is set. `src/screen/ui/fields.tsx`
+(`note`, `status`, `why`), `src/screen/ui/Why.tsx`;
+`tests/e2e/notes-on-hover.spec.ts` taps every (i) on a 320 px touch screen.
+
 **Particle**
 
 | Input | Where | Why visible |
@@ -277,7 +297,7 @@ next. The reason each one is visible is in the last column.
 | Diameter | visible, under Radius; linked to it | Spheres are sold by their diameter: someone with "200 nm spheres" types 200 here, not in Radius, and gets the right sphere (#119). |
 | Mass | Advanced; linked to the radius | Rarely the number one starts from. |
 | Charge | visible when the trap has a Paul field or the charge is not zero; otherwise Advanced | A Paul trap does nothing without it; a tweezer does not use it. |
-| n, k, density | Advanced; editable when Material is Custom | They follow the material. |
+| n, k, density | Advanced; editable when Material is Custom | They follow the material. Greyed out, each has an (i) that says why and how to type them (#223). |
 
 **Beam**
 
@@ -289,7 +309,7 @@ next. The reason each one is visible is in the last column.
 | Direction | visible on a second beam | "Against beam 1" or "with beam 1": the difference between a counter-propagating trap and a superposition. Add field → Counter-propagating beam copies beam 1 but flips a circular polarisation (Circular + ↔ Circular −), so the two turn the same way in the lab and, once they interfere, make a standing wave (#71). |
 | Interferes with | visible when there is another beam | Whether the forces add or the fields do (a standing wave). |
 | Phase | visible when the beam interferes with another | Only then does it mean anything. Its note gives the reference: a factor e^iφ on the beam's field at its own focus, in its own frame (#71). |
-| Darken the focus (a button) | visible on either beam of a coherent pair, once the result has the pair | A bottle beam (LG₀₀ + LG₁₀, the WS₂ preset) is dark only at one power split. The button sets the engine's split (`Result.coherent`, `levtrap.optics.dark_split`, #79) at the same total power: the two beams equally bright at the first beam's focus. Its sentence says the share it sets and whether the beams then cancel; when their phases or polarisations keep them from cancelling, it says how bright the focus stays. Greyed out when the split is already that one. Not offered for a group of three beams, or when one beam has no light at the focus. `src/screen/darken.ts`. |
+| Darken the focus (a button) | visible on either beam of a coherent pair, once the result has the pair | A bottle beam (LG₀₀ + LG₁₀, the WS₂ preset) is dark only at one power split. The button sets the engine's split (`Result.coherent`, `levtrap.optics.dark_split`, #79) at the same total power: the two beams equally bright at the first beam's focus. Its sentence says the share it sets and whether the beams then cancel; when their phases or polarisations keep them from cancelling, it says how bright the focus stays. Greyed out when the split is already that one; its sentence then sits behind an (i) beside the button (#223). Not offered for a group of three beams, or when one beam has no light at the focus. `src/screen/darken.ts`. |
 | Coherent power | visible on each beam of a coherent group | The group's total power, the sum of its beams' powers (#97). A new total scales each beam's power and keeps their split, so a dark focus stays dark. A group with no power gets the total split evenly. `groupPower`, `withGroupPower` in `src/screen/plots/sweep.ts`. |
 | Mode (Gaussian, LG, HG) and its indices; focus position x, y, z | Advanced | Most traps use a Gaussian beam focused at the origin. |
 
