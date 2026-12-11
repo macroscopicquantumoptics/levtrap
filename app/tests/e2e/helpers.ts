@@ -114,8 +114,8 @@ export async function frequencies(page: Page): Promise<string[]> {
 }
 
 /** Wait until the strip shows the answer to the current setup. */
-export async function settled(page: Page) {
-  await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 60_000 });
+export async function settled(page: Page, timeout = 60_000) {
+  await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout });
 }
 
 /** No sideways scroll: the page is exactly as wide as the window. */
@@ -189,4 +189,11 @@ export async function inStripMenu(page: Page, item: "more" | "pin" | "unpin") {
   const entry = page.getByTestId(item);
   if (!(await entry.isVisible())) await page.getByTestId("strip-menu").click();
   await entry.click();
+}
+
+/** Open a plot tab: the four in the row by a click, the others from the row's More menu (#221). */
+export async function openTab(page: Page, id: string) {
+  const tab = page.getByTestId(`tab-${id}`);
+  if (!(await tab.isVisible())) await page.getByTestId("tabs-more").click();
+  await tab.click();
 }

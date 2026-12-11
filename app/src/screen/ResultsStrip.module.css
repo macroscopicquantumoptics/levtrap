@@ -50,6 +50,22 @@
   margin-left: auto;
 }
 
+/* the engine did not start (#221): the full message is the hover text */
+.engineBad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.estimate {
+  white-space: normal;
+}
+
 /* a plot is open (#220): one row again. The frequencies, the depth and the temperature side by side, the
    plot below keeps the room */
 .strip[data-compact] {

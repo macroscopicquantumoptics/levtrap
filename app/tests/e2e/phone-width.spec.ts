@@ -86,6 +86,8 @@ test.describe("at 375 px", () => {
   for (const scheme of ["light", "dark"] as Scheme[]) {
     test(`the tab row fades and shows an arrow where more tabs are (${scheme})`, async ({ page }) => {
       await open(page, "preset=ws2-bottle", "phone", scheme);
+      // four text tabs and More fit a 375 px phone: the row scrolls on a narrower one
+      await page.setViewportSize({ width: 300, height: 700 });
       const row = page.getByTestId("tabs-scroll");
       const tabs = row.getByRole("tablist");
       const end = row.locator('button[data-side="end"]');
@@ -97,7 +99,7 @@ test.describe("at 375 px", () => {
       await expect(end).toBeVisible();
       await expect(start).toHaveCount(0);
       expect(await tabs.evaluate((el) => getComputedStyle(el).maskImage)).toContain("gradient");
-      await expect(page.getByTestId("tab-wavefront")).not.toBeInViewport();
+      await expect(page.getByTestId("tab-spread")).not.toBeInViewport({ ratio: 1 });
       await shot(page, `phone-width-tabs-start-phone-${scheme}`);
 
       // the arrow scrolls on: now there is more on the left too
@@ -109,7 +111,7 @@ test.describe("at 375 px", () => {
       await tabs.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
       await expect(row).not.toHaveAttribute("data-more-end");
       await expect(end).toHaveCount(0);
-      await expect(page.getByTestId("tab-stability")).toBeInViewport();
+      await expect(page.getByTestId("tab-spread")).toBeInViewport({ ratio: 1 });
       await shot(page, `phone-width-tabs-end-phone-${scheme}`);
 
       // and back
@@ -122,6 +124,7 @@ test.describe("at 375 px", () => {
 
   test("a tab reached with the Tab key scrolls clear of the fade", async ({ page }) => {
     await open(page, "preset=ws2-bottle", "phone");
+    await page.setViewportSize({ width: 300, height: 700 });
     const list = page.getByRole("tablist", { name: "Plots" });
     // the first tab that reaches into the right-hand fade (or past the edge), and the one before it
     const ids = await list.evaluate((el) => {
@@ -158,8 +161,7 @@ test.describe("at 375 px", () => {
   });
 });
 
-// #220 made the results island as wide as its table, so the icon tabs scroll on a desktop too; #221 (text tabs, only those that can work) makes them fit again
-test.fixme("on a desktop nothing fades: every tab fits", async ({ page }) => {
+test("on a desktop nothing fades: every tab fits", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
   const row = page.getByTestId("tabs-scroll");
   await expect(row).not.toHaveAttribute("data-more-start");

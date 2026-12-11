@@ -61,7 +61,6 @@ for (const v of VARIANTS) {
       await setField(page, "beam0-power", "100 mW");
       await settled(page);
       expect(await frequencies(page)).toEqual(["161 kHz", "201 kHz", "68.5 kHz"]);
-      await expect(page.getByTestId("engine-status")).toContainText("Computed in");
       await frame(page, "w1-4-power-changed");
 
       // units as typed: 0.2 W is the 200 mW we started from, and the field keeps the unit
@@ -97,7 +96,6 @@ for (const v of VARIANTS) {
       // make them interfere: a standing wave, much stiffer along the beams
       await page.getByTestId("field-beam1-coherent").selectOption("0");
       await settled(page);
-      await expect(page.getByTestId("engine-status")).toContainText("Computed in");
       await expect(verdict).toHaveAttribute("title", /^Stable bright trap: the particle sits where the light is [\d.]+ % of its peak\./);
       // along the beams 1.06 MHz, against 139 kHz without interference
       expect(await frequencies(page)).toEqual(["519 kHz", "568 kHz", "1.06 MHz"]);
