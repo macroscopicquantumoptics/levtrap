@@ -82,8 +82,9 @@ test("the depth is explained in joules, kelvin and per axis", () => {
 
 test("the second row: every number of a tweezer and of a Paul trap, explained", () => {
   const ids = (id: "tweezer" | "paul-linear") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup).map((s) => s.id);
-  assert.deepEqual(ids("tweezer"), ["position", "stiffness", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]);
-  assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
+  // the heating of the motion first (#245), the recoil's Γ/Ω variants last, as detail
+  assert.deepEqual(ids("tweezer"), ["reheating", "position", "stiffness", "ratios", "mass", "scattered", "multipoles", "absorbed", "temperature", "damping", "crossover", "recoil", "recoil-dipole", "recoil-dipole-physical"]);
+  assert.deepEqual(ids("paul-linear"), ["position", "stiffness", "ratios", "mass", "mathieu-q", "mathieu-a", "micromotion"]);
   const rows = secondaryNumbers(RECORDED.tweezer!, tweezer.setup);
   const row = (id: string) => rows.find((r) => r.id === id)!;
   // silica barely absorbs: Qabs = Qext - Qsca is 1e-14 of Qext, near round-off, so this
@@ -259,4 +260,23 @@ test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#
   assert.equal(DEPTH_WEAK, 10);
   assert.equal(DEPTH_DEEP, 100);
   for (const kT of [1, 50, 500]) assert.match(depthScale(kT).title, /Weak below 10 k_BT, solid up to 100, very deep above\./);
+});
+
+test("the frequency ratios: each pair, the larger over the smaller, power and density cancelled in light alone (#244)", () => {
+  const result = RECORDED.tweezer!;
+  const row = secondaryNumbers(result, tweezer.setup).find((r) => r.id === "ratios")!;
+  const f = Object.fromEntries(result.modes.map((m) => [m.name, m.frequency!]));
+  // the tweezer: f_y > f_x > f_z
+  assert.equal(row.value, `fy/fx ${(f.y / f.x).toFixed(2)} · fy/fz ${(f.y / f.z).toFixed(2)} · fx/fz ${(f.x / f.z).toFixed(2)}`);
+  const e = row.explain();
+  assert.equal(e.formula, "frequency-ratio");
+  assert.match(e.meaning, /does not change with the laser power or the particle's density/);
+  assert.ok(e.model!.notes.some((n) => /cancel both/.test(n)));
+  // a Paul trap's are not light alone: no claim about the power
+  const paul = PRESETS.find((p) => p.id === "paul-linear")!;
+  const paulRow = secondaryNumbers(RECORDED["paul-linear"]!, paul.setup).find((r) => r.id === "ratios")!;
+  assert.doesNotMatch(paulRow.explain().meaning, /power/);
+  // the same ratios whatever the power: the 120 mW tweezer differs from the recorded 200 mW only by √(P) in every k
+  const scaled = { ...result, modes: result.modes.map((m) => ({ ...m, frequency: m.frequency! * Math.sqrt(0.6), stiffness: m.stiffness! * 0.6 })) };
+  assert.equal(secondaryNumbers(scaled, tweezer.setup).find((r) => r.id === "ratios")!.value, row.value);
 });

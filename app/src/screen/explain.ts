@@ -392,6 +392,44 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     });
   }
 
+  // the frequencies over each other (#244): what a paper's frequencies are best compared by, since
+  // papers rarely say where they measured the power, and in a trap of light alone every frequency
+  // scales as √(P/ρ), which the ratios cancel
+  const moving = result.modes
+    .flatMap((m) => (m.frequency != null && m.frequency > 0 ? [{ name: m.name, frequency: m.frequency }] : []))
+    .sort((a, b) => b.frequency - a.frequency);
+  if (moving.length > 1) {
+    const pairs = moving.flatMap((a, i) => moving.slice(i + 1).map((b) => ({ a, b, r: a.frequency / b.frequency })));
+    const value = pairs.map(({ a, b, r }) => `f${a.name}/f${b.name} ${formatNumber(r, 3)}`).join(" · ");
+    const light = setup.trap.fields.every((f) => f.kind === "beam");
+    out.push({
+      id: "ratios",
+      label: "Frequency ratios",
+      value,
+      quantity: ratio(pairs.map((p) => p.r), (v) => formatNumber(v, 3)),
+      explain: () => ({
+        title: "Frequency ratios",
+        meaning: light
+          ? "How many times faster the particle swings along one axis than along another, a number that does not change with the laser power or the particle's density."
+          : "How many times faster the particle swings along one axis than along another.",
+        value,
+        copy: pairs.map(({ a, b, r }) => `f_${a.name}/f_${b.name} = ${r}`).join(", "),
+        formula: "frequency-ratio",
+        inputs: pairs.map(({ a, b, r }) => ({
+          symbol: String.raw`f_${a.name}/f_${b.name}`,
+          value: formatNumber(r, 4),
+          note: `${formatSI(a.frequency, "Hz")} over ${formatSI(b.frequency, "Hz")}`,
+        })),
+        model: light
+          ? withNote(
+              model(result, "modes"),
+              "In a trap made of light alone every frequency grows as the square root of the power over the density, so the ratios cancel both: compare them with an experiment's when its power at the particle is not known.",
+            )
+          : model(result, "modes"),
+      }),
+    });
+  }
+
   const liquid = result.liquid;
   if (liquid && result.stable) {
     // in a liquid (#144): the drag, the thermal spread, and the trap frequencies the drag hides
@@ -968,6 +1006,11 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
     }
   }
   if (result.cavity) out.push(...cavityNumbers(result, result.cavity, modeNames));
+  // for a cooling experiment the heating per mode is the number that matters (#245): first, and the
+  // recoil's Γ/Ω variants, which papers quote, after the rest as detail
+  const RECOIL = ["recoil", "recoil-dipole", "recoil-dipole-physical"];
+  const rank = (row: Secondary) => (row.id === "reheating" ? 0 : RECOIL.includes(row.id) ? 2 : 1);
+  out.sort((a, b) => rank(a) - rank(b));
   return out;
 }
 
