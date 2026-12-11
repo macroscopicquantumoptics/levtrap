@@ -924,12 +924,13 @@
 
 .check[data-tone="checked"] {
   background: color-mix(in srgb, var(--ok) 12%, transparent);
-  color: var(--ok);
+  /* towards the text colour: 4.5:1 on the tint over the strip, in either theme */
+  color: color-mix(in srgb, var(--ok) 75%, var(--text));
 }
 
 .check[data-tone="differs"] {
   background: color-mix(in srgb, var(--warn) 12%, transparent);
-  color: var(--warn);
+  color: color-mix(in srgb, var(--warn) 75%, var(--text));
 }
 
 .check:disabled {

@@ -66,13 +66,13 @@
 
 .status[data-tone="checked"] {
   background: color-mix(in srgb, var(--ok) 12%, transparent);
-  color: var(--ok);
+  color: color-mix(in srgb, var(--ok) 75%, var(--text));
 }
 
 /* a paper gives other numbers: shown, with why (#119) */
 .status[data-tone="differs"] {
   background: color-mix(in srgb, var(--warn) 12%, transparent);
-  color: var(--warn);
+  color: color-mix(in srgb, var(--warn) 75%, var(--text));
 }
 
 .table {
