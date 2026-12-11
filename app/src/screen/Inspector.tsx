@@ -39,6 +39,7 @@ import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sp
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon, type IconName } from "./ui/Icon.tsx";
 import { InfoTip } from "./ui/InfoTip.tsx";
+import { WhyButton } from "./ui/Why.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
@@ -194,6 +195,12 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
   const k = p.k ?? fromTable?.k ?? (mat?.valid ? mat.k : 0);
   const density = p.density ?? mat?.density ?? 2200;
   const edit = (patch: Partial<typeof p>) => onEdit(withParticle(setup, patch));
+  // why n, k and density are greyed out, behind an (i) on each (#223)
+  const locked = table
+    ? `n and k follow the table${custom ? "" : "; the density follows the material"}. Remove the table to type them.`
+    : !custom
+      ? "n, k and density follow the material. Choose Custom to type them."
+      : undefined;
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
@@ -238,7 +245,7 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           onChange={(m) =>
             edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
           }
-          note={note}
+          status={note}
         />
         <div className={styles.nkActions}>
           <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
@@ -286,15 +293,43 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
         {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ k: v })} />
-        <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
+        <NumberField
+          id={`${prefix}-n`}
+          label="Refractive index n"
+          value={n}
+          quantity="number"
+          digits={custom && !table ? undefined : DERIVED_DIGITS}
+          check={positive}
+          disabled={!custom || Boolean(table)}
+          why={locked}
+          whyLabel="Why n cannot be typed"
+          onCommit={(v) => edit({ n: v })}
+        />
+        <NumberField
+          id={`${prefix}-k`}
+          label="Absorption k"
+          value={k}
+          quantity="number"
+          digits={custom && !table ? undefined : DERIVED_DIGITS}
+          check={notNegative}
+          disabled={!custom || Boolean(table)}
+          why={locked}
+          whyLabel="Why k cannot be typed"
+          onCommit={(v) => edit({ k: v })}
+        />
+        <NumberField
+          id={`${prefix}-density`}
+          label="Density"
+          value={density}
+          quantity="density"
+          unit="kg/m³"
+          check={positive}
+          disabled={!custom}
+          why={custom ? undefined : locked}
+          whyLabel="Why the density cannot be typed"
+          onCommit={(v) => edit({ density: v })}
+        />
         {!charged && charge}
-        {table ? (
-          <p className={ui.fieldNote}>n and k follow the table{custom ? "" : "; the density follows the material"}. Remove the table to type them.</p>
-        ) : (
-          !custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>
-        )}
       </Advanced>
     </>
   );
@@ -418,7 +453,8 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           value={medium}
           options={MEDIA.map((m) => ({ ...m, disabled: m.value !== "gas" && noLiquid }))}
           onChange={(m) => edit(mediumPatch(m, env))}
-          note={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+          why={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+          whyLabel="Why a liquid cannot be chosen"
         />
         <NumberField id={`${prefix}-pressure`} label="Pressure" value={env.pressure} quantity="pressure" unit="mbar" check={notNegative} onCommit={(v) => edit({ pressure: v })} />
         <SelectField
@@ -636,19 +672,26 @@ function DarkenFocus({ setup, dark, prefix, onEdit, nameOf }: EditorProps & { da
   const share = `${formatNumber(100 * dark.split, 4)} % of the pair's power in ${second.toLowerCase()}`;
   const already = Math.abs(dark.now - dark.split) < 5e-4;
   const cancels = dark.residual < 0.01;
+  // greyed out once the split is set: the sentence says why, behind an (i) a tap opens (#223)
+  const [why, setWhy] = useState(false);
+  const noteId = `${prefix}-darken-note`;
   return (
     <div className={styles.darken}>
-      <button
-        type="button"
-        className={ui.button}
-        disabled={already}
-        onClick={() => onEdit(darkened(setup, dark))}
-        data-testid={`${prefix}-darken`}
-        title="Split the pair's power, at the same total, so the two beams are equally bright at the focus"
-      >
-        Darken the focus
-      </button>
-      <p className={styles.aside} data-testid={`${prefix}-darken-note`}>
+      <span className={styles.darkenRow}>
+        <button
+          type="button"
+          className={ui.button}
+          disabled={already}
+          aria-describedby={noteId}
+          onClick={() => onEdit(darkened(setup, dark))}
+          data-testid={`${prefix}-darken`}
+          title="Split the pair's power, at the same total, so the two beams are equally bright at the focus"
+        >
+          Darken the focus
+        </button>
+        {already && <WhyButton label="Why Darken the focus is greyed out" open={why} onToggle={() => setWhy((o) => !o)} controls={noteId} testId={`${prefix}-darken-why`} />}
+      </span>
+      <p className={already ? ui.why : styles.aside} id={noteId} data-open={(already && why) || undefined} data-testid={`${prefix}-darken-note`}>
         {already
           ? cancels
             ? `The focus is dark: ${share}.`

@@ -53,11 +53,25 @@
   line-height: 1.2;
 }
 
+/* the line under the part's name ("A focused laser beam") shows on hover or focus only (#223) */
 .kind {
+  display: none;
   margin: 0;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.3;
+}
+
+.head:has(:focus-visible) .kind {
+  display: block;
+}
+
+/* hover only where the pointer hovers: on a touch screen a tap moves the "hover", and the line
+   coming and going moved what was under the finger (#223) */
+@media (hover: hover) {
+  .head:hover .kind {
+    display: block;
+  }
 }
 
 .problem {
@@ -76,11 +90,28 @@
   padding: 2px 12px 12px;
 }
 
+/*
+ * An aside: under a button, it shows while the pointer is over the button and its sentence, or the
+ * button has focus; at the foot of a part's settings, while the pointer is over the settings (#223)
+ */
 .aside {
+  display: none;
   margin: -4px 12px 12px;
   color: var(--text-faint);
   font-size: 12px;
   line-height: 1.35;
+}
+
+.inspector:focus-within > .aside,
+.darken:focus-within > .aside {
+  display: block;
+}
+
+@media (hover: hover) {
+  .inspector:hover > .aside,
+  .darken:hover > .aside {
+    display: block;
+  }
 }
 
 /* "Darken the focus" of a coherent pair (#79): the button, and what it does in a sentence */
@@ -94,6 +125,23 @@
 
 .darken .aside {
   margin: 0;
+}
+
+.darkenRow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* greyed out, its sentence says why: open from the (i), and shown on keyboard focus and on hover (#223) */
+.darken:has(:focus-visible) > p {
+  display: block;
+}
+
+@media (hover: hover) {
+  .darken:hover > p {
+    display: block;
+  }
 }
 
 .advanced {
