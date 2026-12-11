@@ -26,6 +26,7 @@ import { magnification, motionPlan } from "../scene/motion.ts";
 import { lobe } from "../scene/lobe.ts";
 import { wrapNote } from "../scene/notes.ts";
 import { labelHalfWidth, staggerLabels } from "../scene/labels.ts";
+import { useLabelDrag, within } from "../scene/labelDrag.ts";
 import base from "../Scene.module.css";
 import styles from "./Scene3D.module.css";
 
@@ -101,15 +102,19 @@ const VIEW_BUTTONS_HALF = 68;
 /** Half the width of Sketch | To scale, px (#206). */
 const SCALE_SWITCH_HALF = 62;
 
+/** What the scale bar measures, in a sketch (#222). */
+const SCALE_HINT = "Scale of the light: the beam's width and focus. In Sketch the particle is enlarged and the lens is a symbol.";
+
 /** to scale, an ideal lens (it has no size or distance) is drawn this many half-views upstream: out of the view */
 const IDEAL_LENS_AWAY = 20;
 const FIT: ViewChoice = { name: "fit", tick: 0 };
 
-export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
+export default function Scene3D({ setup, result, selected, onSelect, inset, labels, labelOffsets, onLabelMove, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
+  const drag = useLabelDrag(labelOffsets, onLabelMove);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
   const centre = { x: inset.left + room.width / 2, y: inset.top + room.height / 2 };
@@ -494,7 +499,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         {labels &&
           spots.map(
             (s) =>
-              s.leader && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />,
+              s.leader && !labelOffsets?.[s.part.id] && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />,
           )}
         {enlarged && !plan && <circle className={base.enlarged} cx={P[0]} cy={P[1]} r={particlePx + 4} />}
         <g className={base.corner}>
@@ -532,6 +537,14 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
           {gravity}
         </g>
       </svg>
+
+      {/* what the scale bar measures, as its hover text (#222): the bar is drawn in the SVG, which takes no pointer */}
+      <div
+        className={styles.barHint}
+        data-testid="scale-bar-hint"
+        title={overlays.toScale ? "Scale of the drawing: everything is at its true size, as the bar says." : SCALE_HINT}
+        style={{ left: barRight - bar.px - 4, top: cornerBottom - 40, width: bar.px + 8, height: 40 }}
+      />
 
       {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
       <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: (inset.cornerBottom ?? inset.bottom) + 66 }}>
@@ -592,13 +605,19 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
 
       {labels && (
         <div className={base.labels}>
-          {shownLabels.map(({ s, away, text, x, y }) => {
+          {shownLabels.map(({ s, away, text, x: laidX, y: laidY }) => {
+            // a label dragged by hand stays where it was put, in the room (#222)
+            const at = labelOffsets?.[s.part.id];
+            const x = at ? within(laidX + at.dx, 8, width - 8) : laidX;
+            const y = at ? within(laidY + at.dy, 8, height - 8) : laidY;
             return (
               <button
                 key={s.part.id}
                 type="button"
                 className={base.label}
                 style={{ left: x, top: y }}
+                data-moved={at ? "" : undefined}
+                {...drag(s.part.id)}
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-away={away || undefined}

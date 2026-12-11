@@ -21,6 +21,7 @@ import {
 import { rodRadius, type ViewChoice } from "./scene/space.ts";
 import { lightColor } from "./scene/light.ts";
 import { labelHalfWidth, staggerLabels } from "./scene/labels.ts";
+import { useLabelDrag, within, type LabelOffset, type LabelOffsets } from "./scene/labelDrag.ts";
 import type { Overlays, PatternData, RayData, SliceData } from "./scene3d/Scene3D.tsx";
 import styles from "./Scene.module.css";
 
@@ -34,6 +35,9 @@ export interface SceneProps {
   inset: Box["inset"];
   /** name every part beside it */
   labels: boolean;
+  /** where the labels were dragged to, from where the scene lays them (#222), and a drag moving one */
+  labelOffsets?: LabelOffsets;
+  onLabelMove?(id: string, at: LabelOffset): void;
   grid: boolean;
   /** a small still picture (SceneThumbnail, the preset cards): no scale bar, no axes, nothing to click */
   thumbnail?: boolean;
@@ -102,7 +106,7 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
  * SceneThumbnail.
  */
 export function Scene(props: SceneProps) {
-  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale, view, cornerViews, onView, onThree } = props;
+  const { setup, result, selected, onSelect, inset, labels, labelOffsets, onLabelMove, grid, overlays, field, rays, pattern, onScale, view, cornerViews, onView, onThree } = props;
   const [ref, size] = useSize();
   const [hover, setHover] = useState<PartId | null>(null);
   const [drawn, setDrawn] = useState(false);
@@ -119,6 +123,8 @@ export function Scene(props: SceneProps) {
       selected={selected}
       onSelect={onSelect}
       labels={labels}
+      labelOffsets={labelOffsets}
+      onLabelMove={onLabelMove}
       grid={grid}
       box={{ width: size.width, height: size.height, inset }}
       hover={hover}
@@ -143,6 +149,8 @@ export function Scene(props: SceneProps) {
               onSelect={onSelect}
               inset={inset}
               labels={labels}
+              labelOffsets={labelOffsets}
+              onLabelMove={onLabelMove}
               grid={grid}
               width={size.width}
               height={size.height}
@@ -207,7 +215,8 @@ interface DrawingProps extends Omit<SceneProps, "inset"> {
   setHover(id: PartId | null): void;
 }
 
-function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, fill, hover, setHover }: DrawingProps) {
+function Drawing({ setup, result, selected, onSelect, labels, labelOffsets, onLabelMove, grid, thumbnail, box, fill, hover, setHover }: DrawingProps) {
+  const drag = useLabelDrag(labelOffsets, onLabelMove);
   // ids of this drawing's gradients and clips: a page holds several drawings (the scene, the cards' thumbnails), and
   // url(#id) takes the first in the page, which may be another drawing's or one hidden by CSS
   const uid = `d${useId().replace(/[^A-Za-z0-9]/g, "")}`;
@@ -588,7 +597,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
         {spots.map(
           (s) =>
             labels &&
-            s.leader && (
+            s.leader &&
+            !labelOffsets?.[s.part.id] && (
               <line key={`leader-${s.part.id}`} className={styles.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />
             ),
         )}
@@ -618,15 +628,26 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
           {gravity}
         </g>
       </svg>
+      {!thumbnail && (
+        <div
+          className={styles.barHint}
+          data-testid="scale-bar-hint"
+          title="Scale of the light: the beam's width and focus. In Sketch the particle is enlarged and the lens is a symbol."
+          style={{ left: barRight - bar.px - 4, top: cornerBottom - 40, width: bar.px + 8, height: 40 }}
+        />
+      )}
       {labels && (
         <div className={styles.labels}>
           {placedLabels.map(({ s, x, y }) => {
+            const at = labelOffsets?.[s.part.id];
             return (
               <button
                 key={s.part.id}
                 type="button"
                 className={styles.label}
-                style={{ left: x, top: y }}
+                style={at ? { left: within(x + at.dx, 8, box.width - 8), top: within(y + at.dy, 8, box.height - 8) } : { left: x, top: y }}
+                data-moved={at ? "" : undefined}
+                {...drag(s.part.id)}
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-selected={selected === s.part.id || undefined}

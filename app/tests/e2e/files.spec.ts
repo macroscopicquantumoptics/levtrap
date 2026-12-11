@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PRESETS, presetDetails } from "../../src/screen/presets.ts";
-import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
+import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, showLabels, settled, shot } from "./helpers";
 
 async function fileMenu(page: Page, item: string) {
   await page.getByTestId("file-menu").click();
@@ -70,12 +70,14 @@ test("share, then load the link: the identical setup, in a fresh browser", async
   await expect(other.getByTestId("screen")).toBeVisible();
   await sceneDrawn(other);
   await expect(other.getByTestId("presets")).not.toBeVisible();
+  await showLabels(other, true);
   await expect(partButton(other, "field:0")).toContainText("120 mW");
   await settled(other);
   expect(await frequencies(other)).toEqual(numbers);
   // the setup leaves the address once it has arrived; autosave keeps it from there
   await expect.poll(() => other.evaluate(() => window.location.hash)).toBe("");
   await other.reload();
+  await showLabels(other, true);
   await expect(partButton(other, "field:0")).toContainText("120 mW");
 });
 
