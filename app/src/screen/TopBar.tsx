@@ -62,10 +62,12 @@ export interface TopBarProps {
   /** the camera's view; Fit and Show's Along and Side appear only while the scene is drawn in 3D and there is room (#204) */
   view?: ViewChoice;
   onView?(view: ViewChoice): void;
+  /** open "How levtrap is checked": the papers its numbers are compared with (#224) */
+  onChecks?(): void;
 }
 
 /** The bar along the top (#219): file menu, name, undo · redo; a centred search; Show, Fit, Tutorials, Help and theme. Along and Side are in Show. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView, onChecks }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -336,6 +338,11 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
           </button>
         )}
         <span className={styles.rule} aria-hidden="true" />
+        {onChecks && (
+          <button type="button" className={ui.iconButton} aria-label="How levtrap is checked" title="How levtrap is checked: the papers its numbers are compared with" aria-haspopup="dialog" data-testid="checks-open" onClick={onChecks}>
+            <Icon name="check" />
+          </button>
+        )}
         <Tutorials onTour={onTour} />
         <Help status={status} files={files} />
         <button type="button" className={ui.iconButton} aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} data-testid="theme-toggle" onClick={() => setTheme(next)}>

@@ -909,3 +909,29 @@
     font-size: 0.92em;
   }
 }
+
+/* the setup is a paper's preset (#224): Checked, or Differs; opens how levtrap is checked */
+.check {
+  flex: none;
+  padding: 0 8px;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.check[data-tone="checked"] {
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+  color: var(--ok);
+}
+
+.check[data-tone="differs"] {
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.check:disabled {
+  cursor: default;
+}

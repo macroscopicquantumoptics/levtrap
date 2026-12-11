@@ -18,6 +18,7 @@ import { Menu, MenuItem } from "./ui/Menu.tsx";
 import { scrollToShow } from "./ui/edges.ts";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
+import type { CheckTag } from "./checks.ts";
 import styles from "./Dock.module.css";
 
 export type TabId = "forces" | "potential" | "sweep" | "spread" | "design" | "radiation" | "heating" | "temperature" | "spectrum" | "wavefront" | "stability";
@@ -92,10 +93,13 @@ export interface DockProps {
   name?: string;
   /** Find the limit asked Sweep to start at this input (#200) */
   sweepAsk?: { param: string; tick: number } | null;
+  /** the results' Checked or Differs tag (#224) */
+  check?: CheckTag | null;
+  onChecks?(): void;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null, check = null, onChecks }: DockProps) {
   // tabs that cannot compute for this setup are left out (#221); the one open stays, and its panel says why
   const unavailable = unavailableTabs(setup);
   const { row, more } = plotsRow(TABS.map((t) => t.id), unavailable, tab);
@@ -136,6 +140,8 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         expanded={expanded}
         onToggle={onToggle}
         onSelect={onSelect}
+        check={check}
+        onChecks={onChecks}
         pinned={pinned}
         onPin={onPin}
         onUnpin={onUnpin}

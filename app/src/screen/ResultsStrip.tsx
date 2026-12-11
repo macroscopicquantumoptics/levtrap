@@ -7,6 +7,7 @@ import { solveEstimate } from "../engine/estimate.ts";
 import type { Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
+import type { CheckTag } from "./checks.ts";
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, cornerMeaning, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
 import { useDismiss, useMedia } from "./hooks.ts";
@@ -39,6 +40,10 @@ export interface ResultsStripProps {
   onTemperature?(): void;
   /** the dock is a full-width row (a plot is open): on a desktop the depth and the temperature are columns too (#220) */
   wide?: boolean;
+  /** the setup is an unedited preset whose paper levtrap is compared with (#224): Checked or Differs */
+  check?: CheckTag | null;
+  /** open "How levtrap is checked" */
+  onChecks?(): void;
 }
 
 /** A setup pinned to compare with (#120). */
@@ -71,7 +76,7 @@ const Explain = lazy(() => import("./Explain.tsx"));
  * particle's temperature as rows. A calm verdict is a "Stable" tag in the title row;
  * any other says its sentences under the table. Pin and More numbers are in one menu.
  */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, onTemperature, wide = false }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, onTemperature, wide = false, check = null, onChecks }: ResultsStripProps) {
   const { result, notice } = answer;
   // the particle runs hot from the light it absorbs (#160): a mark beside its temperature, only when it matters
   const th = result?.thermal;
@@ -109,6 +114,11 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             {result?.liquid ? "Stiffness" : "Oscillation frequencies"}
           </span>
           {calm && <Calm v={v} />}
+          {check && (
+            <button type="button" className={`${ui.tag} ${styles.check}`} data-tone={check.tone} title={`${check.title} Click for how levtrap is checked.`} data-testid="results-check" onClick={onChecks} disabled={!onChecks}>
+              {check.text}
+            </button>
+          )}
           {/* the engine failed (#221): a red tag, the whole message its hover text; a working engine shows nothing */}
           {status?.state === "failed" && (
             <span className={styles.engineFailed} role="alert" title={`The engine did not start: ${status.error}`} data-testid="engine-failed">
