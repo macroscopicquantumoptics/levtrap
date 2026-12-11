@@ -6,7 +6,7 @@
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
-import { lightPercent, shownFrequency } from "./answer.ts";
+import { lightPercent, restsSentence, shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
 import type { FormulaId } from "./formulas.ts";
 import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
@@ -19,6 +19,8 @@ export interface Explanation {
    * explanation opens with it, before the formula (#113).
    */
   meaning: string;
+  /** a plain sentence after the meaning, in words (#220: where the particle rests, under More numbers → Position) */
+  where?: string;
   /** the value as shown, with its unit; subscripts written k_{B}T (lib/notation.ts) */
   value: string;
   /** the pinned setup's value and how this one changed from it (#120, compare.ts) */
@@ -127,26 +129,30 @@ const percent = (share: number) => (share < 1e-3 ? "< 0.1" : formatNumber(100 * 
 export const frequencyMeaning = (axis: string) =>
   `How many times a second the particle swings back and forth along ${["x", "y", "z"].includes(axis) ? axis : "one of its three directions of swing"}.`;
 
-/** What a corner frequency means (#144): the explanation's first sentence and the strip's hover text in a liquid. */
+/** What a corner frequency means (#144): the hover text of the corner frequency under each stiffness in a liquid (#220). */
 export const cornerMeaning = (axis: string) =>
   `How fast the particle drifts back along ${["x", "y", "z"].includes(axis) ? axis : "one of its axes"} after the liquid's jostling pushes it away: above this frequency its jiggling fades.`;
 
-/** One mode's corner frequency and stiffness in a liquid (#144): the strip's headline there. */
+/** What a stiffness means (#220): the explanation's first sentence and the strip's hover text in a liquid. */
+export const stiffnessMeaning = (axis: string) =>
+  `How firmly the trap pulls the particle back along ${["x", "y", "z"].includes(axis) ? axis : "one of its axes"}: the force for each nanometre it is pushed away.`;
+
+/** One mode's stiffness and corner frequency in a liquid (#144): the strip's headline there, the stiffness first (#220). */
 export function explainLiquidStiffness(result: Result, index: number): Explanation {
   const block = result.liquid!;
   const m = block.modes[index];
-  const value = formatSI(m.corner_frequency, "Hz");
+  const fc = formatSI(m.corner_frequency, "Hz");
   const kappa = `${formatNumber(m.stiffness_pN_per_nm, 3)} pN/nm`;
   const where = block.liquid === "other" ? "the liquid" : block.liquid;
   return {
-    title: `Corner frequency along ${m.name}, in ${where}`,
-    meaning: cornerMeaning(m.name),
-    value,
-    copy: m.corner_frequency == null ? "" : `${m.corner_frequency} Hz`,
+    title: `Stiffness along ${m.name}, in ${where}`,
+    meaning: stiffnessMeaning(m.name),
+    value: kappa,
+    copy: m.stiffness == null ? "" : `${m.stiffness} N/m`,
     formula: "corner-frequency",
     inputs: [
-      { symbol: String.raw`f_{c,${m.name}}`, value, note: "corner frequency: where the position spectrum falls to half" },
       { symbol: String.raw`\kappa_${m.name}`, value: `${kappa} (${formatSI(m.stiffness, "N/m")})`, note: "the trap's stiffness, from the force around the equilibrium" },
+      { symbol: String.raw`f_{c,${m.name}}`, value: fc, note: "corner frequency: where the position spectrum falls to half" },
       { symbol: String.raw`\gamma_\mathrm{s}`, value: `${formatSci(block.drag, 3)} kg/s`, note: "Stokes drag 6πηR" },
       { symbol: String.raw`\eta`, value: `${formatNumber(block.viscosity * 1e3, 3)} mPa s`, note: block.liquid === "other" ? "the liquid's viscosity" : `${block.liquid}'s viscosity at the temperature set` },
       { symbol: String.raw`\sqrt{\langle x^2 \rangle}`, value: formatSI(m.rms, "m"), note: "the thermal spread of the position, √(k_BT/κ)" },
@@ -324,6 +330,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       explain: () => ({
         title: "Equilibrium position",
         meaning: "Where the particle comes to rest: the point where all the forces on it cancel out.",
+        where: restsSentence(result, setup) ?? undefined,
         value,
         copy: copyTriple(eq, "m"),
         formula: "equilibrium",

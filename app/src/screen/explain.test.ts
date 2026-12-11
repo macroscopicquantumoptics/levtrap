@@ -232,13 +232,13 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   const ids = secondaryNumbers(r, setup).map((s) => s.id);
   for (const id of ["drag", "spread", "undamped"]) assert.ok(ids.includes(id), id);
   for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]) assert.ok(!ids.includes(id), id);
-  // the corner frequency f_c = κ / (2π · 6πηR), the strip's headline in a liquid, with κ in pN/nm beside it
+  // the stiffness κ in pN/nm heads the strip in a liquid (#220), with the corner frequency f_c = κ / (2π · 6πηR) under it
   const e = explainLiquidStiffness(r, 0);
   const m = r.liquid!.modes[0];
   assert.equal(e.formula, "corner-frequency");
-  assert.match(e.value, /Hz$/);
-  assert.match(e.title, /^Corner frequency along x, in water$/);
-  assert.ok(e.inputs.some((i) => /pN\/nm/.test(i.value)));
+  assert.match(e.value, /pN\/nm$/);
+  assert.match(e.title, /^Stiffness along x, in water$/);
+  assert.ok(e.inputs.some((i) => /Hz$/.test(i.value)));
   const drag = 6 * Math.PI * r.liquid!.viscosity * setup.particle.radius;
   assert.ok(Math.abs(m.corner_frequency! - m.stiffness! / (2 * Math.PI * drag)) < 1e-6 * m.corner_frequency!, "recorded to 7 digits");
   assert.ok(m.quality! < 0.5, "overdamped");
