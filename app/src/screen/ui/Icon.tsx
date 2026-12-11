@@ -36,6 +36,7 @@ export type IconName =
   | "spectrum"
   | "wavefront"
   | "stability"
+  | "thermometer"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -77,6 +78,7 @@ const PATHS: Record<IconName, string> = {
   spectrum: "M1.5 13.5h13M2 12.5c2.5 0 3.5-.5 4.5-3S7.5 3 8 3s.5 4 1.5 6.5 2 3 4.5 3",
   wavefront: "M4 2.5c2 2 2 9 0 11M8 2.5c2 2 2 9 0 11M12 2.5c2 2 2 9 0 11",
   stability: "M2 13.5 8 2.5l6 11ZM8 6.5v3.5M8 11.8v.2",
+  thermometer: "M6.5 9.3V3.5a1.5 1.5 0 0 1 3 0v5.8a2.8 2.8 0 1 1-3 0ZM8 6v5",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   // a light wave going right, not two crossing lines: those read as close or error (#203)
   beam: "M1.5 8c1.1-2.4 2.2-2.4 3.3 0s2.2 2.4 3.3 0 2.2-2.4 3.3 0M11.2 5.2 14.5 8l-3.3 2.8",

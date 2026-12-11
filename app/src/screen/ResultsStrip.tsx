@@ -7,11 +7,12 @@ import type { Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
-import { DEPTH_MEANING, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, stiffnessMeaning, type Explanation } from "./explain.ts";
+import { DEPTH_MEANING, cornerMeaning, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
-import { spreadWords } from "./plots/spread.ts";
+import { spreadRange } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
+import { HOT_RISE, temperatureTone } from "./plots/temperature.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./ResultsStrip.module.css";
@@ -32,6 +33,8 @@ export interface ResultsStripProps {
   onUnpin?(): void;
   /** the answer shown is the one saved with this setup on the last visit (#120): its tooltip */
   saved?: string | null;
+  /** open the Temperature tab: the badge that says the particle runs hot (#160) */
+  onTemperature?(): void;
 }
 
 /** A setup pinned to compare with (#120). */
@@ -57,8 +60,11 @@ const AXES = ["x", "y", "z"];
 const Explain = lazy(() => import("./Explain.tsx"));
 
 /** The answer, always on screen: three frequencies, the depth, and the verdict as a sentence. */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, onTemperature }: ResultsStripProps) {
   const { result, notice } = answer;
+  // the particle runs hot from the light it absorbs (#160): a badge, only when it matters
+  const th = result?.thermal;
+  const hot = th && th.rise >= HOT_RISE ? th : null;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
   const names = result?.modes.length === 3 ? result.modes.map((m) => m.name) : AXES;
@@ -71,7 +77,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   const rowChange = pinnedRows ? rowChanges(rows, pinnedRows) : null;
   // each frequency's range once "How sure?" has run for this setup (#159)
   const spread = useSpread(setup);
-  const range = (key: string) => (spread && !pending ? spreadWords(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
+  const range = (key: string) => (spread && !pending ? spreadRange(spread, key, (v) => formatSI(v, "Hz", 3)) : null);
   const pinnedValue = (id: string) => (pinnedRows ? (pinnedRows.find((r) => r.id === id)?.value ?? "—") : undefined);
 
   return (
@@ -79,25 +85,25 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       {pinned && <CompareBar pinned={pinned} setup={setup} result={result} onPin={onPin} />}
       <div className={styles.numbers}>
         {result?.liquid &&
-          // in a liquid the motion is overdamped (#144): the stiffness and the corner frequency are what is measured
+          // in a liquid the motion is overdamped (#144): the corner frequency is what is measured, with the stiffness beside it
           names.map((name, i) => {
             const m = result.liquid!.modes[i];
-            const fc = siParts(m?.corner_frequency, "Hz");
+            const fc = siParts(result.stable ? m?.corner_frequency : null, "Hz");
             return (
               <Figure
                 key={name}
-                id={`stiffness-${name}`}
+                id={`corner-${name}`}
                 label={
                   <>
                     <span className={styles.key} data-axis={name} aria-hidden="true" />
-                    <i>κ</i>
-                    <sub>{name}</sub>
+                    <i>f</i>
+                    <sub>c,{name}</sub>
                   </>
                 }
-                value={result.stable ? formatNumber(m?.stiffness_pN_per_nm, 3) : "—"}
-                unit="pN/nm"
-                also={result.stable && fc.value !== "—" ? `corner ${fc.value} ${fc.unit}` : undefined}
-                meaning={stiffnessMeaning(name)}
+                value={fc.value}
+                unit={fc.unit}
+                also={result.stable && m?.stiffness_pN_per_nm != null ? `κ ${formatNumber(m.stiffness_pN_per_nm, 3)} pN/nm` : undefined}
+                meaning={cornerMeaning(name)}
                 open={open === name}
                 onOpen={(o) => setOpen(o ? name : null)}
                 explain={result.stable && m?.stiffness ? () => explainLiquidStiffness(result, i) : null}
@@ -121,7 +127,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
               value={f.value}
               unit={f.unit}
               meaning={frequencyMeaning(name)}
-              also={(mode && range(`f_${mode.name}`)) ?? undefined}
+              range={(mode && range(`f_${mode.name}`)) ?? undefined}
               change={head?.frequencies[i]}
               open={open === name}
               onOpen={(o) => setOpen(o ? name : null)}
@@ -165,6 +171,19 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
       />
 
       <div className={styles.side}>
+        {hot && (
+          <button
+            type="button"
+            className={styles.hot}
+            data-tone={temperatureTone(hot)}
+            data-testid="hot"
+            title={`The light it absorbs makes the particle at least ${formatNumber(hot.temperature, 4, true)} K${hot.limit ? `; it ${hot.limit.what} at ${formatNumber(hot.limit.temperature, 4, true)} K` : ""}. Click for its temperature against the pressure.`}
+            onClick={onTemperature}
+            disabled={!onTemperature}
+          >
+            <Icon name="thermometer" size={14} />≥ {formatNumber(hot.temperature, 3, true)} K
+          </button>
+        )}
         {/* Pin and Unpin: one button in one place (#201) */}
         {pinned && onUnpin ? (
           <button type="button" className={`${ui.button} ${styles.pin}`} data-testid="unpin" aria-pressed="true" aria-label="Unpin" title="Stop comparing with the pinned setup" onClick={onUnpin}>
@@ -370,6 +389,8 @@ interface FigureProps {
   unit: ReactNode;
   /** the same value in another unit, shown small beside it */
   also?: string;
+  /** the range "How sure?" found (#159), on a line of its own under the value so the strip keeps its width (#215) */
+  range?: { range: string; from: string };
   /** what it means, in one plain sentence: the hover text, and the explanation's first sentence (#113) */
   meaning: string;
   /** where the value sits on a scale, beside the label (the depth's weak · solid · very deep, #202) */
@@ -386,7 +407,7 @@ interface FigureProps {
  * One headline number. Hover it for what it means (its title, which is also
  * its accessible description); click it for the formula, the inputs and the model.
  */
-function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOpen, explain }: FigureProps) {
+function Figure({ id, label, value, unit, also, range, meaning, tag, change, open, onOpen, explain }: FigureProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const close = useCallback(() => onOpen(false), [onOpen]);
   useDismiss(node, open, close);
@@ -421,6 +442,11 @@ function Figure({ id, label, value, unit, also, meaning, tag, change, open, onOp
             </span>
           )}
         </span>
+        {range && (
+          <span className={styles.range} data-testid={`${id}-range`} title={`${range.range}, moved most by ${range.from} (How sure?)`}>
+            {range.range}
+          </span>
+        )}
         {change && !(change.same && value === "—") && <ChangeNote change={change} id={id} />}
       </button>
       {open && explain && <Popover explain={explain} anchor={node} onClose={close} />}

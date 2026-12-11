@@ -440,8 +440,9 @@ On a wide screen the drawer's top edge is a handle (#199): drag it, or focus
 it and press Up or Down (Home and End for the least and the most), to make
 the plots taller or shorter. Double-clicking it, or the button above Close,
 gives the plots all the room the scene can spare and then puts them back.
-The scene always keeps 220 px above the dock, and the drawer is never less
-than 160 px. The height is remembered in this browser (`levtrap.drawer`). A
+The scene always keeps 240 px above the dock, and the drawer is never less
+than 160 px; opening More with the drawer open shrinks the drawer, and More's
+numbers scroll in their own box, before the scene gives up any of that room. The height is remembered in this browser (`levtrap.drawer`). A
 phone keeps the fixed drawer for now. `src/screen/drawerSize.ts`.
 It still opens, to say the same.
 

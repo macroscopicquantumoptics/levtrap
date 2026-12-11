@@ -25,7 +25,8 @@ import { Plot, type PlotSeries, type Tone } from "./Plot.tsx";
 import { PolarPlot } from "./PolarPlot.tsx";
 import { spectrum } from "./spectrum.ts";
 import { waveRange, wavefrontPixels, weightedRms } from "./wavefront.ts";
-import { LIQUID_HEATING, LIQUID_SPECTRUM, radiationUnavailable } from "./availability.ts";
+import { LIQUID_HEATING, LIQUID_SPECTRUM, LIQUID_TEMPERATURE, radiationUnavailable } from "./availability.ts";
+import { temperatureCurve } from "./temperature.ts";
 import {
   defaultRange,
   followFrom,
@@ -221,6 +222,41 @@ export function HeatingTab({ setup, result, source }: ResultTabProps) {
           .filter((m) => m.crossover != null)
           .map((m) => ({ x: m.crossover!, y: 2 * m.recoil, tone: tone(m.name), label: `along ${m.name}: recoil exceeds gas heating below ${pressureText(m.crossover!)}` }))}
         controls={toggle}
+        source={source}
+      />
+    </div>
+  );
+}
+
+/**
+ * The particle's temperature against the pressure (#160): how hot the light
+ * it absorbs makes it, the material's limit across the plot, and the
+ * pressures below which it is passed shaded. The curve is the engine's
+ * (levtrap.thermal); it is a lower bound.
+ */
+export function TemperatureTab({ setup, result, source }: ResultTabProps) {
+  if (!result) return <Note title="Temperature">The particle&apos;s temperature appears here once the trap is computed.</Note>;
+  const th = result.thermal;
+  if (!th) return <Note title="Temperature">{result.liquid ? LIQUID_TEMPERATURE : "The particle heats up from the light it absorbs. This trap has no light."}</Note>;
+  const env = environmentOf(setup);
+  const c = temperatureCurve(th, env.pressure);
+  const series: PlotSeries[] = [
+    { id: "temperature", label: "particle temperature, at least", tone: "light", points: c.points },
+    ...(c.limit ? [{ id: "limit", label: `where it ${c.limit.what}`, tone: "ink" as Tone, dashed: true, points: c.limit.points }] : []),
+  ];
+  const lo = c.points[0][0];
+  return (
+    <div className={styles.tab} data-testid="temperature">
+      <Plot
+        id="temperature"
+        title={`Particle temperature against the pressure of ${subscript(env.gas)} at ${formatNumber(env.temperature, 3, true)} K: a lower bound. ${c.sentence}`}
+        x={{ label: "Pressure", unit: "Pa", log: true, display: { unit: "mbar", factor: 100 } }}
+        y={{ label: "Temperature", unit: "", display: { unit: "K", factor: 1 } }}
+        series={series}
+        fitTo={["temperature", ...(c.limit ? ["limit"] : [])]}
+        dashed={c.limit ? `where it ${c.limit.what}` : undefined}
+        markers={[{ x: c.now, label: `now: ${pressureText(c.now)}` }]}
+        bands={c.limit?.below != null ? [{ from: lo, to: c.limit.below, label: `it ${c.limit.what}` }] : []}
         source={source}
       />
     </div>
@@ -875,7 +911,8 @@ export function SweepTab({ setup, engine, name = "This setup", initialParam }: T
         markers={[
           // where the trap starts or stops holding, with its value (#199)
           ...stabilityEdges(done, run.results.map((r) => (r ? r.stable : null))).map((e) => ({ x: e.x, label: edgeText(e, swept) })),
-          ...jumpsAt(done, run.results).map((x) => ({ x, label: "jump" })),
+          // one label for the jumps, on the first; the others are lines alone, so the labels do not crowd (#216)
+          ...jumpsAt(done, run.results).map((x, i, all) => ({ x, label: i ? "" : all.length > 1 ? `${all.length} jumps` : "jump" })),
         ]}
         source={sweepSource}
       />
@@ -896,7 +933,7 @@ export function SweepTab({ setup, engine, name = "This setup", initialParam }: T
           Some values could not be computed: {run.error}
         </p>
       )}
-      <div className={styles.tab}>{plot}</div>
+      <div className={`${styles.tab} ${styles.sweepPlot}`}>{plot}</div>
       {run && run.results.length > 0 && !missing.length && !(outputId === INFORMATION.id && noPattern) && (
         <SweepTable run={run} output={output} setup={setup} param={params.find((p) => p.id === run.param) ?? param} source={sourceOf({ result: run.results.find((r) => r) ?? null, origin: "engine", notice: null, computed: run.computed }, engine().status)} />
       )}

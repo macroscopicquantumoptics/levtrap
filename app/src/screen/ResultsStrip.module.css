@@ -140,6 +140,15 @@
   font-size: 11.5px;
 }
 
+/* the range How sure? found (#215): small, under the value, never wider than the number above it needs */
+.range {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .unit sub {
   font-size: 9.5px;
 }
@@ -274,6 +283,35 @@
 .number .change[data-dir="down"]::before {
   content: "▼ ";
   font-size: 0.8em;
+}
+
+/* the particle runs hot (#160): a badge that opens the Temperature tab */
+.hot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hot[data-tone="warn"] {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.hot[data-tone="danger"] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
 }
 
 /* Pin to compare / Unpin: one button, outlined so it reads as an action (#201) */
@@ -438,6 +476,14 @@
   padding: 11px 16px 10px;
   border-top: 1px solid var(--border);
   transition: opacity 150ms;
+}
+
+/* on a desktop More's numbers scroll in their own box rather than take the scene's room (#217) */
+@media (min-width: 721px) {
+  .secondary {
+    max-height: 30dvh;
+    overflow-y: auto;
+  }
 }
 
 .pair {

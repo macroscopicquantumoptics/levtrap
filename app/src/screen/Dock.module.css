@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 /* ---- tabs row -------------------------------------------------------------- */
@@ -144,7 +145,9 @@
 
 .drawer {
   position: relative;
-  flex: none;
+  /* shrinks, down to a plot's worth, when More's numbers and the drawer would squeeze the scene (#217) */
+  flex: 0 1 auto;
+  min-height: 160px;
   /* a resize follows the pointer at once: no transition, not even the reduced-motion rule's 0.01 ms one
      (globals.css), which with the default transition-property "all" held a new height back (#199) */
   transition-property: none;
