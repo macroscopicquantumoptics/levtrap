@@ -1,6 +1,6 @@
 /** #52, #108: the WS2 bottle-beam dark trap, the setup of a verified paper. */
 import { expect, test } from "@playwright/test";
-import { open, partButton, settled, shot, fromStripMenu } from "./helpers";
+import { open, partButton, settled, shot, fromStripMenu, showLabels } from "./helpers";
 
 test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dark trap", async ({ page }) => {
   await open(page, "preset=tweezer");
@@ -21,6 +21,7 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
   await expect(page.getByTestId("verdict")).toContainText("It is a dark trap: the particle sits where the light is");
   // where it rests is under More numbers → Position, not in the verdict (#220)
   await expect(page.getByTestId("verdict")).not.toContainText("downstream of the focus");
+  await showLabels(page);
   await expect(partButton(page, "field:1")).toContainText("LG");
   await shot(page, "scene-ws2-desktop-light");
 });

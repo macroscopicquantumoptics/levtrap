@@ -1,10 +1,12 @@
 /** E1 (issue #23): a beam focused by a real lens, the Thorlabs 354330-C. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu } from "./helpers";
+import { open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu, showLabels } from "./helpers";
 
 async function toAsphere(page: Page) {
   await open(page, "preset=tweezer");
+  // the labels say what the lens became (off by default, #222)
+  await showLabels(page);
   await selectPart(page, "lens:0");
   await page.getByTestId("field-lens0-kind").selectOption("asphere");
   await settled(page);

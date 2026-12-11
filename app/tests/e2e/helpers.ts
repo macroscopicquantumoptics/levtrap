@@ -44,31 +44,75 @@ export async function partAt(page: Page, id: string): Promise<{ x: number; y: nu
   return { x: box.x + Number(await li.getAttribute("data-x")), y: box.y + Number(await li.getAttribute("data-y")) };
 }
 
-/** Click a part where it is drawn (not on its label). */
+/** Click a part where it is drawn (not on its label), once the camera has settled. */
 export async function clickInScene(page: Page, id: string) {
-  const { x, y } = await partAt(page, id);
-  await page.mouse.click(x, y);
+  await expect(drawnPart(page, id)).toHaveCount(1);
+  // the anchors follow the camera: wait until two reads a few frames apart agree
+  let at = await partAt(page, id);
+  await expect
+    .poll(async () => {
+      await rendered(page);
+      const now = await partAt(page, id);
+      const still = Math.hypot(now.x - at.x, now.y - at.y) < 0.5;
+      at = now;
+      return still;
+    })
+    .toBe(true);
+  await page.mouse.click(at.x, at.y);
 }
 
 /** The parts drawn in the scene. */
 export const drawnPart = (page: Page, id: string) => page.getByTestId("scene-anchors").locator(`li[data-part="${id}"]`);
 
 /**
- * Select a part the way a user would: its label in the drawing on a wide
- * screen, its chip under the results on a narrow one.
+ * Select a part the way a user would: on a wide screen by clicking it in the
+ * drawing (the labels are off by default, #222), or its label when they are
+ * on; the environment, which is not drawn, by its button. On a narrow screen,
+ * its chip under the results.
  */
 export async function selectPart(page: Page, id: string) {
   const label = page.getByTestId("scene").locator(`button[data-part="${id}"]`);
   const chip = page.getByTestId("parts").locator(`button[data-part="${id}"]`);
-  // the scene's labels come a moment after the scene is drawn: wait for either, not just a count
-  await expect(label.or(chip).first()).toBeVisible();
-  await (label.or(chip).first()).click();
+  const environment = page.getByTestId("environment-button");
+  if (await label.or(chip).count()) await label.or(chip).first().click();
+  else if (id === "environment" && (await environment.count())) await environment.click();
+  else {
+    await clickInScene(page, id);
+    // beams on one axis are drawn on top of each other: the click cannot tell them apart, a label can
+    const inspector = page.getByTestId("inspector");
+    await expect(inspector).toHaveCount(1, { timeout: 5_000 }).catch(() => {});
+    if (!(await inspector.count()) || (await inspector.getAttribute("data-part")) !== id) {
+      await showLabels(page);
+      await label.click();
+      await hideLabels(page);
+    }
+  }
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", id);
 }
 
-/** The label of a part: in the drawing on a wide screen, the chip under the results on a narrow one. */
+/**
+ * A part's label (with Show → Labels on, #222: they are off by default) in the drawing on a wide screen,
+ * the chip under the results on a narrow one.
+ */
 export function partButton(page: Page, id: string) {
   return page.locator(`[data-testid="scene"] button[data-part="${id}"], [data-testid="parts"] button[data-part="${id}"]`).first();
+}
+
+/** Show → Labels off again. */
+async function hideLabels(page: Page) {
+  await page.getByTestId("show-menu").click();
+  await page.getByTestId("show-labels").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(0);
+}
+
+/** Show → Labels: name every part in the drawing (off by default since #222). */
+export async function showLabels(page: Page) {
+  await page.getByTestId("show-menu").click();
+  await expect(page.getByTestId("show-labels")).toHaveAttribute("aria-checked", "false");
+  await page.getByTestId("show-labels").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("scene").locator("button[data-part]").first()).toBeVisible();
 }
 
 /** Screenshots go to the (untracked) test output; `npm run shots` copies them to design/ for review. */

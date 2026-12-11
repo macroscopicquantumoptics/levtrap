@@ -1,6 +1,6 @@
 /** Design: type the trap you want, and levtrap finds the inputs that give it. */
 import { expect, test } from "@playwright/test";
-import { open, partButton, settled, shot, openPlot } from "./helpers";
+import { open, partButton, settled, shot, openPlot, showLabels } from "./helpers";
 
 test("the power that makes f_z 110 kHz is found, and applied", async ({ page }) => {
   test.setTimeout(240_000);
@@ -22,6 +22,7 @@ test("the power that makes f_z 110 kHz is found, and applied", async ({ page }) 
   await shot(page, "design-desktop-light");
   await page.getByTestId("design-apply").click();
   await settled(page);
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText(`${Math.round(mW)} mW`);
 });
 

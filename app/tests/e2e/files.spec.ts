@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PRESETS, presetDetails } from "../../src/screen/presets.ts";
-import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
+import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, settled, shot, showLabels } from "./helpers";
 
 async function fileMenu(page: Page, item: string) {
   await page.getByTestId("file-menu").click();
@@ -35,6 +35,7 @@ test("save, then open: the identical setup, and the same numbers", async ({ page
 
   // somewhere else entirely, then open the file
   await open(page, "preset=paul-ring");
+  await showLabels(page);
   await page.getByTestId("file-input").setInputFiles({ name: file.name, mimeType: "application/json", buffer: file.data });
   await expect(page.getByTestId("file-opened")).toContainText(`Opened ${file.name}.`);
   await expect(partButton(page, "field:0")).toContainText("120 mW");
@@ -70,12 +71,15 @@ test("share, then load the link: the identical setup, in a fresh browser", async
   await expect(other.getByTestId("screen")).toBeVisible();
   await sceneDrawn(other);
   await expect(other.getByTestId("presets")).not.toBeVisible();
+  await showLabels(other);
   await expect(partButton(other, "field:0")).toContainText("120 mW");
   await settled(other);
   expect(await frequencies(other)).toEqual(numbers);
   // the setup leaves the address once it has arrived; autosave keeps it from there
   await expect.poll(() => other.evaluate(() => window.location.hash)).toBe("");
   await other.reload();
+  await sceneDrawn(other);
+  await showLabels(other);
   await expect(partButton(other, "field:0")).toContainText("120 mW");
 });
 

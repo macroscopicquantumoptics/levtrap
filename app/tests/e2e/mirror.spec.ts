@@ -1,10 +1,12 @@
 /** E3 (issue #25): a beam focused by a parabolic mirror. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom, fromStripMenu, showLabels } from "./helpers";
 
 async function toMirror(page: Page) {
   await open(page, "preset=tweezer");
+  // the labels say what the lens became (off by default, #222)
+  await showLabels(page);
   await selectPart(page, "lens:0");
   await page.getByTestId("field-lens0-kind").selectOption("parabolic_mirror");
   await settled(page);

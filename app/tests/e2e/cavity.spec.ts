@@ -4,7 +4,7 @@
  * inspector, and its numbers (coupling, cooling, occupation) come under More.
  */
 import { expect, test } from "@playwright/test";
-import { drawnPart, open, setField, settled, shot, fromStripMenu } from "./helpers";
+import { drawnPart, open, setField, settled, shot, fromStripMenu, selectPart } from "./helpers";
 
 test("a cavity cools the tweezer's motion, and heats it above its resonance", async ({ page }) => {
   test.setTimeout(180_000);
@@ -46,7 +46,7 @@ test("removing the beam takes its cavity with it", async ({ page }) => {
   await page.getByTestId("add-field").click();
   await expect(page.getByTestId("add-cavity")).toBeDisabled();
   await page.keyboard.press("Escape");
-  await page.getByTestId("scene").locator('button[data-part="field:0"]').first().click();
+  await selectPart(page, "field:0");
   await page.getByTestId("remove-field").click();
   await expect(drawnPart(page, "field:1")).toHaveCount(0);
   await page.getByTestId("add-field").click();

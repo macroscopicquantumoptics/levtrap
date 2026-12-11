@@ -45,8 +45,10 @@ for (const v of VARIANTS) {
       await page.getByTestId("preset-tweezer").click();
       await expect(page.getByTestId("presets")).toBeHidden();
 
-      // the answer needs no click: the beam says 200 mW and the strip gives the frequencies
-      await expect(partButton(page, "field:0")).toContainText("200 mW");
+      // the answer needs no click: the strip gives the frequencies. On a phone the beam's chip says 200 mW;
+      // on a desktop the drawing has no labels until Show → Labels (#222)
+      if (v.view === "phone") await expect(partButton(page, "field:0")).toContainText("200 mW");
+      else await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(0);
       expect(await frequencies(page)).toEqual(TWEEZER);
       await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
       await expectNoSidewaysScroll(page);
@@ -125,7 +127,7 @@ for (const v of VARIANTS) {
       await expect(page.getByTestId("presets")).toBeHidden();
 
       // the answer is on screen: the trap runs at 5 kHz and the verdict is a sentence
-      await expect(partButton(page, "field:0")).toContainText("5 kHz");
+      if (v.view === "phone") await expect(partButton(page, "field:0")).toContainText("5 kHz");
       const verdict = page.getByTestId("verdict");
       // a calm verdict: "Stable" with its sentence as the hover text; where it rests is under More numbers (#220)
       await expect(verdict).toHaveAttribute("title", "Stable trap. Mathieu q = 0.32 on x and y.");

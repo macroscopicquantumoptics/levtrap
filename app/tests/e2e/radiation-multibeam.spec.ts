@@ -1,7 +1,7 @@
 /** #76: counter-propagating beams have a radiation pattern: the Radiation tab and the scene's lobe. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, open, partButton, shot, type Scheme, openPlot } from "./helpers";
+import { collectErrors, open, shot, type Scheme, openPlot, selectPart } from "./helpers";
 
 async function saved(page: Page, item: string) {
   await page.getByTestId("file-menu").click();
@@ -49,7 +49,7 @@ test("counter-propagating beams: the scene draws the pattern lobe", async ({ pag
   test.setTimeout(180_000);
   const errors = collectErrors(page);
   await open(page, "preset=counter");
-  await partButton(page, "particle").click();
+  await selectPart(page, "particle");
   await page.getByTestId("particle-show-pattern").check();
   await expect(page.getByTestId("pattern-note")).toContainText("Radiation pattern: scattered power per solid angle, peak", { timeout: 90_000 });
   await shot(page, "radiation-counter-lobe-desktop-light");

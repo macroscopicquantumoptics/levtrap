@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View, openPlot } from "./helpers";
+import { open, partAt, partButton, selectPart, setField, settled, shot, type Scheme, type View, openPlot, showLabels } from "./helpers";
 import { PRESETS } from "../../src/screen/presets.ts";
 
 /** px per metre of the scene as drawn, and the scene's size. */
@@ -21,6 +21,7 @@ async function sceneScale(page: Page) {
 
 test("1: the particle's label says r for the radius, and the diameter sits under the radius", async ({ page }) => {
   await open(page, "preset=tweezer");
+  await showLabels(page);
   await expect(partButton(page, "particle")).toContainText("SiO₂ · r 100 nm");
   await selectPart(page, "particle");
   // in view without opening Advanced, linked to the radius: "200 nm spheres" are typed here

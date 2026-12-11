@@ -1,6 +1,6 @@
 /** #81: UI polish found while building multi-beam traps. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { open, selectPart, shot, VIEWS, type Scheme, openPlot } from "./helpers";
+import { open, selectPart, shot, VIEWS, type Scheme, openPlot, showLabels } from "./helpers";
 
 type Rect = { x: number; y: number; width: number; height: number };
 
@@ -28,6 +28,8 @@ const sceneLabels = (page: Page) => page.getByTestId("scene").locator("button[da
 for (const scheme of ["light", "dark"] as Scheme[]) {
   test(`two coherent beams on one axis: every scene label readable (${scheme})`, async ({ page }) => {
     await open(page, "preset=ws2-bottle", "desktop", scheme);
+    // the labels are off by default (#222): Show → Labels
+    await showLabels(page);
     await expect(page.getByTestId("scene").locator('button[data-part="field:1"]')).toBeVisible();
     expect(await expectNoOverlap(sceneLabels(page))).toBeGreaterThanOrEqual(4);
     await shot(page, `ui-polish-labels-desktop-${scheme}`);

@@ -1,6 +1,6 @@
 /** The 3D scene (D3, issue #19): every trap drawn, to scale, clickable. */
 import { expect, test, type Page } from "@playwright/test";
-import { clickInScene, collectErrors, drawnPart, open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, type Scheme } from "./helpers";
+import { clickInScene, collectErrors, drawnPart, open, partAt, partButton, selectPart, setField, settled, shot, lookFrom, type Scheme, showLabels } from "./helpers";
 
 /** A tweezer inside a linear Paul trap, built the way a user would. */
 async function hybrid(page: Page) {
@@ -144,10 +144,8 @@ test("a drag turns the view and selects nothing", async ({ page }) => {
 });
 
 test("hover names the thing when the labels are hidden", async ({ page }) => {
+  // hidden by default (#222)
   await open(page, "preset=tweezer");
-  await page.getByTestId("show-menu").click();
-  await page.getByTestId("show-labels").click();
-  await page.keyboard.press("Escape");
   const at = await partAt(page, "particle");
   await page.mouse.move(at.x, at.y);
   await expect(page.getByTestId("scene-tip")).toHaveText("Particle");
@@ -158,6 +156,7 @@ test("hover names the thing when the labels are hidden", async ({ page }) => {
 
 test("a particle too small to see is enlarged, and Sketch | To scale draws it to scale, with a ring where it is (#206)", async ({ page }) => {
   await open(page, "preset=paul-linear");
+  await showLabels(page);
   await expect(partButton(page, "particle")).toContainText("enlarged");
   const sketch = page.getByTestId("scale-sketch");
   const toScale = page.getByTestId("scale-true");
@@ -182,6 +181,7 @@ test("a particle too small to see is enlarged, and Sketch | To scale draws it to
 
 test("to scale, the ideal lens's symbol is left out and its label waits at the edge", async ({ page }) => {
   await open(page, "preset=tweezer");
+  await showLabels(page);
   await expect(page.getByTestId("scale-sketch")).toHaveAttribute("title", /lens is a symbol/);
   await expect(partButton(page, "lens:0")).not.toHaveAttribute("data-away", "true");
   await page.getByTestId("scale-true").click();
@@ -215,7 +215,7 @@ test("Play moves the particle in the trap, with a trail, and says how much it is
 test("the particle's inspector shows its radiation pattern in the scene", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page, "preset=tweezer");
-  await partButton(page, "particle").click();
+  await selectPart(page, "particle");
   await expect(page.getByTestId("particle-views")).toBeVisible();
   await page.getByTestId("particle-show-pattern").check();
   const note = page.getByTestId("pattern-note");

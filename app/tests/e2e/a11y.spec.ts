@@ -4,14 +4,14 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, partButton, settled, shot, type Scheme, openPlot } from "./helpers";
+import { expectNoSidewaysScroll, open, settled, shot, type Scheme, openPlot, selectPart } from "./helpers";
 
 const STATES: [string, string, (page: Page) => Promise<void>][] = [
   ["start window", "", async (page) => void (await expect(page.getByTestId("presets")).toBeVisible())],
   ["editor", "preset=tweezer", async (page) => settled(page)],
   ["editor, particle selected", "preset=tweezer", async (page) => {
     await settled(page);
-    await partButton(page, "particle").click();
+    await selectPart(page, "particle");
   }],
   ["help", "preset=tweezer", async (page) => {
     await page.getByTestId("help").click();

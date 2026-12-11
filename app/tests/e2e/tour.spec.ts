@@ -5,7 +5,7 @@
  * docs/tutorials.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, settled, shot, fromStripMenu } from "./helpers";
+import { open, partButton, settled, shot, fromStripMenu, clickInScene } from "./helpers";
 
 /** The highlight surrounds the element. */
 async function expectHighlighted(page: Page, testId: string) {
@@ -40,8 +40,9 @@ test("Tutorials starts the tour of the screen; clicking the particle moves it on
   await expect(page.getByTestId("tour-title")).toHaveText("The drawing");
   await page.getByTestId("tour-next").click();
   await expect(page.getByTestId("tour-title")).toHaveText("Select the particle");
-  // the dimming lets the click through to the particle, and the tour moves on
-  await partButton(page, "particle").click();
+  // the dimming lets the click through to the particle, drawn without a label (#222), and the tour moves on
+  await expectHighlighted(page, "particle-spot");
+  await clickInScene(page, "particle");
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle");
   await expect(page.getByTestId("tour-title")).toHaveText("Settings");
   await still(page);
@@ -61,7 +62,7 @@ test("the dark-trap tutorial loads its preset, waits for the radius, and opens t
   await expect(page.getByTestId("setup-name")).toContainText("WS₂");
   await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
   await page.getByTestId("tour-next").click();
-  await partButton(page, "particle").click();
+  await clickInScene(page, "particle");
   await expect(page.getByTestId("tour-title")).toHaveText("Set the radius");
   await still(page);
   await expectHighlighted(page, "field-particle-radius");
