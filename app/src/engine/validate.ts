@@ -11,7 +11,7 @@ import { MATERIAL_NAMES } from "./materials.ts";
 import type { Setup } from "./types.ts";
 
 export const SETUP_VERSION = 1;
-const GASES = ["N2", "He", "air"];
+const GASES = ["N2", "He", "air", "H2"];
 const POLARISATIONS = ["x", "y", "circular+", "circular-"];
 
 export class SetupError extends Error {

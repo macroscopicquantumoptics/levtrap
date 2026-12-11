@@ -13,7 +13,7 @@ export type Vec3 = [number, number, number];
 // Setup (setup.py)
 // ---------------------------------------------------------------------------
 
-export type Gas = "N2" | "He" | "air";
+export type Gas = "N2" | "He" | "air" | "H2";
 /** A liquid around the particle (#144): its Stokes drag replaces the gas's. "other" takes `viscosity`. */
 export type Liquid = "water" | "glycerol" | "other";
 

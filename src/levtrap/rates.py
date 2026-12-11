@@ -72,7 +72,9 @@ AMU = 1.660_539_066_60e-27  # atomic mass constant [kg] (CODATA 2018)
 
 #: Gas species.  ``molar_mass`` [g/mol]: N2 from the IUPAC standard atomic
 #: weight of N (14.0067); He from IUPAC (4.002602); air is the sea-level mean
-#: molar mass of the U.S. Standard Atmosphere 1976 (28.9644).
+#: molar mass of the U.S. Standard Atmosphere 1976 (28.9644); H2 from the
+#: IUPAC standard atomic weight of H (1.00794).  H2 is the residual gas of an
+#: ultrahigh vacuum.
 #: Viscosity: variable-hard-sphere power law eta = eta_ref (T / T_ref)^omega
 #: with T_ref = 273 K, eta_ref and omega from G. A. Bird, *Molecular Gas
 #: Dynamics and the Direct Simulation of Gas Flows* (Oxford, 1994),
@@ -81,6 +83,7 @@ GASES: dict[str, dict] = {
     "N2": dict(molar_mass=28.0134, eta_ref=1.656e-5, omega=0.74),
     "He": dict(molar_mass=4.002602, eta_ref=1.865e-5, omega=0.66),
     "air": dict(molar_mass=28.9644, eta_ref=1.719e-5, omega=0.77),
+    "H2": dict(molar_mass=2.01588, eta_ref=8.45e-6, omega=0.67),
 }
 T_REF = 273.0  # K, reference temperature of Bird's Table A1
 

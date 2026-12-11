@@ -157,7 +157,8 @@
               "enum": [
                 "N2",
                 "He",
-                "air"
+                "air",
+                "H2"
               ],
               "default": "N2",
               "description": "The gas"

@@ -24,6 +24,10 @@ here.
 
 ### Added
 
+- **H₂ as a gas**, the residual gas of an ultrahigh vacuum. A 4.3e-17 kg
+  sphere in H₂ at 300 K damps at 111 Hz/mbar, the free-molecular estimate of
+  Dania et al., PRL 132, 133602 (2024), Supplement Eq. I7, for diffuse
+  reflection; in N₂ it damps at 412 Hz/mbar. No preset changes.
 - The screen after a walkthrough of the three tasks of #137 (#200–#205):
   a **Find the limit** button beside Diameter, Power and Wavelength opens
   Sweep set to that input; the drawer's tabs are bordered, with icons, and a
