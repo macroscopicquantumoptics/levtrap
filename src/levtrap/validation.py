@@ -38,14 +38,24 @@ __all__ = [
     "CHECKS",
     "REFERENCES",
     "report",
+    "at_focus",
+    "axial_stiffness",
+    "axis_force",
+    "cavity_shift",
     "compare_reference",
+    "encircled_waist",
+    "force_on_axis",
     "load_references",
+    "max_backward_force",
     "mie_vs_dipole",
     "model_of",
     "pseudo_vs_exact",
     "quantity",
     "reference_status",
+    "setup_quantity",
     "short_citation",
+    "theory_scripts",
+    "without_cavity",
     "write_readme",
 ]
 
@@ -60,7 +70,7 @@ def load_references(path: pathlib.Path = REFERENCES) -> dict:
 
 # --- reading a computed quantity -----------------------------------------------------------
 
-def quantity(result: dict, name: str) -> float | None:
+def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
     """A number of a Result by the names references.json uses in ``expected``:
 
     * ``frequency.x`` / ``.y`` / ``.z``: a mode's frequency [Hz], by name;
@@ -77,6 +87,35 @@ def quantity(result: dict, name: str) -> float | None:
       ``recoil_ratio_dipole.<axis>`` the dipole formula's (physical P_sca) (#139, #149);
     * ``cavity.<key>.<axis>``: a cavity mode's ``coupling``, ``cooling_rate``,
       ``occupation``, ``frequency_shift`` ... [Hz, 1/s, quanta] (#150);
+    * ``cross_section.sca``: the plane-wave Mie scattering cross section
+      sigma_sca = Q_sca pi a^2 [m^2], i.e. (2 pi / k^2) sum (2l+1)(|a_l|^2 + |b_l|^2)
+      with k in the medium; a from the Result's mass and density (#148);
+    * ``pattern.<path>``: a number of the Result's ``pattern`` block (solve with
+      ``want=["pattern"]``) by its dotted path, e.g.
+      ``pattern.at_trap_NA.backward.information.z`` or ``pattern.P_sca``. A
+      path that ends on a list over the block's NA ladder, such as
+      ``pattern.information_efficiency.backward.z`` (the fraction of the 4 pi
+      information on z collected in a cone of half-angle asin(NA / n_medium)
+      about -z), needs ``NA``: the value at that rung, None if NA is not on
+      the ladder (#148);
+    * ``recoil_localization.<axis>``: the recoil localization parameter
+      Lambda_u = Gamma_u / r0u^2 = 2 m Omega_u Gamma_u / hbar = T_uu / hbar
+      [1/(s m^2)], T = sum_f M_f / omega_f the information tensor of
+      :func:`levtrap.rates.information_tensors` (beam photons, scattered
+      photons and their interference); it does not depend on the trap
+      frequency. Read from :func:`at_focus`'s ``information`` (#149);
+    * ``detection_efficiency.<backward|forward>.<axis>``: the fraction of the
+      4 pi position information on the axis collected by a cone of
+      half-angle asin(NA / n_medium) about -z (backward) or +z (forward),
+      the pattern block's ``information_efficiency`` at ``NA`` (on its NA
+      ladder; None off it) (#149);
+    * ``focus.waist_encircled``: the radius [m] of the focal-plane circle
+      through which 1 - e^-2 of the first beam's power passes
+      (:func:`encircled_waist`; from :func:`at_focus` with ``waist``) (#149);
+    * ``cavity.<key>``: a number of the cavity block itself, such as
+      ``cavity.photons`` (the steady photons in the cavity, |alpha_c|^2) or
+      ``cavity.dispersive_shift`` [Hz], the shift of the cavity's resonance by
+      the particle (#150);
     * ``<quantity>/<quantity>``: a ratio, e.g. ``frequency.y/frequency.x``,
       which a paper that does not state the power at the focus can still
       test: frequency ratios depend on the shape of the focus only.
@@ -86,6 +125,38 @@ def quantity(result: dict, name: str) -> float | None:
         a, b = quantity(result, top), quantity(result, bottom)
         return None if a is None or not b else a / b
     head, _, tail = name.partition(".")
+    if head == "cross_section":
+        if tail != "sca":
+            raise KeyError(f"unknown quantity {name!r}")
+        p = result["particle"]
+        radius = (3 * p["mass"] / (4 * math.pi * p["density"])) ** (1 / 3)
+        return result["optical"]["Qsca"] * math.pi * radius**2
+    if head == "pattern":
+        return _pattern_value(result, tail, NA)
+    if head == "recoil_localization":
+        info = result.get("information")
+        if info is None:
+            raise KeyError("recoil_localization needs the information tensor: use at_focus()")
+        i = "xyz".index(tail)
+        return float(info["total"][i][i]) / HBAR
+    if head == "detection_efficiency":
+        way, _, axis = tail.partition(".")
+        det = result.get("detection")
+        if det is not None and NA is not None:
+            key = (way, round(NA, 12))
+            if key not in det["cache"]:
+                from .pattern import DIRECTIONS
+                det["cache"][key] = information_efficiency(det["fields"], NA, DIRECTIONS[way], result["n_medium"])
+            return float(det["cache"][key]["xyz".index(axis)])
+        pattern = result.get("pattern")
+        if pattern is None:
+            raise KeyError("detection_efficiency needs the pattern block: at_focus(..., want=['pattern'])")
+        if NA is None:
+            raise KeyError(f"{name} needs the collection NA")
+        j = next((k for k, na in enumerate(pattern["NA"]) if abs(na - NA) < 1e-9), None)
+        return None if j is None else float(pattern["information_efficiency"][way][axis][j])
+    if head == "focus":
+        return (result.get("focus") or {}).get(tail)
     if head == "frequency":
         freqs = {m["name"]: m["frequency"] for m in result["modes"] if m.get("frequency")}
         if tail == "max":
@@ -111,17 +182,173 @@ def quantity(result: dict, name: str) -> float | None:
         return next((m[key] for m in modes if m["name"] == tail), None)
     if head == "cavity":
         key, _, axis = tail.partition(".")
-        modes = (result.get("cavity") or {}).get("modes", [])
-        return next((m.get(key) for m in modes if m["name"] == axis), None)
+        block = result.get("cavity") or {}
+        if not axis:
+            value = block.get(key)
+            return None if value is None or isinstance(value, (dict, list)) else float(value)
+        return next((m.get(key) for m in block.get("modes", []) if m["name"] == axis), None)
     if head in ("recoil_heating", "reheating"):
         rates = result.get("rates") or {}
         return next((m[head] for m in rates.get("modes", []) if m["name"] == tail), None)
     raise KeyError(f"unknown quantity {name!r}")
 
 
+# --- forces at given points, for papers that plot a force against the offset from the focus -----
+
+def axis_force(setup: dict, axis: str = "z"):
+    """F(positions) -> the force along a lab axis [N] with the sphere centred at those
+    positions [m] on it; the fields are built once."""
+    from .fields import total_force
+    from .solve import _mass, build_fields, read_setup
+    s, given, _ = read_setup(setup)
+    fields = build_fields(s, given, _mass(s["particle"])).fields
+    u = np.eye(3)["xyz".index(axis)]
+
+    def force(positions) -> np.ndarray:
+        r = np.atleast_1d(np.asarray(positions, dtype=float))[:, None] * u
+        # a few points at a time: a large sphere's field at many points at once takes gigabytes
+        return np.concatenate([total_force(fields, r[i:i + 8]) @ u for i in range(0, len(r), 8)])
+    return force
+
+
+def force_on_axis(setup: dict, positions, axis: str = "z") -> np.ndarray:
+    """The force along a lab axis [N] with the sphere's centre at ``positions``
+    [m] on that axis (the other two coordinates 0), with every field of the
+    setup: the force a theory paper plots against the offset from the focus,
+    e.g. Maia Neto and Nussenzveig's Q(q) = F_z c / (n1 P) at q = z (#147).
+    Unlike the ``curves`` block of :func:`levtrap.solve.solve`, which cuts
+    through the equilibrium over a fixed box, it is evaluated exactly at the
+    points asked, wherever they are, and needs no trap."""
+    return axis_force(setup, axis)(positions)
+
+
+def _golden_min(f, lo: float, hi: float, xtol: float) -> tuple[float, float]:
+    """The minimum of a unimodal f on [lo, hi] by golden-section search: (x, f(x))."""
+    g = (np.sqrt(5.0) - 1) / 2
+    c, d = hi - g * (hi - lo), lo + g * (hi - lo)
+    fc, fd = f(c), f(d)
+    while hi - lo > xtol:
+        if fc < fd:
+            hi, d, fd = d, c, fc
+            c = hi - g * (hi - lo)
+            fc = f(c)
+        else:
+            lo, c, fc = c, d, fd
+            d = lo + g * (hi - lo)
+            fd = f(d)
+    return (c, fc) if fc < fd else (d, fd)
+
+
+def max_backward_force(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict:
+    """The largest force against the beam on its axis, ``-min_q F(q)`` [N],
+    and the q [m] where it is: Maia Neto and Nussenzveig's Q_m (n1 P / c)
+    (#147). The axis is scanned over ``+-reach`` radii from the focus
+    (``points`` points), then the minimum is refined between the scan points
+    either side of it (golden-section search; the engine imports no SciPy, #112)."""
+    F = axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    i = int(np.clip(np.argmin(f), 1, points - 2))
+    zbest, fbest = _golden_min(lambda z: float(F([z])[0]), q[i - 1], q[i + 1], 1e-4 * a)
+    fmin, qmin = (fbest, zbest) if fbest < f[i] else (f[i], q[i])
+    return dict(force=-float(fmin), position=float(qmin))
+
+
+def axial_stiffness(setup: dict, axis: str = "z", reach: float = 3.0, points: int = 241) -> dict | None:
+    """The stiffness on the beam axis at the stable zero of the force,
+    ``-dF/dq`` at ``F(q_eq) = 0`` [N/m], and ``q_eq`` [m]: Maia Neto and
+    Nussenzveig's Eq. (12), kappa = -(n1 P / c) dQ/dq at Q(q_eq) = 0 (#147).
+    The axis is scanned over ``+-reach`` radii from the focus; the zero where
+    the force turns from pushing forward to pushing back (the stable one) is
+    refined by Brent's method, the nearest to the focus if there are several,
+    and the slope taken by a central difference over 1e-3 radii. None when
+    the force has no stable zero in the scan. It reads the force along the
+    axis only, without the solve's 3D search, so it also works for spheres
+    whose 3D search needs more memory than the machine has."""
+    from ._numeric import brentq
+    F = axis_force(setup, axis)
+    a = float(setup["particle"]["radius"])
+    q = np.linspace(-reach * a, reach * a, points)
+    f = F(q)
+    stable = [i for i in range(points - 1) if f[i] > 0 >= f[i + 1]]
+    if not stable:
+        return None
+    i = min(stable, key=lambda j: abs(q[j] + q[j + 1]))
+    q_eq = brentq(lambda z: float(F([z])[0]), q[i], q[i + 1], xtol=1e-7 * a)
+    h = 1e-3 * a
+    fp, fm = F([q_eq + h, q_eq - h])
+    return dict(stiffness=-float(fp - fm) / (2 * h), position=float(q_eq))
+
+
+def setup_quantity(setup: dict, name: str) -> float | None:
+    """A quantity read from the fields at given points, not from a solved
+    Result (see :func:`quantity` for those):
+
+    * ``force_on_axis.<axis>@<q>``: the force along a lab axis [N] with the
+      sphere centred at q [m] on it (:func:`force_on_axis`), e.g.
+      ``force_on_axis.z@0``, the force with the sphere at the focus;
+    * ``max_backward_force.<axis>``: ``-min_q F(q)`` along the axis [N]
+      (:func:`max_backward_force`);
+    * ``axial_stiffness.<axis>``: ``-dF/dq`` at the stable zero of the force
+      on the axis [N/m] (:func:`axial_stiffness`).
+    """
+    head, _, tail = name.partition(".")
+    if head == "force_on_axis":
+        axis, _, at = tail.partition("@")
+        return float(force_on_axis(setup, [float(at)], axis)[0])
+    if head == "max_backward_force":
+        return max_backward_force(setup, tail)["force"]
+    if head == "axial_stiffness":
+        out = axial_stiffness(setup, tail)
+        return None if out is None else out["stiffness"]
+    raise KeyError(f"unknown quantity {name!r}")
+
+
+SETUP_QUANTITIES = ("force_on_axis", "max_backward_force", "axial_stiffness")
+
+
+def _pattern_value(result: dict, path: str, NA: float | None) -> float | None:
+    """A number of ``result["pattern"]`` by dotted path; a list over the NA ladder is read at ``NA``."""
+    node: Any = result.get("pattern")
+    if node is None:
+        raise KeyError("the Result has no pattern block: solve with want=[\"pattern\"]")
+    for k in path.split("."):
+        if not isinstance(node, dict) or k not in node:
+            return None
+        node = node[k]
+    if isinstance(node, list):
+        if NA is None:
+            raise KeyError(f"pattern.{path} is a list over the NA ladder: give NA")
+        ladder = result["pattern"]["NA"]
+        i = next((j for j, na in enumerate(ladder) if abs(na - NA) < 1e-9), None)
+        return None if i is None else float(node[i])
+    return None if node is None else float(node)
+
+
+def without_cavity(setup: dict) -> dict:
+    """The setup with its cavity taken out: the same particle in the same beams."""
+    out = copy.deepcopy(setup)
+    out["trap"]["fields"] = [f for f in out["trap"]["fields"] if f.get("kind") != "cavity"]
+    return out
+
+
+def cavity_shift(result: dict, bare: dict, axis: str) -> float | None:
+    """How far the cavity moves the particle's equilibrium along ``axis`` [m]:
+    the equilibrium of ``result`` (the setup with its cavity) minus that of
+    ``bare`` (the same setup solved without it, :func:`without_cavity`). This
+    is the displacement 2 beta_j r_0j of Gonzalez-Ballestero et al. (2019),
+    Fig. 3(a), with whatever offset the beams alone give (along z, the Mie
+    scattering force's) taken out (#150)."""
+    a, b = quantity(result, f"equilibrium.{axis}"), quantity(bare, f"equilibrium.{axis}")
+    return None if a is None or b is None else a - b
+
+
 #: The entries of a Result's ``models`` each quantity is computed with: a
 #: reheating rate is recoil plus gas, so it names both.
-_MODELS_OF = {"stiffness": ("modes",), "recoil_ratio": ("recoil_heating",), "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
+_MODELS_OF = {"recoil_localization": ("recoil_heating",), "detection_efficiency": ("pattern",), "focus": ("focus",),
+              "stiffness": ("modes",), "pattern": ("pattern",), "cross_section": (), "recoil_ratio": ("recoil_heating",),
+              "recoil_ratio_dipole": ("recoil_heating",), "cavity": ("cavity",),
               "frequency": ("modes",), "depth": ("modes",), "equilibrium": ("modes",), "gas_damping": ("gas_damping",),
               "recoil_heating": ("recoil_heating",), "reheating": ("recoil_heating", "gas_damping")}
 
@@ -151,6 +378,160 @@ def compare_reference(entry: dict) -> list[dict]:
                         ratio=None if got is None else got / e["value"], tolerance_rel=e["tolerance_rel"],
                         ok=ok, model=model_of(result, e["quantity"])))
     return out
+
+
+# --- the particle held at a point (#149) ---------------------------------------------------
+
+HBAR = 1.054_571_817e-34  # reduced Planck constant [J s]
+
+
+def at_focus(setup: dict, want=(), r=(0.0, 0.0, 0.0)) -> dict:
+    """What the light does to a particle held at ``r`` (the beams' common focus
+    by default), whatever the forces there: a theory paper that puts the
+    particle at the focus (Maurer et al., #149) does not ask where it would
+    rest, and at a node of a standing wave or for a large sphere there is no
+    stable equilibrium there. No trap is searched.
+
+    Returns ``particle`` (``mass`` [kg]), ``optical`` (``P_sca``, ``P_abs``
+    [W]), ``information``: the information tensor of
+    :func:`levtrap.rates.information_tensors`, ``scattered``, ``incident``,
+    ``cross`` and ``total`` (3x3, sum_f M_f / omega_f [J/m^2]); with
+    ``"pattern"`` in ``want`` the ``pattern`` block at r
+    (:func:`levtrap.solve.pattern_result`); with ``"detection"`` what
+    :func:`information_efficiency` needs for a ``detection_efficiency``
+    quantity (the pattern block's fractions without its whole-sphere grids,
+    which take minutes for a filled objective's beam); with ``"waist"``
+    ``focus``:
+    ``waist_encircled`` of the first beam (:func:`encircled_waist`).
+    ``models`` as a Result's.
+    """
+    from .rates import information_tensors
+    from .solve import _mass, build_fields, pattern_result, read_setup
+
+    s, given, warnings = read_setup(setup)
+    mass = _mass(s["particle"])
+    out: dict[str, Any] = dict(particle=dict(mass=mass), n_medium=float(s["environment"]["medium_index"]),
+                               warnings=warnings, models=[])
+    if "waist" in want:
+        from .beams import single_beam
+        beam = next(f for f in s["trap"]["fields"] if f["kind"] == "beam")
+        out["focus"] = dict(waist_encircled=encircled_waist(single_beam(beam, float(s["environment"]["medium_index"]))))
+        out["models"].append(dict(quantity="focus", model="vswf focal field, Poynting flux", validity="ok", notes=[]))
+        if set(want) == {"waist"}:
+            return out
+    light = build_fields(s, given, mass)
+    r = np.asarray(r, dtype=float)
+    parts = [f.scattering(r) for f in light.optical]
+    if any("k" not in p for p in parts):
+        raise ValueError("a field scatters nothing at this point: no position information")
+    tens = information_tensors(parts, float(s["environment"]["medium_index"]))
+    tens["total"] = tens["scattered"] + tens["incident"] + tens["cross"]
+    out["optical"] = dict(P_sca=sum(p["P_sca"] for p in parts), P_abs=sum(p["P_abs"] for p in parts))
+    out["information"] = {k: np.asarray(v).tolist() for k, v in tens.items()}
+    out["models"].append(dict(quantity="recoil_heating", model="information", validity="ok",
+                              notes=["the particle held at a point; no equilibrium searched"]))
+    if "pattern" in want:
+        out["pattern"] = pattern_result(s, r, light.optical)
+        out["models"].append(dict(quantity="pattern", model="mie", validity="ok", notes=[]))
+    if "detection" in want:
+        out["detection"] = dict(fields=[(f.incident_at(r), f.T) for f in light.optical], cache={})
+    return out
+
+
+def information_efficiency(fields, NA: float, direction, n_medium: float = 1.0) -> np.ndarray:
+    """The fraction of the 4 pi position information on x, y, z that a cone
+    of half-angle asin(NA / n_medium) about ``direction`` collects: the
+    pattern block's ``information_efficiency`` (:func:`levtrap.pattern.pattern_block`)
+    for one NA and one direction, computed the cheaper way of
+    :func:`levtrap.pattern.recoil_information` (the incident beam cut to the
+    particle's order + 2, dF/du = G_u - i k n_u F; #149).
+
+    ``fields``: ``(beam, T)`` pairs, each beam expanded about the particle in
+    the lab orientation (:meth:`levtrap.fields.OpticalField.incident_at`);
+    fields that do not interfere add their information, each weighted by
+    1 / omega as the pattern block weights it. Returns (3,)."""
+    from .pattern import _min_nodes, _na_angles, cone_grid, far_field, sphere_grid
+
+    k_ref = abs(fields[0][0].k_medium)
+    cone, total = np.zeros(3), np.zeros(3)
+    for ibeam, T in fields:
+        T = T.to_type("scattered") if T.type == "total" else T
+        k = abs(ibeam.k_medium)
+        h = (2 * np.pi / k) * 1e-4
+        b = ibeam.set_Nmax(min(ibeam.Nmax, int(np.max(T.Nmax)) + 2))
+        s0, _ = b.scatter(T)
+        N = s0.Nmax
+        A, B = [2 * s0.a[:, 0]], [2 * s0.b[:, 0]]
+        for j in range(3):
+            e = np.zeros(3)
+            e[j] = h
+            sp = b.scatter(T, position=e)[0].set_Nmax(N)
+            sm = b.scatter(T, position=-e)[0].set_Nmax(N)
+            A.append((sp.a[:, 0] - sm.a[:, 0]) / h)
+            B.append((sp.b[:, 0] - sm.b[:, 0]) / h)
+        A, B = np.stack(A, axis=1), np.stack(B, axis=1)
+        nt, nph = _min_nodes(N)
+
+        def info(th, ph, w):
+            Ft, Fp = far_field(A, B, th, ph)
+            n = np.stack([np.sin(th) * np.cos(ph), np.sin(th) * np.sin(ph), np.cos(th)], axis=1)
+            F = np.stack([Ft[:, 0], Fp[:, 0]], axis=1)[:, :, None]       # (npts, 2, 1)
+            G = np.stack([Ft[:, 1:], Fp[:, 1:]], axis=1)                 # (npts, 2, 3)
+            dF = G - 1j * k * n[:, None, :] * F
+            return (w[:, None] * np.sum(np.abs(dF) ** 2, axis=1)).sum(axis=0) * (k_ref / k)
+
+        total += info(*sphere_grid(nt + 1, nph + 2))
+        th, ph, w, _ = cone_grid(direction, _na_angles(NA, n_medium), nt + 1, nph + 2)
+        cone += info(th, ph, w)
+    return cone / total
+
+
+def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16) -> float:
+    """The radius [m] of the circle in the focal plane (z = 0, perpendicular
+    to the beam's axis z in its own frame) through which ``fraction`` of the
+    beam's power passes: P(a) = integral over rho < a of Re(E x H*) . e_z
+    (Maurer et al., App. B 1, Eq. (B14); 1 - e^-2, the Gaussian beam's
+    1/e^2 radius, by default).
+
+    ``beam`` is a regular :class:`levtrap.bsc.Bsc` (a unit beam of
+    :func:`levtrap.beams.single_beam`). In the units of
+    :func:`levtrap.vswf.em_field`, the power through a plane is
+    4 k^2 integral Re(E x H*) . dA (the outgoing far field carries
+    sum |a|^2 + |b|^2 = ``beam.power``), so the limit a -> infinity is the
+    beam's power, which is used for it: an overfilled aperture's focus has
+    Airy rings, whose power converges only slowly with a. The flux is
+    integrated out to k r = 0.8 Nmax (as far as the expansion holds the
+    field): phi on ``nphi`` midpoints (the x-polarised flux has only low harmonics in
+    phi), rho by the midpoint rule on ``nr`` rings, then linear
+    interpolation of the cumulative power."""
+    from .special import combined_index, rtpv2xyzv
+    from .vswf import em_field
+
+    k = abs(beam.k_medium)
+    a, b = beam.a[:, 0], beam.b[:, 0]
+    nz = np.nonzero(np.abs(a) + np.abs(b))[0]
+    n, m = combined_index(nz + 1)
+    target = fraction * beam.power
+    rmax = 0.8 * beam.Nmax / k  # the expansion holds the field out to k r ~ Nmax
+    # one pass over the whole range: the 1 - e^-2 level of an overfilled lens's focus lies near the
+    # plateau of its first dark ring, where a coarse first guess can land on the wrong side
+    rho = (np.arange(nr) + 0.5) * rmax / nr
+    phi = (np.arange(nphi) + 0.5) * 2 * math.pi / nphi
+    R_, P_ = np.meshgrid(rho, phi, indexing="ij")
+    rr, pp = R_.ravel(), P_.ravel()
+    tt = np.full_like(rr, math.pi / 2)
+    E, H = em_field(k * rr, tt, pp, beam.basis, n, m, a[nz], b[nz], calc_h=True)
+    Ex = np.stack(rtpv2xyzv(E[:, 0], E[:, 1], E[:, 2], tt, pp), -1)
+    Hx = np.stack(rtpv2xyzv(H[:, 0], H[:, 1], H[:, 2], tt, pp), -1)
+    Sz = np.real(np.cross(Ex, Hx.conj()))[:, 2].reshape(R_.shape)
+    ring = 4 * k**2 * Sz.mean(axis=1) * 2 * math.pi * rho * (rmax / nr)
+    cum = np.concatenate([[0.0], np.cumsum(ring)])
+    edges = np.arange(nr + 1) * rmax / nr
+    i = int(np.searchsorted(cum, target))
+    if i == 0 or i > nr:
+        raise ValueError("the encircled power does not reach the fraction where the expansion holds the field")
+    w = float(edges[i - 1] + (target - cum[i - 1]) / (cum[i] - cum[i - 1]) * (edges[i] - edges[i - 1]))
+    return w
 
 
 # --- cross-checks between models ------------------------------------------------------------
@@ -589,15 +970,30 @@ def readme(data: dict | None = None) -> str:
     return "\n".join(lines)
 
 
+def theory_scripts(entry: dict) -> list[str]:
+    """What runs a theory entry's comparisons (#151): its ``script``, one string or a list of them.
+    A test file holds the numbers a paper prints; ``examples/validation/run.py <id>`` its digitised
+    curves; an entry checked both ways names both, the test first."""
+    script = entry["script"]
+    return [script] if isinstance(script, str) else list(script)
+
+
 def theory_rows(refs: dict) -> list[dict]:
-    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and script."""
+    """The theory and simulation papers (#151) as the report's rows: each entry's status, tolerance and
+    scripts. ``script`` joins the scripts with " and " and ``script_path`` is the first's file, for a page
+    that links one; ``scripts`` lists each with its file. ``digitised`` is the digitised curves' own
+    result in words (run.py --record's ``digitised_status``), where the entry also has printed numbers."""
     rows = []
     for e in refs.get("theory", []):
+        scripts = theory_scripts(e)
+        digitised = e.get("digitised_status")
         rows.append({
             "id": e["id"], "paper": e.get("short") or short_citation(e), "url": _paper_url(e["citation"]),
             "issue": e["issue"], "compares": e["compares"], "tolerance": e["tolerance"],
-            "script": e["script"], "script_path": e["script"].split(" ")[0],
-            "status": THEORY_STATUS[e["status"]], "why": e["why"],
+            "script": " and ".join(scripts), "script_path": scripts[0].split(" ")[0],
+            "scripts": [{"script": c, "path": c.split(" ")[0]} for c in scripts],
+            "status": THEORY_STATUS[e["status"]], "digitised": None if digitised is None else THEORY_STATUS[digitised],
+            "why": e["why"],
         })
     return rows
 
@@ -607,8 +1003,9 @@ def theory_section(data: dict) -> list[str]:
     lines = ["## Theory and simulation papers", "", data["theory_intro"], "",
              "| Paper | Compares | Tolerance | Script | Status |", "|---|---|---|---|---|"]
     for t in data["theory"]:
-        link = f"[`{t['script']}`](../../{t['script_path']})"
-        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {link} | **{t['status']}**: {t['why']} |")
+        links = "; ".join(f"[`{c['script']}`](../../{c['path']})" for c in t["scripts"])
+        status = t["status"] if t["digitised"] is None else f"{t['status']}; digitised curves: {t['digitised']}"
+        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {links} | **{status}**: {t['why']} |")
     lines.append("")
     return lines
 

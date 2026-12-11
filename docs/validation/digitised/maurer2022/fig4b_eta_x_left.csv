@@ -1,0 +1,10 @@
+# Fig. 4(b) of arXiv:2212.04838v3: detection efficiency eta^d_x (Eq. (24)) printed in the lower left corner of each sub-panel = the left lens (NA 0.10, collecting about -z, the focusing lens of the +z beam); single x-polarised beam along +z, NA_L = 0.10, NA_R = 0.75; columns R/lambda0 = 0.01, 0.50, 1.00, 2.24, 2.33 printed below the figure
+# read by eye from the numbers printed in the sub-panels (no digitiser: they are text), checked on a 2x Lanczos enlargement of the PNG
+# values as printed (2 decimals, or one significant digit as a x 10^-n); assumed rounded to the printed digit
+# read by a Claude Code session, 2026-12-09
+R_over_lambda0,eta_d
+0.01,4e-5
+0.5,7e-6
+1,2e-5
+2.24,3e-5
+2.33,4e-5

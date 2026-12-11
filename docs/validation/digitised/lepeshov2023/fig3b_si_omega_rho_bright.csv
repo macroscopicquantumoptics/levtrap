@@ -1,0 +1,36 @@
+# Fig. 3(b), Omega_rho/(2 pi) [kHz] against R [nm], Si (blue solid), bright bands
+# PyMuPDF 2.2 (MuPDF 1.28.6) Page.get_drawings() on the arXiv source file Figure3_final_compressed.pdf: each point is a vertex of the curve's vector path (the paper's own R grid), no interpolation
+# calibration: R from the bottom-axis ticks 150, 200, ..., 450 nm (residual 0.001 pt); y from the left-axis ticks 0, 100, ..., 600 kHz (residual 0.027 pt = 0.17 kHz)
+# points: the path vertex nearest each target R (every 25 nm for SiO2; every 1 nm for Si, then at least 5 nm apart in the bright bands and 2 nm in the dark ones) (within 1 nm), kept only where |ln(y_j / y_i)| / |R_j - R_i| < 0.02 per nm for every vertex j within 2 nm (smooth on both sides: no steep flank, no tip of a narrow peak or dip) and inside the frame
+# dark (Delta phi = pi) for R in (195.6, 214.8), (283.5, 336.3), (433.8, 450) nm, bright (Delta phi = 0) elsewhere: from the shaded bands and the top-axis ticks of the panel; points kept 2 nm inside each band
+# read by a Claude Code session, 2026-12-09
+R_nm,Omega_rho_over_2pi_kHz
+153.00,243.37
+159.00,244.48
+165.00,245.54
+170.40,246.45
+176.40,247.38
+181.80,248.1
+187.20,248.65
+193.20,248.8
+217.20,214.03
+223.20,215.98
+229.20,217.9
+235.20,216.94
+241.20,213.45
+247.20,207.62
+253.20,199.24
+259.20,187.79
+265.20,172.28
+339.00,78.64
+348.00,67.917
+354.00,68.503
+366.00,75.83
+372.00,82.521
+379.20,90.11
+396.00,72.372
+406.80,93.549
+412.20,90.646
+418.20,89.393
+424.20,88.396
+430.20,86.378

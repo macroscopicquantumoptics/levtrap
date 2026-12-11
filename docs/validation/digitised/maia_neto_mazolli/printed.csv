@@ -1,0 +1,7 @@
+# Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
+# numbers printed in the text (p. 2, the paragraph after the description of Fig. 1): the maximum backward trapping efficiency Q_m = max over q of (-Q), Mie theory
+# tool: read from the LaTeX source otweezer.tex of arXiv:physics/9909064v1; tolerance = the printed digits
+# read by a Claude Code session, 2026-12-09
+beta,Q_m
+18.8,0.088
+28.4,0.086

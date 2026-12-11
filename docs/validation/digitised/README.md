@@ -51,4 +51,6 @@ radius_um,kappa_pN_per_um_per_mW
 `x_scale` and `y_scale` take the figure's units to SI (µm to m: `1e-6`).
 `tolerance_rel` is written **before** the first run and is never widened
 afterwards. A curve that does not agree gets an issue, and the entry's status
-in `references.json` becomes `fail` until the cause is found.
+in `references.json` becomes `fail` until the cause is found (for an entry
+whose printed numbers a test also checks, its `digitised_status`; its
+`status` then sums up both).
