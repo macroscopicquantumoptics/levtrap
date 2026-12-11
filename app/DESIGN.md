@@ -8,7 +8,7 @@ The prototype is clickable and runs on the real engine. Try it with
 `npm run dev` (see the README), or look at the screenshots, in order and
 with captions, in [`design/README.md`](design/README.md).
 
-![The tweezer preset: the trap drawn, its parts labelled, the answer at the bottom](design/screens/w1-2-answer-desktop-light.webp)
+![The tweezer preset: the trap drawn, the answer at the bottom](design/screens/w1-2-answer-desktop-light.webp)
 
 ## 1. The idea
 
@@ -18,7 +18,7 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), "Add field" and the environment (bottom left). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), Play, "Add field" and "Environment" (bottom left; #222). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
 | **Results strip** | A small table: the three frequencies, the depth, the particle's temperature, and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
@@ -26,7 +26,9 @@ answer stays at the bottom and follows every change.
 The strip and the drawer form the **dock**. On a desktop with no plot open
 the dock floats over the scene's lower left, as wide as the strip's table
 (about 420 px): the scene runs behind it and keeps the model clear of its
-height, and the corner's Play and Add field sit above it (#220). When a plot
+height, and the corner's Play and Add field sit above it (#220). The scale
+bar, the axes, gravity's arrow and Sketch | To scale stay in the scene's real
+lower right corner, beside the strip (#222). When a plot
 opens, the dock is a full-width row under the scene again: the scene gets
 shorter and is drawn again to fit. On a phone the dock is always a row under
 the scene.
@@ -71,8 +73,11 @@ Three more rules came out of building it:
   with the issue that will change it. Nothing is made up.
 * **An invalid setup names the thing to fix.** "Particle: a Paul trap needs
   a charged particle…" with a "Show the particle" button that selects it.
-* **Nothing is reachable by the mouse only.** Every part has a label that is
-  a button; the drawing itself is decoration for a screen reader.
+* **Nothing is reachable by the mouse only.** Search (Ctrl K, ⌘ K) finds
+  every part by its name ("Beam 2", "Lens", "Environment") and opens it;
+  the environment is a button; with Show → Labels on, every label is a
+  button; on a phone every part is a chip. The drawing itself is decoration
+  for a screen reader (#222).
 
 **For newcomers (#113).** No second mode: plain words go into the places
 that already exist. The picker's two sentences and "start here" are above.
@@ -111,7 +116,9 @@ loaded).
   The scene is drawn in micrometres, so a 0.25 µm waist and a 3 mm
   electrode are both exact in one picture.
 * **Views.** Fit (from above and a little upstream, the first beam running
-  across), Along (looking down the first beam, or down a Paul trap's axis),
+  across; it frames the whole system at the Sketch scale, the lens's symbol
+  included, above the strip: an e2e test checks every preset, #222), Along
+  (looking down the first beam, or down a Paul trap's axis),
   Side (the beam left to right, y up). The buttons are top right. Drag
   turns the view, the wheel or a pinch zooms about the pointer, right-drag
   pans. The axes in the corner turn with the view.
@@ -140,6 +147,8 @@ loaded).
   is drawn larger inside a dotted ring, and its label says "enlarged".
 * **Sketch | To scale** (lower right, above the scale bar; #206) is a
   two-button switch styled like the views, the current one highlighted.
+  It is on screen whenever the drawing is a sketch, at every preset: it is
+  the cue that the picture is not to scale (#222).
   Sketch's tooltip lists what it changes: the lens symbol, an enlarged
   particle, magnified motion. To scale draws the
   particle at its true size, the beam's waist and cone as they are (they
@@ -150,7 +159,14 @@ loaded).
   particle smaller than 4.5 px gets a thin ring where it is, its size
   ("particle, 2 µm across") and Zoom to particle, which keeps the direction
   and zooms to it. The scale bar stays in both: the waist and cone are
-  always at their true size.
+  always at their true size. Its hover text says so: "Scale of the light:
+  the beam's width and focus. In Sketch the particle is enlarged and the
+  lens is a symbol." (#222).
+* **The corner** (the scale bar, the axes, gravity's arrow, Sketch | To
+  scale and the notes above them) sits in the scene's real lower right
+  corner, also while the strip floats over the lower left; the notes wrap
+  to the room right of the strip. In a window too narrow for both, the
+  corner moves up above the strip (#222).
 * **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic
@@ -194,15 +210,25 @@ loaded).
   laser red.
 * **In the way.** A rod between the camera and the trap centre is drawn
   faint, and clicks pass through it.
-* **Labels.** Every part has a label with its name and the values worth
-  seeing without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
+* **Labels** are off by default: the drawing is the trap and nothing else
+  (#222). Show → Labels names every part, with the values worth seeing
+  without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
   "Particle SiO₂ · r 100 nm" (r: the radius, as spheres are usually sold by
-  their diameter, #119). So the setup can be read off the drawing.
+  their diameter, #119), so the setup can be read off the drawing.
   A label and the drawn thing both select the part. A part turned or zoomed
   out of the view has no label. With labels hidden, hovering a thing names it.
   Labels that would cover each other (beams on one axis, their lenses) are
-  staggered by a label's height (#81, `src/screen/scene/labels.ts`).
-* **Selecting.** The selected part glows in the selection blue (the light:
+  staggered by a label's height (#81, `src/screen/scene/labels.ts`). A label
+  can be dragged out of the way; it stays where it was put for the session
+  (this tab, reloads included), and the particle's leader follows it. A
+  press that moves under 4 px is a click; a drag selects nothing
+  (`src/screen/scene/nudges.ts`, #222).
+* **Selecting.** A part is selected by clicking it in the drawing (the
+  particle, a lens, a beam, an electrode, gravity's arrow) or with Search.
+  The environment is not drawn: on a desktop it is one button, "Environment",
+  beside "Add field" and in its format; its values show on hover, a click
+  opens its settings. There is no row of parts on a desktop (#222).
+  The selected part glows in the selection blue (the light:
   its edges) and its label turns blue. A ray through the scene meets several
   things: the particle wins over the lens and electrodes, which win over the
   light. Clicking the table deselects, and so does Esc; a drag never selects.
@@ -227,7 +253,7 @@ loaded).
   focus by its spherical aberration. Asked of the engine
   (`want=["lens"]`) only while shown.
 * **Narrow screens.** There is no room for labels, so the parts become a row
-  of buttons under the results. The row stays while a part is selected,
+  of buttons under the results (a phone keeps them, #222). The row stays while a part is selected,
   between the results and its settings, so the next part is one tap away
   (#81). When the parts do not fit, the row scrolls sideways like the tabs:
   the edge with more parts past it fades, with a small arrow (#103, §7).
@@ -735,9 +761,11 @@ gravity, a beam's direction and focus position.
    drawing; the flat drawing remains for thumbnails and without WebGL.
    The other option was to keep the flat drawing as the default and offer
    3D as a second view.
-2. **Labels as the navigation.** Every part is named in the drawing, with
-   its key values. The alternative is a list of parts in a side panel. The
-   labels keep the screen to one place to look.
+2. **The drawing as the navigation.** A part is clicked where it is drawn;
+   its name and key values are one Show → Labels away (off by default since
+   #222, which also removed the desktop's row of parts). The alternative is a
+   list of parts in a side panel. The drawing keeps the screen to one place
+   to look.
 3. **The lens is its own part.** Its inputs (NA today; tilt, decentre and
    beam diameter with E1) are not mixed with the beam's.
 4. **A first visit opens the picker over a working tweezer.** The
@@ -764,7 +792,7 @@ shows them in order. Names end in the view and the theme.
 | File | Shows |
 |---|---|
 | `w1-1-first-visit-*` | Task 1, "what are my trap frequencies at 200 mW?": a first visit, the picker over the tweezer. |
-| `w1-2-answer-*` | The answer without a click: the beam's label says 200 mW, the strip gives the frequencies. |
+| `w1-2-answer-*` | The answer without a click: the strip gives the frequencies; the drawing has no labels (#222; the phone's beam chip says 200 mW). |
 | `w1-3-beam-selected-*` | The beam selected, its three inputs. |
 | `w1-4-power-changed-*` | 100 mW typed with its unit; the strip has followed. |
 | `w2-1-add-field-*` | Task 2, "add a counter-propagating beam": the Add field menu. |
@@ -786,6 +814,7 @@ shows them in order. Names end in the view and the theme.
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. |
+| `scene-declutter-*`, `scene-label-dragged-*` | #222: the tweezer and the linear Paul trap without labels or a row of parts, "Environment" beside Add field, the scale bar, axes, gravity's arrow and Sketch | To scale in the real lower right corner beside the floating strip; the particle's label dragged aside with its leader, labels on. |
 | `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; More open and its plot shown in the row at 320 and 375 px; the red "⚠ Engine" tag in the title row when the engine did not start, at desktop, 375 and 320 px. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
