@@ -84,8 +84,35 @@ test("every preset's results strip fits from 540 to 900 px", async ({ page }) =>
 test.describe("at 375 px", () => {
   test.use({ viewport: VIEWS.phone });
 
+  // four tabs and More fit at 375 px since #221: the row neither scrolls nor fades
+  test("the tab row fits: four tabs and More, nothing fades", async ({ page }) => {
+    await open(page, "preset=ws2-bottle", "phone");
+    const row = page.getByTestId("tabs-scroll");
+    await expect(page.getByTestId("tab-more")).toBeInViewport({ ratio: 1 });
+    await expect(row).not.toHaveAttribute("data-more-start");
+    await expect(row).not.toHaveAttribute("data-more-end");
+    await expect(row.locator("button[data-side]")).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("the parts row fades where more parts are, the same way as the tab row at 320 px", async ({ page }) => {
+    await open(page, "preset=ws2-bottle", "phone");
+    const row = page.getByTestId("parts-scroll");
+    await expect(row).toHaveAttribute("data-more-end", "");
+    await expect(row).not.toHaveAttribute("data-more-start");
+    await row.locator('button[data-side="end"]').click();
+    await expect(row).toHaveAttribute("data-more-start", "");
+    await page.getByTestId("parts").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect(row).not.toHaveAttribute("data-more-end");
+    await shot(page, "phone-width-parts-end-phone-light");
+  });
+});
+
+// at 320 px the four tabs and More do not fit, and the row scrolls
+test.describe("at 320 px", () => {
+  test.use({ viewport: VIEWS.narrow });
+
   for (const scheme of ["light", "dark"] as Scheme[]) {
-    // four tabs and More fit at 375 px since #221; at 320 px the row still scrolls
     test(`the tab row fades and shows an arrow where more tabs are (${scheme})`, async ({ page }) => {
       await open(page, "preset=ws2-bottle", "narrow", scheme);
       const row = page.getByTestId("tabs-scroll");
@@ -149,17 +176,6 @@ test.describe("at 375 px", () => {
     }).toPass({ timeout: 5_000 });
   });
 
-  test("the parts row fades where more parts are, the same way", async ({ page }) => {
-    await open(page, "preset=ws2-bottle", "phone");
-    const row = page.getByTestId("parts-scroll");
-    await expect(row).toHaveAttribute("data-more-end", "");
-    await expect(row).not.toHaveAttribute("data-more-start");
-    await row.locator('button[data-side="end"]').click();
-    await expect(row).toHaveAttribute("data-more-start", "");
-    await page.getByTestId("parts").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-    await expect(row).not.toHaveAttribute("data-more-end");
-    await shot(page, "phone-width-parts-end-phone-light");
-  });
 });
 
 // with no plot open the strip floats as wide as its table (#220) and its tabs scroll inside it;
