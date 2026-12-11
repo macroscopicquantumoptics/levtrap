@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { TrapMode } from "../../engine/types.ts";
 import { RECORDED } from "../recorded.ts";
-import { displacement, FASTEST_SHOWN, K_B, magnification, motionPlan, SLOWEST_PERIOD, step, thermalStart, TRAIL_PERIODS } from "./motion.ts";
+import { displacement, FASTEST_SHOWN, INSET_SIGMA_PX, insetMagnification, K_B, magnification, motionPlan, SLOWEST_PERIOD, step, thermalStart, TRAIL_PERIODS } from "./motion.ts";
 
 const mode = (name: string, axis: [number, number, number], frequency: number | null, stiffness: number | null): TrapMode => ({ name, axis, frequency, stiffness, depth: null });
 
@@ -64,4 +64,16 @@ test("magnification is a round factor that makes the motion visible", () => {
   assert.equal(magnification(1, 8), 10);
   assert.equal(magnification(0.03, 8), 500);
   assert.equal(magnification(0, 8), 1);
+});
+
+test("the Play inset's magnification is a round factor that draws the largest rms motion at about 26 px (#226)", () => {
+  const plan = motionPlan(RECORDED.tweezer!.modes, 300)!;
+  const sigma = Math.max(...plan.modes.map((m) => m.sigma));
+  // a To scale view of about 100 px per µm: 35 nm of rms motion is 3.5 px there
+  const px = 1e8;
+  const gain = insetMagnification(plan, px);
+  assert.ok(sigma * px * gain >= INSET_SIGMA_PX, `${sigma * px * gain} px`);
+  assert.ok(sigma * px * gain < 5.01 * INSET_SIGMA_PX);
+  assert.match(String(gain), /^[125]0*$/);
+  assert.equal(gain, 10);
 });
