@@ -796,6 +796,18 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
                 : "OTT's Gaussian of this NA (far field mapped by tan θ), as OTT-based papers use it: a little wider than the textbook waist λ / (π NA)."
           }
         />
+        {filling == null && (
+          // a filling known from the bench, typed in one step (#243): it makes the lens a filled objective of this NA
+          <NumberField
+            id={`${prefix}-filling`}
+            label="Filling"
+            value={0}
+            quantity="number"
+            check={(v) => (v >= 0 && v <= 10 ? null : "Must be between 0 and 10.")}
+            onCommit={(v) => edit(v > 0 ? { kind: "lens", NA: na, filling: v } : { kind: "lens", NA: na, ...mapped })}
+            note="0: no aperture, a Gaussian of this NA. Type how much the beam fills the objective's back aperture (its 1/e² radius over the aperture's) to make this a filled objective."
+          />
+        )}
         {filling != null &&
           ABERRATION_TERMS.map((term, i) => (
             <NumberField
