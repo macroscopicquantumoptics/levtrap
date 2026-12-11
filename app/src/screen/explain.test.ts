@@ -232,14 +232,25 @@ test("in water the second row has the drag, the spread and the undamped frequenc
   const ids = secondaryNumbers(r, setup).map((s) => s.id);
   for (const id of ["drag", "spread", "undamped"]) assert.ok(ids.includes(id), id);
   for (const id of ["damping", "reheating", "recoil", "recoil-dipole", "recoil-dipole-physical", "crossover"]) assert.ok(!ids.includes(id), id);
-  // κ in pN/nm, with its corner frequency f_c = κ / (2π · 6πηR)
+  // the corner frequency f_c = κ / (2π · 6πηR), the strip's headline in a liquid, with κ in pN/nm beside it
   const e = explainLiquidStiffness(r, 0);
   const m = r.liquid!.modes[0];
   assert.equal(e.formula, "corner-frequency");
-  assert.match(e.value, /pN\/nm$/);
+  assert.match(e.value, /Hz$/);
+  assert.match(e.title, /^Corner frequency along x, in water$/);
+  assert.ok(e.inputs.some((i) => /pN\/nm/.test(i.value)));
   const drag = 6 * Math.PI * r.liquid!.viscosity * setup.particle.radius;
   assert.ok(Math.abs(m.corner_frequency! - m.stiffness! / (2 * Math.PI * drag)) < 1e-6 * m.corner_frequency!, "recorded to 7 digits");
   assert.ok(m.quality! < 0.5, "overdamped");
+});
+
+test("a multi-beam trap has a Light at the particle row under More; one beam does not (#170)", () => {
+  const rows = (id: "ws2-bottle" | "tweezer") => secondaryNumbers(RECORDED[id]!, PRESETS.find((p) => p.id === id)!.setup);
+  const light = rows("ws2-bottle").find((r) => r.id === "light")!;
+  assert.equal(light.label, "Light at the particle");
+  assert.equal(light.value, "1.4 % of the peak (dark)");
+  assert.equal(light.explain().formula, "light-fraction");
+  assert.ok(!rows("tweezer").some((r) => r.id === "light"));
 });
 
 test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#202)", () => {

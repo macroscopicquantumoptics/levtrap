@@ -173,6 +173,13 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
       details.push(`The particle rests ${formatSI(offset, "m")} ${where} the trap centre.`);
     }
   }
+  // with several beams, whether the particle sits in the dark is the question, in every verdict (#139, #170)
+  const light = result.light;
+  const beams = setup.trap.fields.filter((f): f is BeamField => f.kind === "beam");
+  const inLight =
+    light && light.fraction != null && beams.length > 1
+      ? `It is a ${light.dark ? "dark" : "bright"} trap: the particle sits where the light is ${lightPercent(light.fraction)} of its peak.`
+      : null;
   const dyn = result.dynamics;
   if (dyn?.unstable) {
     // #101: the symmetric part holds the particle, but the curl grows its motion faster than the gas damps it
@@ -182,19 +189,35 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
     const p = dyn.pressure_threshold;
     return {
       tone: "bad",
-      text: `Stable without the curl, but at this pressure the particle spirals out: its motion along ${listAxes(growing.length ? growing : result.modes.map((m) => m.name))} grows by a factor e every ${formatSI(1 / rate, "s")}.`,
-      hint: `${p != null ? `The gas damps it enough above ${pressureText(p)}.` : "No gas pressure damps it enough."} ${SPIRAL_CAUSE}`,
+      // #170: what happens first, the term second
+      text: [
+        `The light holds the particle, but at this pressure it spirals out. It also pushes it round in circles (the force's curl), and the gas is too thin to damp that: its motion along ${listAxes(growing.length ? growing : result.modes.map((m) => m.name))} grows by a factor e every ${formatSI(1 / rate, "s")}.`,
+        ...(inLight ? [inLight] : []),
+      ].join(" "),
+      hint: `${p != null ? `It holds with gas above ${pressureText(p)}.` : "No gas pressure damps it enough."} ${spiralCause(beams)}`,
       more: [...details, ...others],
     };
   }
-  // with several beams, whether the particle sits in the dark is the question (#139)
-  const light = result.light;
-  const beams = setup.trap.fields.filter((f) => f.kind === "beam").length;
-  if (light && light.fraction != null && beams > 1) {
-    const head = `Stable ${light.dark ? "dark" : "bright"} trap: the particle sits where the light is ${lightPercent(light.fraction)} of its peak.`;
+  if (inLight && light) {
+    const head = `Stable ${light.dark ? "dark" : "bright"} trap: the particle sits where the light is ${lightPercent(light.fraction!)} of its peak.`;
     return { tone: "ok", text: [head, ...details].join(" "), more: warnings };
   }
   return { tone: "ok", text: ["Stable trap.", ...details].join(" "), more: warnings };
+}
+
+/**
+ * What pushes the particle round, for this setup (#170). On a setup whose circular polarisation is part of
+ * the design (the WS₂ bottle beams), "use linear polarisation" reads as "your preset is wrong": name the
+ * cause, and offer the change only as a choice.
+ */
+export function spiralCause(beams: BeamField[]): string {
+  if (beams.some((b) => b.polarisation === "circular+" || b.polarisation === "circular-")) {
+    return "The push comes from the spin of the circularly polarised light; if the design does not need circular polarisation, linear polarisation removes it.";
+  }
+  if (beams.some((b) => b.mode?.type === "lg" && (b.mode.indices?.[1] ?? 0) !== 0)) {
+    return "The push comes from the beam's vortex (its LG mode carries orbital angular momentum).";
+  }
+  return SPIRAL_CAUSE;
 }
 
 /** "3 %", "0.4 %", "97 %": the light at the particle over its peak (#139). */

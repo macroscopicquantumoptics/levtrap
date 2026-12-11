@@ -118,6 +118,7 @@ const PLOTS: [TabId, string, string[]][] = [
   ["design", "Design plot", ["which radius", "best size", "optimise", "optimize"]],
   ["radiation", "Radiation pattern", ["scattering pattern", "collection efficiency", "detection", "information", "where the light goes"]],
   ["heating", "Heating plot", ["heating against pressure", "gas heating", "recoil heating"]],
+  ["temperature", "Particle temperature plot", ["internal temperature", "particle temperature", "melting", "absorption heating", "how hot", "burn"]],
   ["spectrum", "Spectrum", ["psd", "power spectral density", "displacement spectrum", "linewidth"]],
   ["wavefront", "Wavefront", ["aberration", "wavefront error", "zernike"]],
   ["stability", "Stability diagram", ["mathieu diagram", "a q diagram", "stability region"]],
@@ -158,7 +159,7 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   const names = result?.modes.map((m) => m.name) ?? ["x", "y", "z"];
   if (result?.liquid) {
     for (const n of names)
-      out.push({ id: `output:stiffness-${n}`, title: `Stiffness κ along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength"], go: {}, target: [id(`stiffness-${n}`)] });
+      out.push({ id: `output:corner-${n}`, title: `Corner frequency f_c along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength", "f_c"], go: {}, target: [id(`corner-${n}`)] });
   } else {
     for (const n of names)
       out.push({

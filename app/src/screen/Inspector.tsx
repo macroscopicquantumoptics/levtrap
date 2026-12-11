@@ -353,6 +353,7 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
 const MEDIA: { value: Medium; label: string }[] = [
   { value: "gas", label: "Gas or vacuum" },
   { value: "water", label: "Water" },
+  { value: "glycerol", label: "Glycerol" },
   { value: "other", label: "Another liquid" },
 ];
 
@@ -383,6 +384,18 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
             check={positive}
             onCommit={(v) => edit({ viscosity: v / 1e3 })}
             note="In mPa s (water: 1.00 at 20 °C)."
+          />
+        )}
+        {env.liquid === "other" && (
+          <NumberField
+            id={`${prefix}-liquid_density`}
+            label="Liquid density"
+            value={env.liquid_density ?? 1000}
+            quantity="density"
+            unit="kg/m³"
+            check={positive}
+            onCommit={(v) => edit({ liquid_density: v })}
+            note="Buoys the particle under gravity (water: 998 kg/m³ at 20 °C)."
           />
         )}
         <NumberField
