@@ -189,11 +189,24 @@ export function spreadTable(base: Result, inputs: SpreadInput[], ends: [Result |
   return { inputs: strip, outputs: rows, flips, done: ends.length };
 }
 
-/** "210–245 kHz from radius and power": the range and the inputs that move it most; null if nothing does. */
-export function spreadWords(table: SpreadTable, key: string, format: (v: number) => string, top = 2): string | null {
+/**
+ * A number's range and the inputs that move it most: { range: "210–245 kHz", from: "radius and power" };
+ * null if nothing moves it. The unit is written once when both ends share it.
+ */
+export function spreadRange(table: SpreadTable, key: string, format: (v: number) => string, top = 2): { range: string; from: string } | null {
   const row = table.outputs[key];
   if (!row || !row.by.length) return null;
   const label = new Map(table.inputs.map((i) => [i.id, i.label.toLowerCase()]));
   const names = row.by.slice(0, top).map((b) => label.get(b.input) ?? b.input);
-  return `${format(row.low)}–${format(row.high)} from ${names.join(" and ")}`;
+  const [low, high] = [format(row.low), format(row.high)];
+  const unit = (s: string) => /^(\S+) (\S+)$/.exec(s);
+  const [l, h] = [unit(low), unit(high)];
+  const range = l && h && l[2] === h[2] ? `${l[1]}–${h[1]} ${h[2]}` : `${low}–${high}`;
+  return { range, from: names.join(" and ") };
+}
+
+/** "210–245 kHz from radius and power": the range and the inputs that move it most; null if nothing does. */
+export function spreadWords(table: SpreadTable, key: string, format: (v: number) => string, top = 2): string | null {
+  const r = spreadRange(table, key, format, top);
+  return r && `${r.range} from ${r.from}`;
 }
