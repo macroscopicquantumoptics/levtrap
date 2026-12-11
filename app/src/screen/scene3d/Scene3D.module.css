@@ -195,6 +195,12 @@
   stroke-width: 1.2;
 }
 
+.zoomOutline {
+  fill: color-mix(in srgb, var(--particle) 10%, transparent);
+  stroke: var(--particle);
+  stroke-opacity: 0.5;
+}
+
 .zoomParticle {
   fill: var(--particle);
   stroke: var(--text);

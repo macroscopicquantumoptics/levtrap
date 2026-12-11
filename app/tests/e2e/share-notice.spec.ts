@@ -58,7 +58,7 @@ for (const [view, scheme] of [
         const stripBox = (await page.getByTestId("results").boundingBox())!;
         expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(stripBox.y + 1);
         expect(noticeBox.x).toBeGreaterThanOrEqual(stripBox.x - 16);
-        await expect(page.getByTestId("screen")).toHaveAttribute("data-float", "");
+        await expect(page.getByTestId("screen")).toHaveAttribute("data-float", "true");
       }
       expect(noticeBox.x + noticeBox.width).toBeLessThanOrEqual(VIEWS[view].width);
 

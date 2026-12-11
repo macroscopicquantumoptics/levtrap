@@ -26,6 +26,7 @@ export function ZoomInset({ plan, pxPerMetre, radius, right, up, sink, style }: 
   const scale = pxPerMetre * gain; // px per metre in the inset
   const c = INSET_PX / 2;
   const particle = useRef<SVGCircleElement>(null);
+  const outline = useRef<SVGCircleElement>(null);
   const trail = useRef<SVGPolylineElement>(null);
   const toScreen = (d: Vec3): [number, number] => [c + dot(d, right) * scale, c - dot(d, up) * scale];
 
@@ -35,6 +36,8 @@ export function ZoomInset({ plan, pxPerMetre, radius, right, up, sink, style }: 
       const [x, y] = toScreen(d);
       particle.current?.setAttribute("cx", x.toFixed(1));
       particle.current?.setAttribute("cy", y.toFixed(1));
+      outline.current?.setAttribute("cx", x.toFixed(1));
+      outline.current?.setAttribute("cy", y.toFixed(1));
       points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
       if (points.length > TRAIL) points.shift();
       trail.current?.setAttribute("points", points.join(" "));
@@ -44,7 +47,9 @@ export function ZoomInset({ plan, pxPerMetre, radius, right, up, sink, style }: 
     };
   });
 
-  const r = Math.min(Math.max(radius * scale, 3), 0.3 * INSET_PX);
+  // the particle at its size in the inset is often larger than its motion: its outline is a faint ring,
+  // and its centre a dot, so the motion stays in sight
+  const r = radius * scale;
   return (
     <div className={styles.zoomInset} style={style} data-testid="zoom-inset" data-magnification={gain} aria-label={`The particle's motion, magnified ${gain} times`} role="img">
       <svg width={INSET_PX} height={INSET_PX} aria-hidden="true">
@@ -65,7 +70,8 @@ export function ZoomInset({ plan, pxPerMetre, radius, right, up, sink, style }: 
           );
         })}
         <polyline ref={trail} className={styles.zoomTrail} points="" />
-        <circle ref={particle} className={styles.zoomParticle} cx={c} cy={c} r={r} />
+        {r > 6 && r < INSET_PX && <circle ref={outline} className={styles.zoomOutline} cx={c} cy={c} r={r} />}
+        <circle ref={particle} className={styles.zoomParticle} data-testid="zoom-particle" cx={c} cy={c} r={r > 6 ? 4 : Math.max(r, 3)} />
       </svg>
       <span className={styles.zoomLabel}>×{gain.toLocaleString("en-US").replace(/,/g, " ")}</span>
     </div>

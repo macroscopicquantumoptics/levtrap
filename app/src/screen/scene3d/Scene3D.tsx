@@ -702,7 +702,8 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, corn
           right={camera.right.toArray() as Vec3}
           up={camera.up.toArray() as Vec3}
           sink={motionSink}
-          style={{ right: inset.right + 8, bottom: Math.max(cornerBottomOffset + 104, 8), width: INSET_PX }}
+          // top right: the lower right holds the corner and its notes (the motion's sentence)
+          style={{ right: inset.right + 8, top: inset.top + 8, width: INSET_PX }}
         />
       )}
 

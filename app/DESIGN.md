@@ -168,10 +168,10 @@ loaded).
   back focal length, "Lens 1.8 mm"). An ideal lens has no distance, so its
   pill gives the name only and its hover text says why. A click opens the
   lens's settings. The pills give way while Show → Labels is on.
-  To scale, while Play runs, a **zoom inset** (200 px, lower right above the
-  corner; #226) draws the same motion magnified ("×10" for the tweezer: the
-  gain brings the largest spread to about 26 px), with the trap's axes and a
-  short trail. It is fed by the scene's own animation, frame by frame: no
+  To scale, while Play runs, a **zoom inset** (200 px, upper right, clear of
+  the corner and its notes; #226) draws the same motion magnified (the gain
+  brings the largest spread to about 26 px), with the trap's axes, a short
+  trail, the particle's centre as a dot and its outline as a faint ring. It is fed by the scene's own animation, frame by frame: no
   second drawing and no extra solve. Sketch magnifies the motion already,
   so there is no inset there.
 * **The corner** (the scale bar, the axes, gravity's arrow, Sketch | To

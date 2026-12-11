@@ -20,7 +20,7 @@ test("Play to scale shows a magnified inset of the particle, asks nothing more o
   expect(gain).toBeGreaterThan(1);
   await expect(inset).toContainText(`×${gain}`);
   // the particle moves in it
-  const dot = inset.locator("circle");
+  const dot = page.getByTestId("zoom-particle");
   const first = await dot.getAttribute("cx");
   await expect.poll(async () => (await dot.getAttribute("cx")) !== first, { timeout: 5_000 }).toBe(true);
   await expect(inset.locator("polyline")).not.toHaveAttribute("points", "");
