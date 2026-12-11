@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { engineMismatch } from "../engine/build.ts";
 import type { Engine, EngineStatus } from "../engine/client.ts";
 import type { Pattern, Result, Setup } from "../engine/types.ts";
@@ -15,6 +15,7 @@ import { ResultsStrip, type Pinned } from "./ResultsStrip.tsx";
 import { clampDrawer, drawerKey, drawerMax, DRAWER_MIN, readDrawer, writeDrawer } from "./drawerSize.ts";
 import { Icon } from "./ui/Icon.tsx";
 import { Menu, MenuItem } from "./ui/Menu.tsx";
+import { scrollToShow } from "./ui/edges.ts";
 import { ScrollRow } from "./ui/ScrollRow.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Dock.module.css";
@@ -106,6 +107,25 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
     const r = el.getBoundingClientRect();
     setWhy({ id, text, left: Math.max(8, Math.min(r.left, window.innerWidth - 328)), bottom: window.innerHeight - r.top + 6 });
   };
+  const bar = useRef<HTMLDivElement>(null);
+  // a plot chosen from More takes the focus once it is a tab in the row (#221)
+  const focusNext = useRef<TabId | null>(null);
+  // the open tab shows whole in the row (#221): one opened from More joins the row's end, which on a phone
+  // is past the edge. The row alone scrolls, not the screen (#74)
+  useEffect(() => {
+    const list = bar.current?.querySelector<HTMLElement>('[role="tablist"]');
+    const el = tab ? list?.querySelector<HTMLElement>(`#tab-${tab}`) : null;
+    if (!list || !el) return;
+    const l = list.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    // clear of the fade and its arrow at either edge (ScrollRow's scroll padding)
+    const to = scrollToShow(list.scrollLeft, list.clientWidth, list.scrollWidth, r.left - l.left + list.scrollLeft, r.width, 40);
+    if (to !== null) list.scrollLeft = to;
+    if (focusNext.current === tab) {
+      focusNext.current = null;
+      el.focus({ preventScroll: true });
+    }
+  }, [tab]);
   return (
     <section className={`${ui.island} ${styles.dock}`} aria-label="Results">
       <ResultsStrip
@@ -123,7 +143,7 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onTemperature={() => onTab("temperature")}
         wide={tab !== null}
       />
-      <div className={styles.bar} data-testid="plots-row">
+      <div className={styles.bar} data-testid="plots-row" ref={bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}
         <ScrollRow testId="tabs-scroll">
           {(ref) => (
@@ -164,6 +184,8 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
           <Menu
             label="More plots"
             side="above"
+            // in the window, not in the dock: on a phone the dock scrolls and would cut it off (#221)
+            fixed
             button={(p) => (
               <button type="button" className={`${styles.tab} ${styles.more}`} title="More plots" data-testid="tab-more" {...p}>
                 More
@@ -178,8 +200,10 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
                   title={tabOf(id).label}
                   note={tabOf(id).about}
                   testId={`tab-${id}`}
+                  gutter={false}
                   onSelect={() => {
                     close();
+                    focusNext.current = id;
                     onTab(id);
                   }}
                 />

@@ -6,7 +6,7 @@
  * the dock wider than the strip, and each plot's caption stays.
  */
 import { expect, test } from "@playwright/test";
-import { open, openPlot, settled, shot } from "./helpers";
+import { expectNoSidewaysScroll, open, openPlot, settled, shot, VIEWS } from "./helpers";
 
 test("four text tabs and More; More lists the plots this setup can draw (#221)", async ({ page }) => {
   await open(page, "preset=tweezer");
@@ -79,3 +79,43 @@ test("the plots row is never wider than the strip, and a plot's caption shows (#
   await expect.poll(async () => (await drawer.boundingBox())!.height).toBeGreaterThan(before + 40);
   await shot(page, "plots-row-potential-desktop-light");
 });
+
+// on a phone the dock scrolls under the scene: More's menu is placed in the window, whole, each item the thing
+// under the finger; the plot chosen joins the row's end, which scrolls to show it, with the focus (#221)
+for (const view of ["phone", "narrow"] as const) {
+  test(`More can be used at ${VIEWS[view].width} px, and its plot shows in the row (#221)`, async ({ page }) => {
+    await open(page, "preset=tweezer", view);
+    await settled(page);
+    await page.getByTestId("tab-more").click();
+    const menu = page.getByRole("menu", { name: "More plots" });
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(VIEWS[view].width);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    for (const name of ["Design", "Radiation", "Heating", "Temperature", "Spectrum"]) {
+      const item = menu.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+      await expect(item, name).toBeInViewport({ ratio: 1 });
+      const b = (await item.boundingBox())!;
+      const onTop = await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('[role="menu"]')), [b.x + b.width / 2, b.y + b.height / 2]);
+      expect(onTop, name).toBe(true);
+    }
+    // words only: no empty icon column before them
+    const title = (await menu.getByRole("menuitem").first().getByText("Design", { exact: true }).boundingBox())!;
+    expect(title.x - box.x).toBeLessThan(24);
+    await shot(page, `plots-row-more-${view}-light`);
+    await menu.getByRole("menuitem", { name: /^Temperature/ }).click();
+    await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "temperature");
+    // the new tab, last in the row, is scrolled into sight, clear of the fade, and has the focus
+    const tab = page.getByTestId("tab-temperature");
+    await expect(tab).toBeFocused();
+    const row = (await page.getByTestId("tabs-scroll").boundingBox())!;
+    await expect
+      .poll(async () => {
+        const t = (await tab.boundingBox())!;
+        return t.x >= row.x - 1 && t.x + t.width <= row.x + row.width + 1;
+      })
+      .toBe(true);
+    await expectNoSidewaysScroll(page);
+    await shot(page, `plots-row-temperature-${view}-light`);
+  });
+}

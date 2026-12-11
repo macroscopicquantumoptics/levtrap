@@ -439,7 +439,8 @@ replaces the pin.
 **The engine's state** (#221). A working engine shows nothing: there is no
 line under the results saying where the numbers came from or how long they
 took. If the engine failed to start, a red **⚠ Engine** tag sits in the
-strip's title row, on every screen, with "The engine did not start: …" as
+strip's title row, on every screen (at 320 px the title is cut short
+for it, never the ⋯), with "The engine did not start: …" as
 its hover text and what a screen reader reads; the preset's recorded numbers
 stay on screen. Everything else is the busy note in the title row, shown
 while the strip waits for an answer. While the engine loads in the browser
@@ -478,7 +479,8 @@ result the strip already has, and Sweep runs one solve per value when asked.
 **The plots row** (#221) is words, no icons: **Forces**, **Potential**,
 **Sweep**, **How sure?**, then **More**, a menu of the other plots, each
 with the line that says what it draws. The one open from More joins the
-row while it is open. A plot that cannot compute for the setup is hidden,
+row while it is open; on a phone the row scrolls to show it, and it takes
+the focus. More's menu sits in the window, never cut off by the dock. A plot that cannot compute for the setup is hidden,
 not greyed (#81): Radiation without light or with an asphere or a mirror (any
 other beams have a pattern: counter-propagating and crossed beams, coherent or
 not, #76); Heating, Temperature and Spectrum without light (and in a liquid);
@@ -784,7 +786,7 @@ shows them in order. Names end in the view and the theme.
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
 | `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. |
-| `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; the red "⚠ Engine" tag in the title row when the engine did not start. |
+| `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; More open and its plot shown in the row at 320 and 375 px; the red "⚠ Engine" tag in the title row when the engine did not start, at desktop, 375 and 320 px. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
 | `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |

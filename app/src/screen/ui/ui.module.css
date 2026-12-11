@@ -107,6 +107,16 @@
   right: 0;
 }
 
+/* placed in the window by Menu.tsx (#221): its left and top or bottom come from the button */
+.menu[data-fixed] {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+}
+
 .menuItem {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
@@ -122,6 +132,11 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* words only: no icon column (#221) */
+.menuItem[data-plain] {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .menuItem:hover:not([aria-disabled="true"]),
