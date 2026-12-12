@@ -301,8 +301,13 @@ test("everything is reachable from the keyboard", async ({ page }) => {
   await page.keyboard.type("Beam");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "field:0");
-  // the highlight of what was found: its button, Enter, and it is done
-  await page.getByTestId("tour-next").focus();
+  // the highlight of what was found: its button, Enter, and it is done. The card is hidden until it is
+  // placed, and a hidden button cannot take the focus: focus it once it can
+  const next = page.getByTestId("tour-next");
+  await expect(async () => {
+    await next.focus();
+    await expect(next).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("tour")).toHaveCount(0);
   await page.getByTestId("field-beam0-power").focus();

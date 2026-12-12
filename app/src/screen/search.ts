@@ -10,7 +10,7 @@ import { secondaryNumbers } from "./explain.ts";
 import { partsOf, type PartId, type PartKind } from "./model.ts";
 
 export type EntryKind = "part" | "input" | "output" | "plot" | "action";
-export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn";
+export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn" | "checks";
 
 /** Where an entry is: what to open, and the control to highlight. */
 export interface Go {
@@ -137,6 +137,7 @@ const ACTIONS: [Action, string, string, string[], string[]][] = [
   ["png", "The scene as PNG", "File menu", ["picture", "image", "screenshot"], [id("file-menu")]],
   ["mytrap", "My trap", "File menu", ["calibrate", "my setup", "type in", "measured frequency", "fit the power", "real objective"], [id("mytrap")]],
   ["learn", "Learn: guess, then see", "File menu", ["lessons", "teach", "quiz", "predict", "learning mode", "school"], [id("lessons")]],
+  ["checks", "How levtrap is checked", "Top bar", ["validation", "papers", "compared", "agree", "differs", "benchmark", "verified", "accuracy"], [id("checks-open")]],
   ["tour", "Tour the screen", "Tutorials", ["help", "tutorial", "guide", "how to"], [id("tutorials")]],
   ["report", "Report a problem", "File menu", ["bug", "issue", "feedback"], [id("file-menu")]],
 ];

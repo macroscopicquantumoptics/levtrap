@@ -66,6 +66,17 @@ export function magnification(px: number, want: number): number {
   return 10 * decade;
 }
 
+/** px the Play inset draws the largest rms motion at, at least (#226) */
+export const INSET_SIGMA_PX = 26;
+
+/**
+ * The Play inset's magnification over the main drawing (#226): a round factor
+ * that draws the largest rms motion at about INSET_SIGMA_PX px.
+ */
+export function insetMagnification(plan: MotionPlan, pxPerMetre: number): number {
+  return magnification(Math.max(...plan.modes.map((m) => m.sigma)) * pxPerMetre, INSET_SIGMA_PX);
+}
+
 /** One oscillator's quadratures: x(t) = X cos ωt + Y sin ωt. */
 export interface Quadratures {
   X: number;

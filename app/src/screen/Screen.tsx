@@ -27,6 +27,9 @@ import { headlineChanges, linkChangeText, readLinkFragment } from "./files/setup
 import { initialState, reduce, type ScreenState } from "./store.ts";
 import { TopBar, type ShowOptions } from "./TopBar.tsx";
 import { MyTrap } from "./MyTrap.tsx";
+import { Checks } from "./Checks.tsx";
+import { checkTag } from "./checks.ts";
+import { REPORT } from "../validation/report.ts";
 import { fittedPowers, typedPowerSetup, type FittedPowers } from "./mytrap.ts";
 import { Ask } from "./Ask.tsx";
 import { Lessons } from "./Lessons.tsx";
@@ -175,6 +178,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
   // "My trap" (#143): its dialog, open or not
   const [myTrap, setMyTrap] = useState(false);
+  const [checking, setChecking] = useState(false);
   // the powers as typed and as fitted by My trap (#143): while the beams carry the fitted powers, its range is taken at the typed
   const [calibration, setCalibration] = useState<FittedPowers | null>(null);
   // the search box (#141), and what it found, highlighted as a tour step highlights a control
@@ -246,6 +250,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const edit = (next: Setup, pick?: PartId | null) => dispatch({ type: "edit", setup: next, select: pick });
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
+  // an unedited preset whose paper levtrap is compared with: Checked or Differs by the results (#224)
+  const check = named ? checkTag(named, REPORT.papers) : null;
 
   // compare with a pinned setup (#120): its result is kept with it, or computed on its own channel
   const [pin, setPin] = useState<Pin | null>(params.pin);
@@ -304,6 +310,7 @@ function ScreenBody({ engine }: ScreenProps) {
       setPicker(true);
     }
     else if (g.action === "mytrap") setMyTrap(true);
+    else if (g.action === "checks") setChecking(true);
     else if (g.action === "tour") startTour("screen");
     else if (g.action === "learn") setLearning(true);
     else if (g.action === "share") void files.share();
@@ -406,6 +413,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onMyTrap={() => setMyTrap(true)}
           onSearch={() => setSearching(true)}
           onLearn={() => setLearning(true)}
+          onChecks={() => setChecking(true)}
         />
         {!narrow && (
           <div className={styles.corner} style={covered ? { bottom: covered + 10 } : undefined}>
@@ -494,6 +502,8 @@ function ScreenBody({ engine }: ScreenProps) {
           onUnpin={() => setPin(null)}
           saved={savedTitle}
           sweepAsk={sweepAsk}
+          check={check}
+          onChecks={() => setChecking(true)}
         />
       </div>
 
@@ -565,6 +575,16 @@ function ScreenBody({ engine }: ScreenProps) {
           onEnd={() => setFound(null)}
         />
       )}
+
+      <Checks
+        open={checking}
+        onClose={() => setChecking(false)}
+        onOpenPreset={(id) => {
+          const preset = presetById(id);
+          if (preset) dispatch({ type: "load", preset, keep: true });
+          setChecking(false);
+        }}
+      />
 
       <MyTrap
         open={myTrap}

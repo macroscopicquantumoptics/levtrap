@@ -314,6 +314,11 @@
    17 px past the window (the theme button itself, 13 px). The three islands no longer keep the middle one centred (that needs the
    two sides equally wide); they share the row, with smaller gaps and a smaller wordmark */
 @media (max-width: 380px) {
+  /* no room for a fourth button on the right at 320 px with touch-sized buttons: Checks is in Search, and the strip's Checked or Differs tag opens it (#224) */
+  .checks {
+    display: none;
+  }
+
   .bar {
     left: 6px;
     right: 6px;

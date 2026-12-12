@@ -72,6 +72,17 @@
   color: var(--text-muted);
 }
 
+/* four tabs and More fit a 375 px phone with room to spare (#221): at 10 px a side they overran it by 1 px, and a font rendered a little wider made the row scroll and fade. Narrower than 360 px the row scrolls anyway */
+@media (min-width: 360px) and (max-width: 400px) {
+  .tab {
+    padding: 0 8px;
+  }
+
+  .more {
+    padding-right: 6px;
+  }
+}
+
 /* why an open tab cannot compute: at once, above the tab */
 .why {
   position: fixed;
