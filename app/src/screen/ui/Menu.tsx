@@ -86,7 +86,8 @@ export function MenuItem({ icon, title, note, tag, disabled, checked, onSelect, 
       <span className={styles.menuIcon}>{checked !== undefined ? checked && <Icon name="check" /> : icon && <Icon name={icon} />}</span>
       <span className={styles.menuText}>
         <span className={styles.menuTitle}>{title}</span>
-        {note && <span className={styles.menuNote}>{note}</span>}
+        {/* shown on hover or focus; a disabled item keeps its note, which is the reason (#223) */}
+        {note && <span className={`${styles.menuNote} ${styles.revealed}`}>{note}</span>}
       </span>
       {tag && <span className={styles.tag}>{tag}</span>}
     </button>
