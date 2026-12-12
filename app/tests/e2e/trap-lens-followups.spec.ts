@@ -38,7 +38,6 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)
   await expect(page.getByTestId("verdict")).toContainText("Stable without the curl");
-  await expect(page.getByTestId("verdict")).toContainText("The particle rests at the focus.");
   await settled(page);
   await selectPart(page, "field:0");
   const total = page.getByTestId("field-beam0-group-power");

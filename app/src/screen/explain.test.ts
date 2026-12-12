@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEPTH_DEEP, DEPTH_WEAK, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, multipoleShares, noRoundOff, secondaryNumbers } from "./explain.ts";
+import { instantAnswer, verdict } from "./answer.ts";
 import { PRESETS } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { formatSci } from "../lib/format.ts";
@@ -248,4 +249,10 @@ test("the depth's scale: weak below 10 k_BT, solid up to 100, very deep above (#
   assert.equal(DEPTH_WEAK, 10);
   assert.equal(DEPTH_DEEP, 100);
   for (const kT of [1, 50, 500]) assert.match(depthScale(kT).title, /Weak below 10 k_BT, solid up to 100, very deep above\./);
+});
+
+test("where the particle rests is said under More numbers → Position, not in the verdict (#220)", () => {
+  const position = secondaryNumbers(RECORDED.tweezer!, tweezer.setup).find((r) => r.id === "position")!;
+  assert.equal(position.note, "The particle rests 216 nm downstream of the focus.");
+  assert.equal(verdict(instantAnswer(tweezer.setup)!, tweezer.setup).text, "Stable trap.");
 });

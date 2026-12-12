@@ -135,6 +135,26 @@ export function firstSentence(text: string): [string, string] {
 const listAxes = (axes: string[]) => (axes.length > 1 ? `${axes.slice(0, -1).join(", ")} and ${axes[axes.length - 1]}` : axes[0]);
 
 /**
+ * Where the particle rests, in a sentence (#220): along the beam from its focus, or from the trap
+ * centre. It lives under More numbers → Position, not in the verdict.
+ */
+export function restSentence(result: Result, setup: Setup): string | null {
+  const eq = result.equilibrium;
+  if (!eq) return null;
+  const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
+  if (beam) {
+    const d = directionOf(beam);
+    const p = positionOf(beam);
+    const along = eq.reduce((sum, c, i) => sum + (c - p[i]) * d[i], 0) / (Math.hypot(...d) || 1);
+    return Math.abs(along) >= 5e-10 ? `The particle rests ${formatSI(Math.abs(along), "m")} ${along > 0 ? "downstream of" : "upstream of"} the focus.` : "The particle rests at the focus.";
+  }
+  const offset = Math.hypot(...eq);
+  if (offset < 5e-10) return null;
+  const where = eq[1] < -0.9 * offset ? "below" : eq[1] > 0.9 * offset ? "above" : "from";
+  return `The particle rests ${formatSI(offset, "m")} ${where} the trap centre.`;
+}
+
+/**
  * The stability verdict as sentences. A trap the force holds (`stable`)
  * whose motion the curl still grows at this pressure (`dynamics.unstable`,
  * #101) is not called stable: it says so, and where the gas would hold it.
@@ -154,24 +174,6 @@ export function verdict(answer: Answer, setup: Setup): Verdict {
     const largest = Math.max(...q.map(([, v]) => v));
     const axes = q.filter(([, v]) => v > 0.999 * largest).map(([axis]) => axis);
     if (largest > 0) details.push(`Mathieu q = ${formatNumber(largest, 2)} on ${listAxes(axes)}.`);
-  }
-  const eq = result.equilibrium;
-  const beam = setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
-  if (eq && beam) {
-    const d = directionOf(beam);
-    const p = positionOf(beam);
-    const along = eq.reduce((sum, c, i) => sum + (c - p[i]) * d[i], 0) / (Math.hypot(...d) || 1);
-    details.push(
-      Math.abs(along) >= 5e-10
-        ? `The particle rests ${formatSI(Math.abs(along), "m")} ${along > 0 ? "downstream of" : "upstream of"} the focus.`
-        : "The particle rests at the focus.",
-    );
-  } else if (eq) {
-    const offset = Math.hypot(...eq);
-    if (offset >= 5e-10) {
-      const where = eq[1] < -0.9 * offset ? "below" : eq[1] > 0.9 * offset ? "above" : "from";
-      details.push(`The particle rests ${formatSI(offset, "m")} ${where} the trap centre.`);
-    }
   }
   const dyn = result.dynamics;
   if (dyn?.unstable) {

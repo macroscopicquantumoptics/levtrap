@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { collectErrors, expectedBuild, frequencies, local, open, settled } from "./helpers";
+import { collectErrors, expectedBuild, frequencies, local, open, settled, inStripMenu } from "./helpers";
 
 test("the engine solves the default setup", async ({ page }) => {
   const errors = collectErrors(page);
@@ -13,7 +13,11 @@ test("the engine solves the default setup", async ({ page }) => {
   await settled(page);
   await expect(page.getByTestId("engine-status")).toContainText("Computed in");
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap. The particle rests 216 nm downstream of the focus.");
+  // a calm verdict is a "Stable" tag with the sentence as its hover text; where it rests is under More numbers → Position (#220)
+  await expect(page.getByTestId("verdict")).toHaveText("Stable");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable trap.");
+  await inStripMenu(page, "more");
+  await expect(page.getByTestId("more-position-note")).toHaveText("The particle rests 216 nm downstream of the focus.");
   await expect(page.getByTestId("depth")).toContainText("386");
   expect(errors).toEqual([]);
 });
@@ -64,7 +68,7 @@ test("the default setup solves in the Pyodide worker", async ({ page }) => {
   await page.goto("./?preset=tweezer&recorded=0");
   await expect(page.getByTestId("engine-status")).toContainText("Computed in", { timeout: 240_000 });
   expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap/);
   // the download is counted in megabytes: "of" a total while every file arriving is within the size the CDN
   // sent, without one while a file has no size or is compressed on the way (download.ts). Which of the two
   // the CDN gives is recorded, for the record (#112).

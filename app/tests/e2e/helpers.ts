@@ -183,3 +183,10 @@ export async function lookFrom(page: Page, name: "along" | "side") {
   if (!(await item.isVisible())) await page.getByTestId("show-menu").click();
   await item.click();
 }
+
+/** Pin to compare, Unpin and More numbers are in the strip's "⋯" menu (#220); the menu may already be open. */
+export async function inStripMenu(page: Page, item: "more" | "pin" | "unpin") {
+  const entry = page.getByTestId(item);
+  if (!(await entry.isVisible())) await page.getByTestId("strip-menu").click();
+  await entry.click();
+}
