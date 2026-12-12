@@ -118,8 +118,8 @@ export function downloadAmount({ loaded, total }: Download): string {
 }
 
 /**
- * The engine line while the engine downloads. The numbers come first, so a
- * narrow line that cuts the text short still shows them; the end is true on
+ * The long form while the engine downloads: the busy note's hover text (#221).
+ * The numbers come first, so a text cut short still shows them; the end is true on
  * a first visit and on later ones (files from the browser cache are counted too).
  */
 export function downloadText(download: Download): string {
@@ -132,13 +132,13 @@ interface Loading {
   download?: Download;
 }
 
-/** The engine line while it loads: megabytes while files arrive, else the stage. */
+/** The busy note's hover text while the engine loads: megabytes while files arrive, else the stage. */
 export function loadingText(status: Loading): string {
   if (status.download) return downloadText(status.download);
   return `Engine starting: ${status.stage.toLowerCase()} ${Math.round(status.fraction * 100)}%`;
 }
 
-/** The short form beside the results (shown on phones too, where the engine line is hidden). */
+/** The short form, the busy note in the results strip's title row. */
 export function busyText(status: Loading): string {
   if (status.download) return `Loading ${downloadAmount(status.download)}`;
   return `Starting the engine ${Math.round(status.fraction * 100)}%`;

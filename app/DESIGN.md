@@ -8,7 +8,7 @@ The prototype is clickable and runs on the real engine. Try it with
 `npm run dev` (see the README), or look at the screenshots, in order and
 with captions, in [`design/README.md`](design/README.md).
 
-![The tweezer preset: the trap drawn, its parts labelled, the answer at the bottom](design/screens/w1-2-answer-desktop-light.webp)
+![The tweezer preset: the trap drawn, the answer at the bottom](design/screens/w1-2-answer-desktop-light.webp)
 
 ## 1. The idea
 
@@ -18,14 +18,20 @@ answer stays at the bottom and follows every change.
 | Region | What it holds |
 |---|---|
 | **Scene** | The trap, drawn from the setup. Fills the screen. |
-| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); help and theme (top right), "Add field" and the environment (bottom left). |
+| **Islands** | Small groups of controls floating over the scene: file menu, name and Start over, then undo · redo (top left); the view, Show with Fit · Along · Side (top centre, #204); the ✓ of How levtrap is checked (#224), help and theme (top right), Play, "Add field" and "Environment" (bottom left; #222). |
 | **Inspector** | The inputs of the selected thing. Shown only while something is selected. |
-| **Results strip** | Three frequencies, the depth and the verdict. Always visible. |
+| **Results strip** | A small table: the three frequencies, the depth, the particle's temperature, and the verdict. Always visible. |
 | **Plots drawer** | One tab per plot, under the strip. Closed until a tab is clicked. |
 
-The strip and the drawer form the **dock**. The dock sits under the scene and
-never covers it: when the drawer opens, the scene gets shorter and is drawn
-again to fit.
+The strip and the drawer form the **dock**. On a desktop with no plot open
+the dock floats over the scene's lower left, as wide as the strip's table
+(about 420 px): the scene runs behind it and keeps the model clear of its
+height, and the corner's Play and Add field sit above it (#220). The scale
+bar, the axes, gravity's arrow and Sketch | To scale stay in the scene's real
+lower right corner, beside the strip (#222). When a plot
+opens, the dock is a full-width row under the scene again: the scene gets
+shorter and is drawn again to fit. On a phone the dock is always a row under
+the scene.
 
 ## 2. Vocabulary
 
@@ -40,7 +46,7 @@ The screen adds four:
 | **Part** | A thing that can be selected: the particle, a beam, a lens, a Paul trap, gravity, the environment. | object, element, component |
 | **Lens** | The focusing optic of one beam. A part of its own, although the setup stores it inside the beam (`focus`). | objective, optic |
 | **Label** | The pill beside a part with its name and its key values. | tag, chip |
-| **Verdict** | The sentence in the strip that says whether the trap holds. | status, message |
+| **Verdict** | What the strip says about whether the trap holds: a "Stable" tag when all is well, sentences when not. | status, message |
 
 ## 3. The rules, and how the prototype keeps them
 
@@ -52,9 +58,9 @@ These are the rules of `docs/ARCHITECTURE.md` §7. Each has a test in
 | **Start from a preset, never from an empty form.** | A first visit opens the tweezer with its numbers on screen, and the preset picker over it. The picker opens with two plain sentences for a newcomer: "Light or electric fields can hold a glass sphere hundreds of times thinner than a hair. Pick a trap, change the laser or the particle, and see how firmly it is held and how it moves." (the sphere of the tweezer and the Paul traps is 200 nm across, a hair about 70 µm), and the optical tweezer's card is tagged "start here" (#113). Every field added later arrives with working values. |
 | **At most six inputs per selected thing.** | The largest inspector (the Paul trap) has six. Everything else is in one Advanced fold. Its summary names what differs from the default ("LG₀₁", "axial factor 0.3"), so a closed fold hides nothing that matters. |
 | **The strip is always visible and always current.** | The strip is outside the scene, so nothing covers it. While a new result is computed the old numbers are dimmed, not removed. |
-| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z or Depth shows the same sentence (its title, also its accessible description). There is no glossary page. |
+| **Every number explains itself.** | Click a number, in the strip or under More: one plain sentence on what it means ("How many times a second the particle swings back and forth along x.", #113), then its formula typeset (KaTeX, from the formula sheet `src/screen/formulas.ts`, with its source), the values that went in, the model and its validity, and a Copy button that copies the full SI value. A test typesets every formula, and another checks every explanation opens with one plain sentence, free of symbols and jargon. Hovering f_x, f_y, f_z (κ_x, κ_y, κ_z in a liquid), Trap depth or Particle temperature shows the same sentence (its title, also its accessible description). There is no glossary page. |
 | **Fields take units as typed.** | `200 mW`, `0.2 W`, `1e-6 mbar`. Enter or leaving the field applies; Esc puts the old value back. The unit selector changes how the value reads, not the value. A mistake is answered with a sentence under the field. |
-| **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change. Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
+| **Warnings are sentences in the strip.** | "No stable trap along x and y: outside the first Mathieu stability region." followed by the usual cause and what to change, under the strip's table, folded after the first sentence behind "Details" (#220). Each engine warning has a code and its copy in `src/screen/warnings.ts`; a test checks the engine still writes each one. No banners, no pop-ups. |
 | **Plots are inline SVG in the theme's colours.** | The Forces tab. No Plotly. |
 | **Undo and redo, light and dark.** | One step per edit; Ctrl Z and Ctrl Shift Z, ⌘ Z and ⌘ Shift Z on a Mac (Help and the buttons' tooltips say the key of the computer they are on, #119). Every edit is autosaved in the browser; a reload opens where you left off (a saved setup that no longer validates is not opened, and the screen says why). The last result the engine computed for it is kept with it, tagged with the build that computed it, and shown at once after a reload, marked as saved, until the engine has computed it again (#120, §6). |
 | **A setup travels as a file or a link.** | File menu: open and save a setup `.json` (the engine's own format, so `levtrap.solve` reads it), copy a share link (the setup lz-compressed in the fragment: no server, nothing sent), copy the Python that computes the same numbers, export the results (CSV: every number in SI with its model, the static verdict and, apart, the motion with the curl: spirals out or not, growth rates, damping needed, the pressure below which it spirals out, #101; JSON: the setup and the whole result; both carry the radiation pattern once the Radiation tab or the scene's pattern has computed it for this setup, #75) and the scene as PNG. Every export names the build that computed its numbers (#111, `src/lib/version.ts`, `docs/RELEASING.md`): the results CSV starts with a line `# levtrap 0.1.0+c48e3c4, computed <ISO 8601 time>`, the JSON has `result.engine` and `result.computed`, and a preset's recorded numbers say they are recorded, with their version and no time; a plot's CSV starts with the same line for the numbers it draws (the tab's own answer, or the strip's for Heating and Spectrum, or the sweep's solves), then when it was exported. Copy as Python installs the commit the page was built from, from GitHub (levtrap is not on PyPI; a build without a commit installs main and says so). The Sweep tab has its own *Copy as Python* (#120), in the same dialog: a script, pinned the same way, that runs the sweep as set there (input, From, To, Points, Log spacing, Follow one trap, Plot) with `levtrap.solve` and writes `levtrap-sweep.csv`, a row per value: the value in SI, whether the trap is stable, whether the followed trap jumped, and the plotted quantity per series, after a first line naming the build and the time (the page's build, `# levtrap 0.1.0+c48e3c4, computed …`, where the installed levtrap has its version; otherwise the installed version and the page's build). A value the engine refuses (a setup error, or one it cannot compute yet) is a row with only its value, a gap, as on the screen. Each input and output keeps its Python beside its TypeScript (`src/screen/plots/sweep.ts`); `src/screen/files/sweepPython.test.ts` checks every one against the page and runs scripts against the engine. Report a problem, last in the menu and in Help, opens a new GitHub issue in a new tab with the setup's share link and the build in its text; a link too long for GitHub's form is left out, and the text says so. Opening a file is an edit, so Ctrl Z takes it back. A link opens in place of the autosave and then leaves the address. Where the clipboard is refused (an embedded pane, an iframe), the link is shown under the scene in a read-only field, selected on focus, with a Copy button: a neutral notice that waits to be dismissed and never widens the screen (#74). The file and the link carry no float noise: a number is rounded to 12 significant digits when that moves it by no more than a few units in the last place, so 129.8 mW is written 0.1298, not 0.12980000000000003 (#81). |
@@ -67,8 +73,11 @@ Three more rules came out of building it:
   with the issue that will change it. Nothing is made up.
 * **An invalid setup names the thing to fix.** "Particle: a Paul trap needs
   a charged particle…" with a "Show the particle" button that selects it.
-* **Nothing is reachable by the mouse only.** Every part has a label that is
-  a button; the drawing itself is decoration for a screen reader.
+* **Nothing is reachable by the mouse only.** Search (Ctrl K, ⌘ K) finds
+  every part by its name ("Beam 2", "Lens", "Environment") and opens it;
+  the environment is a button; with Show → Labels on, every label is a
+  button; on a phone every part is a chip. The drawing itself is decoration
+  for a screen reader (#222).
 
 **For newcomers (#113).** No second mode: plain words go into the places
 that already exist. The picker's two sentences and "start here" are above.
@@ -107,7 +116,9 @@ loaded).
   The scene is drawn in micrometres, so a 0.25 µm waist and a 3 mm
   electrode are both exact in one picture.
 * **Views.** Fit (from above and a little upstream, the first beam running
-  across), Along (looking down the first beam, or down a Paul trap's axis),
+  across; it frames the whole system at the Sketch scale, the lens's symbol
+  included, above the strip: an e2e test checks every preset, #222), Along
+  (looking down the first beam, or down a Paul trap's axis),
   Side (the beam left to right, y up). The buttons are top right. Drag
   turns the view, the wheel or a pinch zooms about the pointer, right-drag
   pans. The axes in the corner turn with the view.
@@ -136,6 +147,8 @@ loaded).
   is drawn larger inside a dotted ring, and its label says "enlarged".
 * **Sketch | To scale** (lower right, above the scale bar; #206) is a
   two-button switch styled like the views, the current one highlighted.
+  It is on screen whenever the drawing is a sketch, at every preset: it is
+  the cue that the picture is not to scale (#222).
   Sketch's tooltip lists what it changes: the lens symbol, an enlarged
   particle, magnified motion. To scale draws the
   particle at its true size, the beam's waist and cone as they are (they
@@ -146,7 +159,26 @@ loaded).
   particle smaller than 4.5 px gets a thin ring where it is, its size
   ("particle, 2 µm across") and Zoom to particle, which keeps the direction
   and zooms to it. The scale bar stays in both: the waist and cone are
-  always at their true size.
+  always at their true size. Its hover text says so: "Scale of the light:
+  the beam's width and focus. In Sketch the particle is enlarged and the
+  lens is a symbol." (#222).
+  To scale, a lens out of view or with no size has an **arrow at the edge**
+  (#225): a pill on the line from the particle towards the lens, with the
+  lens's name and, for a real asphere, its distance from the focus (its
+  back focal length, "Lens 1.8 mm"). An ideal lens has no distance, so its
+  pill gives the name only and its hover text says why. A click opens the
+  lens's settings. The pills give way while Show → Labels is on.
+  To scale, while Play runs, a **zoom inset** (200 px, upper right, clear of
+  the corner and its notes; #226) draws the same motion magnified (the gain
+  brings the largest spread to about 26 px), with the trap's axes, a short
+  trail, the particle's centre as a dot and its outline as a faint ring. It is fed by the scene's own animation, frame by frame: no
+  second drawing and no extra solve. Sketch magnifies the motion already,
+  so there is no inset there.
+* **The corner** (the scale bar, the axes, gravity's arrow, Sketch | To
+  scale and the notes above them) sits in the scene's real lower right
+  corner, also while the strip floats over the lower left; the notes wrap
+  to the room right of the strip. In a window too narrow for both, the
+  corner moves up above the strip (#222).
 * **Motion** (the Play button, lower left, on a phone too; or the particle's inspector):
   the particle moves as the trap's modes oscillate, with a trail of the last
   ten periods of the slowest mode, fading with age. Each mode is a harmonic
@@ -190,15 +222,25 @@ loaded).
   laser red.
 * **In the way.** A rod between the camera and the trap centre is drawn
   faint, and clicks pass through it.
-* **Labels.** Every part has a label with its name and the values worth
-  seeing without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
+* **Labels** are off by default: the drawing is the trap and nothing else
+  (#222). Show → Labels names every part, with the values worth seeing
+  without a click: "Beam 1064 nm · 200 mW", "Lens NA 0.8",
   "Particle SiO₂ · r 100 nm" (r: the radius, as spheres are usually sold by
-  their diameter, #119). So the setup can be read off the drawing.
+  their diameter, #119), so the setup can be read off the drawing.
   A label and the drawn thing both select the part. A part turned or zoomed
   out of the view has no label. With labels hidden, hovering a thing names it.
   Labels that would cover each other (beams on one axis, their lenses) are
-  staggered by a label's height (#81, `src/screen/scene/labels.ts`).
-* **Selecting.** The selected part glows in the selection blue (the light:
+  staggered by a label's height (#81, `src/screen/scene/labels.ts`). A label
+  can be dragged out of the way; it stays where it was put for the session
+  (this tab, reloads included), and the particle's leader follows it. A
+  press that moves under 4 px is a click; a drag selects nothing
+  (`src/screen/scene/nudges.ts`, #222).
+* **Selecting.** A part is selected by clicking it in the drawing (the
+  particle, a lens, a beam, an electrode, gravity's arrow) or with Search.
+  The environment is not drawn: on a desktop it is one button, "Environment",
+  beside "Add field" and in its format; its values show on hover, a click
+  opens its settings. There is no row of parts on a desktop (#222).
+  The selected part glows in the selection blue (the light:
   its edges) and its label turns blue. A ray through the scene meets several
   things: the particle wins over the lens and electrodes, which win over the
   light. Clicking the table deselects, and so does Esc; a drag never selects.
@@ -223,7 +265,7 @@ loaded).
   focus by its spherical aberration. Asked of the engine
   (`want=["lens"]`) only while shown.
 * **Narrow screens.** There is no room for labels, so the parts become a row
-  of buttons under the results. The row stays while a part is selected,
+  of buttons under the results (a phone keeps them, #222). The row stays while a part is selected,
   between the results and its settings, so the next part is one tap away
   (#81). When the parts do not fit, the row scrolls sideways like the tabs:
   the edge with more parts past it fades, with a small arrow (#103, §7).
@@ -299,14 +341,56 @@ is 1 in vacuum.
 
 ## 6. The results strip
 
+The strip is a small table (#220). A title row, "Oscillation frequencies"
+("Stiffness" in a liquid), holds the calm verdict, the busy status and the
+**⋯** menu in its corner. Under it f<sub>x</sub>, f<sub>y</sub>,
+f<sub>z</sub> are three columns, each in its axis colour; then a row
+"Trap depth" with its scale tag (weak · solid · very deep) and the same in
+kelvin, and a row "Particle temperature" ("Heating of the bead" in a
+liquid). Every number opens its explanation. In a liquid each column is the
+stiffness κ in pN/nm, with "corner 1.23 kHz" on a line under it (its hover
+text says what the corner frequency means; at 320 px the value goes to a
+line of its own, whole, so it stays in its column). With a plot open on a desktop
+the dock is the window's width and the table is one row of five: the three
+columns, then the depth and the temperature beside them, so the plot keeps
+its room. When the particle runs hot
+(#160) a thermometer beside its temperature opens the Temperature tab.
+When the setup is an unedited preset whose paper levtrap is compared with,
+a tag in the title row says **Checked** (the paper agrees) or **Differs**
+(it gives other numbers), its hover text the preset badge's sentence; a
+click opens **How levtrap is checked** (#224). That dialog, also behind the
+✓ in the top bar's right island and in Search ("validation", "papers"),
+lists each paper: its values beside levtrap's with ✓ or ✗, why a
+difference is there, Open this setup, how to repeat a check and a link to
+the Validation page. It is built from the validation report, the data
+behind /validation.
+
+**A calm verdict** (stable, no warning, no hint, no notice) is a small
+"● Stable" tag in the title row; its hover text is the whole sentence
+("Stable trap.", or "Stable dark trap: the particle sits where the light is
+3 % of its peak."), and a screen reader reads that sentence. **Any other
+verdict** (a warning, spirals out, no stable trap, a notice) says its
+sentences under the table, as wide as it, folded after the first sentence
+behind "Details" on every screen. A verdict with a link (the ticket, the
+part to fix) stays unfolded.
+
+**Where the particle rests** ("The particle rests 216 nm downstream of the
+focus.") is not in the verdict: it is the second sentence of More numbers →
+Position's explanation (#220, `restsSentence` in `answer.ts`).
+
+**The ⋯ menu** holds "Pin to compare" (or "Unpin" while a setup is
+pinned) and "More numbers" (or "Fewer numbers"). On a desktop it opens
+above the ⋯; on a phone, where the strip sits in a dock that scrolls under
+the scene, it opens below it, over the strip.
+
 | State | What the strip shows |
 |---|---|
-| Stable | Numbers, a green dot, "Stable trap." and where the particle rests. For a Paul trap also the largest Mathieu q. |
+| Stable | Numbers and "● Stable" by the title; its hover text is "Stable trap.", for a Paul trap with the largest Mathieu q. |
 | Spirals out | The force holds the particle, but the curl of the light's force grows its motion faster than the gas damps it (#101). A red diamond and "Stable without the curl, but at this pressure the particle spirals out: its motion along x and y grows by a factor e every 103 µs." Then the pressure above which the gas holds it, the usual cause (circular polarisation), where it rests and the other warnings. The numbers stay: they are the force's. |
 | Not stable | A red diamond, the reason along which axis ("No stable trap along z: …"), then the usual cause and what to change. An axis without a restoring force shows a dash. |
-| Recomputing | The previous numbers, dimmed, and "Computing" on the right. |
+| Recomputing | The previous numbers, dimmed, and "Computing" in the title row. |
 | Engine starting | The same, with "Starting the engine 35%". A preset's numbers are on screen before the engine is ready. |
-| Saved result | After a reload, an edited setup's last result, at full strength, with a "Saved result" tag before the verdict (its tooltip names the build and the time it was computed) and "Computing" on the right, until the engine has computed it again (#120). |
+| Saved result | After a reload, an edited setup's last result, at full strength, with a "Saved result" tag in the title row (its tooltip names the build and the time it was computed), until the engine has computed it again (#120). |
 | Not computed yet | Dashes, an empty ring, the reason, and a link to the issue. |
 | Invalid setup | Dashes, the reason in the engine's words, and a button that selects the part to fix. |
 | Particle too large | A particle past the size levtrap is checked for (size parameter ka above 12) is computed, with "The particle is large for the light: …" and what brings ka down. Past ka = 40 it is an invalid setup: "Particle: radius is too large for the light …" (#122). |
@@ -315,18 +399,16 @@ is 1 in vacuum.
 Numbers have three significant figures and an SI prefix ("96.8 kHz").
 Each frequency carries a short line in its axis colour; the text itself
 stays in the text colour. The depth is in k_BT, with the same in kelvin
-beside it ("386 k_BT 116 000 K"). Below 900 px the four numbers share the
-width: the kelvin figure goes on its own line under the k_BT, and a value
-that still does not fit wraps inside its tile. Below 520 px the figures get
-smaller, and smaller again below 360 px, so each frequency keeps one line.
-Nothing runs past the window from 900 px down to 320 px (#103).
+beside it ("386 k_BT 116 000 K"). Below 900 px a value that does not fit
+wraps inside its column. Below 520 px the figures get smaller, and smaller
+again below 360 px, so each frequency keeps one line. Nothing runs past the
+window from 900 px down to 320 px (#103).
 
-Below 520 px the verdict shows its first sentence only ("Stable trap.", or
-the whole spiral sentence); a "Details" link unfolds the rest: the
-pressure, the cause, where the particle rests and the other notes. The
-spiral verdict took 300 px of a 320 × 760 phone (39 %); folded it takes
-95 px (13 %), with a mouse or a touch screen alike (#109). A verdict with a link (the ticket, the part to fix) stays
-unfolded. The desktop shows every sentence, as before.
+A folded verdict shows its first sentence only (the whole spiral
+sentence); a "Details" link unfolds the rest: the pressure, the cause and
+the other notes. The spiral verdict took 300 px of a 320 × 760 phone (39 %);
+folded it takes 95 px (13 %), with a mouse or a touch screen alike (#109).
+Since #220 the desktop folds it too, under the table.
 
 An explanation opens beside its number (`src/screen/place.ts`): upwards
 when it fits there, else on the side with more room, and no taller than
@@ -339,8 +421,9 @@ phones the formulas are a little smaller. An e2e test typesets every
 formula on the sheet in the explanation's box, desktop and phone, so a new
 one that is too wide fails.
 
-**More** opens the numbers behind the
-headline ones: position, stiffness, mass, scattered and absorbed power, gas
+**More numbers**, in the ⋯ menu, opens the numbers behind the
+headline ones (the particle's temperature is a row of the table, so not
+here): position, stiffness, mass, scattered and absorbed power, gas
 damping, reheating, the photon recoil per radian of swing Γ/Ω (the number papers
 quote; its explanation splits it into scattered photons, beam photons and
 their cross term, #78; the recoil is the backaction of the position
@@ -365,8 +448,8 @@ a focused or structured beam excites each order with its own weight.
 the last result the engine computed for the setup, with the build that
 computed it (`lib/version.ts` `resultBuild`: the build string, with the
 wheel's content hash when one is staged). A reload shows it at once, as a
-preset's recording is, but marked: the "Saved result" tag, "Saved from your
-last visit; computing it again" in the engine line, and the strip stays busy
+preset's recording is, but marked: the "Saved result" tag, with "Saved from your
+last visit; computing it again" as its hover text, and the strip stays busy
 until the engine's own answer replaces it. It is dropped, never shown, when
 it was computed for another setup or by another build. A build whose name
 does not pin its code down (uncommitted changes and no wheel hash, or no
@@ -376,9 +459,9 @@ fixed bug would come back until the engine answers. An answer from an engine
 of another build than the page's (#96) is not kept either.
 
 **Compare with a pinned setup** (#120, #201, `src/screen/compare.ts`).
-**Pin to compare**, an outlined button beside More (its icon only on a
-phone), pins the setup on screen with its result; while a setup is pinned
-**Unpin** takes its place. While you edit, a line across the top of the
+**Pin to compare**, in the ⋯ menu beside More numbers (#220), pins the
+setup on screen with its result; while a setup is pinned **Unpin** takes
+its place. While you edit, a line across the top of the
 strip says what the numbers are compared with and what differs: "Compared
 with Optical tweezer · 1064 nm → 1550 nm · verdict unchanged" (or "verdict
 changed: was stable trap"), and **Pin this instead** at its end. Each
@@ -391,37 +474,47 @@ the lens's focus shift and clipping, the mirror's share and angle: "−216
 nm"); a row without numbers compares as shown ("was spirals out below 65.4
 mbar"), and one the pinned setup has not got is "new". An explanation
 names the pinned value and the change: "Pinned setup: 227 kHz (×0.470)".
-On a phone the line keeps to one row: "Compared with" and Pin this instead
-go, and a long name is cut short. The pin is kept in the browser beside the autosave
+On a desktop the line wraps inside the strip's width (#220), so what
+differs and the verdict always show. On a phone the line keeps to one row:
+"Compared with" and Pin this instead go, a long name is cut short, and the
+whole line is its hover text. The pin is kept in the browser beside the autosave
 (`levtrap.pin`), with its result and that result's build; after a reload
 from another build the engine computes the pinned setup again. Pinning the
 setup on screen while it is the pinned one is disabled; pinning another
 replaces the pin.
 
-The line at the right of the tabs says where the numbers came from:
-"Saved numbers for this preset; recomputed as soon as you change anything" or "Computed in 240 ms".
-While the engine loads in the browser it counts the download in megabytes:
-"Engine: 4 of 8.5 MB loaded, saved for later visits" (#112). The numbers
-come first, so a line cut short on a tablet still shows them, and its
-tooltip holds the whole text. Beside the results, where an edit waits for
-the engine, the short form "Loading 4 of 8.5 MB" shows on every screen,
-phones included (the engine line is hidden there). The worker counts every
+**The engine's state** (#221). A working engine shows nothing: there is no
+line under the results saying where the numbers came from or how long they
+took. If the engine failed to start, a red **⚠ Engine** tag sits in the
+strip's title row, on every screen (at 320 px the title is cut short
+for it, never the ⋯), with "The engine did not start: …" as
+its hover text and what a screen reader reads; the preset's recorded numbers
+stay on screen. Everything else is the busy note in the title row, shown
+while the strip waits for an answer. While the engine loads in the browser
+it says "Loading 4 of 8.5 MB", and its hover text is the long form, which
+counts the download in megabytes: "Engine: 4 of 8.5 MB loaded, saved for
+later visits" (#112), the numbers first. A preset opens on its recorded
+numbers, so its first visit shows no loading at all until something is
+edited. The worker counts every
 file as it arrives against the size the server sends, and the total grows
 as Pyodide asks for each package. A file without a size, or one the server
 compresses on the way (it gives more bytes than its declared size), leaves
 the total out until it is complete ("Engine: 3.4 MB loaded"); the count of
 arrived megabytes never goes back, and neither does the progress behind
-"Starting the engine 93%". Between downloads the line names the stage
+"Starting the engine 93%". Between downloads the hover text names the stage
 ("Engine starting: installing levtrap 93%"). `src/engine/download.ts`.
+A slow solve says how long it will take, and why (#165): "Computing, about
+15 s: a large sphere, ka ≈ 35". `src/engine/estimate.ts`.
 When the page and the engine it loaded come from different builds (a page
 from before a deploy, still cached, with the engine from after it, #96),
-the bar also says "levtrap was updated." with a Reload button. It stays on
-narrow screens, where the engine line is hidden. `src/engine/build.ts`;
+the plots row also says "levtrap was updated." with a Reload button, on
+every screen. `src/engine/build.ts`;
 docs/ARCHITECTURE.md §3 says how the build is known.
 A solve cannot be interrupted in the browser, so when one runs long after
 the setup has changed (a huge sphere typed by mistake, then corrected) and
-the new setup has waited 5 s, the engine is restarted (#122): the line says
-"Engine starting: restarting after a long solve 40%" until the fresh engine
+the new setup has waited 5 s, the engine is restarted (#122): the busy note
+says "Starting the engine 40%", its hover text "Engine starting: restarting
+after a long solve 40%", until the fresh engine
 is ready, and the new setup is computed then. `src/engine/transports.ts`.
 
 ## 7. The plots drawer
@@ -430,11 +523,21 @@ Opened on demand, one tab at a time. A tab asks the engine for its own data
 while it is open (the strip never waits for a plot): Forces and Potential for
 the force cuts, Radiation for the pattern. Heating and Spectrum draw from the
 result the strip already has, and Sweep runs one solve per value when asked.
-A tab that cannot compute for the setup is greyed, with the reason as its
-tooltip (#81): Radiation without light or with an asphere or a mirror (any
+**The plots row** (#221) is words, no icons: **Forces**, **Potential**,
+**Sweep**, **How sure?**, then **More**, a menu of the other plots, each
+with the line that says what it draws. The one open from More joins the
+row while it is open; on a phone the row scrolls to show it, and it takes
+the focus. More's menu sits in the window, never cut off by the dock. A plot that cannot compute for the setup is hidden,
+not greyed (#81): Radiation without light or with an asphere or a mirror (any
 other beams have a pattern: counter-propagating and crossed beams, coherent or
-not, #76); Heating and Spectrum without light; Wavefront without an asphere;
-Stability without a Paul trap (#120) (`src/screen/plots/availability.ts`).
+not, #76); Heating, Temperature and Spectrum without light (and in a liquid);
+Wavefront without an asphere; Stability without a Paul trap (#120)
+(`src/screen/plots/availability.ts`). One that is open stays, though: one
+opened from Search, or one the setup changed under. Its panel says why it
+is empty, and so does its tab at once on hover or focus. The row is never
+wider than the results strip: with no plot open the dock is as wide as the
+strip's table, and the tabs scroll inside it. Each plot keeps the caption
+over it, which says how to read it.
 
 On a wide screen the drawer's top edge is a handle (#199): drag it, or focus
 it and press Up or Down (Home and End for the least and the most), to make
@@ -444,17 +547,14 @@ The scene always keeps 240 px above the dock, and the drawer is never less
 than 160 px; opening More with the drawer open shrinks the drawer, and More's
 numbers scroll in their own box, before the scene gives up any of that room. The height is remembered in this browser (`levtrap.drawer`). A
 phone keeps the fixed drawer for now. `src/screen/drawerSize.ts`.
-It still opens, to say the same.
 
-On a phone the nine tabs do not fit; the row scrolls sideways (#103). The
+Where the tabs do not fit (the narrowest phones) the row scrolls sideways (#103); More stays in sight at its end. The
 edge with more tabs past it fades out, and a small round arrow on that edge
 scrolls on by most of the row. Both go away at the end they reached. The
 fade is a mask on the row's own pixels, so it needs no colour and looks the
 same in light and dark. The arrows are for the pointer only (hidden from
 screen readers and not in the Tab order): every tab takes focus itself, and
-a focused tab scrolls clear of the fade. The engine line takes the room the
-tabs leave and is cut short first, so on a desktop every tab shows even with
-a long engine message. `src/screen/ui/ScrollRow.tsx`, used by the tab row
+a focused tab scrolls clear of the fade. `src/screen/ui/ScrollRow.tsx`, used by the tab row
 and the parts row.
 
 | Tab | What it draws |
@@ -682,9 +782,11 @@ gravity, a beam's direction and focus position.
    drawing; the flat drawing remains for thumbnails and without WebGL.
    The other option was to keep the flat drawing as the default and offer
    3D as a second view.
-2. **Labels as the navigation.** Every part is named in the drawing, with
-   its key values. The alternative is a list of parts in a side panel. The
-   labels keep the screen to one place to look.
+2. **The drawing as the navigation.** A part is clicked where it is drawn;
+   its name and key values are one Show → Labels away (off by default since
+   #222, which also removed the desktop's row of parts). The alternative is a
+   list of parts in a side panel. The drawing keeps the screen to one place
+   to look.
 3. **The lens is its own part.** Its inputs (NA today; tilt, decentre and
    beam diameter with E1) are not mixed with the beam's.
 4. **A first visit opens the picker over a working tweezer.** The
@@ -711,7 +813,7 @@ shows them in order. Names end in the view and the theme.
 | File | Shows |
 |---|---|
 | `w1-1-first-visit-*` | Task 1, "what are my trap frequencies at 200 mW?": a first visit, the picker over the tweezer. |
-| `w1-2-answer-*` | The answer without a click: the beam's label says 200 mW, the strip gives the frequencies. |
+| `w1-2-answer-*` | The answer without a click: the strip gives the frequencies; the drawing has no labels (#222; the phone's beam chip says 200 mW). |
 | `w1-3-beam-selected-*` | The beam selected, its three inputs. |
 | `w1-4-power-changed-*` | 100 mW typed with its unit; the strip has followed. |
 | `w2-1-add-field-*` | Task 2, "add a counter-propagating beam": the Add field menu. |
@@ -727,12 +829,16 @@ shows them in order. Names end in the view and the theme.
 | `unstable-tweezer-*` | A tweezer at NA 0.3: no stable trap. |
 | `invalid-*` | A Paul trap added to a neutral particle: the setup is invalid and the strip names the part to fix. |
 | `drawer-phone-*` | The drawer at 375 px. |
-| `ui-polish-*` | #81: the dark trap's labels staggered, a greyed tab with its reason, the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
-| `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end, light and dark; the parts row scrolled to its end. |
+| `ui-polish-*` | #81: the dark trap's labels staggered, the plots row of a Paul trap without light (its plots that cannot compute hidden, #221), the Forces and Spectrum labels clear of the data, the parts row kept above a selected part at 375 px. |
+| `phone-width-*` | #103: the dark trap's strip at 375 and 320 px with the kelvin figure under the depth; the tab row faded at its start and its end (at 320 px since #221: four tabs and More fit at 375), light and dark; the parts row scrolled to its end. |
 | `newcomers-*` | #113: the picker's two sentences and "start here", the depth explained with its plain sentence first, Play in the scene's corner at 320 and 375 px, a thing to try made from the picker with its line on screen; desktop and phone, light and dark. |
 | `layout-*` | #109: "Motion with the curl" and the stiffness explained inside the window with Heating open; Heating's labels apart in a 600 px window (`small`); the top bar at 320 px, with a mouse and with a touch screen; the dark trap's verdict on a phone, folded and unfolded; light and dark. |
 | `release-help-*` | #111: Help → About with the build string, the engine, and the Validation and Report a problem links; desktop, 375 and 320 px, light and dark. |
-| `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. `phone-width-tabs-end-*` shows the tab row ending on Stability. |
+| `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. |
+| `scene-declutter-*`, `scene-label-dragged-*` | #222: the tweezer and the linear Paul trap without labels or a row of parts, "Environment" beside Add field, the scale bar, axes, gravity's arrow and Sketch | To scale in the real lower right corner beside the floating strip; the particle's label dragged aside with its leader, labels on. |
+| `checks-*` | #224: How levtrap is checked, on a desktop and a phone; each paper's values beside levtrap's, Agrees or Differs. |
+| `lens-arrow-*`, `zoom-inset-*` | #225, #226: To scale, the pill at the edge pointing to the ideal lens and to the asphere with its distance; Play to scale with the magnified inset. |
+| `plots-row-*`, `engine-failed-*` | #221: the plots row in words with More open, the row no wider than the strip, Potential open with its caption; More open and its plot shown in the row at 320 and 375 px; the red "⚠ Engine" tag in the title row when the engine did not start, at desktop, 375 and 320 px. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
 | `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |

@@ -1,6 +1,6 @@
 /** The screen's rules (docs/ARCHITECTURE.md §7, app/DESIGN.md), one test each. */
 import { expect, test } from "@playwright/test";
-import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS } from "./helpers";
+import { clickInScene, collectErrors, expectNoSidewaysScroll, frequencies, local, open, partButton, selectPart, setField, settled, shot, VIEWS, fromStripMenu, showLabels } from "./helpers";
 
 const TWEEZER = ["227 kHz", "285 kHz", "96.8 kHz"];
 
@@ -41,7 +41,7 @@ test("Copy puts the full SI value on the clipboard", async ({ page, context }) =
 
 test("the numbers of the second row explain themselves too", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await page.getByTestId("more-absorbed").click();
   const explain = page.getByTestId("explain");
   await expect(explain).toContainText("Absorbed power");
@@ -69,7 +69,7 @@ test("a Paul-trap frequency is explained by a, q and the RF frequency", async ({
 
 test("More shows the numbers behind the headline ones", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   const more = page.getByTestId("more-numbers");
   await expect(more).toContainText("0 · 0 · 216 nm");
   await expect(more).toContainText("18.8 µN/m · 29.5 µN/m · 3.41 µN/m");
@@ -174,6 +174,7 @@ test("a field takes units as typed and answers mistakes with a sentence", async 
   await power.fill("150 mW");
   await page.getByTestId("field-beam0-wavelength").focus();
   await settled(page);
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText("150 mW");
   await expect(page.getByTestId("undo")).toBeEnabled();
 });
@@ -243,6 +244,7 @@ test("the setup being edited survives a reload", async ({ page }) => {
   await page.goto(local());
   await expect(page.getByTestId("screen")).toBeVisible();
   await expect(page.getByTestId("presets")).not.toBeVisible();
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText("120 mW");
   await settled(page);
   expect(await frequencies(page)).toEqual(edited);
@@ -256,6 +258,7 @@ test("a saved setup that no longer validates is not opened, and the screen says 
   await open(page, "");
   const notice = page.getByTestId("autosave-refused");
   await expect(notice).toContainText("Your last setup could not be opened: particle.radius must be greater than 0.");
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText("200 mW");
   await notice.getByRole("button", { name: "Dismiss" }).click();
   await expect(notice).toHaveCount(0);
@@ -271,6 +274,7 @@ test("the Advanced fold names what differs from the default", async ({ page }) =
   await page.getByTestId("field-beam0-mode").selectOption("lg");
   await advanced.locator("summary").click();
   await expect(advanced.locator("summary")).toContainText("LG₀₁");
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText("LG₀₁");
 });
 
@@ -292,36 +296,68 @@ test("no thing shows more than six inputs", async ({ page }) => {
 test("everything is reachable from the keyboard", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page, "preset=tweezer");
-  // the labels in the drawing are buttons, in reading order
-  await partButton(page, "field:0").focus();
+  // with no labels in the drawing (#222), Search goes to a part by its name
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("Beam");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "field:0");
+  // the highlight of what was found: its button, Enter, and it is done. The card is hidden until it is
+  // placed, and a hidden button cannot take the focus: focus it once it can
+  const next = page.getByTestId("tour-next");
+  await expect(async () => {
+    await next.focus();
+    await expect(next).toBeFocused({ timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("tour")).toHaveCount(0);
   await page.getByTestId("field-beam0-power").focus();
   await page.keyboard.type(" ");
   await page.keyboard.press("Control+a");
   await page.keyboard.type("120 mW");
   await page.keyboard.press("Enter");
   await settled(page);
-  await expect(partButton(page, "field:0")).toContainText("120 mW");
+  const edited = await frequencies(page);
+  expect(edited).not.toEqual(TWEEZER);
   // Esc leaves the field, then deselects; Ctrl+Z undoes the edit
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("inspector")).toHaveCount(0);
   await page.keyboard.press("Control+z");
-  await expect(partButton(page, "field:0")).toContainText("200 mW");
+  await settled(page);
   expect(await frequencies(page)).toEqual(TWEEZER);
   await page.keyboard.press("Control+Shift+z");
-  await expect(partButton(page, "field:0")).toContainText("120 mW");
+  await settled(page);
+  expect(await frequencies(page)).toEqual(edited);
+  // the environment, which is not drawn, is a button beside Add field
+  await page.getByTestId("environment-button").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "environment");
+  // with Show → Labels on, the labels in the drawing are buttons too
+  await showLabels(page);
+  await partButton(page, "particle").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle");
   expect(errors).toEqual([]);
 });
 
-test("Show hides the labels and keeps every part reachable", async ({ page }) => {
+test("the drawing has no labels until Show → Labels; the environment is a button, no row of parts (#222)", async ({ page }) => {
   await open(page, "preset=tweezer");
-  await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(3);
+  await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(0);
+  await expect(page.getByTestId("parts")).toHaveCount(0);
+  const environment = page.getByTestId("environment-button");
+  await expect(environment).toHaveText("Environment");
+  // its values show on hover
+  await expect(environment).toHaveAttribute("title", /mbar/);
+  await environment.click();
+  await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "environment");
+  await expect(environment).toHaveAttribute("aria-pressed", "true");
+  await environment.click();
+  await expect(page.getByTestId("inspector")).toHaveCount(0);
   await page.getByTestId("show-menu").click();
   await page.getByTestId("show-labels").click();
+  await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(3);
+  await page.getByTestId("show-labels").click();
   await expect(page.getByTestId("scene").locator("button[data-part]")).toHaveCount(0);
-  await expect(page.getByTestId("parts").locator("button[data-part]")).toHaveCount(4);
 });
 
 test("clicking a thing in the drawing selects it, clicking the table deselects", async ({ page }) => {
@@ -347,7 +383,11 @@ test.describe("at 375 px", () => {
       await selectPart(page, "particle");
       await expectNoSidewaysScroll(page);
       await page.getByTestId("inspector").getByRole("button", { name: "Close settings" }).click();
-      await page.getByTestId("more").isEnabled().then(async (enabled) => enabled && page.getByTestId("more").click());
+      // More numbers, from the strip's ⋯ menu (#220), when there is a result to open
+      await page.getByTestId("strip-menu").click();
+      const more = page.getByRole("menu").getByTestId("more");
+      if ((await more.getAttribute("aria-disabled")) !== "true") await more.click();
+      else await page.keyboard.press("Escape");
       await page.getByTestId("tab-forces").click();
       await expectNoSidewaysScroll(page);
     }

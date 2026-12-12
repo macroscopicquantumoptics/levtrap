@@ -5,7 +5,7 @@ import { ASPHERE_SETUP } from "../asphere.fixture.ts";
 import { MIRROR_SETUP } from "../mirror.fixture.ts";
 import { withField } from "../model.ts";
 import { presetById } from "../presets.ts";
-import { radiationUnavailable, unavailableTabs } from "./availability.ts";
+import { plotsRow, radiationUnavailable, unavailableTabs } from "./availability.ts";
 
 const preset = (id: string): Setup => presetById(id)!.setup;
 
@@ -48,4 +48,23 @@ test("an asphere: the wavefront tab is open, the radiation pattern is not comput
 
 test("a parabolic mirror: the radiation pattern is not computed yet", () => {
   assert.match(radiationUnavailable(MIRROR_SETUP)!, /parabolic mirror/);
+});
+
+const ALL = ["forces", "potential", "sweep", "spread", "design", "radiation", "heating", "temperature", "spectrum", "wavefront", "stability"] as const;
+
+test("the plots row: four tabs, the rest under More, and what cannot compute is hidden (#221)", () => {
+  const tweezer = plotsRow(ALL, unavailableTabs(preset("tweezer")), null);
+  assert.deepEqual(tweezer.row, ["forces", "potential", "sweep", "spread"]);
+  assert.deepEqual(tweezer.more, ["design", "radiation", "heating", "temperature", "spectrum"]);
+  // a Paul trap without light: no Radiation, Heating, Temperature, Spectrum or Wavefront
+  const paul = plotsRow(ALL, unavailableTabs(preset("paul-linear")), null);
+  assert.deepEqual(paul.more, ["design", "stability"]);
+});
+
+test("the open tab is in the row, even one that cannot compute, and not under More too (#221)", () => {
+  const tweezer = unavailableTabs(preset("tweezer"));
+  assert.deepEqual(plotsRow(ALL, tweezer, "heating"), { row: ["forces", "potential", "sweep", "spread", "heating"], more: ["design", "radiation", "temperature", "spectrum"] });
+  // the setup changed under an open Stability tab: it stays, its panel says why
+  assert.deepEqual(plotsRow(ALL, tweezer, "stability").row, ["forces", "potential", "sweep", "spread", "stability"]);
+  assert.deepEqual(plotsRow(ALL, tweezer, "sweep").row, ["forces", "potential", "sweep", "spread"]);
 });

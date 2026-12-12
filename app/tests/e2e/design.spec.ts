@@ -1,11 +1,11 @@
 /** Design: type the trap you want, and levtrap finds the inputs that give it. */
 import { expect, test } from "@playwright/test";
-import { open, partButton, settled, shot } from "./helpers";
+import { open, partButton, settled, shot, openPlot, showLabels } from "./helpers";
 
 test("the power that makes f_z 110 kHz is found, and applied", async ({ page }) => {
   test.setTimeout(240_000);
   await open(page, "preset=tweezer");
-  await page.getByTestId("tab-design").click();
+  await openPlot(page, "design");
   // only f_z, only the power: every frequency goes as √P, so P = 200 mW × (110 / 96.8)²
   await page.getByTestId("design-use-x").uncheck();
   await page.getByTestId("design-use-y").uncheck();
@@ -22,13 +22,14 @@ test("the power that makes f_z 110 kHz is found, and applied", async ({ page }) 
   await shot(page, "design-desktop-light");
   await page.getByTestId("design-apply").click();
   await settled(page);
+  await showLabels(page);
   await expect(partButton(page, "field:0")).toContainText(`${Math.round(mW)} mW`);
 });
 
 test("a power alone is set in one step: f_x 150 kHz on the tweezer is 86.9 mW (#102)", async ({ page }) => {
   test.setTimeout(120_000);
   await open(page, "preset=tweezer");
-  await page.getByTestId("tab-design").click();
+  await openPlot(page, "design");
   // with light only, f ∝ √P: P = 200 mW × (150 / 227.5)², and one solve checks it
   await page.getByTestId("design-use-y").uncheck();
   await page.getByTestId("design-use-z").uncheck();

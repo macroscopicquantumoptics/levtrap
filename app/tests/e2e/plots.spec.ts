@@ -1,10 +1,11 @@
 /** The plots drawer (D5, issue #21): one tab per plot, each with its own data. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, expectNoSidewaysScroll, open, shot, VIEWS, type Scheme } from "./helpers";
+import { collectErrors, expectNoSidewaysScroll, open, openPlot, shot, VIEWS, type Scheme } from "./helpers";
 
+/** Opens a plot wherever it is: the row, More, or (for a plot this setup cannot compute) Search (#221). */
 async function tab(page: Page, id: string) {
-  await page.getByTestId(`tab-${id}`).click();
+  await openPlot(page, id);
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", id);
 }
 
@@ -158,6 +159,9 @@ test("the radiation pattern's CSV names the engine that computed it, and when (#
 
 test("a Paul trap has no light to scatter, and no heating by light", async ({ page }) => {
   await open(page, "preset=paul-linear");
+  // neither plot is offered in the row or in More (#221); opened from Search, each says why
+  await expect(page.getByTestId("tab-radiation")).toHaveCount(0);
+  await expect(page.getByTestId("tab-heating")).toHaveCount(0);
   await tab(page, "radiation");
   await expect(page.getByTestId("tab-note")).toContainText("There is no light in this trap");
   await tab(page, "heating");

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 import type { Engine } from "../engine/client.ts";
 import { alignedSetup, compare, misaligned } from "./aligned.ts";
 import { darkened, darkFocus, type DarkFocus } from "./darken.ts";
@@ -39,6 +39,7 @@ import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sp
 import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
 import { Icon, type IconName } from "./ui/Icon.tsx";
 import { InfoTip } from "./ui/InfoTip.tsx";
+import { WhyButton } from "./ui/Why.tsx";
 import ui from "./ui/ui.module.css";
 import type { ShowOptions } from "./TopBar.tsx";
 import type { TabId } from "./Dock.tsx";
@@ -194,6 +195,12 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
   const k = p.k ?? fromTable?.k ?? (mat?.valid ? mat.k : 0);
   const density = p.density ?? mat?.density ?? 2200;
   const edit = (patch: Partial<typeof p>) => onEdit(withParticle(setup, patch));
+  // why n, k and density are greyed out, behind an (i) on each (#223)
+  const locked = table
+    ? `n and k follow the table${custom ? "" : "; the density follows the material"}. Remove the table to type them.`
+    : !custom
+      ? "n, k and density follow the material. Choose Custom to type them."
+      : undefined;
   const charge = (
     <NumberField id={`${prefix}-charge`} label="Charge" value={p.charge ?? 0} quantity="charge" unit="e" check={whole} onCommit={(v) => edit({ charge: v })} />
   );
@@ -238,7 +245,7 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           onChange={(m) =>
             edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
           }
-          note={note}
+          status={note}
         />
         <div className={styles.nkActions}>
           <button type="button" className={ui.button} onClick={() => setImporting(true)} data-testid="particle-nk-import">
@@ -286,15 +293,43 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           onCommit={(v) => edit({ radius: radiusFromMass(v / 1e3, density) })}
         />
         {/* the material's n and k, read from its data, show four figures as the line under Material does (#119) */}
-        <NumberField id={`${prefix}-n`} label="Refractive index n" value={n} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={positive} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ n: v })} />
-        <NumberField id={`${prefix}-k`} label="Absorption k" value={k} quantity="number" digits={custom && !table ? undefined : DERIVED_DIGITS} check={notNegative} disabled={!custom || Boolean(table)} onCommit={(v) => edit({ k: v })} />
-        <NumberField id={`${prefix}-density`} label="Density" value={density} quantity="density" unit="kg/m³" check={positive} disabled={!custom} onCommit={(v) => edit({ density: v })} />
+        <NumberField
+          id={`${prefix}-n`}
+          label="Refractive index n"
+          value={n}
+          quantity="number"
+          digits={custom && !table ? undefined : DERIVED_DIGITS}
+          check={positive}
+          disabled={!custom || Boolean(table)}
+          why={locked}
+          whyLabel="Why n cannot be typed"
+          onCommit={(v) => edit({ n: v })}
+        />
+        <NumberField
+          id={`${prefix}-k`}
+          label="Absorption k"
+          value={k}
+          quantity="number"
+          digits={custom && !table ? undefined : DERIVED_DIGITS}
+          check={notNegative}
+          disabled={!custom || Boolean(table)}
+          why={locked}
+          whyLabel="Why k cannot be typed"
+          onCommit={(v) => edit({ k: v })}
+        />
+        <NumberField
+          id={`${prefix}-density`}
+          label="Density"
+          value={density}
+          quantity="density"
+          unit="kg/m³"
+          check={positive}
+          disabled={!custom}
+          why={custom ? undefined : locked}
+          whyLabel="Why the density cannot be typed"
+          onCommit={(v) => edit({ density: v })}
+        />
         {!charged && charge}
-        {table ? (
-          <p className={ui.fieldNote}>n and k follow the table{custom ? "" : "; the density follows the material"}. Remove the table to type them.</p>
-        ) : (
-          !custom && <p className={ui.fieldNote}>n, k and density follow the material. Choose Custom to type them.</p>
-        )}
       </Advanced>
     </>
   );
@@ -318,27 +353,41 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
     },
     { key: "axes", icon: "axes", title: "Axes", note: "Trap axes: the eigen-axes of the trap through it." },
   ];
+  // greyed out with no trap to play: the sentence says why, behind an (i) a tap opens (#223)
+  const [why, setWhy] = useState(false);
+  const stuck = !movable && !show.motion;
+  const whyId = useId();
   return (
-    <section className={styles.views} aria-label="Show in the scene" data-testid="particle-views">
+    <section className={`${styles.views} ${styles.whyHost}`} aria-label="Show in the scene" data-testid="particle-views">
       <h3 className={styles.viewsTitle}>Show in the scene</h3>
       <div className={styles.toggles}>
         {items.map((it) => (
-          <button
-            key={it.key}
-            type="button"
-            role="switch"
-            className={ui.toggle}
-            aria-checked={show[it.key]}
-            title={it.note}
-            disabled={it.disabled}
-            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
-            data-testid={`particle-show-${it.key}`}
-          >
-            <Icon name={it.icon} />
-            {it.title}
-          </button>
+          <span key={it.key} className={styles.toggleRow}>
+            <button
+              type="button"
+              role="switch"
+              className={ui.toggle}
+              aria-checked={show[it.key]}
+              title={it.note}
+              disabled={it.disabled}
+              onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+              data-testid={`particle-show-${it.key}`}
+              aria-describedby={it.key === "motion" && stuck ? whyId : undefined}
+            >
+              <Icon name={it.icon} />
+              {it.title}
+            </button>
+            {it.key === "motion" && stuck && (
+              <WhyButton label="Why Motion is greyed out" open={why} onToggle={() => setWhy((o) => !o)} controls={whyId} testId="particle-show-motion-why" />
+            )}
+          </span>
         ))}
       </div>
+      {stuck && (
+        <p className={`${ui.why} ${styles.whyNote}`} id={whyId} data-open={why || undefined} data-testid="particle-show-motion-why-note">
+          There is no stable trap here, so there is no motion to play.
+        </p>
+      )}
       {onTab && (
         <button type="button" className={`${ui.button} ${styles.viewsLink}`} onClick={() => onTab("radiation")} data-testid="particle-radiation-tab">
           Radiation plots and collection efficiency
@@ -418,7 +467,8 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           value={medium}
           options={MEDIA.map((m) => ({ ...m, disabled: m.value !== "gas" && noLiquid }))}
           onChange={(m) => edit(mediumPatch(m, env))}
-          note={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+          why={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+          whyLabel="Why a liquid cannot be chosen"
         />
         <NumberField id={`${prefix}-pressure`} label="Pressure" value={env.pressure} quantity="pressure" unit="mbar" check={notNegative} onCommit={(v) => edit({ pressure: v })} />
         <SelectField
@@ -636,19 +686,26 @@ function DarkenFocus({ setup, dark, prefix, onEdit, nameOf }: EditorProps & { da
   const share = `${formatNumber(100 * dark.split, 4)} % of the pair's power in ${second.toLowerCase()}`;
   const already = Math.abs(dark.now - dark.split) < 5e-4;
   const cancels = dark.residual < 0.01;
+  // greyed out once the split is set: the sentence says why, behind an (i) a tap opens (#223)
+  const [why, setWhy] = useState(false);
+  const noteId = `${prefix}-darken-note`;
   return (
     <div className={styles.darken}>
-      <button
-        type="button"
-        className={ui.button}
-        disabled={already}
-        onClick={() => onEdit(darkened(setup, dark))}
-        data-testid={`${prefix}-darken`}
-        title="Split the pair's power, at the same total, so the two beams are equally bright at the focus"
-      >
-        Darken the focus
-      </button>
-      <p className={styles.aside} data-testid={`${prefix}-darken-note`}>
+      <span className={styles.darkenRow}>
+        <button
+          type="button"
+          className={ui.button}
+          disabled={already}
+          aria-describedby={noteId}
+          onClick={() => onEdit(darkened(setup, dark))}
+          data-testid={`${prefix}-darken`}
+          title="Split the pair's power, at the same total, so the two beams are equally bright at the focus"
+        >
+          Darken the focus
+        </button>
+        {already && <WhyButton label="Why Darken the focus is greyed out" open={why} onToggle={() => setWhy((o) => !o)} controls={noteId} testId={`${prefix}-darken-why`} />}
+      </span>
+      <p className={already ? ui.why : styles.aside} id={noteId} data-open={(already && why) || undefined} data-testid={`${prefix}-darken-note`}>
         {already
           ? cancels
             ? `The focus is dark: ${share}.`
@@ -861,6 +918,7 @@ function lensKinds(setup: Setup, beam: BeamField) {
 function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engine, recorded }: EditorProps & EngineProps & { beam: BeamField; focus: AsphereFocus; index: number; result: Result | null }) {
   // compare with the aligned lens (#51): the same setup solved with no tilt and no decentre, on its own channel
   const [comparing, setComparing] = useState(false);
+  const [why, setWhy] = useState(false);
   const off = misaligned(setup, index);
   // the aligned lens solved from the particle's equilibrium as set, so both describe the same trap (continuation)
   const aligned = useAnswer(alignedSetup(setup, index), engine, recorded, [], comparing && off, "aligned", result?.stable ? result.equilibrium : null);
@@ -916,17 +974,36 @@ function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engi
           <dd>{formatNumber(done.rms_waves, 3)} waves rms</dd>
         </dl>
       )}
-      <button
-        type="button"
-        className={ui.button}
-        aria-pressed={comparing}
-        disabled={!off || !engine}
-        title={off ? "Solve the same setup with the lens aligned, and show what the tilt and decentre do" : "The lens is aligned: nothing to compare"}
-        onClick={() => setComparing((c) => !c)}
-        data-testid={`${prefix}-compare`}
-      >
-        {comparing ? "Hide the comparison" : "Compare with the aligned lens"}
-      </button>
+      <div className={`${styles.compare} ${styles.whyHost}`}>
+        <span className={styles.toggleRow}>
+          <button
+            type="button"
+            className={ui.button}
+            aria-pressed={comparing}
+            disabled={!off || !engine}
+            aria-describedby={off ? undefined : `${prefix}-compare-why`}
+            title={off ? "Solve the same setup with the lens aligned, and show what the tilt and decentre do" : undefined}
+            onClick={() => setComparing((c) => !c)}
+            data-testid={`${prefix}-compare`}
+          >
+            {comparing ? "Hide the comparison" : "Compare with the aligned lens"}
+          </button>
+          {!off && (
+            <WhyButton
+              label="Why Compare with the aligned lens is greyed out"
+              open={why}
+              onToggle={() => setWhy((o) => !o)}
+              controls={`${prefix}-compare-why`}
+              testId={`${prefix}-compare-why`}
+            />
+          )}
+        </span>
+        {!off && (
+          <p className={`${ui.why} ${styles.whyNote}`} id={`${prefix}-compare-why`} data-open={why || undefined} data-testid={`${prefix}-compare-why-note`}>
+            The lens is aligned, with no tilt or decentre: there is nothing to compare it with.
+          </p>
+        )}
+      </div>
       {comparing && off && (
         <dl className={styles.readout} data-testid={`${prefix}-comparison`} data-pending={aligned.pending || undefined}>
           {comparison ? (

@@ -7,10 +7,12 @@
 
 /* ---- tabs row -------------------------------------------------------------- */
 
+/* the tabs never make the dock wider than the results strip (#220): they scroll inside its width */
 .bar {
+  contain: inline-size;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 2px;
   min-width: 0;
   padding: 0 10px 0 6px;
   border-top: 1px solid var(--border);
@@ -32,15 +34,15 @@
   padding: 5px 0;
 }
 
-/* tabs that look like tabs (#200): each a bordered button with its icon, not a grey word */
+/* tabs that look like tabs (#200): each a bordered button with its name, no icon (#221) */
 .tab {
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 28px;
-  padding: 0 10px 0 8px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
@@ -48,11 +50,6 @@
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
-}
-
-.tab svg {
-  flex: none;
-  color: var(--text-muted);
 }
 
 .tab:hover {
@@ -65,28 +62,28 @@
   color: var(--text);
 }
 
-.tab[aria-selected="true"] svg {
-  color: var(--text);
+/* More: the other plots, in a menu; its chevron the only mark (#221) */
+.more {
+  padding-right: 7px;
 }
 
-/* a tab that cannot compute for this setup: greyed and dashed, its reason above it on hover (#81, #200); it still opens, to say why */
-.tab[data-unavailable] {
-  border-style: dashed;
-  background: transparent;
-  color: var(--text-faint);
-  font-weight: 400;
-}
-
-.tab[data-unavailable] svg {
-  color: var(--text-faint);
-}
-
-.tab[data-unavailable]:hover,
-.tab[data-unavailable][aria-selected="true"] {
+.more svg {
+  flex: none;
   color: var(--text-muted);
 }
 
-/* why a greyed tab cannot compute: at once, above the tab */
+/* four tabs and More fit a 375 px phone with room to spare (#221): at 10 px a side they overran it by 1 px, and a font rendered a little wider made the row scroll and fade. Narrower than 360 px the row scrolls anyway */
+@media (min-width: 360px) and (max-width: 400px) {
+  .tab {
+    padding: 0 8px;
+  }
+
+  .more {
+    padding-right: 6px;
+  }
+}
+
+/* why an open tab cannot compute: at once, above the tab */
 .why {
   position: fixed;
   z-index: 50;
@@ -102,23 +99,6 @@
   pointer-events: none;
 }
 
-/* the line takes the room the tabs leave, and a long message is cut short rather than the tabs (#103) */
-.engine {
-  flex: 1 1 0;
-  margin: 0 0 0 auto;
-  min-width: 0;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-faint);
-  font-size: 12px;
-}
-
-.engine[data-tone="bad"] {
-  color: var(--danger);
-}
-
 /* the page and its engine come from different builds (#96): kept on narrow screens too */
 .stale {
   display: flex;
@@ -126,13 +106,10 @@
   align-items: center;
   gap: 4px;
   margin: 0 0 0 auto;
+  padding-left: 10px;
   color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.stale + .engine {
-  margin-left: 0;
 }
 
 .reload {
@@ -227,14 +204,11 @@
 }
 
 @media (max-width: 720px) {
-  .engine {
-    display: none;
-  }
-
+  /* a plot's worth at least: a short window scrolls the dock rather than squeeze the plot away (#220) */
   .drawer,
   .drawer[data-sized] {
     height: min(300px, 42dvh) !important;
-    min-height: 0;
+    min-height: min(160px, 30dvh);
     max-height: none;
     padding: 8px;
   }

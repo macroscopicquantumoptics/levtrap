@@ -93,6 +93,43 @@ function trapFrameElectrodes(paul: PaulField, toScale: boolean): Electrode[] {
   return [{ shape: "ring", role: "rf", name: "RF ring", centre: [0, 0, 0], axis: [0, 0, 1], inner: r0, outer: 2 * r0, thickness: 0.4 * r0 }, cap("end cap −z", -z0), cap("end cap +z", z0)];
 }
 
+/**
+ * A point on one of a Paul trap's electrodes that the camera sees [m] (#222): where a click selects the
+ * trap. A rod: on its axis, near its +z end (clear of the particle at the centre), the rod nearest the
+ * camera among those not in front of the centre (those are drawn faint, and clicks pass through them).
+ * A ring: the RF ring, halfway across it, on its side towards the camera (or towards `up` when the camera
+ * looks along its axis). `toCamera` and `up` are unit vectors in the lab frame.
+ */
+export function electrodeSpot(paul: PaulField, toScale: boolean, toCamera: Vec3, up: Vec3): Vec3 {
+  const all = electrodes(paul, toScale);
+  const rods = all.filter((e): e is Extract<Electrode, { shape: "rod" }> => e.shape === "rod");
+  if (rods.length) {
+    const spots = rods.map((r) => {
+      const u = unit([r.to[0] - r.from[0], r.to[1] - r.from[1], r.to[2] - r.from[2]]);
+      // the rod's axis where it passes nearest the trap's axis through the centre, and its distance from the
+      // line of sight through the centre (as parts.tsx PaulTrap decides a rod is in the way)
+      const c: Vec3 = [r.from[0] - u[0] * dot(r.from, u), r.from[1] - u[1] * dot(r.from, u), r.from[2] - u[2] * dot(r.from, u)];
+      const n = cross(toCamera, u);
+      const off = norm(n) > 1e-3 ? Math.abs(dot(c, n)) / norm(n) : Infinity;
+      const inTheWay = dot(c, toCamera) > 0 && off < 1.1 * r.radius;
+      const at = 0.8;
+      const p: Vec3 = [r.from[0] + (r.to[0] - r.from[0]) * at, r.from[1] + (r.to[1] - r.from[1]) * at, r.from[2] + (r.to[2] - r.from[2]) * at];
+      return { p, inTheWay, near: dot(c, toCamera) };
+    });
+    const seen = spots.filter((x) => !x.inTheWay);
+    return (seen.length ? seen : spots).reduce((a, b) => (b.near > a.near ? b : a)).p;
+  }
+  const ring = all.find((e): e is Extract<Electrode, { shape: "ring" }> => e.shape === "ring" && e.role === "rf") ?? (all[0] as Extract<Electrode, { shape: "ring" }>);
+  const a = unit(ring.axis);
+  const across = (v: Vec3): Vec3 => [v[0] - a[0] * dot(v, a), v[1] - a[1] * dot(v, a), v[2] - a[2] * dot(v, a)];
+  let side = across(toCamera);
+  if (norm(side) < 0.2) side = across(up);
+  if (norm(side) < 1e-6) side = across([1, 0, 0]);
+  const s = unit(side);
+  const r = (ring.inner + ring.outer) / 2;
+  return [ring.centre[0] + s[0] * r, ring.centre[1] + s[1] * r, ring.centre[2] + s[2] * r];
+}
+
 /** Half the size of the box that holds a Paul trap's electrodes, per lab axis [m]. */
 export function electrodeExtent(paul: PaulField, toScale = true): Vec3 {
   let e: Vec3 = [0, 0, 0];

@@ -114,6 +114,11 @@ export default function Explain({ explanation: e, anchor, onClose }: ExplainProp
       <p className={styles.meaning} data-testid="explain-meaning">
         {e.meaning}
       </p>
+      {e.where && (
+        <p className={styles.meaning} data-testid="explain-where">
+          {e.where}
+        </p>
+      )}
       <div className={styles.formula} data-testid="formula" data-formula={e.formula}>
         <Tex tex={formula.tex} display label={formula.text} />
         {formula.source && <p className={styles.source}>{formula.source}</p>}

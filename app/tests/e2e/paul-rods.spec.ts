@@ -4,7 +4,7 @@
  * and Mathieu q shows η with where it came from.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { open, selectPart, setField, settled, shot } from "./helpers";
+import { open, selectPart, setField, settled, shot, fromStripMenu } from "./helpers";
 
 /** The Paul trap's settings with Advanced open, from whatever is selected now. */
 async function paulAdvanced(page: Page) {
@@ -26,7 +26,7 @@ test("rods of 0.3 r0 give η = 0.858, and q shrinks by it", async ({ page }) => 
   await expect(page.getByTestId("field-paul0-rod_radius")).toHaveValue("0.3");
   await expect(page.getByTestId("field-paul0-factor-radial")).toHaveCount(0);
   await settled(page);
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await page.getByTestId("more-mathieu-q").click();
   const explain = page.getByTestId("explain");
   await expect(explain).toContainText("0.272");

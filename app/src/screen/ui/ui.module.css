@@ -107,6 +107,16 @@
   right: 0;
 }
 
+/* placed in the window by Menu.tsx (#221): its left and top or bottom come from the button */
+.menu[data-fixed] {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  transform: none;
+}
+
 .menuItem {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
@@ -122,6 +132,11 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+
+/* words only: no icon column (#221) */
+.menuItem[data-plain] {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .menuItem:hover:not([aria-disabled="true"]),
@@ -152,10 +167,22 @@
   font-weight: 500;
 }
 
+/* the grey line under a menu entry shows only while the pointer is over it or it has keyboard focus (#223) */
 .menuNote {
+  display: none;
   color: var(--text-muted);
   font-size: 12px;
   white-space: normal;
+}
+
+.menuItem:focus-visible .menuNote {
+  display: block;
+}
+
+@media (hover: hover) {
+  .menuItem:hover .menuNote {
+    display: block;
+  }
 }
 
 .menuItem[aria-disabled="true"] .menuNote {
@@ -196,6 +223,7 @@
 /* ---- fields ---------------------------------------------------------------------- */
 
 .field {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 156px;
   align-items: center;
@@ -291,12 +319,98 @@
   cursor: pointer;
 }
 
-.fieldNote {
+/*
+ * The sentences under a field (#223). The grey helper sentence shows only while the pointer is
+ * over the field or it has focus; what stays in sight (a problem, an ⓘ) is a status; why a field is
+ * greyed out opens from its (i) by a tap, and also shows on hover and on keyboard focus.
+ */
+.fieldNote,
+.fieldStatus,
+.why {
   grid-column: 1 / -1;
   margin: 2px 0 4px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.35;
+}
+
+.fieldNote,
+.why {
+  display: none;
+}
+
+.field:focus-within > .fieldNote,
+.why[data-open],
+.field:has(:focus-visible) > .why {
+  display: block;
+}
+
+/*
+ * Hover only where there is a pointer that hovers. A touch screen moves its "hover" with each tap:
+ * a note that closed above a button as the tap began moved the button from under the finger, and
+ * the tap missed it; and an (i) could not close a sentence the tap had left "hovered".
+ */
+@media (hover: hover) {
+  .field:hover > .fieldNote,
+  .field:hover > .why {
+    display: block;
+  }
+}
+
+/*
+ * A note that shows only while the field has focus or the pointer is over it floats under the field,
+ * over what follows, so it never moves the layout: when it closed in the flow, the content under it
+ * jumped up as the field lost focus, and a press on a button below (Run, under Points) missed it.
+ * A sentence opened by its (i) stays in the flow: it is opened on purpose and closed the same way.
+ */
+.field > .fieldNote,
+.field > .why:not([data-open]) {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.fieldLabelButtons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* the (i) of a sentence that says why something is greyed out (#223) */
+.whyButton {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.whyButton:hover,
+.whyButton[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+@media (pointer: coarse) {
+  .whyButton {
+    width: 32px;
+    height: 32px;
+  }
 }
 
 .fieldError {

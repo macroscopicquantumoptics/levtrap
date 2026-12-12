@@ -40,7 +40,7 @@ test("the WS2 bottle is on a knife edge in radius", async ({ page }) => {
 
 // #215: the ranges sit under their numbers, so the strip keeps to the window and the verdict stays in view
 for (const width of [1024, 1280]) {
-  test(`after How sure? at ${width} px the verdict, Depth, Pin and More stay in the window`, async ({ page }) => {
+  test(`after How sure? at ${width} px the verdict, Depth and the ⋯ menu (Pin, More) stay in the window`, async ({ page }) => {
     test.setTimeout(300_000);
     await page.setViewportSize({ width, height: 800 });
     await page.goto(local("preset=tweezer"));
@@ -50,7 +50,8 @@ for (const width of [1024, 1280]) {
     await page.getByTestId("spread-run").click();
     await expect(page.getByTestId("spread-run")).toHaveText("Run again", { timeout: 280_000 });
     await expect(page.getByTestId("freq-z-range")).toBeVisible();
-    for (const id of ["verdict", "depth", "pin", "more", "freq-x-range", "freq-z-range"]) {
+    // Pin and More numbers are in the strip's ⋯ menu (#220)
+    for (const id of ["verdict", "depth", "strip-menu", "freq-x-range", "freq-z-range"]) {
       const box = (await page.getByTestId(id).boundingBox())!;
       expect(box.x, id).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width, id).toBeLessThanOrEqual(width);

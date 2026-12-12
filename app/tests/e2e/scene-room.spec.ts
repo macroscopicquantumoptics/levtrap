@@ -3,7 +3,7 @@
  * keeps a minimum height, and its labels and controls stay clear of the top bar.
  */
 import { expect, test } from "@playwright/test";
-import { local, sceneDrawn, settled, shot } from "./helpers";
+import { local, sceneDrawn, settled, shot, fromStripMenu, showLabels } from "./helpers";
 
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -18,7 +18,7 @@ for (const [width, height] of [
     await sceneDrawn(page);
     await settled(page);
     await page.getByTestId("tab-sweep").click();
-    await page.getByTestId("more").click();
+    await fromStripMenu(page, "more");
     await expect(page.getByTestId("more-numbers")).toBeVisible();
 
     const scene = (await page.getByTestId("scene").boundingBox())!;
@@ -28,6 +28,8 @@ for (const [width, height] of [
     // the top bar's islands, then everything the scene draws over itself
     const bar = await page.locator("header > *").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0).map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height })));
     expect(bar.length).toBeGreaterThan(0);
+    // the labels are off by default (#222): with Show → Labels on, they keep clear of the top bar too
+    await showLabels(page);
     const labels = page.getByTestId("scene").locator("button[data-part]");
     await expect(labels.first()).toBeVisible();
     const parts = await labels.evaluateAll((els) => els.map((e) => ({ id: e.getAttribute("data-part"), ...JSON.parse(JSON.stringify(e.getBoundingClientRect())) })));

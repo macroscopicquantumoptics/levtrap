@@ -1,7 +1,7 @@
 /** #75: the Radiation tab's other lenses (forward, side, both) and its pattern in the results export. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, open, shot, type Scheme } from "./helpers";
+import { collectErrors, open, shot, type Scheme, openPlot } from "./helpers";
 
 async function saved(page: Page, item: string) {
   await page.getByTestId("file-menu").click();
@@ -17,7 +17,7 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
       test.setTimeout(180_000);
       const errors = collectErrors(page);
       await open(page, "preset=tweezer", "desktop", scheme);
-      await page.getByTestId("tab-radiation").click();
+      await openPlot(page, "radiation");
       const plot = page.getByTestId("plot-radiation");
       await expect(plot.locator("path[data-series]")).toHaveCount(2, { timeout: 90_000 });
 
@@ -55,7 +55,7 @@ test("the results export carries the pattern the Radiation tab computed", async 
   await open(page, "preset=tweezer");
   // before the pattern is computed, the export is the main answer alone
   expect(JSON.parse(await saved(page, "file-results-json")).result.pattern).toBeUndefined();
-  await page.getByTestId("tab-radiation").click();
+  await openPlot(page, "radiation");
   await expect(page.getByTestId("plot-radiation").locator("path[data-series]")).toHaveCount(2, { timeout: 90_000 });
   const json = JSON.parse(await saved(page, "file-results-json"));
   expect(Object.keys(json.result.pattern.collection).sort()).toEqual(["backward", "forward", "side_x", "side_y"]);

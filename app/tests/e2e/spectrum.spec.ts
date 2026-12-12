@@ -1,9 +1,9 @@
 /** E4 (issue #26): the displacement spectrum and each mode's occupation. */
 import { expect, test, type Page } from "@playwright/test";
-import { open, shot } from "./helpers";
+import { open, shot, openPlot } from "./helpers";
 
 async function spectrumTab(page: Page) {
-  await page.getByTestId("tab-spectrum").click();
+  await openPlot(page, "spectrum");
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "spectrum");
 }
 

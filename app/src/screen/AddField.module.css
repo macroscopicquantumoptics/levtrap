@@ -3,3 +3,9 @@
   color: var(--text);
   font-weight: 500;
 }
+
+/* the Environment button (#222), in the format of Add field: blue while its settings are open */
+.add[aria-pressed="true"] {
+  border-color: var(--select);
+  background: var(--select-soft);
+}

@@ -263,6 +263,8 @@
   line-height: 1.35;
   white-space: nowrap;
   cursor: pointer;
+  /* a label can be dragged aside (#222): the drag is the label's, not the page's */
+  touch-action: none;
   transition:
     border-color 120ms,
     background 120ms;

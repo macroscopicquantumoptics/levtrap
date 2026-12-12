@@ -49,7 +49,7 @@ for (const [view, width] of [
       }
     });
 
-    test("the dark trap's depth keeps its kelvin figure, under the k_BT", async ({ page }) => {
+    test("the dark trap's depth keeps its kelvin figure, in the Trap depth row (#220)", async ({ page }) => {
       await open(page, "preset=ws2-bottle", view);
       await settled(page);
       const also = page.getByTestId("depth-also");
@@ -57,9 +57,10 @@ for (const [view, width] of [
       await expect(also).toHaveText(/K$/);
       const box = (await also.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(width);
-      // on its own line, under the value
-      const figureBottom = await also.evaluate((el) => el.parentElement!.firstElementChild!.getBoundingClientRect().bottom);
-      expect(box.y).toBeGreaterThanOrEqual(figureBottom - 1);
+      // in the depth's row of the table, at its right (since #220 the depth is a row, not a tile)
+      const row = (await page.getByTestId("depth").boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(row.y - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(row.y + row.height + 1);
       await shot(page, `phone-width-strip-${view}-light`);
     });
   });
@@ -83,9 +84,37 @@ test("every preset's results strip fits from 540 to 900 px", async ({ page }) =>
 test.describe("at 375 px", () => {
   test.use({ viewport: VIEWS.phone });
 
+  // four tabs and More fit at 375 px since #221: the row neither scrolls nor fades
+  test("the tab row fits: four tabs and More, nothing fades", async ({ page }) => {
+    await open(page, "preset=ws2-bottle", "phone");
+    const row = page.getByTestId("tabs-scroll");
+    await expect(page.getByTestId("tab-more")).toBeInViewport({ ratio: 1 });
+    await expect(row).not.toHaveAttribute("data-more-start");
+    await expect(row).not.toHaveAttribute("data-more-end");
+    await expect(row.locator("button[data-side]")).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+  });
+
+  test("the parts row fades where more parts are, the same way as the tab row at 320 px", async ({ page }) => {
+    await open(page, "preset=ws2-bottle", "phone");
+    const row = page.getByTestId("parts-scroll");
+    await expect(row).toHaveAttribute("data-more-end", "");
+    await expect(row).not.toHaveAttribute("data-more-start");
+    await row.locator('button[data-side="end"]').click();
+    await expect(row).toHaveAttribute("data-more-start", "");
+    await page.getByTestId("parts").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+    await expect(row).not.toHaveAttribute("data-more-end");
+    await shot(page, "phone-width-parts-end-phone-light");
+  });
+});
+
+// at 320 px the four tabs and More do not fit, and the row scrolls
+test.describe("at 320 px", () => {
+  test.use({ viewport: VIEWS.narrow });
+
   for (const scheme of ["light", "dark"] as Scheme[]) {
     test(`the tab row fades and shows an arrow where more tabs are (${scheme})`, async ({ page }) => {
-      await open(page, "preset=ws2-bottle", "phone", scheme);
+      await open(page, "preset=ws2-bottle", "narrow", scheme);
       const row = page.getByTestId("tabs-scroll");
       const tabs = row.getByRole("tablist");
       const end = row.locator('button[data-side="end"]');
@@ -97,8 +126,10 @@ test.describe("at 375 px", () => {
       await expect(end).toBeVisible();
       await expect(start).toHaveCount(0);
       expect(await tabs.evaluate((el) => getComputedStyle(el).maskImage)).toContain("gradient");
-      await expect(page.getByTestId("tab-wavefront")).not.toBeInViewport();
-      await shot(page, `phone-width-tabs-start-phone-${scheme}`);
+      await expect(page.getByTestId("tab-spread")).not.toBeInViewport({ ratio: 0.9 });
+      // More stays in sight at the end of the row
+      await expect(page.getByTestId("tab-more")).toBeInViewport({ ratio: 1 });
+      await shot(page, `phone-width-tabs-start-narrow-${scheme}`);
 
       // the arrow scrolls on: now there is more on the left too
       await end.click();
@@ -109,8 +140,8 @@ test.describe("at 375 px", () => {
       await tabs.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
       await expect(row).not.toHaveAttribute("data-more-end");
       await expect(end).toHaveCount(0);
-      await expect(page.getByTestId("tab-stability")).toBeInViewport();
-      await shot(page, `phone-width-tabs-end-phone-${scheme}`);
+      await expect(page.getByTestId("tab-spread")).toBeInViewport({ ratio: 0.99 });
+      await shot(page, `phone-width-tabs-end-narrow-${scheme}`);
 
       // and back
       await start.click();
@@ -121,7 +152,7 @@ test.describe("at 375 px", () => {
   }
 
   test("a tab reached with the Tab key scrolls clear of the fade", async ({ page }) => {
-    await open(page, "preset=ws2-bottle", "phone");
+    await open(page, "preset=ws2-bottle", "narrow");
     const list = page.getByRole("tablist", { name: "Plots" });
     // the first tab that reaches into the right-hand fade (or past the edge), and the one before it
     const ids = await list.evaluate((el) => {
@@ -145,21 +176,13 @@ test.describe("at 375 px", () => {
     }).toPass({ timeout: 5_000 });
   });
 
-  test("the parts row fades where more parts are, the same way", async ({ page }) => {
-    await open(page, "preset=ws2-bottle", "phone");
-    const row = page.getByTestId("parts-scroll");
-    await expect(row).toHaveAttribute("data-more-end", "");
-    await expect(row).not.toHaveAttribute("data-more-start");
-    await row.locator('button[data-side="end"]').click();
-    await expect(row).toHaveAttribute("data-more-start", "");
-    await page.getByTestId("parts").evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-    await expect(row).not.toHaveAttribute("data-more-end");
-    await shot(page, "phone-width-parts-end-phone-light");
-  });
 });
 
-test("on a desktop nothing fades: every tab fits", async ({ page }) => {
+// with no plot open the strip floats as wide as its table (#220) and its tabs scroll inside it;
+// with a plot open the dock is the window's width again, and every tab fits
+test("on a desktop with a plot open nothing fades: every tab fits", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
+  await page.getByTestId("tab-forces").click();
   const row = page.getByTestId("tabs-scroll");
   await expect(row).not.toHaveAttribute("data-more-start");
   await expect(row).not.toHaveAttribute("data-more-end");

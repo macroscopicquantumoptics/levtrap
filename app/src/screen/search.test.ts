@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { RECORDED } from "./recorded.ts";
 import { PRESETS } from "./presets.ts";
-import { normalise, search, searchEntries } from "./search.ts";
+import { normalise, search, searchEntries, suggestions } from "./search.ts";
 
 const tweezer = PRESETS.find((p) => p.id === "tweezer")!;
 const entries = searchEntries(tweezer.setup, RECORDED.tweezer!);
@@ -42,10 +42,37 @@ test("every input it points at is a field the inspector draws", () => {
     }
 });
 
-test("liquid results are found as corner frequency or stiffness, not trap frequency", () => {
+test("liquid results are found as corner frequency or stiffness, not trap frequency (the stiffness heads the strip, #220)", () => {
   const water = PRESETS.find((p) => p.id === "water-bead")!;
   const liquid = searchEntries(water.setup, RECORDED["water-bead"]!);
-  assert.match(search(liquid, "corner frequency")[0].id, /^output:corner-/);
-  assert.match(search(liquid, "stiffness")[0].id, /^output:corner-/);
+  assert.match(search(liquid, "corner frequency")[0].id, /^output:stiffness-/);
+  assert.match(search(liquid, "stiffness")[0].id, /^output:stiffness-/);
   assert.ok(!liquid.some((e) => e.id.startsWith("output:freq-")));
+});
+
+test("before anything is typed it lists the five main results, then three plots (#219)", () => {
+  const ids = suggestions(entries).map((e) => e.id);
+  assert.deepEqual(ids, ["output:freq-x", "output:freq-y", "output:freq-z", "output:depth", "output:verdict", "plot:forces", "plot:potential", "plot:sweep"]);
+});
+
+test("the particle's temperature is found by the words a newcomer uses (#219)", () => {
+  const hot = searchEntries(tweezer.setup, RECORDED.tweezer!);
+  const temperature = hot.find((e) => e.id === "output:particle-temperature");
+  assert.ok(temperature, "the tweezer preset shows the particle's temperature among its numbers");
+  for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:particle-temperature", q);
+});
+
+test("every part is found by its name, and goes to it (#222: no labels or chips on a desktop)", () => {
+  const counter = PRESETS.find((p) => p.id === "counter")!;
+  const all = searchEntries(counter.setup, RECORDED.counter ?? null);
+  for (const [q, part] of [
+    ["Particle", "particle"],
+    ["Beam 2", "field:1"],
+    ["Lens 2", "lens:1"],
+    ["Environment", "environment"],
+  ] as const) {
+    const hit = search(all, q)[0];
+    assert.equal(hit?.id, `part:${part}`, q);
+    assert.deepEqual(hit?.go, { part });
+  }
 });

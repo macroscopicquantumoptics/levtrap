@@ -1,12 +1,12 @@
 /** #97: the trapping lens's NA and whose it is, side lenses in the information sweep, a coherent group's power, and the counter-propagating bottle beams. */
 import { expect, test } from "@playwright/test";
-import { open, selectPart, setField, settled, shot } from "./helpers";
+import { open, selectPart, setField, settled, shot, fromStripMenu, openPlot } from "./helpers";
 
 test("the WS2 bottle beam's trapping lens has Beam 2's NA, and the sentence says so", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "preset=ws2-bottle");
   await settled(page);
-  await page.getByTestId("tab-radiation").click();
+  await openPlot(page, "radiation");
   await page.getByTestId("field-radiation-view").selectOption("information");
   const atTrap = page.getByTestId("radiation-at-trap");
   await expect(atTrap).toContainText("At the trapping lens's NA 0.57 (Beam 2's: Beam 1 and Beam 2 go the same way through one lens", { timeout: 90_000 });
@@ -38,8 +38,14 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)
   await expect(page.getByTestId("verdict")).toContainText("at this pressure it spirals out");
-  await expect(page.getByTestId("verdict")).toContainText("The particle rests at the focus.");
   await settled(page);
+  // held at the dark focus: said under More numbers → Position, not in the verdict (#220)
+  await expect(page.getByTestId("verdict")).not.toContainText("rests");
+  await fromStripMenu(page, "more");
+  await page.getByTestId("more-position").click();
+  await expect(page.getByTestId("explain-where")).toHaveText("The particle rests at the focus.");
+  await page.keyboard.press("Escape");
+  await fromStripMenu(page, "more");
   await selectPart(page, "field:0");
   const total = page.getByTestId("field-beam0-group-power");
   expect(Number.parseFloat(await total.inputValue())).toBeCloseTo(800, 6);

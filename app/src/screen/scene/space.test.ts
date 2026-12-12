@@ -5,7 +5,7 @@ import type { BeamField, PaulField, Setup, Vec3 } from "../../engine/types.ts";
 import { newPaulTrap } from "../model.ts";
 import { PRESETS } from "../presets.ts";
 import { beamRadius, coneHalfAngle, dot, norm } from "./geometry.ts";
-import { beamGeometry, beamProfile, electrodeExtent, electrodes, fitScene, lensDistance, ROD_RATIO, rodRadius, SKETCH_ROD_RATIO, sketchedRods, toWorld, viewDirection, WORLD } from "./space.ts";
+import { beamGeometry, beamProfile, electrodeExtent, electrodes, electrodeSpot, fitScene, lensDistance, ROD_RATIO, rodRadius, SKETCH_ROD_RATIO, sketchedRods, toWorld, viewDirection, WORLD } from "./space.ts";
 
 const near = (a: number, b: number, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(b)), `${a} != ${b}`);
 const deg = (rad: number) => (rad * 180) / Math.PI;
@@ -246,4 +246,29 @@ test("the sketch draws a linear trap's rods thin; to scale, as wide as hyperboli
   assert.equal(sketchedRods(rods), false);
   for (const toScale of [false, true]) for (const a of radii(rods, toScale)) near(a, 0.164 * paul.r0);
   assert.equal(sketchedRods(newPaulTrap("ring") as PaulField), false);
+});
+
+test("a Paul trap is clicked on an electrode the camera sees, never at the centre where the particle is (#222)", () => {
+  for (const id of ["paul-linear", "paul-ring"]) {
+    const paul = preset(id).trap.fields.find((f): f is PaulField => f.kind === "paul")!;
+    for (const view of ["fit", "along", "side"] as const) {
+      const toCamera = viewDirection(view, preset(id));
+      const spot = electrodeSpot(paul, false, toCamera, [0, 1, 0]);
+      // on an electrode: on a rod's axis, or inside the RF ring
+      const onElectrode = electrodes(paul, false).some((e) => {
+        if (e.shape === "rod") {
+          const u: Vec3 = [e.to[0] - e.from[0], e.to[1] - e.from[1], e.to[2] - e.from[2]];
+          const t = dot([spot[0] - e.from[0], spot[1] - e.from[1], spot[2] - e.from[2]], u) / dot(u, u);
+          const q: Vec3 = [e.from[0] + u[0] * t, e.from[1] + u[1] * t, e.from[2] + u[2] * t];
+          return t > 0 && t < 1 && norm([spot[0] - q[0], spot[1] - q[1], spot[2] - q[2]]) < 1e-12;
+        }
+        const r = norm([spot[0] - e.centre[0], spot[1] - e.centre[1], spot[2] - e.centre[2]]);
+        return e.role === "rf" && r > e.inner && r < e.outer;
+      });
+      assert.ok(onElectrode, `${id} ${view}`);
+      // away from the centre, and on the camera's side of it unless looking along the axis
+      assert.ok(norm(spot) > 0.5 * paul.r0, `${id} ${view}`);
+      if (id === "paul-ring" && view !== "along") assert.ok(dot(spot, toCamera) > 0, `${id} ${view} faces the camera`);
+    }
+  }
 });

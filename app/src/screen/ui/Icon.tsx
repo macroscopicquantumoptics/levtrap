@@ -37,6 +37,7 @@ export type IconName =
   | "wavefront"
   | "stability"
   | "thermometer"
+  | "dots"
   | PartKind;
 
 /** 16 px line icons, drawn here so the app ships no icon font. */
@@ -79,6 +80,8 @@ const PATHS: Record<IconName, string> = {
   wavefront: "M4 2.5c2 2 2 9 0 11M8 2.5c2 2 2 9 0 11M12 2.5c2 2 2 9 0 11",
   stability: "M2 13.5 8 2.5l6 11ZM8 6.5v3.5M8 11.8v.2",
   thermometer: "M6.5 9.3V3.5a1.5 1.5 0 0 1 3 0v5.8a2.8 2.8 0 1 1-3 0ZM8 6v5",
+  // the results strip's menu: Pin to compare, More numbers (#220)
+  dots: "M3.5 8h.01M8 8h.01M12.5 8h.01",
   particle: "M8 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z",
   // a light wave going right, not two crossing lines: those read as close or error (#203)
   beam: "M1.5 8c1.1-2.4 2.2-2.4 3.3 0s2.2 2.4 3.3 0 2.2-2.4 3.3 0M11.2 5.2 14.5 8l-3.3 2.8",
@@ -90,7 +93,7 @@ const PATHS: Record<IconName, string> = {
 };
 
 const FILLED: Partial<Record<IconName, true>> = { particle: true, play: true };
-const DOTTED: Partial<Record<IconName, true>> = { environment: true };
+const DOTTED: Partial<Record<IconName, true>> = { environment: true, dots: true };
 
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return (

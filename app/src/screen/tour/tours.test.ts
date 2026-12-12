@@ -19,7 +19,7 @@ test("every tour has a unique id, steps, and a preset that exists", () => {
 });
 
 test("the test ids a tour points at exist in the components", () => {
-  const sources = ["Screen.tsx", "TopBar.tsx", "AddField.tsx", "Dock.tsx", "ResultsStrip.tsx", "Explain.tsx", "Scene.tsx", "PartsRow.tsx", "Inspector.tsx", "plots/tabs.tsx"]
+  const sources = ["Screen.tsx", "TopBar.tsx", "AddField.tsx", "Dock.tsx", "ResultsStrip.tsx", "Explain.tsx", "Scene.tsx", "scene3d/Scene3D.tsx", "PartsRow.tsx", "Inspector.tsx", "plots/tabs.tsx"]
     .map((f) => readFileSync(`${repo}app/src/screen/${f}`, "utf8"))
     .join("\n");
   // fixed ids and the fixed parts of built ones (`field-${id}`, `tab-${id}`, `more-${id}`, `freq-${name}`)

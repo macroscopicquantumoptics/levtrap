@@ -9,8 +9,8 @@ import type { TabId } from "./Dock.tsx";
 import { secondaryNumbers } from "./explain.ts";
 import { partsOf, type PartId, type PartKind } from "./model.ts";
 
-export type EntryKind = "input" | "output" | "plot" | "action";
-export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn";
+export type EntryKind = "part" | "input" | "output" | "plot" | "action";
+export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn" | "checks";
 
 /** Where an entry is: what to open, and the control to highlight. */
 export interface Go {
@@ -99,6 +99,8 @@ const OUTPUT_WORDS: Record<string, string[]> = {
   "recoil-dipole": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "paper convention"],
   "recoil-dipole-physical": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "physical"],
   crossover: ["recoil-limited pressure", "crossover pressure"],
+  // the particle's own temperature from absorbed light: "internal temperature" was looked for and not found
+  temperature: ["internal temperature", "particle temperature", "how hot", "bead temperature", "absorption heating", "melting", "overheating"],
   dynamics: ["curl", "spiral", "non-conservative", "stability of motion", "spirals out"],
   drag: ["stokes drag", "viscosity", "liquid damping"],
   spread: ["position variance", "thermal motion", "rms", "fluctuations"],
@@ -135,9 +137,21 @@ const ACTIONS: [Action, string, string, string[], string[]][] = [
   ["png", "The scene as PNG", "File menu", ["picture", "image", "screenshot"], [id("file-menu")]],
   ["mytrap", "My trap", "File menu", ["calibrate", "my setup", "type in", "measured frequency", "fit the power", "real objective"], [id("mytrap")]],
   ["learn", "Learn: guess, then see", "File menu", ["lessons", "teach", "quiz", "predict", "learning mode", "school"], [id("lessons")]],
+  ["checks", "How levtrap is checked", "Top bar", ["validation", "papers", "compared", "agree", "differs", "benchmark", "verified", "accuracy"], [id("checks-open")]],
   ["tour", "Tour the screen", "Tutorials", ["help", "tutorial", "guide", "how to"], [id("tutorials")]],
   ["report", "Report a problem", "File menu", ["bug", "issue", "feedback"], [id("file-menu")]],
 ];
+
+/** Other names for each kind of part. */
+const PART_WORDS: Record<PartKind, string[]> = {
+  particle: ["sphere", "bead", "nanoparticle"],
+  environment: ["gas", "vacuum", "pressure", "medium", "liquid", "water"],
+  beam: ["laser", "light"],
+  lens: ["objective", "optic", "mirror"],
+  paul: ["electrodes", "rods", "ion trap", "rf"],
+  gravity: ["weight"],
+  cavity: ["mirrors", "resonator"],
+};
 
 /** Every entry for this setup and its result: the inputs of its parts, the numbers on screen, the plots and the actions. */
 export function searchEntries(setup: Setup, result: Result | null): Entry[] {
@@ -156,10 +170,15 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
       });
     }
   }
+  // each part by its name (#222): with no labels or chips on a desktop, Search is the keyboard's way to a part
+  for (const part of partsOf(setup)) {
+    out.push({ id: `part:${part.id}`, title: part.name, kind: "part", where: part.summary, words: PART_WORDS[part.kind], go: { part: part.id }, target: [id("inspector")] });
+  }
   const names = result?.modes.map((m) => m.name) ?? ["x", "y", "z"];
   if (result?.liquid) {
     for (const n of names)
-      out.push({ id: `output:corner-${n}`, title: `Corner frequency f_c along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength", "f_c"], go: {}, target: [id(`corner-${n}`)] });
+      // the stiffness heads the strip in a liquid, its corner frequency under it (#220)
+      out.push({ id: `output:stiffness-${n}`, title: `Stiffness κ along ${n}`, kind: "output", where: "Results", words: ["kappa", "pN/nm", "corner frequency", "stiffness", "trap strength", "f_c"], go: {}, target: [id(`stiffness-${n}`)] });
   } else {
     for (const n of names)
       out.push({
@@ -176,6 +195,11 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   out.push({ id: "output:verdict", title: "Verdict", kind: "output", where: "Results", words: ["is it held", "stable", "will it be trapped", "dark", "bright", "dark trap"], go: {}, target: [id("verdict"), id("results")] });
   if (result) {
     for (const row of secondaryNumbers(result, setup)) {
+      // the particle's temperature is a row of the strip's table, not under More (#220)
+      if (row.id === "temperature") {
+        out.push({ id: "output:particle-temperature", title: row.label, kind: "output", where: "Results", words: OUTPUT_WORDS[row.id] ?? [], go: {}, target: [id("particle-temperature")] });
+        continue;
+      }
       out.push({ id: `output:more-${row.id}`, title: row.label, kind: "output", where: "Results · More", words: OUTPUT_WORDS[row.id] ?? [], go: { more: true }, target: [id(`more-${row.id}`)] });
     }
   }
@@ -241,4 +265,13 @@ export function search(entries: readonly Entry[], query: string, limit = 12): En
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .slice(0, limit)
     .map((x) => x.e);
+}
+
+/**
+ * What the box lists before anything is typed, as Spotlight does: the five main
+ * results (the three trap frequencies or stiffnesses, the depth, the verdict),
+ * then the first three plots.
+ */
+export function suggestions(entries: readonly Entry[]): Entry[] {
+  return [...entries.filter((e) => e.kind === "output").slice(0, 5), ...entries.filter((e) => e.kind === "plot").slice(0, 3)];
 }

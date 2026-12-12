@@ -2,8 +2,8 @@
  * The guided tours: each step points at one control on the screen and says
  * what to do with it. No React here; Tour.tsx draws them. A step's target is
  * a list of CSS selectors, and the first one on screen is highlighted (the
- * particle is a label in the drawing on a wide screen, a chip in the parts
- * row on a narrow one). A step with `until` moves on by itself once the user
+ * particle is where it is drawn on a wide screen, or its label with Show →
+ * Labels on, and a chip in the parts row on a narrow one). A step with `until` moves on by itself once the user
  * has done what it asks; Next always works too.
  *
  * The two tutorials follow docs/tutorials/dark-trap.md and
@@ -38,8 +38,8 @@ export interface Tour {
 }
 
 const id = (testId: string) => `[data-testid="${testId}"]`;
-/** The particle: its label in the drawing, or its chip in the parts row. */
-const PARTICLE = ['[data-testid="scene"] button[data-part="particle"]', '[data-testid="parts"] [data-part="particle"]', '[data-testid="scene"] [data-part="particle"]'];
+/** The particle: its label in the drawing, its chip in the parts row, or (labels off, #222) where it is drawn. */
+const PARTICLE = ['[data-testid="scene"] button[data-part="particle"]', '[data-testid="parts"] [data-part="particle"]', id("particle-spot"), '[data-testid="scene"] g[data-part="particle"]'];
 const PARTICLE_OPEN = '[data-testid="inspector"][data-part="particle"]';
 
 /** The radius field shows `nm` and the user has left it. */
@@ -57,7 +57,7 @@ export const TOURS: Tour[] = [
       {
         target: [id("scene")],
         title: "The drawing",
-        body: "Your trap, with every part labelled. Click a part to change it.",
+        body: "Your trap. Click a part to change it; Show → Labels names every part.",
       },
       {
         target: PARTICLE,
@@ -78,7 +78,7 @@ export const TOURS: Tour[] = [
       {
         target: [id("verdict")],
         title: "The verdict",
-        body: "Whether the particle is held, in one sentence. It follows every change.",
+        body: "Whether the particle is held: \"Stable\" beside the title, or a sentence under the numbers when something is wrong. It follows every change.",
       },
       {
         target: [id("freq-x"), id("results")],
@@ -86,9 +86,9 @@ export const TOURS: Tour[] = [
         body: "The trap frequencies along each axis and the depth. Click a number to see what it means and how it is computed.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "More numbers",
-        body: "Everything else: position, stiffness, scattering, heating and, with a cavity, the cooling.",
+        body: "In the ⋯ menu: everything else (position, stiffness, scattering, heating and, with a cavity, the cooling), and Pin to compare.",
       },
       {
         target: [id("tabs-scroll"), id("tab-forces")],
@@ -162,9 +162,9 @@ export const TOURS: Tour[] = [
         body: "About 12 kHz across the beam and 16 kHz along it. The paper's Fig. 2b gives about 16 kHz along it.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "Open More",
-        body: "Click More to see the heating.",
+        body: "Click ⋯, then More numbers, to see the heating.",
         until: id("more-numbers"),
       },
       {
@@ -222,12 +222,12 @@ export const TOURS: Tour[] = [
       {
         target: [id("verdict")],
         title: "Wait for the verdict",
-        body: "Wait until it says Stable trap.",
+        body: "Wait until it says Stable.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "Open More",
-        body: "Click More.",
+        body: "Click ⋯, then More numbers.",
         until: id("more-numbers"),
       },
       {

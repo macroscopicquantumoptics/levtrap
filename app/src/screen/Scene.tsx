@@ -13,6 +13,7 @@ import {
   pathOf,
   project,
   projectVector,
+  SCALE_BAR_TITLE,
   scaleBar,
   unit,
   type Box,
@@ -21,6 +22,8 @@ import {
 import { rodRadius, type ViewChoice } from "./scene/space.ts";
 import { lightColor } from "./scene/light.ts";
 import { labelHalfWidth, staggerLabels } from "./scene/labels.ts";
+import { placeLabel } from "./scene/nudges.ts";
+import { useLabelDrag } from "./scene/useLabelDrag.ts";
 import type { Overlays, PatternData, RayData, SliceData } from "./scene3d/Scene3D.tsx";
 import styles from "./Scene.module.css";
 
@@ -32,6 +35,12 @@ export interface SceneProps {
   onSelect(id: PartId | null): void;
   /** px kept free of the drawing on each side (islands, inspector) */
   inset: Box["inset"];
+  /**
+   * Where the corner (scale bar, axes, gravity, Sketch | To scale and the notes) sits when not at the
+   * inset's bottom (#222): px from the scene's bottom, and the px from its left the notes keep right of.
+   * A strip floating over the lower left: the drawing keeps clear of it, the corner stays in the real corner.
+   */
+  corner?: { bottom: number; left: number };
   /** name every part beside it */
   labels: boolean;
   grid: boolean;
@@ -102,7 +111,7 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
  * SceneThumbnail.
  */
 export function Scene(props: SceneProps) {
-  const { setup, result, selected, onSelect, inset, labels, grid, overlays, field, rays, pattern, onScale, view, cornerViews, onView, onThree } = props;
+  const { setup, result, selected, onSelect, inset, corner, labels, grid, overlays, field, rays, pattern, onScale, view, cornerViews, onView, onThree } = props;
   const [ref, size] = useSize();
   const [hover, setHover] = useState<PartId | null>(null);
   const [drawn, setDrawn] = useState(false);
@@ -121,6 +130,7 @@ export function Scene(props: SceneProps) {
       labels={labels}
       grid={grid}
       box={{ width: size.width, height: size.height, inset }}
+      corner={corner}
       hover={hover}
       setHover={setHover}
     />
@@ -142,6 +152,7 @@ export function Scene(props: SceneProps) {
               selected={selected}
               onSelect={onSelect}
               inset={inset}
+              corner={corner}
               labels={labels}
               grid={grid}
               width={size.width}
@@ -207,10 +218,12 @@ interface DrawingProps extends Omit<SceneProps, "inset"> {
   setHover(id: PartId | null): void;
 }
 
-function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, fill, hover, setHover }: DrawingProps) {
+function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, box, corner, fill, hover, setHover }: DrawingProps) {
   // ids of this drawing's gradients and clips: a page holds several drawings (the scene, the cards' thumbnails), and
   // url(#id) takes the first in the page, which may be another drawing's or one hidden by CSS
   const uid = `d${useId().replace(/[^A-Za-z0-9]/g, "")}`;
+  // a label can be dragged out of the way, for the session; a drag is not a click (#222)
+  const labelDrag = useLabelDrag(selected, onSelect);
   const view = fitView(setup, box);
   const parts = partsOf(setup);
   const part = (id: PartId) => parts.find((p) => p.id === id)!;
@@ -221,6 +234,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
   const right = box.width - box.inset.right;
   const top = box.inset.top;
   const bottom = box.height - box.inset.bottom;
+  // the corner in the scene's real lower right corner, even above a floating strip (#222)
+  const cornerBottom = box.height - (corner?.bottom ?? box.inset.bottom);
 
   /** Props that make an SVG group select its part on click. */
   const pick = (id: PartId) => ({
@@ -516,7 +531,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
 
   // ---- corner: scale bar, axes, gravity ----------------------------------------------
   const bar = scaleBar(view.scale, Math.min(110, 0.22 * (right - left)));
-  const axesAt: Point = [right - 44, bottom - 18];
+  const axesAt: Point = [right - 44, cornerBottom - 18];
   const axisTip = (v: Vec3, length = 30): Point => {
     const [u, w] = projectVector(length, v);
     return [axesAt[0] + u, axesAt[1] + w];
@@ -529,7 +544,7 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     const g = unit(gravityOf(fields[gravityIndex] as GravityField));
     const [gu, gv] = projectVector(1, g);
     const gl = Math.hypot(gu, gv) || 1;
-    const from: Point = [barRight - bar.px - 44, bottom - 46];
+    const from: Point = [barRight - bar.px - 44, cornerBottom - 46];
     const to: Point = [from[0] + (gu / gl) * 30, from[1] + (gv / gl) * 30];
     const wing = (sign: number): Point => [to[0] - (gu / gl) * 8 + sign * (gv / gl) * 5, to[1] - (gv / gl) * 8 - sign * (gu / gl) * 5];
     gravity = (
@@ -553,7 +568,12 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
     return { s, half, x: Math.min(Math.max(s.x, left + half), right - half), y: s.y };
   });
   const staggered = staggerLabels(laid, top + 14, bottom - 14);
-  const placedLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
+  const placedLabels = laid.map((l, i) => ({ ...l, ...placeLabel(staggered[i], labelDrag.offsets[l.s.part.id], l.half, { left, top, right, bottom }) }));
+  // the particle's leader runs to its label, wherever that is
+  const leaderEnd = (s: LabelSpot): Point => {
+    const shown = placedLabels.find((l) => l.s === s);
+    return shown && labelDrag.offsets[s.part.id] ? [shown.x, shown.y + (shown.y < s.leader![0][1] ? 13 : -13)] : s.leader![1];
+  };
 
   return (
     <>
@@ -588,14 +608,17 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
           (s) =>
             labels &&
             s.leader && (
-              <line key={`leader-${s.part.id}`} className={styles.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />
+              <line key={`leader-${s.part.id}`} className={styles.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={leaderEnd(s)[0]} y2={leaderEnd(s)[1]} />
             ),
         )}
         <g className={styles.corner} display={thumbnail ? "none" : undefined}>
-          <path d={`M${barRight - bar.px} ${bottom - 22}v6h${bar.px}v-6`} className={styles.scaleBar} />
-          <text className={styles.cornerText} x={barRight - bar.px / 2} y={bottom - 26} textAnchor="middle" data-testid={thumbnail ? undefined : "scale-bar"}>
-            {bar.label}
-          </text>
+          <g data-testid={thumbnail ? undefined : "scale-bar-hover"}>
+            <title>{SCALE_BAR_TITLE}</title>
+            <path d={`M${barRight - bar.px} ${cornerBottom - 22}v6h${bar.px}v-6`} className={styles.scaleBar} />
+            <text className={styles.cornerText} x={barRight - bar.px / 2} y={cornerBottom - 26} textAnchor="middle" data-testid={thumbnail ? undefined : "scale-bar"}>
+              {bar.label}
+            </text>
+          </g>
           {(
             [
               ["x", [1, 0, 0], styles.axisX],
@@ -631,7 +654,8 @@ function Drawing({ setup, result, selected, onSelect, labels, grid, thumbnail, b
                 data-selected={selected === s.part.id || undefined}
                 data-hover={hover === s.part.id || undefined}
                 aria-pressed={selected === s.part.id}
-                onClick={() => onSelect(selected === s.part.id ? null : s.part.id)}
+                title={`${s.part.name} ${s.part.summary}. Drag to move it out of the way.`}
+                {...labelDrag.props(s.part.id)}
                 onPointerEnter={() => setHover(s.part.id)}
                 onPointerLeave={() => setHover(null)}
               >

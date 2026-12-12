@@ -6,7 +6,7 @@
  * (a tab, an inspector) may scroll the screen sideways.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, selectPart, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, open, selectPart, shot, VIEWS, type Scheme, type View, openPlot } from "./helpers";
 
 /** A browser that refuses the clipboard: the API rejects, and copying a selection does nothing. */
 async function denyClipboard(page: Page) {
@@ -47,10 +47,19 @@ for (const [view, scheme] of [
       await expect(field).toHaveValue(/#setup=/);
       await stillInPlace(page);
 
-      // under the scene, so it covers none of the scene's labels
-      const sceneBox = (await page.getByTestId("scene").boundingBox())!;
       const noticeBox = (await notice.boundingBox())!;
-      expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
+      if (view === "phone") {
+        // under the scene, so it covers none of the scene's labels
+        const sceneBox = (await page.getByTestId("scene").boundingBox())!;
+        expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
+      } else {
+        // on a desktop the strip floats over the scene's lower left (#220): the notice sits on it, in the
+        // room the scene keeps clear of the strip, so it covers none of the model either
+        const stripBox = (await page.getByTestId("results").boundingBox())!;
+        expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(stripBox.y + 1);
+        expect(noticeBox.x).toBeGreaterThanOrEqual(stripBox.x - 16);
+        await expect(page.getByTestId("screen")).toHaveAttribute("data-float", "true");
+      }
       expect(noticeBox.x + noticeBox.width).toBeLessThanOrEqual(VIEWS[view].width);
 
       // focus selects the whole link, ready to copy by hand
@@ -70,7 +79,7 @@ for (const [view, scheme] of [
       await shot(page, `share-notice-${view}-${scheme}`);
 
       // what scrolled the screen sideways before: a tab, and an inspector
-      await page.getByTestId("tab-wavefront").click();
+      await openPlot(page, "wavefront");
       await stillInPlace(page);
       await selectPart(page, "field:0");
       await stillInPlace(page);

@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { partButton, sceneDrawn } from "./helpers";
+import { partButton, sceneDrawn, showLabels } from "./helpers";
 import { LOCAL_API } from "./ports";
 
 const local = `?backend=local&api=${encodeURIComponent(LOCAL_API)}`;
@@ -15,9 +15,10 @@ test("the lens-tilt page opens the app on the tilted asphere", async ({ page }) 
   await page.goto(`lens.html${local}`);
   await expect(page.getByTestId("screen")).toBeVisible();
   await sceneDrawn(page);
+  await showLabels(page);
   await expect(partButton(page, "lens:0")).toContainText("354330-C · 5 mm beam · tilted 1°");
   // the query came along: the local engine answers
-  await expect(page.getByTestId("engine-status")).toContainText(/Computed in|Engine ready/, { timeout: 60_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine", { timeout: 60_000 });
 });
 
 test("the preview address of levtrap 2 leads to the main one", async ({ page }) => {

@@ -13,7 +13,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PYODIDE_URL } from "../../src/engine/protocol";
 import { RESTART_STAGE } from "../../src/engine/transports";
-import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
+import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot, VIEWS } from "./helpers";
 import { LOCAL_API } from "./ports";
 
 const fakePyodide = `
@@ -50,14 +50,14 @@ async function fakeEngine(page: Page) {
   );
   await page.context().route("**/wheels/manifest.json", (route) => route.fulfill({ json: { wheel: "test/levtrap-0.0.0-py3-none-any.whl", build: "test" } }));
   await page.context().route("**/wheels/test/*.whl", (route) => route.fulfill({ body: Buffer.alloc(16), contentType: "application/zip" }));
-  // every text the engine line shows, however briefly
+  // every hover text of the busy note in the results strip (the long form, #221), however briefly
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      const text = document.querySelector('[data-testid="busy"]')?.getAttribute("title");
       if (text && seen.at(-1) !== text) seen.push(text);
-    }).observe(document, { subtree: true, childList: true, characterData: true });
+    }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["title"] });
   });
 }
 
@@ -69,8 +69,10 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("./?preset=tweezer");
   await sceneDrawn(page);
-  const line = page.getByTestId("engine-status");
-  await expect(line).toHaveText("Saved numbers for this preset; recomputed as soon as you change anything", { timeout: 30_000 });
+  // the busy note: the short text on screen, the whole of it on hover
+  const line = page.getByTestId("busy");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "preset");
+  await expect(page.getByTestId("results")).toHaveAttribute("data-engine", "ready", { timeout: 30_000 });
   await selectPart(page, "particle");
   // a 2 µm sphere: the stand-in engine spins on it for ten minutes
   await setField(page, "particle-radius", "2000 nm");
@@ -79,12 +81,12 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   const t0 = Date.now();
   await setField(page, "particle-radius", "150 nm");
   // after five seconds behind it, the engine restarts and says why
-  await expect(line).toHaveText(new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
+  await expect(line).toHaveAttribute("title", new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
   await shot(page, "engine-restart-desktop-light");
   // answered long before the spinning solve would have ended
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 180_000 });
   expect(Date.now() - t0).toBeLessThan(240_000);
-  await expect(line).toHaveText(/^Computed in /);
+  await expect(page.getByTestId("results")).toHaveAttribute("data-origin", "engine");
   await expect(page.getByTestId("field-particle-radius")).toHaveValue("150");
   // the answer for 150 nm, from the local Python engine
   const restarted = await frequencies(page);
@@ -138,3 +140,51 @@ test("the add-field menu stops at twelve fields", async ({ page }) => {
     await expect(page.getByTestId(id)).toContainText("12 fields at most");
   }
 });
+
+test("an engine that does not start: a red tag in the strip's title row, the whole message on hover (#221)", async ({ page }) => {
+  // Pyodide cannot be fetched: the worker cannot load the engine
+  await page.context().route(`${PYODIDE_URL}**`, (route) => route.fulfill({ status: 404, body: "" }));
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("./?preset=tweezer");
+  await sceneDrawn(page);
+  const tag = page.getByTestId("engine-failed");
+  await expect(tag).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("results")).toHaveAttribute("data-engine", "failed");
+  await expect(tag).toContainText("⚠ Engine");
+  await expect(tag).toHaveAttribute("title", /^The engine did not start: \S/);
+  await expect(tag).toContainText("The engine did not start:");
+  // in the title row, beside "Oscillation frequencies"
+  const row = page.getByTestId("results-title").locator("..");
+  await expect(row.getByTestId("engine-failed")).toBeVisible();
+  // the preset's recorded numbers still show; the line under the results is gone
+  expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
+  await expect(page.getByTestId("engine-status")).toHaveCount(0);
+  await shot(page, "engine-failed-desktop-light");
+});
+
+// on a phone the title row holds the title, Stable, the tag and the ⋯: the title gives way, the ⋯ stays in the strip and works (#221)
+for (const view of ["phone", "narrow"] as const) {
+  test(`with the engine failed the strip's ⋯ menu still works at ${VIEWS[view].width} px (#221)`, async ({ page }) => {
+    await page.context().route(`${PYODIDE_URL}**`, (route) => route.fulfill({ status: 404, body: "" }));
+    await page.setViewportSize(VIEWS[view]);
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.goto("./?preset=tweezer");
+    await sceneDrawn(page);
+    const tag = page.getByTestId("engine-failed");
+    await expect(tag).toBeVisible({ timeout: 30_000 });
+    const strip = (await page.getByTestId("results").boundingBox())!;
+    for (const id of ["engine-failed", "strip-menu"]) {
+      const box = (await page.getByTestId(id).boundingBox())!;
+      expect(box.x, id).toBeGreaterThanOrEqual(strip.x);
+      expect(box.x + box.width, id).toBeLessThanOrEqual(strip.x + strip.width);
+    }
+    // the title is cut short rather than pushing the ⋯ out; its whole text is its hover text
+    await expect(page.getByTestId("results-title")).toHaveAttribute("title", "Oscillation frequencies");
+    await page.getByTestId("strip-menu").click();
+    const pin = page.getByRole("menu").getByTestId("pin");
+    await expect(pin).toBeInViewport({ ratio: 1 });
+    await pin.click();
+    await expect(page.getByTestId("compare")).toBeVisible();
+    await shot(page, `engine-failed-${view}-light`);
+  });
+}

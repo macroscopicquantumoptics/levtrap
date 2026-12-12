@@ -5,10 +5,10 @@
  * the Heating tab shades the pressures below the threshold, and More explains it.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, selectPart, setField, settled, shot, type Scheme } from "./helpers";
+import { expectNoSidewaysScroll, open, selectPart, setField, settled, shot, type Scheme, fromStripMenu, openPlot } from "./helpers";
 
 async function heating(page: Page) {
-  await page.getByTestId("tab-heating").click();
+  await openPlot(page, "heating");
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "heating");
 }
 
@@ -20,7 +20,8 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
     await expect(verdict).toHaveAttribute("data-tone", "bad");
     await expect(page.getByTestId("verdict-hint")).toContainText("It holds with gas above 5.01 mbar.");
     await expect(page.getByTestId("verdict-hint")).toContainText("circularly polarised light");
-    await expect(verdict).toContainText("The particle rests 92.0 nm downstream of the focus.");
+    // where it rests is under More numbers → Position, not in the verdict (#220)
+    await expect(verdict).not.toContainText("rests");
     await expect(verdict).not.toContainText("Stable trap.");
     await shot(page, `dynamics-ws2-verdict-desktop-${scheme}`);
 
@@ -36,7 +37,7 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
 
 test("More explains the curl: per block in the stiffness, and the motion with the gas damping", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
-  await page.getByTestId("more").click();
+  await fromStripMenu(page, "more");
   await expect(page.getByTestId("more-dynamics")).toHaveText("spirals out below 5.01 mbar");
   await page.getByTestId("more-stiffness").click();
   await expect(page.getByTestId("explain")).toContainText("the curl about z, which pushes the particle round that axis");
@@ -55,7 +56,8 @@ test("above the threshold pressure the gas holds it: a stable trap again", async
   await selectPart(page, "environment");
   await setField(page, "environment-pressure", "100");
   await settled(page);
-  await expect(page.getByTestId("verdict")).toContainText("Stable dark trap: the particle sits where the light is 1.4 % of its peak. The particle rests 92.0 nm downstream of the focus.");
+  // calm: a "Stable" tag whose sentence is its hover text; where it rests is under More numbers (#220)
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable dark trap: the particle sits where the light is 1.4 % of its peak.");
   await heating(page);
   // the threshold is still marked: the curl does not depend on the gas
   await expect(page.getByTestId("plot-heating-marker").filter({ hasText: "spirals out below 5.01 mbar" })).toHaveCount(1);
