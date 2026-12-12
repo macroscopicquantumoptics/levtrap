@@ -108,6 +108,7 @@
 }
 
 .menuItem {
+  position: relative;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
@@ -196,6 +197,7 @@
 /* ---- fields ---------------------------------------------------------------------- */
 
 .field {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 156px;
   align-items: center;
@@ -299,12 +301,64 @@
   line-height: 1.35;
 }
 
-.fieldError {
-  grid-column: 1 / -1;
-  margin: 2px 0 4px;
-  color: var(--danger);
-  font-size: 12px;
-  line-height: 1.35;
+/*
+ * Helper sentences that show only while the pointer is over what they belong to, or on keyboard focus (#223).
+ * Until then they are hidden to the eye but still in the page, so a screen reader reads them and search finds them.
+ * `revealedFloat` shows as a small card over what is below, so nothing moves under the pointer (a note that took
+ * room would push the next control away from a click on its way). `revealed` shows in the flow: for a note at the end
+ * of its panel, and in a menu, which scrolls and would clip a card. Put either on the note, and `reveal` on what it belongs to (a field and a menu item already are one).
+ */
+.revealed,
+.revealedFloat {
+  grid-column: auto;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.reveal {
+  position: relative;
+}
+
+.reveal:hover > .revealed,
+.reveal:focus-within > .revealed,
+.menuItem:hover .revealed,
+.menuItem:focus .revealed,
+.menuItem[aria-disabled="true"] .revealed {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+}
+
+.field:hover .revealedFloat,
+.field:focus-within .revealedFloat,
+.reveal:hover > .revealedFloat,
+.reveal:focus-within > .revealedFloat {
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  width: auto;
+  height: auto;
+  margin: 2px 0 0;
+  padding: 6px 8px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  box-shadow: var(--island-shadow);
+  pointer-events: none;
 }
 
 @media (pointer: coarse) {
