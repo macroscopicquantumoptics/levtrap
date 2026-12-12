@@ -356,6 +356,29 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const staggered = staggerLabels([...obstacles, ...laid], top + 14, Math.max(bottom, cornerBottom) - 14).slice(obstacles.length);
   const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
 
+  // ---- the lens, to scale (#225) ----------------------------------------------------------
+  // To scale an ideal lens is not drawn (it has no size), and a real lens or mirror stands millimetres away from a focus
+  // micrometres across, out of the view: a small arrow at the edge points to it, with its distance when it has one
+  const lensArrows = overlays.toScale
+    ? spots.flatMap((s) => {
+        if (s.part.kind !== "lens") return [];
+        const b = beams.find((x) => `lens:${x.index}` === s.part.id);
+        if (!b) return [];
+        const real = Boolean(b.asphere || b.mirror);
+        const off = s.anchor[0] < left - 8 || s.anchor[0] > right + 8 || s.anchor[1] < top - 8 || s.anchor[1] > bottom + 8;
+        // a real lens or mirror that is in the view is drawn, and needs no arrow
+        if (real && !off) return [];
+        let [dx, dy] = [s.anchor[0] - centre.x, s.anchor[1] - centre.y];
+        // looked at along the beam the lens is in line with the focus: point upstream, to the left, as the beam runs left to right
+        if (Math.hypot(dx, dy) < 2) [dx, dy] = [-1, 0];
+        const t = Math.min(dx ? Math.abs((dx > 0 ? right - 70 : left + 70) - centre.x) / Math.abs(dx) : Infinity, dy ? Math.abs((dy > 0 ? bottom - 24 : top + 24) - centre.y) / Math.abs(dy) : Infinity, 1);
+        const distance = b.asphere ? b.asphere.placement.bfl : b.mirror ? b.mirror.focus.focal_length : null;
+        // with the labels on, the lens's label waits at the same edge: the arrow sits under it
+        const under = labels ? 30 : 0;
+        return [{ id: s.part.id, name: s.part.name, x: centre.x + dx * t, y: Math.min(centre.y + dy * t + under, bottom - 14), angle: (Math.atan2(dy, dx) * 180) / Math.PI, distance, left: dx < 0 }];
+      })
+    : [];
+
   // ---- the notes over the corner, bottom up ---------------------------------------------------
   const notes: { id: string; text: string; data?: Record<string, string | undefined> }[] = [];
   if (field) {
@@ -635,6 +658,38 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
                   {s.part.summary}
                   {s.part.kind === "particle" && enlarged ? " · enlarged" : ""}
                 </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {lensArrows.length > 0 && (
+        <div className={base.labels}>
+          {lensArrows.map((a) => {
+            const arrow = (
+              <svg className={styles.lensArrowIcon} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style={{ transform: `rotate(${a.left ? a.angle - 180 : a.angle}deg)` }}>
+                <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            );
+            return (
+              <button
+                key={a.id}
+                type="button"
+                className={styles.lensArrow}
+                style={{ left: a.x, top: a.y }}
+                data-testid="lens-arrow"
+                data-lens={a.id}
+                data-distance={a.distance !== null ? a.distance : undefined}
+                title={a.distance !== null ? `${a.name}: ${formatSI(a.distance, "m", 2, true)} from the focus, out of this view. Click for its settings.` : `${a.name}: not drawn to scale (an ideal lens has no size). Click for its settings.`}
+                onClick={() => onSelect(selected === a.id ? null : a.id)}
+              >
+                {a.left && arrow}
+                <span>
+                  {a.name}
+                  {a.distance !== null ? ` ${formatSI(a.distance, "m", 2, true)}` : ""}
+                </span>
+                {!a.left && arrow}
               </button>
             );
           })}
