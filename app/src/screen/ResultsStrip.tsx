@@ -36,6 +36,9 @@ export interface ResultsStripProps {
   saved?: string | null;
   /** a plot is open: the strip is a row again, the depth and the temperature beside the frequencies, so the plot keeps its room (#220) */
   compact?: boolean;
+  /** the unedited preset is checked against a paper, or differs from one: a tag that opens "How levtrap is checked" (#224) */
+  check?: { tone: "checked" | "differs"; title: string } | null;
+  onCheck?(): void;
 }
 
 /** A setup pinned to compare with (#120). */
@@ -65,7 +68,7 @@ const Explain = lazy(() => import("./Explain.tsx"));
  * particle's temperature as rows), a calm verdict as a "Stable" tag in the title row, and any other
  * verdict as sentences under the table. Pin and More are in one menu in the title row's corner.
  */
-export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, compact = false }: ResultsStripProps) {
+export function ResultsStrip({ setup, answer, pending, status, expanded, onToggle, onSelect, pinned = null, onPin, onUnpin, saved = null, compact = false, check = null, onCheck }: ResultsStripProps) {
   const { result, notice } = answer;
   const v = verdict(answer, setup);
   const [open, setOpen] = useState<string | null>(null);
@@ -97,6 +100,12 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             <span className={styles.mark} data-tone="ok" aria-hidden="true" />
             Stable
           </span>
+        )}
+        {/* the unedited preset is checked against a paper, or differs from one: a tag that opens How levtrap is checked (#224) */}
+        {check && (
+          <button type="button" className={styles.checkTag} data-tone={check.tone} title={check.title} data-testid="check-tag" onClick={onCheck}>
+            {check.tone === "checked" ? "Checked" : "Differs"}
+          </button>
         )}
         {/* a failed engine is the one status worth a tag (#221); a working one says nothing, a loading one is the busy note */}
         {status?.state === "failed" && (
