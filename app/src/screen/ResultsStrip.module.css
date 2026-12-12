@@ -23,6 +23,8 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 600;
+  /* the heading, the verdict and check tags, the busy note and the menu: on a narrow phone they wrap (#224) */
+  flex-wrap: wrap;
 }
 
 .heading {
@@ -48,6 +50,35 @@
 
 .dots {
   margin-left: auto;
+}
+
+/* "Checked" or "Differs": a small tag by the title (#224), calm like the Stable one, and a button that opens the checks */
+.checkTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.checkTag[data-tone="checked"] {
+  color: var(--ok);
+}
+
+.checkTag[data-tone="differs"] {
+  color: var(--warn);
+}
+
+.checkTag:hover {
+  background: var(--surface-2);
 }
 
 /* the engine did not start (#221): the full message is the hover text */
