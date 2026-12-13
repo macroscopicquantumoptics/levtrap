@@ -28,6 +28,9 @@ export const LIQUID_HEATING = "In a liquid the motion is overdamped: there is no
 export const LIQUID_SPECTRUM =
   "In a liquid the bead does not oscillate: its position spectrum is a Lorentzian k_BT / (π² γ_s (f_c² + f²)) that falls off above the corner frequency f_c, which the strip shows.";
 
+/** Why the Temperature tab has no curve in a liquid: the liquid carries the heat away at any pressure (#160). */
+export const LIQUID_TEMPERATURE = "In a liquid the bead's surface warms by a fixed amount, P_abs / (4πRκ), at any pressure: it is under More, as Particle temperature.";
+
 /** The tabs that cannot compute for this setup, each with the reason in a sentence. */
 export function unavailableTabs(setup: Setup): Partial<Record<TabId, string>> {
   const out: Partial<Record<TabId, string>> = {};
@@ -42,6 +45,9 @@ export function unavailableTabs(setup: Setup): Partial<Record<TabId, string>> {
     out.heating = "Heating rates are computed for traps with a beam. This trap has no light.";
     out.spectrum = "The spectrum needs the heating rates, which are computed for traps with a beam. This trap has no light.";
   }
+  // the particle's temperature (#160): from the light it absorbs, in a gas
+  if (!light) out.temperature = "The particle heats up from the light it absorbs. This trap has no light.";
+  else if (setup.environment?.liquid) out.temperature = LIQUID_TEMPERATURE;
   if (!setup.trap.fields.some((f) => f.kind === "beam" && f.focus.kind === "asphere")) {
     out.wavefront = "The wavefront error is traced for a real lens: choose Lens → Type → Asphere 354330-C.";
   }

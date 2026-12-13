@@ -7,7 +7,7 @@ import { PRESETS } from "../presets.ts";
 test("the row holds four tabs, and the rest wait under More", () => {
   const { row, more } = visibleTabs({}, null);
   assert.deepEqual(row, ["forces", "potential", "sweep", "spread"]);
-  assert.deepEqual(more, ["design", "radiation", "heating", "spectrum", "wavefront", "stability"]);
+  assert.deepEqual(more, ["design", "radiation", "heating", "temperature", "spectrum", "wavefront", "stability"]);
   assert.equal(row.length + more.length, ALL_TABS.length);
 });
 

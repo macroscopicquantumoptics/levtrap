@@ -53,10 +53,14 @@ export interface TheoryRow {
   issue: number;
   compares: string;
   tolerance: string;
-  /** the command that runs the comparison, and the file it names */
+  /** the command(s) that run the comparison, joined by " and ", and the first one's file */
   script: string;
   script_path: string;
+  /** each command and its file: a test of printed numbers, run.py for digitised curves, or both */
+  scripts: { script: string; path: string }[];
   status: "agrees" | "partly agrees" | "disagrees" | "not read";
+  /** the digitised curves' own result, where the entry also checks printed numbers */
+  digitised: "agrees" | "disagrees" | null;
   why: string;
 }
 

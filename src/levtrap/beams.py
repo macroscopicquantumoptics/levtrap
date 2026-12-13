@@ -106,9 +106,10 @@ def single_beam(b: dict, n_medium: float) -> Bsc:
 def coherent_beam(s: dict) -> Bsc:
     """The beams of a parsed setup added coherently in the lab orientation
     about the origin, scaled to watts: the field one coherent group of beams
-    traps with (:func:`levtrap.optics.optical_fields`). The sum of the beams'
-    ``power`` entries is the power of the superposition (beams of different
-    shape are not orthogonal, so the sum carries interference). For scripts
+    traps with (:func:`levtrap.optics.optical_fields`). The beams' ``power``
+    entries, as their unit beams carry them, add up to the power of the
+    superposition (beams of different shape are not orthogonal, so the sum
+    carries interference; a hard-edged pupil keeps its far-field power, #232). For scripts
     and tests that look at the beam itself; :func:`levtrap.solve.solve` is
     the way to the trap."""
     from .optics import _group_beam, coherent_groups

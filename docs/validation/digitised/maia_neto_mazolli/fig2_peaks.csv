@@ -1,0 +1,28 @@
+# Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
+# Fig. 2, full line: Q at the geometrical focus (q = 0) against beta = k a; only its maxima (the minima are near Q = 0)
+# tool: PyMuPDF 2.2 (MuPDF 1.28.6) vector-path extraction from the arXiv PDF, page 4 (the figures are CorelDRAW vector traces, quantised to 1 EPS unit)
+# calibration: x ticks beta = 0 at 336.67 pt, 30 at 550.85 pt (7.139 pt per unit; ticks every 5 at 35.69-35.70 pt)
+# calibration: y ticks Q = 0 at 203.45 pt, 0.07 at 61.90 pt (2022 pt per unit; ticks every 0.01 at 20.22 pt)
+# read: the highest vertex of the full line's one connected path in a window of +-0.45 about each maximum; x the middle of the top vertices
+# read by a Claude Code session, 2026-12-09
+beta,Q
+2.917,0.0640
+4.375,0.0391
+5.792,0.0420
+7.167,0.0414
+8.500,0.0420
+9.834,0.0420
+11.167,0.0426
+12.584,0.0423
+13.917,0.0423
+15.208,0.0423
+16.583,0.0426
+17.917,0.0426
+19.250,0.0429
+20.583,0.0423
+21.916,0.0429
+23.250,0.0426
+24.583,0.0429
+25.916,0.0426
+27.250,0.0426
+28.583,0.0426

@@ -1,0 +1,17 @@
+# Fig. 12(b) (p. 18) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: steady-state <n_z> against the cavity linewidth kappa'
+# P_t = 3 W, delta' = Omega'_z, phi = 60 deg, Theta = pi/4, [S_jj^(d)]^1/2 = 1e-16 m/sqrt(Hz), P = 1e-9 mbar, other parameters as Table I and R = 50 nm
+# x = kappa'/2pi in kHz, the paper's kappa' being the field decay rate (half the FWHM linewidth); y = <n> (phonons)
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: log x gridlines 10 kHz at 65.36 pt and 1000 kHz at 475.36 pt (100 kHz at 270.36 pt); log y gridlines 0.1 at 361.57 pt and 1000 at 197.57 pt (one decade every 41.0 pt)
+# read by a Claude Code session, 2026-12-09
+kappa_over_2pi_kHz,n
+25,0.481411
+30,0.476268
+50,0.560568
+70,0.735077
+100,1.11871
+150,2.0938
+200,3.56047
+300,8.38775
+500,28.6319
+900,136.047

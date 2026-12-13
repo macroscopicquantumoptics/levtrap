@@ -37,6 +37,10 @@ export const FORMULAS = {
     tex: tex`U = \min_i \left( -\int_{\mathbf{r}_0}^{\mathbf{r}_{\mathrm{b},i}} \mathbf{F}\cdot d\mathbf{s} \right)`,
     text: "U = −∫ F · ds from the equilibrium to the nearest barrier, the smallest over the axes",
   },
+  "light-fraction": {
+    tex: tex`\frac{I(\mathbf{r}_0)}{I_\mathrm{peak}}`,
+    text: "I(r₀) / I_peak: the intensity at the particle over the largest on the three lab planes through it; a dark trap below 10 %",
+  },
   equilibrium: {
     tex: tex`\mathbf{F}(\mathbf{r}_0) = \sum_j \mathbf{F}_j(\mathbf{r}_0) = 0`,
     text: "F(r₀) = Σ F_j(r₀) = 0",
@@ -49,6 +53,10 @@ export const FORMULAS = {
     tex: tex`\begin{gathered} m\ddot{\mathbf{r}} = -K\mathbf{r} - m\gamma\dot{\mathbf{r}}: \; \lambda = \operatorname{eig} \begin{pmatrix} 0 & I \\ -K/m & -\gamma I \end{pmatrix}, \\ \sigma_n = \max \operatorname{Re}\lambda, \qquad \mu = \operatorname{eig}\,K/m, \\ \gamma^{*} = \max_{\mu} \frac{|\operatorname{Im}\mu|}{\sqrt{\operatorname{Re}\mu}}, \qquad \gamma(p^{*}) = \gamma^{*} \end{gathered}`,
     text: "σ = the largest Re λ, λ the eigenvalues of [[0, I], [−K/m, −γ I]] with the full K (curl included); the motion grows when σ > 0, that is when γ is below γ* = max |Im μ| / √(Re μ), μ the eigenvalues of K/m; p* is the pressure where the gas damping γ(p) reaches γ*",
     source: "linear stability of a non-conservative trap (levtrap.solver.dynamics); circular-polarisation orbits: Svak et al., Nat. Commun. 9, 5453 (2018)",
+  },
+  "frequency-ratio": {
+    tex: tex`\frac{f_i}{f_j} = \sqrt{\frac{k_i}{k_j}}`,
+    text: "f_i / f_j = √(k_i / k_j): the mass cancels, and in a trap of light alone so do the power and the particle's density",
   },
   mass: {
     tex: tex`m = \tfrac{4}{3}\pi R^3 \rho`,
