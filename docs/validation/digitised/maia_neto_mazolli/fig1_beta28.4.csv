@@ -1,0 +1,25 @@
+# Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
+# Fig. 1, solid line Q(28.4): axial trapping efficiency Q = F c / (n1 P) against the sphere centre's offset from the focus q/a, beta = k a = 28.4
+# sign: q > 0 is the sphere downstream of the focus (the focus at r = -q z from the sphere centre); Q > 0 pushes along the beam (+z)
+# tool: PyMuPDF 2.2 (MuPDF 1.28.6) vector-path extraction from the arXiv PDF, page 4 (the figures are CorelDRAW vector traces, quantised to 1 EPS unit)
+# calibration: x ticks q/a = -1.6 at 73.53 pt, 0 at 177.52 pt (the vertical axis line), +1.6 at 281.50 pt (frame); 64.99 pt per unit
+# calibration: y ticks Q = 0.30 at 337.18 pt, 0 at 444.40 pt (the horizontal axis line), -0.10 at 479.82 pt; 356.6 pt per unit (0 predicted at 444.16 pt: 0.24 pt off)
+# read: y where the solid chain (the one connected path of 330 pt) crosses each x; only points with |Q| >= 0.045 (near the zero crossing at q/a ~ 0.33 a relative tolerance is meaningless)
+# read by a Claude Code session, 2026-12-09
+q_over_a,Q
+-0.9,0.1476
+-0.8,0.1255
+-0.7,0.1078
+-0.6,0.0932
+-0.5,0.0799
+-0.4,0.0708
+-0.3,0.0664
+-0.2,0.0592
+-0.1,0.0474
+0.7,-0.0499
+0.8,-0.0624
+0.9,-0.0745
+1.0,-0.0833
+1.1,-0.0852
+1.2,-0.0748
+1.3,-0.0515

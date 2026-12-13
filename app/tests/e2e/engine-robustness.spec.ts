@@ -12,7 +12,6 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { PYODIDE_URL } from "../../src/engine/protocol";
-import { RESTART_STAGE } from "../../src/engine/transports";
 import { collectErrors, frequencies, open, sceneDrawn, selectPart, setField, settled, shot } from "./helpers";
 import { LOCAL_API } from "./ports";
 
@@ -50,12 +49,12 @@ async function fakeEngine(page: Page) {
   );
   await page.context().route("**/wheels/manifest.json", (route) => route.fulfill({ json: { wheel: "test/levtrap-0.0.0-py3-none-any.whl", build: "test" } }));
   await page.context().route("**/wheels/test/*.whl", (route) => route.fulfill({ body: Buffer.alloc(16), contentType: "application/zip" }));
-  // every text the engine line shows, however briefly
+  // every text the busy note beside the results shows, however briefly (#221: the engine line is gone)
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { seen: string[] }).seen = seen;
     new MutationObserver(() => {
-      const text = document.querySelector('[data-testid="engine-status"]')?.textContent;
+      const text = document.querySelector('[data-testid="busy"]')?.textContent;
       if (text && seen.at(-1) !== text) seen.push(text);
     }).observe(document, { subtree: true, childList: true, characterData: true });
   });
@@ -69,8 +68,8 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("./?preset=tweezer");
   await sceneDrawn(page);
-  const line = page.getByTestId("engine-status");
-  await expect(line).toHaveText("Saved numbers for this preset; recomputed as soon as you change anything", { timeout: 30_000 });
+  const line = page.getByTestId("busy");
+  await settled(page, 30_000);
   await selectPart(page, "particle");
   // a 2 µm sphere: the stand-in engine spins on it for ten minutes
   await setField(page, "particle-radius", "2000 nm");
@@ -79,12 +78,11 @@ test("a long solve no one waits for is stopped, and the newer one is answered", 
   const t0 = Date.now();
   await setField(page, "particle-radius", "150 nm");
   // after five seconds behind it, the engine restarts and says why
-  await expect(line).toHaveText(new RegExp(`^Engine starting: ${RESTART_STAGE.toLowerCase()} \\d+%$`), { timeout: 20_000 });
+  await expect(line).toHaveText(/^Starting the engine \d+%$/, { timeout: 20_000 });
   await shot(page, "engine-restart-desktop-light");
   // answered long before the spinning solve would have ended
   await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "false", { timeout: 180_000 });
   expect(Date.now() - t0).toBeLessThan(240_000);
-  await expect(line).toHaveText(/^Computed in /);
   await expect(page.getByTestId("field-particle-radius")).toHaveValue("150");
   // the answer for 150 nm, from the local Python engine
   const restarted = await frequencies(page);

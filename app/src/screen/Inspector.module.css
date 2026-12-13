@@ -42,6 +42,7 @@
 }
 
 .titles {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
@@ -81,6 +82,18 @@
   color: var(--text-faint);
   font-size: 12px;
   line-height: 1.35;
+}
+
+/* what is drawn, under a lens or a mirror's numbers: shown while the pointer is over the panel, or focus is in it (#223) */
+.inspector:hover .panelAside,
+.inspector:focus-within .panelAside {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: -4px 12px 12px;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
 }
 
 /* "Darken the focus" of a coherent pair (#79): the button, and what it does in a sentence */
@@ -239,4 +252,11 @@
 .findLimit:hover {
   border-color: var(--select);
   color: var(--text);
+}
+
+/* a switch and, when it is off for a reason, the (i) that says why (#223) */
+.toggleCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }

@@ -26,6 +26,8 @@ import { magnification, motionPlan } from "../scene/motion.ts";
 import { lobe } from "../scene/lobe.ts";
 import { wrapNote } from "../scene/notes.ts";
 import { labelHalfWidth, staggerLabels } from "../scene/labels.ts";
+import { useLabelDrag, within } from "../scene/labelDrag.ts";
+import { INSET_PX, ZoomInset } from "./ZoomInset.tsx";
 import base from "../Scene.module.css";
 import styles from "./Scene3D.module.css";
 
@@ -101,15 +103,21 @@ const VIEW_BUTTONS_HALF = 68;
 /** Half the width of Sketch | To scale, px (#206). */
 const SCALE_SWITCH_HALF = 62;
 
+/** What the scale bar measures, in a sketch (#222). */
+const SCALE_HINT = "Scale of the light: the beam's width and focus. In Sketch the particle is enlarged and the lens is a symbol.";
+
 /** to scale, an ideal lens (it has no size or distance) is drawn this many half-views upstream: out of the view */
 const IDEAL_LENS_AWAY = 20;
 const FIT: ViewChoice = { name: "fit", tick: 0 };
 
-export default function Scene3D({ setup, result, selected, onSelect, inset, labels, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
+export default function Scene3D({ setup, result, selected, onSelect, inset, labels, labelOffsets, onLabelMove, grid, width, height, overlays, field, rays, pattern, onScale, view = FIT, cornerViews, onView, onReady }: Scene3DProps) {
   const palette = usePalette();
   const [camera, setCamera] = useState<CameraState | null>(null);
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
+  const drag = useLabelDrag(labelOffsets, onLabelMove);
+  // the moving particle's displacement, frame by frame, for the Play inset (#226)
+  const motionSink = useRef<((d: Vec3) => void) | null>(null);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
   const centre = { x: inset.left + room.width / 2, y: inset.top + room.height / 2 };
@@ -351,6 +359,29 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const staggered = staggerLabels([...obstacles, ...laid], top + 14, Math.max(bottom, cornerBottom) - 14).slice(obstacles.length);
   const shownLabels = laid.map((l, i) => ({ ...l, ...staggered[i] }));
 
+  // ---- the lens, to scale (#225) ----------------------------------------------------------
+  // To scale an ideal lens is not drawn (it has no size), and a real lens or mirror stands millimetres away from a focus
+  // micrometres across, out of the view: a small arrow at the edge points to it, with its distance when it has one
+  const lensArrows = overlays.toScale
+    ? spots.flatMap((s) => {
+        if (s.part.kind !== "lens") return [];
+        const b = beams.find((x) => `lens:${x.index}` === s.part.id);
+        if (!b) return [];
+        const real = Boolean(b.asphere || b.mirror);
+        const off = s.anchor[0] < left - 8 || s.anchor[0] > right + 8 || s.anchor[1] < top - 8 || s.anchor[1] > bottom + 8;
+        // a real lens or mirror that is in the view is drawn, and needs no arrow
+        if (real && !off) return [];
+        let [dx, dy] = [s.anchor[0] - centre.x, s.anchor[1] - centre.y];
+        // looked at along the beam the lens is in line with the focus: point upstream, to the left, as the beam runs left to right
+        if (Math.hypot(dx, dy) < 2) [dx, dy] = [-1, 0];
+        const t = Math.min(dx ? Math.abs((dx > 0 ? right - 70 : left + 70) - centre.x) / Math.abs(dx) : Infinity, dy ? Math.abs((dy > 0 ? bottom - 24 : top + 24) - centre.y) / Math.abs(dy) : Infinity, 1);
+        const distance = b.asphere ? b.asphere.placement.bfl : b.mirror ? b.mirror.focus.focal_length : null;
+        // with the labels on, the lens's label waits at the same edge: the arrow sits under it
+        const under = labels ? 30 : 0;
+        return [{ id: s.part.id, name: s.part.name, x: centre.x + dx * t, y: Math.min(centre.y + dy * t + under, bottom - 14), angle: (Math.atan2(dy, dx) * 180) / Math.PI, distance, left: dx < 0 }];
+      })
+    : [];
+
   // ---- the notes over the corner, bottom up ---------------------------------------------------
   const notes: { id: string; text: string; data?: Record<string, string | undefined> }[] = [];
   if (field) {
@@ -470,7 +501,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
           />
         ))}
         {plan ? (
-          <Moving plan={plan} gain={gain} centre={equilibrium} color={palette.color("particle")}>
+          <Moving plan={plan} gain={gain} centre={equilibrium} color={palette.color("particle")} onMove={(d) => motionSink.current?.(d)}>
             <Particle centre={equilibrium} radius={drawnRadius} hitRadius={Math.max(drawnRadius, 12 / pxPerMetre)} palette={palette} picking={picking} />
           </Moving>
         ) : (
@@ -494,7 +525,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
         {labels &&
           spots.map(
             (s) =>
-              s.leader && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />,
+              s.leader && !labelOffsets?.[s.part.id] && <line key={`leader-${s.part.id}`} className={base.leader} x1={s.leader[0][0]} y1={s.leader[0][1]} x2={s.leader[1][0]} y2={s.leader[1][1]} />,
           )}
         {enlarged && !plan && <circle className={base.enlarged} cx={P[0]} cy={P[1]} r={particlePx + 4} />}
         <g className={base.corner}>
@@ -532,6 +563,14 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
           {gravity}
         </g>
       </svg>
+
+      {/* what the scale bar measures, as its hover text (#222): the bar is drawn in the SVG, which takes no pointer */}
+      <div
+        className={styles.barHint}
+        data-testid="scale-bar-hint"
+        title={overlays.toScale ? "Scale of the drawing: everything is at its true size, as the bar says." : SCALE_HINT}
+        style={{ left: barRight - bar.px - 4, top: cornerBottom - 40, width: bar.px + 8, height: 40 }}
+      />
 
       {/* Sketch | To scale (#206): a two-button switch like the views, the current one highlighted */}
       <div className={styles.views} role="group" aria-label="Drawing" data-testid="scale-toggle" data-to-scale={overlays.toScale || undefined} style={{ right: inset.right + 8, bottom: (inset.cornerBottom ?? inset.bottom) + 66 }}>
@@ -592,13 +631,19 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
 
       {labels && (
         <div className={base.labels}>
-          {shownLabels.map(({ s, away, text, x, y }) => {
+          {shownLabels.map(({ s, away, text, x: laidX, y: laidY }) => {
+            // a label dragged by hand stays where it was put, in the room (#222)
+            const at = labelOffsets?.[s.part.id];
+            const x = at ? within(laidX + at.dx, 8, width - 8) : laidX;
+            const y = at ? within(laidY + at.dy, 8, height - 8) : laidY;
             return (
               <button
                 key={s.part.id}
                 type="button"
                 className={base.label}
                 style={{ left: x, top: y }}
+                data-moved={at ? "" : undefined}
+                {...drag(s.part.id)}
                 data-part={s.part.id}
                 data-kind={s.part.kind}
                 data-away={away || undefined}
@@ -620,6 +665,52 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
             );
           })}
         </div>
+      )}
+
+      {lensArrows.length > 0 && (
+        <div className={base.labels}>
+          {lensArrows.map((a) => {
+            const arrow = (
+              <svg className={styles.lensArrowIcon} viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style={{ transform: `rotate(${a.left ? a.angle - 180 : a.angle}deg)` }}>
+                <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            );
+            return (
+              <button
+                key={a.id}
+                type="button"
+                className={styles.lensArrow}
+                style={{ left: a.x, top: a.y }}
+                data-testid="lens-arrow"
+                data-lens={a.id}
+                data-distance={a.distance !== null ? a.distance : undefined}
+                title={a.distance !== null ? `${a.name}: ${formatSI(a.distance, "m", 2, true)} from the focus, out of this view. Click for its settings.` : `${a.name}: not drawn to scale (an ideal lens has no size). Click for its settings.`}
+                onClick={() => onSelect(selected === a.id ? null : a.id)}
+              >
+                {a.left && arrow}
+                <span>
+                  {a.name}
+                  {a.distance !== null ? ` ${formatSI(a.distance, "m", 2, true)}` : ""}
+                </span>
+                {!a.left && arrow}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Play in To scale: the particle is far too small to see move, so an inset zooms on it (#226) */}
+      {plan && overlays.toScale && camera && (
+        <ZoomInset
+          plan={plan}
+          pxPerMetre={pxPerMetre}
+          radius={trueRadius}
+          right={camera.right.toArray() as Vec3}
+          up={camera.up.toArray() as Vec3}
+          sink={motionSink}
+          // top right: the lower right holds the corner and its notes (the motion's sentence)
+          style={{ right: inset.right + 8, top: inset.top + 8, width: INSET_PX }}
+        />
       )}
 
       {/* hover names the thing, when the labels do not */}

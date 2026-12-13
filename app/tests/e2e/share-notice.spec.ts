@@ -6,7 +6,7 @@
  * (a tab, an inspector) may scroll the screen sideways.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, selectPart, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { VIEWS, expectNoSidewaysScroll, open, openTab, selectPart, shot, type Scheme, type View } from "./helpers";
 
 /** A browser that refuses the clipboard: the API rejects, and copying a selection does nothing. */
 async function denyClipboard(page: Page) {
@@ -74,7 +74,7 @@ for (const [view, scheme] of [
       await shot(page, `share-notice-${view}-${scheme}`);
 
       // what scrolled the screen sideways before: a tab, and an inspector
-      await page.getByTestId("tab-wavefront").click();
+      await openTab(page, "design");
       await stillInPlace(page);
       await selectPart(page, "field:0");
       await stillInPlace(page);

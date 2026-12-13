@@ -23,6 +23,8 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 600;
+  /* the heading, the verdict and check tags, the busy note and the menu: on a narrow phone they wrap (#224) */
+  flex-wrap: wrap;
 }
 
 .heading {
@@ -48,6 +50,51 @@
 
 .dots {
   margin-left: auto;
+}
+
+/* "Checked" or "Differs": a small tag by the title (#224), calm like the Stable one, and a button that opens the checks */
+.checkTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.checkTag[data-tone="checked"] {
+  color: var(--ok);
+}
+
+.checkTag[data-tone="differs"] {
+  color: var(--warn);
+}
+
+.checkTag:hover {
+  background: var(--surface-2);
+}
+
+/* the engine did not start (#221): the full message is the hover text */
+.engineBad {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.estimate {
+  white-space: normal;
 }
 
 /* a plot is open (#220): one row again. The frequencies, the depth and the temperature side by side, the
@@ -241,6 +288,15 @@
   font-size: 11.5px;
 }
 
+/* the range How sure? found (#215): small, under the value, never wider than the number above it needs */
+.range {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .unit sub {
   font-size: 9.5px;
 }
@@ -374,6 +430,27 @@
 .number .change[data-dir="down"]::before {
   content: "▼ ";
   font-size: 0.8em;
+}
+
+/* the particle runs hot (#160): a thermometer beside its temperature that opens the Temperature tab */
+.cell .hot {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.cell .hot[data-tone="warn"] {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.cell .hot[data-tone="danger"] {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
 }
 
 /* ---- the verdict, as sentences --------------------------------------------------- */
@@ -516,6 +593,14 @@
   padding: 11px 16px 10px;
   border-top: 1px solid var(--border);
   transition: opacity 150ms;
+}
+
+/* on a desktop More's numbers scroll in their own box rather than take the scene's room (#217) */
+@media (min-width: 721px) {
+  .secondary {
+    max-height: 30dvh;
+    overflow-y: auto;
+  }
 }
 
 .pair {

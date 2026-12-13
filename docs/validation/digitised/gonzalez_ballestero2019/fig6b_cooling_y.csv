@@ -1,0 +1,9 @@
+# Fig. 6(b) (p. 13) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: gamma_y/2pi, the FWHM of the main peak of the motional PSD, at its low-pressure plateau (the curve's first point, P = 1e-5 mbar)
+# the text identifies these plateaus as the cooling rates; Table I parameters, R = 50 nm, delta' = 2pi x 400 kHz, Theta = 10 deg
+# x = phi/pi of the curve (phi = 0 green, pi/4 orange, pi/2 purple), y = gamma/2pi in kHz
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: x ticks 1e-5 mbar at 110.27 pt (curve start) and 1e1 mbar at 506.18 pt; y ticks 1e-4 kHz at 620.37 pt and 1e1 kHz at 451.97 pt (one decade every 33.68 pt), log axes
+# read by a Claude Code session, 2026-12-09
+phi_over_pi,gamma_over_2pi_kHz
+0.25,0.512553
+0.5,1.00603

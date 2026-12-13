@@ -127,8 +127,11 @@ test("Fit, Along and Side look at the trap from the three useful places", async 
   // the side view of a linear Paul trap: the rod in front of the centre is drawn faint, so the particle can be clicked
   await open(page, "preset=paul-linear");
   await lookFrom(page, "side");
-  await clickInScene(page, "particle");
-  await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle");
+  // the camera is still turning for a moment: click where the particle is now, until it takes
+  await expect(async () => {
+    await clickInScene(page, "particle");
+    await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "particle", { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
   await shot(page, "scene-paul-linear-side-desktop-light");
 });
 

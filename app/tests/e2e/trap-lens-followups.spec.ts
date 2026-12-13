@@ -1,12 +1,12 @@
 /** #97: the trapping lens's NA and whose it is, side lenses in the information sweep, a coherent group's power, and the counter-propagating bottle beams. */
 import { expect, test } from "@playwright/test";
-import { open, selectPart, setField, settled, shot } from "./helpers";
+import { open, openTab, selectPart, setField, settled, shot } from "./helpers";
 
 test("the WS2 bottle beam's trapping lens has Beam 2's NA, and the sentence says so", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "preset=ws2-bottle");
   await settled(page);
-  await page.getByTestId("tab-radiation").click();
+  await openTab(page, "radiation");
   await page.getByTestId("field-radiation-view").selectOption("information");
   const atTrap = page.getByTestId("radiation-at-trap");
   await expect(atTrap).toContainText("At the trapping lens's NA 0.57 (Beam 2's: Beam 1 and Beam 2 go the same way through one lens", { timeout: 90_000 });
@@ -37,7 +37,7 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await page.getByTestId("preset-ws2-counter-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)
-  await expect(page.getByTestId("verdict")).toContainText("Stable without the curl");
+  await expect(page.getByTestId("verdict")).toContainText("at this pressure it spirals out");
   await settled(page);
   await selectPart(page, "field:0");
   const total = page.getByTestId("field-beam0-group-power");

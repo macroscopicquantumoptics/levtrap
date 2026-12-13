@@ -258,13 +258,16 @@ export function pageIndex(doc: any): PageIndex {
  * wavelength is outside the page's data.
  */
 export function pageRows(index: PageIndex, wavelengths: number[]): NkRow[] {
-  const um = wavelengths.map((w) => w * 1e6);
   const n = index.n!;
+  // a beam at the page's very end is inside it: 1450e-9 m is 1.4500000000000002 um, so the same slack as nkAt,
+  // and then onto the end itself so that its row is the page's own
+  const um = wavelengths.map((w) => {
+    const x = w * 1e6;
+    if (x < n.from * (1 - 1e-9) || x > n.to * (1 + 1e-9)) throw new Error(`it has n at ${+(n.from * 1e3).toPrecision(4)}–${+(n.to * 1e3).toPrecision(4)} nm, not at ${+(x * 1e3).toPrecision(4)} nm`);
+    return Math.min(Math.max(x, n.from), n.to);
+  });
   const lo = Math.min(...um);
   const hi = Math.max(...um);
-  for (const w of um) {
-    if (w < n.from || w > n.to) throw new Error(`it has n at ${+(n.from * 1e3).toPrecision(4)}–${+(n.to * 1e3).toPrecision(4)} nm, not at ${+(w * 1e3).toPrecision(4)} nm`);
-  }
   const from = Math.max(n.from, lo * 0.8);
   const to = Math.min(n.to, hi * 1.25);
   const grid = new Set<number>();

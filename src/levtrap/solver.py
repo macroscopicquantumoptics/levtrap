@@ -256,6 +256,23 @@ def _line_depth(fields, r_eq, axis, half: float, points: int, limit: float) -> t
     return depth, lower
 
 
+DEPTH_TIE = 1e-9  # mode depths this close (relative) are equal: the modes' own order picks
+
+
+def _two_lowest(modes: list[dict]) -> tuple[dict, dict]:
+    """The two modes of lowest depth. Depths equal to :data:`DEPTH_TIE` (x and y
+    of a trap symmetric about the beam) keep the modes' order, so round-off,
+    which differs between BLAS kernels, does not choose between them."""
+    rest = list(modes)
+    out = []
+    for _ in range(2):
+        low = min(m["depth"] for m in rest)
+        pick = next(m for m in rest if m["depth"] <= low + DEPTH_TIE * abs(low))
+        out.append(pick)
+        rest = [m for m in rest if m is not pick]
+    return out[0], out[1]
+
+
 def _trap_depth(fields, r_eq, modes: list[dict], box, points: int, limit_box) -> dict:
     """The trap's depth (#121): the lowest barrier over the three mode axes
     and the two diagonals between the axes of the two lowest, (a1 ± a2)/√2,
@@ -272,10 +289,10 @@ def _trap_depth(fields, r_eq, modes: list[dict], box, points: int, limit_box) ->
     (a ring trap's diagonals tie with its axes). In a trap symmetric about
     the plane of the two axes the two diagonals are mirror images: when their
     coarse profiles agree to round-off, one is computed in full."""
-    best = min(modes, key=lambda m: m["depth"])
+    first, second = _two_lowest(modes)
+    best = first
     out = dict(J=best["depth"], lower_bound=not best["bounded"], axis=[float(v) for v in best["axis"]],
                along=best["name"])
-    first, second = sorted(modes, key=lambda m: m["depth"])[:2]
     coarse = (points - 1) // 3 + 1 if (points - 1) % 3 == 0 else points
     scanned = []
     for sign in (1, -1):

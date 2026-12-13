@@ -2,14 +2,16 @@
  * The plots drawer's height (#199): dragged by its top edge, stepped with the
  * arrow keys, or maximised, and remembered in this browser. The scene above
  * it keeps at least SCENE_MIN px (the top bar's islands and some of the trap),
- * so the dock never covers the scene (`app/DESIGN.md` §1).
+ * so the dock never covers the scene (`app/DESIGN.md` §1). The screen's grid
+ * holds the same floor when More's numbers and the drawer are both open (#217):
+ * Screen.module.css repeats the number.
  */
 
 export const DRAWER_KEY = "levtrap.drawer";
 /** the drawer's least height: a plot's axes and one row of controls */
 export const DRAWER_MIN = 160;
 /** what the window keeps above the dock for the scene and its top islands */
-export const SCENE_MIN = 220;
+export const SCENE_MIN = 240;
 /** one arrow-key step */
 export const DRAWER_STEP = 40;
 

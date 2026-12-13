@@ -11,7 +11,7 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
 import { FORMULAS } from "../../src/screen/formulas.ts";
-import { expectNoSidewaysScroll, open, settled, shot, VIEWS, type Scheme, type View, inStripMenu } from "./helpers";
+import { VIEWS, expectNoSidewaysScroll, inStripMenu, open, openTab, settled, shot, type Scheme, type View } from "./helpers";
 
 const PRESETS = ["tweezer", "counter", "paul-linear", "paul-ring", "ws2-bottle", "ws2-counter-bottle"];
 
@@ -55,7 +55,7 @@ async function expectExplanationsFit(page: Page, label: string) {
 }
 
 async function heating(page: Page) {
-  await page.getByTestId("tab-heating").click();
+  await openTab(page, "heating");
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "heating");
 }
 
@@ -92,7 +92,8 @@ test.describe("1, 2: explanations", () => {
         for (const preset of PRESETS) {
           await open(page, `preset=${preset}`, view);
           await settled(page);
-          if (view === "desktop") await heating(page);
+          // a tab in the row: the presets differ in which of the others they can compute
+          if (view === "desktop") await page.getByTestId("tab-forces").click();
           await inStripMenu(page, "more");
           n += await expectExplanationsFit(page, preset);
         }
@@ -196,7 +197,7 @@ test.describe("3: Heating's labels", () => {
     for (const preset of ["tweezer", "counter", "ws2-bottle"]) {
       await open(page, `preset=${preset}`);
       await settled(page);
-      await page.getByTestId("tab-spectrum").click();
+      await openTab(page, "spectrum");
       await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "spectrum");
       const chart = page.getByTestId("plot-spectrum-chart");
       for (let width = 400; width <= 1280; width += 20) {
@@ -283,7 +284,7 @@ test.describe("5: the verdict on a phone", () => {
         test(`the spiral verdict shows its first sentence; Details unfolds the pressure, the cause and the notes (${scheme})`, async ({ page }) => {
           await open(page, "preset=ws2-bottle", view, scheme);
           const verdict = page.getByTestId("verdict");
-          await expect(verdict).toContainText("Stable without the curl, but at this pressure the particle spirals out");
+          await expect(verdict).toContainText("at this pressure it spirals out");
           const hint = page.getByTestId("verdict-hint");
           await expect(hint).toBeHidden();
           const folded = (await verdict.boundingBox())!.height;
@@ -296,7 +297,7 @@ test.describe("5: the verdict on a phone", () => {
           await details.click();
           await expect(details).toHaveAttribute("aria-expanded", "true");
           await expect(hint).toBeVisible();
-          await expect(hint).toContainText("The gas damps it enough above 5.01 mbar.");
+          await expect(hint).toContainText("It holds with gas above 5.01 mbar.");
           await expectNoSidewaysScroll(page);
           await shot(page, `layout-verdict-unfolded-${view}-${scheme}`);
           await details.click();

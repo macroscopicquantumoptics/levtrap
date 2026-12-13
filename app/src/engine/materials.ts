@@ -2898,13 +2898,14 @@ export function getMaterial(name: string, wavelength: number, rtol = 2e-3): Mate
   const m = MATERIALS[name];
   const at = (n: number, k: number, valid: boolean): MaterialAt => ({ n, k, density: m.density, valid, source: m.source });
   for (const [wl, n, k] of m.table) if (Math.abs(wavelength - wl) <= rtol * wl) return at(n, k, true);
-  if (m.nk.length && m.nk[0][0] <= wavelength && wavelength <= m.nk[m.nk.length - 1][0]) {
+  // the table's ends with nk_at's slack: a beam at the last row's wavelength is at it, not past it
+  if (m.nk.length && m.nk[0][0] * (1 - 1e-9) <= wavelength && wavelength <= m.nk[m.nk.length - 1][0] * (1 + 1e-9)) {
     // linear in wavelength between the rows, as numpy.interp
     let i = 1;
     while (i < m.nk.length - 1 && m.nk[i][0] < wavelength) i++;
     const [w0, n0, k0] = m.nk[i - 1];
     const [w1, n1, k1] = m.nk[i];
-    const t = w1 === w0 ? 0 : (wavelength - w0) / (w1 - w0);
+    const t = w1 === w0 ? 0 : Math.min(Math.max((wavelength - w0) / (w1 - w0), 0), 1); // numpy.interp holds the ends
     return at(n0 + t * (n1 - n0), k0 + t * (k1 - k0), true);
   }
   const [lo, hi] = m.sellmeier_range;

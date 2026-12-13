@@ -1,0 +1,11 @@
+# Fig. 4(b) (p. 11) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: |g'_x|/2pi against the tweezer polarisation angle Theta to the cavity
+# Table I parameters, R = 50 nm, delta' = 2pi x 400 kHz, phi = pi/4; x = Theta/pi, y = |g'|/2pi in kHz
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: x ticks Theta = 0 at 74.684 pt and pi at 505.926 pt; y ticks 0 kHz at 458.78 pt and 40 kHz at 290.4 pt (10 kHz every 42.10 pt)
+# read by a Claude Code session, 2026-12-09
+Theta_over_pi,g_over_2pi_kHz
+0.1,6.72174
+0.2,10.8762
+0.25,11.4145
+0.3,10.8774
+0.4,6.72364
