@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { parseQuantity, toFieldText, unitSymbols, type Quantity } from "../../lib/units.ts";
+import { InfoTip } from "./InfoTip.tsx";
 import styles from "./ui.module.css";
 
 export interface NumberFieldProps {
@@ -137,7 +138,7 @@ export function NumberField({ id, label, name, value, quantity, unit: firstUnit 
           {error}
         </p>
       )}
-      {note && !error && <p className={styles.fieldNote}>{note}</p>}
+      {note && !error && <p className={`${styles.fieldNote} ${styles.revealedFloat}`}>{note}</p>}
     </div>
   );
 }
@@ -149,14 +150,19 @@ export interface SelectFieldProps<T extends string> {
   options: { value: T; label: string; disabled?: boolean }[];
   onChange(value: T): void;
   note?: ReactNode;
+  /** why a choice is not available: an (i) beside the label that opens it by tap (#223) */
+  why?: ReactNode;
 }
 
-export function SelectField<T extends string>({ id, label, value, options, onChange, note }: SelectFieldProps<T>) {
+export function SelectField<T extends string>({ id, label, value, options, onChange, note, why }: SelectFieldProps<T>) {
   return (
     <div className={styles.field}>
-      <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
-        {label}
-      </label>
+      <span className={styles.fieldLabelRow}>
+        <label className={styles.fieldLabel} htmlFor={`field-${id}`}>
+          {label}
+        </label>
+        {why && <WhyTip id={id}>{why}</WhyTip>}
+      </span>
       <div className={styles.control}>
         <select id={`field-${id}`} data-testid={`field-${id}`} className={styles.select} value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => (
@@ -166,7 +172,19 @@ export function SelectField<T extends string>({ id, label, value, options, onCha
           ))}
         </select>
       </div>
-      {note && <p className={styles.fieldNote}>{note}</p>}
+      {note && <p className={`${styles.fieldNote} ${styles.revealedFloat}`}>{note}</p>}
     </div>
+  );
+}
+
+/**
+ * The reason something is not available, behind a small (i) that opens on a tap, so a touch screen can read it
+ * as well as a pointer or the keyboard (#223).
+ */
+export function WhyTip({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <InfoTip label="Why is this not available?" testId={`why-${id}`}>
+      {children}
+    </InfoTip>
   );
 }
