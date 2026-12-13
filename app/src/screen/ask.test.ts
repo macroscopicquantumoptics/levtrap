@@ -56,6 +56,22 @@ test("Which is better, A or B? prefers the one that holds, then the deeper one",
   assert.equal(compareAnswer(tweezer, tweezer, DEFAULT_FORM).sentence, "Both hold it about equally deep.");
 });
 
+test("Which is better, A or B? gives one line per criterion: depth, stiffness, heating per swing (#218)", () => {
+  // B deeper, but it heats three times more per swing: the sentence says the criteria disagree
+  const ratio = tweezer.recoil_ratio!;
+  const hotter = {
+    ...tweezer,
+    depth: { ...tweezer.depth, kT: 1.7 * tweezer.depth.kT },
+    recoil_ratio: { ...ratio, modes: ratio.modes.map((m) => ({ ...m, levtrap: m.levtrap! * 3 })) },
+  } as Result;
+  const a = compareAnswer(tweezer, hotter, DEFAULT_FORM);
+  assert.match(a.sentence, /^B \(1550 nm, NA 0\.8\): its trap is 1\.7 times deeper\. But A heats less per swing: which matters depends on the experiment\.$/);
+  const rows = Object.fromEntries(a.numbers.map((n) => [n.label, n.value]));
+  assert.equal(rows["Deeper"], "B, 1.7 times deeper");
+  assert.equal(rows["Stiffer"], "about the same");
+  assert.equal(rows["Heats less per swing"], "A, 3 times less heating per swing (Γ/Ω)");
+});
+
 test("the form refuses what it cannot use", () => {
   assert.equal(formProblem(DEFAULT_FORM, QUESTIONS[0].inputs), null);
   assert.match(formProblem({ ...DEFAULT_FORM, NA: 1.2 }, QUESTIONS[0].inputs)!, /between 0 and 1/);

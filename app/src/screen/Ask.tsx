@@ -10,6 +10,7 @@ import type { Engine } from "../engine/client.ts";
 import type { Result, Setup } from "../engine/types.ts";
 import { MATERIAL_NAMES } from "../engine/materials.ts";
 import { verdict } from "./answer.ts";
+import { materialLabel } from "./model.ts";
 import {
   compareAnswer,
   DEFAULT_FORM,
@@ -17,6 +18,7 @@ import {
   formProblem,
   heatingAnswer,
   heldAnswer,
+  HINTS,
   LABELS,
   QUESTIONS,
   setupFromForm,
@@ -109,8 +111,8 @@ function Body({ question, engine, onClose, onAsk, onOpen }: AskProps & { questio
 
   const field = (k: FormKey) => {
     if (k === "material")
-      return <SelectField key={k} id="ask-material" label={LABELS[k]} value={form.material} options={MATERIAL_NAMES.map((m) => ({ value: m, label: m }))} onChange={(material) => set({ material })} />;
-    return <NumberField key={k} id={`ask-${k}`} label={LABELS[k]} value={form[k]} quantity="number" onCommit={(v) => set({ [k]: v })} />;
+      return <SelectField key={k} id="ask-material" label={LABELS[k]} value={form.material} options={MATERIAL_NAMES.map((m) => ({ value: m, label: materialLabel(m) }))} onChange={(material) => set({ material })} />;
+    return <NumberField key={k} id={`ask-${k}`} label={LABELS[k]} note={HINTS[k]} value={form[k]} quantity="number" onCommit={(v) => set({ [k]: v })} />;
   };
   const a = state.answer;
   const v = a?.result ? verdict({ result: a.result, origin: "engine", notice: null }, a.setup) : null;

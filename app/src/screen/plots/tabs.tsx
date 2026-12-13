@@ -26,7 +26,7 @@ import { PolarPlot } from "./PolarPlot.tsx";
 import { spectrum } from "./spectrum.ts";
 import { waveRange, wavefrontPixels, weightedRms } from "./wavefront.ts";
 import { LIQUID_HEATING, LIQUID_SPECTRUM, LIQUID_TEMPERATURE, radiationUnavailable } from "./availability.ts";
-import { temperatureCurve } from "./temperature.ts";
+import { riseText, temperatureCurve } from "./temperature.ts";
 import {
   defaultRange,
   followFrom,
@@ -240,6 +240,15 @@ export function TemperatureTab({ setup, result, source }: ResultTabProps) {
   if (!th) return <Note title="Temperature">{result.liquid ? LIQUID_TEMPERATURE : "The particle heats up from the light it absorbs. This trap has no light."}</Note>;
   const env = environmentOf(setup);
   const c = temperatureCurve(th, env.pressure);
+  // a particle that barely absorbs (silica at 1064 nm): a flat line at the gas temperature says nothing; words do (#218)
+  if (c.negligible)
+    return (
+      <div className={styles.tab} data-testid="temperature" data-negligible="">
+        <Note title="No noticeable heating">
+          {`The light this particle absorbs warms it by at most ${riseText(Math.max(th.rise, ...c.points.map(([, t]) => t - th.gas_temperature)))} above the gas, at any pressure from ${pressureText(c.points[0][0])} to ${pressureText(c.points[c.points.length - 1][0])}: its temperature is the gas's, ${formatNumber(th.gas_temperature, 3, true)} K. A material that absorbs more (a metal, silicon, or a custom k) shows its temperature against the pressure here.`}
+        </Note>
+      </div>
+    );
   const series: PlotSeries[] = [
     { id: "temperature", label: "particle temperature, at least", tone: "light", points: c.points },
     ...(c.limit ? [{ id: "limit", label: `where it ${c.limit.what}`, tone: "ink" as Tone, dashed: true, points: c.limit.points }] : []),

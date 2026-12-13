@@ -8,6 +8,7 @@ import type { Result, Setup } from "../engine/types.ts";
 import type { TabId } from "./Dock.tsx";
 import { secondaryNumbers } from "./explain.ts";
 import { partsOf, type PartId, type PartKind } from "./model.ts";
+import { QUESTIONS, type QuestionId } from "./ask.ts";
 
 export type EntryKind = "input" | "output" | "plot" | "action";
 export type Action = "presets" | "open" | "save" | "share" | "python" | "csv" | "json" | "png" | "mytrap" | "tour" | "report" | "learn";
@@ -19,6 +20,8 @@ export interface Go {
   /** the second row of numbers ("More") */
   more?: boolean;
   action?: Action;
+  /** one of the start window's questions, in its own window (#218) */
+  ask?: QuestionId;
 }
 
 export interface Entry {
@@ -35,6 +38,15 @@ export interface Entry {
 }
 
 const id = (testId: string) => `[data-testid="${testId}"]`;
+
+/** Other names for the start window's questions (#218) */
+const QUESTION_WORDS: Partial<Record<QuestionId, string[]>> = {
+  held: ["will it trap", "is it stable", "does it work"],
+  firm: ["stiffness", "how strong", "frequency"],
+  sizes: ["which size", "particle size", "radius range"],
+  heating: ["photon recoil", "heating rate"],
+  compare: ["1064 or 1550", "which wavelength", "which lens", "a or b", "versus", "vs"],
+};
 
 /** Each part's inputs: the field's id after the part's prefix, its label, and other names for it. */
 const INPUTS: Record<PartKind, [string, string, string[]][]> = {
@@ -183,6 +195,9 @@ export function searchEntries(setup: Setup, result: Result | null): Entry[] {
   }
   for (const [tab, title, words] of PLOTS) out.push({ id: `plot:${tab}`, title, kind: "plot", where: "Plots", words, go: { tab }, target: [id(`tab-${tab}`)] });
   for (const [action, title, where, words, target] of ACTIONS) out.push({ id: `action:${action}`, title, kind: "action", where, words, go: { action }, target });
+  // the start window's questions, from the editor too: they were only on the start window, shown once (#218)
+  for (const q of QUESTIONS)
+    if (q.id !== "paper") out.push({ id: `ask:${q.id}`, title: q.title, kind: "action", where: "A question", words: [q.blurb, "question", "ask", ...(QUESTION_WORDS[q.id] ?? [])], go: { ask: q.id }, target: [] });
   return out;
 }
 
