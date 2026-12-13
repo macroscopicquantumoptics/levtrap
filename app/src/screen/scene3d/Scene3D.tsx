@@ -27,6 +27,7 @@ import { lobe } from "../scene/lobe.ts";
 import { wrapNote } from "../scene/notes.ts";
 import { labelHalfWidth, staggerLabels } from "../scene/labels.ts";
 import { useLabelDrag, within } from "../scene/labelDrag.ts";
+import { INSET_PX, ZoomInset } from "./ZoomInset.tsx";
 import base from "../Scene.module.css";
 import styles from "./Scene3D.module.css";
 
@@ -115,6 +116,8 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
   const [hover, setHover] = useState<{ id: PartId; x: number; y: number } | null>(null);
   const down = useRef<{ x: number; y: number } | null>(null);
   const drag = useLabelDrag(labelOffsets, onLabelMove);
+  // the moving particle's displacement, frame by frame, for the Play inset (#226)
+  const motionSink = useRef<((d: Vec3) => void) | null>(null);
 
   const room = { width: width - inset.left - inset.right, height: height - inset.top - inset.bottom };
   const centre = { x: inset.left + room.width / 2, y: inset.top + room.height / 2 };
@@ -498,7 +501,7 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
           />
         ))}
         {plan ? (
-          <Moving plan={plan} gain={gain} centre={equilibrium} color={palette.color("particle")}>
+          <Moving plan={plan} gain={gain} centre={equilibrium} color={palette.color("particle")} onMove={(d) => motionSink.current?.(d)}>
             <Particle centre={equilibrium} radius={drawnRadius} hitRadius={Math.max(drawnRadius, 12 / pxPerMetre)} palette={palette} picking={picking} />
           </Moving>
         ) : (
@@ -694,6 +697,20 @@ export default function Scene3D({ setup, result, selected, onSelect, inset, labe
             );
           })}
         </div>
+      )}
+
+      {/* Play in To scale: the particle is far too small to see move, so an inset zooms on it (#226) */}
+      {plan && overlays.toScale && camera && (
+        <ZoomInset
+          plan={plan}
+          pxPerMetre={pxPerMetre}
+          radius={trueRadius}
+          right={camera.right.toArray() as Vec3}
+          up={camera.up.toArray() as Vec3}
+          sink={motionSink}
+          // top right: the lower right holds the corner and its notes (the motion's sentence)
+          style={{ right: inset.right + 8, top: inset.top + 8, width: INSET_PX }}
+        />
       )}
 
       {/* hover names the thing, when the labels do not */}

@@ -157,7 +157,15 @@ loaded).
   at most 6 Hz); frequency ratios kept. Not to scale, it is magnified by a
   round factor (1, 2 or 5 × 10ⁿ) to at least the drawn particle's radius; the
   note by the corner says the slow-down and the magnification
-  (`src/screen/scene/motion.ts`). Disabled without a stable trap. The
+  (`src/screen/scene/motion.ts`). Disabled without a stable trap.
+  To scale, while Play runs, a **zoom inset** (200 px, upper right, clear of
+  the corner and its notes; #226) draws the same motion magnified (a round
+  factor that brings the largest spread to about 26 px, "×5" for the
+  tweezer), with the trap's axes, a short trail, the particle's centre as a
+  dot and its outline as a faint ring. It is fed by the scene's own
+  animation, frame by frame: no second drawing and no extra solve. Sketch
+  magnifies the motion already, so there is no inset there
+  (`src/screen/scene3d/ZoomInset.tsx`). The
   corner's notes wrap to the scene's width, so on a phone this one takes
   two lines (375 px) or three (320 px) instead of running off the left edge;
   a number keeps its unit on its line (`src/screen/scene/notes.ts`, #113).
@@ -734,6 +742,7 @@ shows them in order. Names end in the view and the theme.
 | `materials-gap-*`, `sweep-index-*`, `sweep-density-paul-*`, `sweep-python-*`, `stability-*` | #120: GaP picked for the tweezer's sphere, with Bond's n at 1064 nm and its sources; an index sweep of the tweezer's sphere and a density sweep of the linear Paul trap; the Sweep's settings as a Python script, light and dark; the Stability tab for the linear Paul trap at 5 kHz (desktop light and dark, phone) and at 2.5 kHz, outside the region; `stability-paul-light-*`, the same trap at 2.5 kHz with the tweezer's beam added: the RF's own point outside the region, the sentence giving the full a and the engine's stable verdict. `phone-width-tabs-end-*` shows the tab row ending on Stability. |
 | `help-about-*`, `engine-loading-*` | #112: Help → About with the authors, the group and How to cite; the engine's first download counted in megabytes on a phone. |
 | `remember-saved-*` | #120: after a reload, the tweezer at 100 mW shows its saved result at once, tagged "Saved result", while the engine computes it again; desktop, 375 and 320 px, light and dark. |
+| `zoom-inset-*` | #226: Play to scale with the magnified inset in the upper right. |
 | `compare-*` | #120: the tweezer pinned, then at 1550 nm: each frequency's ratio to the pinned one, the depth's, the explanation with the pinned value, and More with every row's change; on a phone (375 and 320 px) the two counter-propagating beams against the pinned tweezer, the compare line on one row; light and dark. |
 | `engine-restart-*`, `large-particle-*`, `too-large-particle-*` | #122: the engine restarting after a long solve no one waits for any more; a 2.5 µm sphere at 1064 nm computed with its warning; a 10 µm one refused, naming the particle. |
 | `fixes-*` | #119: the particle labelled `r 100 nm` with Diameter under Radius; a 2 µm sphere whole in the fitted scene; the picker's badges with its pictures drawn at once (desktop light and dark, phone); Help → Validation with each preset's check, source and papers; the Spectrum with T<sub>eff</sub> and k<sub>B</sub>T set as subscripts; four figures in worked-out fields and Design's targets; a radius sweep of the depth, its axis titled in nm and its title in k<sub>B</sub>T; Help with ⌘ on a Mac. `presets-sources-*`, `presets-ws2-*` and `newcomers-picker-*` are retaken with the badges, `release-help-*` with Help's Validation fold. |
