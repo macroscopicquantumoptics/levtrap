@@ -1,0 +1,18 @@
+# Fig. 9(b) (p. 14) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: steady-state T_y against delta', curve phi = 0.25 pi
+# P_t = 500 mW, P = 3e-3 mbar, Theta = 10 deg, Table I parameters, R = 50 nm; T_j = hbar Omega'_j <n_j> / k_B (paper's definition)
+# x = delta'/2pi in MHz, y = T in K
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: log x gridlines 1 MHz at 637.69 pt and 10 MHz at 821.93 pt; log y gridlines 10 K at 197.52 pt and 100 K at 111.46 pt (one decade every 86.06 pt); the flat phi-curve of the panel sits at 300 K
+# read by a Claude Code session, 2026-12-09
+delta_over_2pi_MHz,T_K
+0.4,1.93501
+0.5,2.21133
+0.7,3.2738
+1,6.24172
+1.5,15.7678
+2,31.9845
+3,81.8198
+5,187.574
+7,245.734
+10,278.789
+15,293.423

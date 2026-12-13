@@ -1,0 +1,21 @@
+# Maia Neto & Nussenzveig, Europhys. Lett. 50, 702 (2000), arXiv:physics/9909064v1
+# Fig. 3, solid line kappa_0.99: axial stiffness [pN/um] against beta, gamma^2 = 0.99, P = 3 mW at the focus; its maxima for beta > 10.5
+# tool: PyMuPDF 2.2 (MuPDF 1.28.6) vector-path extraction from the arXiv PDF, page 4 (the figures are CorelDRAW vector traces, quantised to 1 EPS unit)
+# calibration: x ticks beta = 0 at 331.45 pt, 30 at 549.94 pt (7.283 pt per unit; ticks every 5 at 36.4 pt)
+# calibration: y ticks kappa = 0 at 463.53 pt, 5 at 412.75 pt, 10 at 362.60 pt, 15 at 311.83 pt (10.113 pt per pN/um; the ticks themselves are quantised to ~0.6 pt)
+# the line is a staircase of 0.607 pt steps in x (0.083 in beta) and 0.619 pt in y (0.061 pN/um)
+# read: as fig3_kappa0.99_low.csv; the maxima at beta ~ 21.9, 24.5 and 25.9 are left out: the dashed kappa_0.3 line touches the solid one there and their paths merge
+# the minima are left out: they are cusps one step wide, so the plotted depth depends on the paper's beta grid
+# read by a Claude Code session, 2026-12-09
+beta,kappa_pN_per_um
+11.292,2.266
+12.626,2.021
+13.959,1.898
+15.292,1.776
+16.626,1.653
+17.959,1.531
+19.292,1.470
+20.626,1.409
+23.292,1.286
+27.251,1.164
+28.626,1.102

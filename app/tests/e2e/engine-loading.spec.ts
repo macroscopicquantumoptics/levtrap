@@ -69,6 +69,8 @@ let server: Server;
 let files = "";
 let release: () => void = () => {};
 let held: Promise<void> = Promise.resolve();
+/** The compressed file's body waits for this: a test that reads every count lets it go once the busy note is on screen. */
+let go: Promise<void> = Promise.resolve();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,7 +103,9 @@ test.beforeAll(async () => {
         "content-encoding": "gzip",
         "content-length": WASM_GZ.length,
       });
-      return void trickle(res, WASM_GZ, 32 * 1024);
+      // its count with no total comes first and lasts under a second: on a slow machine the page could still be starting
+      res.flushHeaders();
+      return void go.then(() => trickle(res, WASM_GZ, 32 * 1024));
     }
     const size = name === "python_stdlib.zip" ? STDLIB : name.endsWith(".whl") ? packageSize(name.slice(0, -4)) : 0;
     if (!size) {
@@ -128,6 +132,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ page }) => {
   held = new Promise((r) => (release = r));
+  go = Promise.resolve();
   await page.context().route(`${PYODIDE_URL}**`, (route) =>
     route.request().url() === `${PYODIDE_URL}pyodide.mjs`
       ? route.fulfill({
@@ -174,8 +179,14 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: {
 test("the busy note counts the download in megabytes (#221: the engine line is gone)", async ({ page }) => {
   const errors = collectErrors(page);
   // recorded=0: the preset's numbers must come from the engine, which is still loading: the busy note shows from the start
+  let start = () => {};
+  go = new Promise((r) => (start = r));
   await page.goto("./?preset=tweezer&recorded=0");
   const busy = page.getByTestId("busy");
+  // the downloads begin once the note is there to count them, whatever the machine's speed
+  await expect(busy).toBeVisible({ timeout: 30_000 });
+  start();
+  go = Promise.resolve();
   // the held package: the total holds every package
   const all = megabytes(WASM + STDLIB + PACKAGES.reduce((s, n) => s + packageSize(n), 0));
   await expect(busy).toHaveText(new RegExp(`^Loading \\d+(\\.\\d)? of ${all.replace(".", "\\.")} MB$`), { timeout: 30_000 });

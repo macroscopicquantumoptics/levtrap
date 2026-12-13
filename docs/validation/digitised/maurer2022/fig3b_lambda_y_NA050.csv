@@ -1,0 +1,40 @@
+# Fig. 3(b) of arXiv:2212.04838v3 (Maurer, Gonzalez-Ballestero, Romero-Isart; Phys. Rev. A 108, 033714 (2023)): recoil localization parameter Lambda_y/(2 pi) [kHz/pm^2] against R/lambda0, single beam, NA = 0.50 (green); main panel
+# tool: a colour-mask raster digitiser written for this entry (Python 3.13.18, Pillow 12.3.0, numpy 2.5.3) run on the figure PNG of the arXiv source (2212.04838v3); per pixel column the centre of the single run of the curve colour, columns where another curve touches it rejected
+# calibration: x (linear) R/lambda0 = 0.5 at column 325, 1 at column 511.5, 1.5 at column 698, 2 at column 884.5; y (linear) Lambda/(2pi) = 700 at row 604, 600 at row 686, 500 at row 767, 400 at row 849, 300 at row 930, 200 at row 1012, 100 at row 1093 (least-squares fit, worst tick residual 0.29 px; 1.227 kHz/pm^2 per px)
+# points: in each 0.05-wide bin of R/lambda0 the clean column of smallest local slope (<= 0.6 px/px), so extrema and flat parts; points less than 50 px above zero and points within 8 px of the frame top (clipped peaks) left out; no point edited after reading
+# third column: the point's height above the zero line in px (sets the tolerance: 3 px / smallest height = 0.04)
+# read by a Claude Code session, 2026-12-09
+R_over_lambda0,Lambda_over_2pi_kHz_per_pm2,height_px
+0.5241,665.3,542.2
+0.5724,648.1,528.2
+0.6367,687.4,560.2
+0.7359,553.6,451.2
+0.7574,557.3,454.2
+0.8673,384.3,313.2
+0.9048,396.6,323.2
+0.9987,277.6,226.2
+1.0013,277.6,226.2
+1.0576,293.5,239.2
+1.1354,253,206.2
+1.1649,248.1,202.2
+1.2131,260.4,212.2
+1.2641,249.3,203.2
+1.3177,244.4,199.2
+1.3767,212.5,173.2
+1.5214,179.4,146.2
+1.618,188,153.2
+1.6796,175.7,143.2
+1.7011,183.1,149.2
+1.7922,191.7,156.2
+1.8003,192.9,157.2
+1.878,158.5,129.2
+1.9558,199.6,162.7
+2.0496,135.2,110.2
+2.0791,158.5,129.2
+2.1273,169.6,138.2
+2.181,138.9,113.2
+2.2239,118.1,96.2
+2.3177,163.5,133.2
+2.3981,116.8,95.2
+2.4008,116.8,95.2
+2.4812,156.1,127.2

@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   /* as wide as the strip's table (#220); a plot open makes it the whole width */
   width: fit-content;
   max-width: 100%;
@@ -48,7 +49,9 @@
 }
 
 .tabs {
-  padding: 5px 0;
+  /* 2 px at the end: the row's width can be a fraction of a pixel and a scroll stops on whole ones, so
+     scrolled to the end the last tab would still lose a sliver under the edge */
+  padding: 5px 2px 5px 0;
 }
 
 /* text tabs (#221): each a bordered button; the ones that cannot compute are not here at all */
@@ -104,7 +107,9 @@
 
 .drawer {
   position: relative;
-  flex: none;
+  /* shrinks, down to a plot's worth, when More's numbers and the drawer would squeeze the scene (#217) */
+  flex: 0 1 auto;
+  min-height: 160px;
   /* a resize follows the pointer at once: no transition, not even the reduced-motion rule's 0.01 ms one
      (globals.css), which with the default transition-property "all" held a new height back (#199) */
   transition-property: none;

@@ -153,3 +153,57 @@
   flex: none;
   color: var(--text-muted);
 }
+
+/* Play in To scale: an inset that zooms on the particle while it moves (#226) */
+.zoomInset {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  overflow: hidden;
+}
+
+.zoomInset svg {
+  display: block;
+}
+
+.zoomAxis {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.zoomAxisName {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.zoomTrail {
+  fill: none;
+  stroke: var(--particle);
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+}
+
+.zoomOutline {
+  fill: color-mix(in srgb, var(--particle) 10%, transparent);
+  stroke: var(--particle);
+  stroke-opacity: 0.5;
+}
+
+.zoomParticle {
+  fill: var(--particle);
+  stroke: var(--text);
+  stroke-opacity: 0.3;
+}
+
+.zoomLabel {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

@@ -166,3 +166,16 @@ def test_every_preset_works_at_1064_nm_or_says_why():
 def test_the_materials_page_is_current():
     assert DOC.read_text(encoding="utf-8") == DOC_HEAD + markdown_table(), "run: python3 -m levtrap.materials"
 
+
+
+def test_a_preset_table_holds_its_own_ends():
+    """A beam typed at a table's first or last wavelength is inside it (#171): Si's last row, 1.4500e+00 um,
+    is 1.4499999999999999e-06 m as stored, and 1450e-9 must still be its last row, not "no index"."""
+    for name, m in MATERIALS.items():
+        if not m.nk:
+            continue
+        for row in (m.nk[0], m.nk[-1]):
+            typed = float(f"{row[0] * 1e9:.6g}") * 1e-9  # as a user types it, in nm
+            at = get_material(name, typed)
+            assert at["valid"], f"{name} at {typed}"
+            assert at["n"] == pytest.approx(row[1], rel=1e-6)

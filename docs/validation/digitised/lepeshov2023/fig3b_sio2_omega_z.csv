@@ -1,0 +1,17 @@
+# Fig. 3(b), axial trap frequency Omega_z/(2 pi) [kHz] against R [nm], SiO2 (red dashed), bright trap
+# PyMuPDF 2.2 (MuPDF 1.28.6) Page.get_drawings() on the arXiv source file Figure3_final_compressed.pdf: each point is a vertex of the curve's vector path (the paper's own R grid), no interpolation
+# calibration: R from the bottom-axis ticks 150, 200, ..., 450 nm (residual 0.001 pt); y from the left-axis ticks 0, 100, ..., 600 kHz (residual 0.027 pt = 0.17 kHz)
+# points: the path vertex nearest each target R (every 25 nm for SiO2; every 1 nm for Si, then at least 5 nm apart in the bright bands and 2 nm in the dark ones) (within 1 nm), kept only where |ln(y_j / y_i)| / |R_j - R_i| < 0.02 per nm for every vertex j within 2 nm (smooth on both sides: no steep flank, no tip of a narrow peak or dip) and inside the frame
+# read by a Claude Code session, 2026-12-09
+R_nm,Omega_z_over_2pi_kHz
+150.00,170.11
+175.20,167.26
+199.80,163.62
+225.00,158.78
+250.20,152.55
+274.80,144.9
+300.00,135.26
+325.20,123.64
+349.80,110.22
+375.00,94.091
+400.20,74.97

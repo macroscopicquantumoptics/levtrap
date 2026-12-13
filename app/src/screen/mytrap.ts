@@ -98,8 +98,8 @@ export function calibrationNote(axis: string, frequency: number, c: Calibration)
 }
 
 /** A typical real objective (#143): pupil filled 0.7–1.0, 0–0.1 waves rms of primary spherical aberration. */
-export const FILLINGS = [0.7, 1.0] as const;
-export const SPHERICAL = [0, 0.1] as const;
+export const FILLINGS = [0.7, 0.85, 1.0] as const;
+export const SPHERICAL = [0, 0.05, 0.1] as const;
 
 /** The setup with every ideal lens given by its NA made an objective of that NA, filled and aberrated. */
 export function withObjective(setup: Setup, filling: number, spherical: number): Setup {
@@ -148,4 +148,34 @@ export async function objectiveRange(setup: Setup, solve: Solve): Promise<Object
     if (names.includes(a) && names.includes(b))
       range[`${a}/${b}`] = span(corners.map((c) => (c.frequencies[a] && c.frequencies[b] ? c.frequencies[a]! / c.frequencies[b]! : null)));
   return { ideal: freqs(base), corners, range };
+}
+
+/**
+ * A calibration's powers (#143): the beams' powers as typed and as fitted, in setup order.
+ * The fitted powers say which setups it still applies to.
+ */
+export interface FittedPowers {
+  typed: number[];
+  fitted: number[];
+}
+
+const beamPowersOf = (setup: Setup) => setup.trap.fields.flatMap((f) => (f.kind === "beam" ? [f.power] : []));
+
+/** The powers of a calibration from the setup before it and after it; fitted again, the power typed stays the first. */
+export function fittedPowers(before: Setup, after: Setup, earlier: FittedPowers | null): FittedPowers {
+  const typed = earlier && typedPowerSetup(before, earlier) ? earlier.typed : beamPowersOf(before);
+  return { typed, fitted: beamPowersOf(after) };
+}
+
+/**
+ * The setup with the power as typed (#143), while its beams still carry the fitted powers: any
+ * other edit (the radius, the NA) keeps it. null once a power is changed or a beam added or removed.
+ */
+export function typedPowerSetup(setup: Setup, fitted: FittedPowers | null): Setup | null {
+  if (!fitted) return null;
+  const powers = beamPowersOf(setup);
+  if (powers.length !== fitted.fitted.length || powers.some((p, i) => p !== fitted.fitted[i])) return null;
+  let i = 0;
+  const fields = setup.trap.fields.map((f) => (f.kind === "beam" ? { ...f, power: fitted.typed[i++] } : f));
+  return { ...setup, trap: { ...setup.trap, fields } };
 }

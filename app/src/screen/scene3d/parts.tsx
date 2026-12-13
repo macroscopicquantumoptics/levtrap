@@ -635,7 +635,7 @@ const TRAIL_RATE = 60;
  * oscillate (scene/motion.ts), and draws the path of the last few periods
  * behind it, fading with age. Runs only while mounted.
  */
-export function Moving({ plan, gain, centre, color, children }: { plan: MotionPlan; gain: number; centre: Vec3; color: Color; children: ReactNode }) {
+export function Moving({ plan, gain, centre, color, onMove, children }: { plan: MotionPlan; gain: number; centre: Vec3; color: Color; onMove?(d: Vec3): void; children: ReactNode }) {
   const group = useRef<Group>(null);
   const state = useRef<{ key: string; q: Quadratures[]; t: number; since: number } | null>(null);
   const capacity = Math.min(4000, Math.ceil(plan.trail * TRAIL_RATE) + 1);
@@ -669,6 +669,8 @@ export function Moving({ plan, gain, centre, color, children }: { plan: MotionPl
     s.q = step(plan, s.q, dt);
     const d = displacement(plan, s.q, s.t, gain);
     group.current?.position.set(d[0] * WORLD, d[1] * WORLD, d[2] * WORLD);
+    // the same motion, unmagnified, for the Play inset (#226)
+    onMove?.(gain === 1 ? d : [d[0] / gain, d[1] / gain, d[2] / gain]);
     // the trail: append a sample at TRAIL_RATE, drop the oldest beyond `plan.trail`
     s.since += dt;
     if (s.since >= 1 / TRAIL_RATE || trail.count === 0) {
