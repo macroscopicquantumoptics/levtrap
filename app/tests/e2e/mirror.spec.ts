@@ -1,7 +1,7 @@
 /** E3 (issue #25): a beam focused by a parabolic mirror. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, selectPart, setField, settled, shot } from "./helpers";
+import { open, partButton, selectPart, setField, settled, shot, lookFrom, inStripMenu } from "./helpers";
 
 async function toMirror(page: Page) {
   await open(page, "preset=tweezer");
@@ -21,7 +21,7 @@ test("a lens becomes a deep parabolic mirror, which says how much light it sends
   const readout = page.getByTestId("lens0-readout");
   await expect(readout).toContainText("Reflected to the focus");
   await expect(readout).toContainText("99.8 %");
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
   // a hole: less light, none from near the axis
   await page.getByTestId("advanced").locator("summary").click();
   await setField(page, "lens0-hole_radius", "0.5");
@@ -29,12 +29,12 @@ test("a lens becomes a deep parabolic mirror, which says how much light it sends
   await expect(partButton(page, "lens:0")).toContainText("hole 1 mm");
   await expect(readout).toContainText("97.9 %");
   await expect(readout).toContainText("9.527° to 112.6°");
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
   await shot(page, "mirror-inspector-desktop-light");
   // the numbers under More explain themselves
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await page.getByTestId("more-mirror0-reflected").click();
   await expect(page.getByTestId("formula")).toHaveAttribute("data-formula", "mirror-reflected");
   await expect(page.getByTestId("explain")).toContainText("Lieb & Meixner");
@@ -51,7 +51,7 @@ test("a lens becomes a deep parabolic mirror, which says how much light it sends
 test("the mirror is drawn at its true size around the focus, and back to an ideal lens", async ({ page }) => {
   test.setTimeout(120_000);
   await toMirror(page);
-  await page.getByTestId("view-side").click();
+  await lookFrom(page, "side");
   const scene = page.getByTestId("scene");
   const box = (await scene.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

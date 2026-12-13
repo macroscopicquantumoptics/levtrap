@@ -18,7 +18,7 @@ test("a tilted lens shows how far the particle moved and how each frequency chan
   await expect(box).toContainText(/fx against aligned\s*[+−][\d.]+ %/);
   await expect(box).toContainText(/fz against aligned\s*[+−][\d.]+ %/);
   // the headline numbers settle while the comparison solves: the two requests do not cancel each other
-  await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
+  await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
   await shot(page, "aligned-compare-desktop-light");
   // a further edit updates the comparison
   await setField(page, "lens0-tilt_y", "0.2");

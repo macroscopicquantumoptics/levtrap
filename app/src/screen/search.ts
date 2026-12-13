@@ -99,6 +99,8 @@ const OUTPUT_WORDS: Record<string, string[]> = {
   "recoil-dipole": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "paper convention"],
   "recoil-dipole-physical": ["Γ/Ω", "gamma over omega", "recoil ratio", "gamma/omega", "physical"],
   crossover: ["recoil-limited pressure", "crossover pressure"],
+  // the particle's own temperature from absorbed light: "internal temperature" was looked for and not found
+  temperature: ["internal temperature", "particle temperature", "how hot", "bead temperature", "absorption heating", "melting", "overheating"],
   dynamics: ["curl", "spiral", "non-conservative", "stability of motion", "spirals out"],
   drag: ["stokes drag", "viscosity", "liquid damping"],
   spread: ["position variance", "thermal motion", "rms", "fluctuations"],
@@ -241,4 +243,13 @@ export function search(entries: readonly Entry[], query: string, limit = 12): En
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .slice(0, limit)
     .map((x) => x.e);
+}
+
+/**
+ * What the box lists before anything is typed, as Spotlight does: the five main
+ * results (the three trap frequencies or stiffnesses, the depth, the verdict),
+ * then the first three plots.
+ */
+export function suggestions(entries: readonly Entry[]): Entry[] {
+  return [...entries.filter((e) => e.kind === "output").slice(0, 5), ...entries.filter((e) => e.kind === "plot").slice(0, 3)];
 }

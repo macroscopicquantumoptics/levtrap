@@ -1,7 +1,7 @@
 /** #76: counter-propagating beams have a radiation pattern: the Radiation tab and the scene's lobe. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { collectErrors, open, partButton, shot, type Scheme } from "./helpers";
+import { collectErrors, open, openTab, partButton, shot, type Scheme } from "./helpers";
 
 async function saved(page: Page, item: string) {
   await page.getByTestId("file-menu").click();
@@ -17,9 +17,8 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
       test.setTimeout(180_000);
       const errors = collectErrors(page);
       await open(page, "preset=counter", "desktop", scheme);
-      const tab = page.getByTestId("tab-radiation");
-      await expect(tab).not.toHaveAttribute("data-unavailable");
-      await tab.click();
+      // counter-propagating beams have a pattern: Radiation is offered, under More
+      await openTab(page, "radiation");
       const plot = page.getByTestId("plot-radiation");
       await expect(plot.locator("path[data-series]")).toHaveCount(2, { timeout: 90_000 });
       await shot(page, `radiation-counter-pattern-desktop-${scheme}`);
@@ -57,7 +56,7 @@ test("counter-propagating beams: the scene draws the pattern lobe", async ({ pag
 test("counter-propagating beams: the exported pattern is mirror-symmetric", async ({ page }) => {
   test.setTimeout(180_000);
   await open(page, "preset=counter");
-  await page.getByTestId("tab-radiation").click();
+  await openTab(page, "radiation");
   await expect(page.getByTestId("plot-radiation").locator("path[data-series]")).toHaveCount(2, { timeout: 90_000 });
   const { pattern } = JSON.parse(await saved(page, "file-results-json")).result;
   expect(pattern.trap_axis).toEqual([0, 0, 1]);

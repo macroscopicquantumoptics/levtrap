@@ -6,7 +6,7 @@
 import type { ModelInfo, Multipoles, PaulField, Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatMass, formatNumber, formatSci, formatSI } from "../lib/format.ts";
 import { toFieldText } from "../lib/units.ts";
-import { lightPercent, shownFrequency } from "./answer.ts";
+import { lightPercent, restSentence, shownFrequency } from "./answer.ts";
 import type { Quantity } from "./compare.ts";
 import type { FormulaId } from "./formulas.ts";
 import { environmentOf, paulAxisOf, pressureText, subscript } from "./model.ts";
@@ -300,6 +300,8 @@ export interface Secondary {
   value: string;
   /** the value as numbers, to compare with a pinned setup's (#120); without it the row compares as shown */
   quantity?: Quantity;
+  /** a line in words under the value: where the particle rests, under Position (#220) */
+  note?: string;
   explain(): Explanation;
 }
 
@@ -320,6 +322,7 @@ export function secondaryNumbers(result: Result, setup: Setup): Secondary[] {
       id: "position",
       label: "Position (x, y, z)",
       value,
+      note: restSentence(result, setup) ?? undefined,
       quantity: delta(eq.map((c) => (Math.abs(c) < 1e-15 ? 0 : c)), meters),
       explain: () => ({
         title: "Equilibrium position",

@@ -9,7 +9,7 @@
  *    not shown.
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { expectNoSidewaysScroll, frequencies, local, open, sceneDrawn, selectPart, setField, settled, shot, type Scheme, type View } from "./helpers";
+import { expectNoSidewaysScroll, frequencies, local, open, sceneDrawn, selectPart, setField, settled, shot, type Scheme, type View, inStripMenu } from "./helpers";
 
 const SCHEMES: Scheme[] = ["light", "dark"];
 
@@ -51,7 +51,6 @@ async function editAndSolve(page: Page): Promise<string[]> {
   await selectPart(page, "field:0");
   await setField(page, "beam0-power", "100 mW");
   await settled(page);
-  await expect(page.getByTestId("engine-status")).toContainText("Computed in");
   return frequencies(page);
 }
 
@@ -78,10 +77,9 @@ test.describe("2: the last result comes back with the setup", () => {
     await expect(tag).toHaveText("Saved result");
     await expect(tag).toHaveAttribute("title", /saved with this setup on your last visit.*computing it again/);
     expect(await frequencies(page)).toEqual(computed);
-    await expect(page.getByTestId("verdict")).toContainText("Stable trap.");
-    // one status says so (#203): the strip's, with the sentence in its tooltip; the engine line does not repeat it
+    await expect(page.getByTestId("verdict")).toHaveAttribute("title", /^Stable trap\./);
+    // one status says so (#203): the strip's, with the sentence in its tooltip
     await expect(page.getByTestId("busy")).toHaveAttribute("title", /saved with this setup on your last visit/);
-    await expect(page.getByTestId("engine-status")).not.toContainText("last visit");
     // still being computed: not called current
     await expect(page.getByTestId("results")).toHaveAttribute("aria-busy", "true");
     await expect(page.getByTestId("busy")).toBeVisible();
@@ -92,7 +90,6 @@ test.describe("2: the last result comes back with the setup", () => {
     release();
     await settled(page);
     await expect(page.getByTestId("saved-result")).toHaveCount(0);
-    await expect(page.getByTestId("engine-status")).toContainText("Computed in");
     expect(await frequencies(page)).toEqual(computed);
   });
 
@@ -157,7 +154,7 @@ test.describe("1: compare with a pinned setup", () => {
   test("pin, edit 1064 nm to 1550 nm, see each number's change, reload, unpin", async ({ page }) => {
     await open(page, "preset=tweezer");
     await expect(page.getByTestId("compare")).toHaveCount(0);
-    await page.getByTestId("pin").click();
+    await inStripMenu(page, "pin");
     const bar = page.getByTestId("compare");
     await expect(bar).toBeVisible();
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
@@ -188,7 +185,7 @@ test.describe("1: compare with a pinned setup", () => {
     await page.keyboard.press("Escape");
 
     // More: the same sphere has the same mass; the rest changed
-    await page.getByTestId("more").click();
+    await inStripMenu(page, "more");
     await expect(page.getByTestId("more-mass-change")).toHaveText("same");
     await expect(page.getByTestId("more-stiffness-change")).toHaveText(/×0\.\d{3}/);
     await expect(page.getByTestId("more-position-change")).toHaveText(/[+−]\d/);
@@ -196,7 +193,7 @@ test.describe("1: compare with a pinned setup", () => {
       await theme(page, scheme);
       await shot(page, `compare-more-desktop-${scheme}`);
     }
-    await page.getByTestId("more").click();
+    await inStripMenu(page, "more");
     const changes = await Promise.all(["x", "y", "z"].map((a) => page.getByTestId(`freq-${a}-change`).innerText()));
 
     // a reload keeps the pin, beside the autosaved setup
@@ -206,7 +203,7 @@ test.describe("1: compare with a pinned setup", () => {
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
     expect(await Promise.all(["x", "y", "z"].map((a) => page.getByTestId(`freq-${a}-change`).innerText()))).toEqual(changes);
 
-    await page.getByTestId("unpin").click();
+    await inStripMenu(page, "unpin");
     await expect(page.getByTestId("compare")).toHaveCount(0);
     await expect(page.getByTestId("freq-x-change")).toHaveCount(0);
     await page.goto(local());
@@ -216,13 +213,13 @@ test.describe("1: compare with a pinned setup", () => {
 
   test("one beam against two: the pin stays while another preset opens", async ({ page }) => {
     await open(page, "preset=tweezer");
-    await page.getByTestId("pin").click();
+    await inStripMenu(page, "pin");
     await open(page, "preset=counter");
     await expect(page.getByTestId("pinned-name")).toHaveText("Optical tweezer");
     await expect(page.getByTestId("pinned-verdict")).toHaveText(/· verdict unchanged$/);
     for (const axis of ["x", "y", "z"]) await expect(page.getByTestId(`freq-${axis}-change`)).toHaveText(/^×\d/);
     // pin the two beams instead: the tweezer is now the one compared with them
-    await page.getByTestId("pin").click();
+    await inStripMenu(page, "pin");
     await expect(page.getByTestId("pinned-name")).toHaveText("Counter-propagating beams");
     await open(page, "preset=tweezer");
     await expect(page.getByTestId("pinned-name")).toHaveText("Counter-propagating beams");
@@ -233,13 +230,13 @@ test.describe("1: compare with a pinned setup", () => {
     for (const scheme of SCHEMES) {
       test(`unobtrusive on a phone: ${view} ${scheme}`, async ({ page }) => {
         await open(page, "preset=tweezer", view, scheme);
-        await page.getByTestId("pin").click();
+        await inStripMenu(page, "pin");
         await open(page, "preset=counter", view, scheme);
         const bar = page.getByTestId("compare");
         await expect(bar).toBeVisible();
         // one line, and Unpin in reach
         expect((await bar.boundingBox())!.height).toBeLessThanOrEqual(26);
-        await expect(page.getByTestId("unpin")).toBeInViewport();
+        await expect(page.getByTestId("strip-menu")).toBeInViewport();
         for (const axis of ["x", "y", "z"]) await expect(page.getByTestId(`freq-${axis}-change`)).toBeVisible();
         await expectNoSidewaysScroll(page);
         await shot(page, `compare-${view}-${scheme}`);

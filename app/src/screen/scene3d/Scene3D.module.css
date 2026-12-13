@@ -117,3 +117,93 @@
   background: var(--island);
   pointer-events: auto;
 }
+
+/* the scale bar's hover text (#222): a transparent box over the bar, which is drawn in the SVG */
+.barHint {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* To scale, the lens is out of the view: an arrow at the edge towards it, with its distance, that selects it (#225) */
+.lensArrow {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--island);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lensArrow:hover,
+.lensArrow:focus-visible {
+  border-color: var(--select);
+}
+
+.lensArrowIcon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+/* Play in To scale: an inset that zooms on the particle while it moves (#226) */
+.zoomInset {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--island);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  overflow: hidden;
+}
+
+.zoomInset svg {
+  display: block;
+}
+
+.zoomAxis {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.zoomAxisName {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.zoomTrail {
+  fill: none;
+  stroke: var(--particle);
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+}
+
+.zoomOutline {
+  fill: color-mix(in srgb, var(--particle) 10%, transparent);
+  stroke: var(--particle);
+  stroke-opacity: 0.5;
+}
+
+.zoomParticle {
+  fill: var(--particle);
+  stroke: var(--text);
+  stroke-opacity: 0.3;
+}
+
+.zoomLabel {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}

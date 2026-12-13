@@ -78,7 +78,7 @@ export const TOURS: Tour[] = [
       {
         target: [id("verdict")],
         title: "The verdict",
-        body: "Whether the particle is held, in one sentence. It follows every change.",
+        body: "A green Stable when the particle is held (hover it for the sentence); anything else is spelled out under the numbers. It follows every change.",
       },
       {
         target: [id("freq-x"), id("results")],
@@ -86,9 +86,9 @@ export const TOURS: Tour[] = [
         body: "The trap frequencies along each axis and the depth. Click a number to see what it means and how it is computed.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "More numbers",
-        body: "Everything else: position, stiffness, scattering, heating and, with a cavity, the cooling.",
+        body: "The ⋯ menu has More numbers: everything else, position, stiffness, scattering, heating and, with a cavity, the cooling. It also pins a setup to compare.",
       },
       {
         target: [id("tabs-scroll"), id("tab-forces")],
@@ -162,9 +162,9 @@ export const TOURS: Tour[] = [
         body: "About 12 kHz across the beam and 16 kHz along it. The paper's Fig. 2b gives about 16 kHz along it.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "Open More",
-        body: "Click More to see the heating.",
+        body: "Open the ⋯ menu and choose More numbers to see the heating.",
         until: id("more-numbers"),
       },
       {
@@ -225,9 +225,9 @@ export const TOURS: Tour[] = [
         body: "Wait until it says Stable trap.",
       },
       {
-        target: [id("more")],
+        target: [id("strip-menu")],
         title: "Open More",
-        body: "Click More.",
+        body: "Open the ⋯ menu and choose More numbers.",
         until: id("more-numbers"),
       },
       {

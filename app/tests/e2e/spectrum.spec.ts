@@ -1,9 +1,9 @@
 /** E4 (issue #26): the displacement spectrum and each mode's occupation. */
 import { expect, test, type Page } from "@playwright/test";
-import { open, shot } from "./helpers";
+import { open, openTab, shot } from "./helpers";
 
 async function spectrumTab(page: Page) {
-  await page.getByTestId("tab-spectrum").click();
+  await openTab(page, "spectrum");
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "spectrum");
 }
 
@@ -30,8 +30,10 @@ test("the spectrum shows a peak per mode, and feedback cools them", async ({ pag
   await shot(page, "spectrum-table-desktop-light");
 });
 
-test("a Paul trap without light has no heating rates, so no spectrum yet", async ({ page }) => {
+test("a Paul trap without light has no heating rates, so no Spectrum tab", async ({ page }) => {
   await open(page, "preset=paul-linear");
-  await spectrumTab(page);
-  await expect(page.getByTestId("tab-note")).toContainText("computed for traps with a beam");
+  // Spectrum is not offered (#221), nor is Heating
+  await page.getByTestId("tabs-more").click();
+  await expect(page.getByTestId("tab-spectrum")).toHaveCount(0);
+  await expect(page.getByTestId("tab-heating")).toHaveCount(0);
 });

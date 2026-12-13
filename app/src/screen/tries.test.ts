@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import type { PaulField, Result, Setup, SolveResponse } from "../engine/types.ts";
-import { verdict, type Verdict } from "./answer.ts";
+import { restSentence, verdict, type Verdict } from "./answer.ts";
 import { secondaryNumbers } from "./explain.ts";
 import { NOT_PLAIN } from "./plainWords.ts";
 import { canonical } from "./model.ts";
@@ -102,25 +102,25 @@ const CHECKS: Record<string, Check> = {
     freqs(a).forEach((f, i) => near(f / freqs(b)[i], Math.SQRT2, 0.02, "frequency ratio"));
     near(a.depth.kT / b.depth.kT, 2, 0.02, "depth ratio");
   },
-  "tweezer/radius": (b, a, v) => {
+  "tweezer/radius": (b, a, _v, setup) => {
     near(a.equilibrium![2], 1.1e-6, 0.05, "rests past the focus");
     near(b.equilibrium![2], 0.2e-6, 0.1, "the preset rests 0.2 µm past it");
     freqs(a).forEach((f, i) => near(f / freqs(b)[i], 0.5, 0.1, "swings about half as fast"));
-    assert.match(v.text, /1\.12 µm downstream of the focus/);
+    assert.match(restSentence(a, setup) ?? "", /1\.12 µm downstream of the focus/);
   },
   "tweezer/pressure": (b, a) => {
     freqs(a).forEach((f, i) => near(f, freqs(b)[i], 1e-3, "frequency"));
     near(a.depth.kT, b.depth.kT, 1e-3, "depth");
     near(RATIO(a.rates?.gas_damping, b.rates?.gas_damping), 1e6, 0.05, "gas damping a million times");
   },
-  "counter/radius": (b, a, v) => {
+  "counter/radius": (b, a, _v, setup) => {
     assert.ok(Math.hypot(...a.equilibrium!) < 1e-9, "at the focus");
-    assert.match(v.text, /rests at the focus/);
+    assert.match(restSentence(a, setup) ?? "", /rests at the focus/);
     near(a.depth.kT / b.depth.kT, 27, 0.05, "depth ratio");
   },
-  "counter/second": (_b, a, v) => {
+  "counter/second": (_b, a, _v, setup) => {
     near(a.equilibrium![2], 72e-9, 0.03, "rests past the focus");
-    assert.match(v.text, /71\.8 nm downstream of the focus/);
+    assert.match(restSentence(a, setup) ?? "", /71\.8 nm downstream of the focus/);
   },
   "paul-linear/voltage": (b, a) => {
     [0, 1].forEach((i) => assert.ok(freqs(a)[i] / freqs(b)[i] > 2, "f_x and f_y more than double"));
@@ -145,11 +145,11 @@ const CHECKS: Record<string, Check> = {
     near(a.paul!.q.z, 1.0, 0.005, "q along z");
     assert.match(v.text, /^No stable trap along z/);
   },
-  "paul-ring/radius": (b, a, v, setup) => {
+  "paul-ring/radius": (b, a, _v, setup) => {
     near(a.particle.mass / b.particle.mass, 8, 1e-3, "8 times heavier");
     near(-a.equilibrium![1], 127e-6, 0.01, "sags below the centre");
     near(-a.equilibrium![1] / paulOf(setup).r0, 1 / 8, 0.03, "an eighth of the way to the ring");
-    assert.match(v.text, /rests 127 µm below the trap centre/);
+    assert.match(restSentence(a, setup) ?? "", /rests 127 µm below the trap centre/);
     near(freqs(a)[0], 44, 0.02, "swings at about 44 Hz");
     near(freqs(b)[0], 354, 0.01, "the preset swings at 354 Hz");
   },

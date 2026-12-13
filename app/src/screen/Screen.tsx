@@ -8,13 +8,16 @@ import { engineWords, PAGE_ENGINE_BUILD, resultBuild } from "../lib/version.ts";
 import type { Answer } from "./answer.ts";
 import { AddField } from "./AddField.tsx";
 import { Dock, type TabId } from "./Dock.tsx";
-import { sourceOf, useAnswer, useIsClient, useMedia } from "./hooks.ts";
+import { sourceOf, useAnswer, useIsClient, useMedia, useSize } from "./hooks.ts";
 import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
+import { EnvironmentButton } from "./EnvironmentButton.tsx";
+import { Checks } from "./Checks.tsx";
+import type { LabelOffset, LabelOffsets } from "./scene/labelDrag.ts";
 import { PresetPicker } from "./PresetPicker.tsx";
 import type { ViewChoice } from "./scene/space.ts";
-import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
+import { DEFAULT_PRESET, presetBadge, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
 import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
 import { fileActions, type Notice } from "./files/actions.ts";
@@ -139,7 +142,11 @@ function ScreenBody({ engine }: ScreenProps) {
   );
   const source = sourceOf(answer, status);
   const narrow = useMedia(NARROW);
-  const [show, setShow] = useState<ShowOptions>({ labels: true, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  const [show, setShow] = useState<ShowOptions>({ labels: false, grid: true, axes: false, forces: false, toScale: false, motion: false, pattern: false, slice: false, rays: false });
+  // labels dragged out of the way (#222): kept for the session, for the preset they were moved in
+  const [moved, setMoved] = useState<{ preset: string; at: LabelOffsets }>({ preset: "", at: {} });
+  const labelOffsets = moved.preset === state.preset.id ? moved.at : undefined;
+  const moveLabel = (id: string, to: LabelOffset) => setMoved((m) => ({ preset: state.preset.id, at: { ...(m.preset === state.preset.id ? m.at : {}), [id]: to } }));
   // the radiation pattern about the particle: asked of the engine only while shown (its own channel: the Radiation tab asks too)
   const radiated = useAnswer(setup, engine, params.recorded, ["pattern"], show.pattern, "scene:pattern");
   const movable = Boolean(answer.result?.stable && answer.result.equilibrium && answer.result.modes.some((m) => (m.stiffness ?? 0) > 0));
@@ -157,7 +164,7 @@ function ScreenBody({ engine }: ScreenProps) {
   };
   const [expanded, setExpanded] = useState(false);
   const [picker, setPicker] = useState(params.firstVisit);
-  // the picker opened by Start over or the File menu (#204): what it loads is one undo step, so Undo takes it back.
+  // the picker opened by the File menu (#204, #219): what it loads is one undo step, so Undo takes it back.
   // On a first visit it starts the history afresh
   const [startingOver, setStartingOver] = useState(false);
   // the camera's view (Fit, Along, Side) and whether the scene is in 3D, where the views apply (#204)
@@ -196,6 +203,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [asked, setAsked] = useState<QuestionId | null>(params.ask);
   // the lessons, open or not (#142)
   const [learning, setLearning] = useState(params.lesson !== null);
+  // "How levtrap is checked" (#224)
+  const [checking, setChecking] = useState(false);
   // the last pattern the Radiation tab computed, with the setup it belongs to: the results export carries it (#75)
   const [radiation, setRadiation] = useState<{ key: string; pattern: Pattern } | null>(null);
   const keepPattern = useCallback((of: Setup, pattern: Pattern) => {
@@ -258,6 +267,9 @@ function ScreenBody({ engine }: ScreenProps) {
   const edit = (next: Setup, pick?: PartId | null) => dispatch({ type: "edit", setup: next, select: pick });
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
+  // an unedited preset whose trap type is compared with a paper (or with OTT) says so in the strip; the rest say nothing (#224)
+  const badge = named ? presetBadge(named) : null;
+  const checkTag = badge && badge.tone !== "pending" ? { tone: badge.tone, title: badge.title } : null;
 
   // compare with a pinned setup (#120): its result is kept with it, or computed on its own channel
   const [pin, setPin] = useState<Pin | null>(params.pin);
@@ -363,10 +375,22 @@ function ScreenBody({ engine }: ScreenProps) {
 
   const inspectorOpen = Boolean(part);
   const play = <PlayButton playing={show.motion} movable={movable} onPlay={(motion) => setShow((s) => ({ ...s, motion }))} />;
-  const inset = narrow ? { top: 54, right: 8, bottom: 8, left: 8 } : { top: 60, right: inspectorOpen ? 344 : 14, bottom: 14, left: 14 };
+  // the results strip floats over the scene, which runs behind it and keeps clear of its height (#220); with a plot
+  // open the dock is a full-width row again and the scene shrinks, and on a phone it is a row under the scene
+  const [dockRef, dockSize] = useSize();
+  const overlay = !narrow && !tab;
+  const inset = narrow
+    ? { top: 54, right: 8, bottom: 8, left: 8 }
+    : { top: 60, right: inspectorOpen ? 344 : 14, bottom: overlay ? dockSize.height + 24 : 14, left: 14, ...(overlay ? { cornerBottom: 14 } : {}) };
 
   return (
-    <div className={styles.screen} data-selected={inspectorOpen || undefined} data-testid="screen">
+    <div
+      className={styles.screen}
+      data-selected={inspectorOpen || undefined}
+      data-overlay={overlay || undefined}
+      style={overlay ? ({ "--dock-h": `${dockSize.height + 12}px` } as React.CSSProperties) : undefined}
+      data-testid="screen"
+    >
       <div className={styles.stage}>
         <Scene
           setup={setup}
@@ -375,6 +399,8 @@ function ScreenBody({ engine }: ScreenProps) {
           onSelect={select}
           inset={inset}
           labels={show.labels && !narrow}
+          labelOffsets={labelOffsets}
+          onLabelMove={moveLabel}
           grid={show.grid}
           overlays={show}
           field={show.slice ? { block: sliced.answer.result?.field ?? null, pending: sliced.pending, notice: sliced.answer.notice?.text ?? null } : null}
@@ -406,12 +432,15 @@ function ScreenBody({ engine }: ScreenProps) {
           onMyTrap={() => setMyTrap(true)}
           onSearch={() => setSearching(true)}
           onLearn={() => setLearning(true)}
+          onChecks={() => setChecking(true)}
         />
         {!narrow && (
           <div className={styles.corner}>
             {play}
             <AddField setup={setup} onEdit={edit} />
-            <PartsRow parts={show.labels ? parts.filter((p) => p.kind === "environment") : parts} selected={selected} onSelect={select} />
+            {parts.filter((p) => p.kind === "environment").map((p) => (
+              <EnvironmentButton key={p.id} part={p} selected={selected} onSelect={select} />
+            ))}
           </div>
         )}
         {/* on a phone the motion is one tap away too, in the scene's free lower left corner (#113) */}
@@ -470,7 +499,7 @@ function ScreenBody({ engine }: ScreenProps) {
         </div>
       )}
 
-      <div className={styles.dock}>
+      <div className={styles.dock} ref={dockRef}>
         {notice?.link && <ShareLink link={notice.link} onClose={() => setNotice(null)} />}
         <Dock
           setup={setup}
@@ -493,6 +522,8 @@ function ScreenBody({ engine }: ScreenProps) {
           onUnpin={() => setPin(null)}
           saved={savedTitle}
           sweepAsk={sweepAsk}
+          check={checkTag}
+          onCheck={() => setChecking(true)}
         />
       </div>
 
@@ -503,6 +534,14 @@ function ScreenBody({ engine }: ScreenProps) {
           <PartsRow parts={parts} selected={selected} onSelect={select} />
         </div>
       )}
+
+      <Checks
+        open={checking}
+        onClose={() => setChecking(false)}
+        onOpenPreset={(preset) => {
+          dispatch({ type: "load", preset, keep: false });
+        }}
+      />
 
       <PresetPicker
         open={picker}

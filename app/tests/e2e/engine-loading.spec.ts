@@ -13,7 +13,7 @@ import { gzipSync } from "node:zlib";
 import { expect, test, type Page } from "@playwright/test";
 import { megabytes } from "../../src/engine/download";
 import { PACKAGES, PYODIDE_URL } from "../../src/engine/protocol";
-import { collectErrors, frequencies, sceneDrawn, selectPart, setField, shot, VIEWS } from "./helpers";
+import { collectErrors, sceneDrawn, selectPart, setField, settled, shot, VIEWS } from "./helpers";
 
 const MB = 1_000_000;
 
@@ -69,6 +69,8 @@ let server: Server;
 let files = "";
 let release: () => void = () => {};
 let held: Promise<void> = Promise.resolve();
+/** The compressed file's body waits for this: a test that reads every count lets it go once the busy note is on screen. */
+let go: Promise<void> = Promise.resolve();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -101,7 +103,9 @@ test.beforeAll(async () => {
         "content-encoding": "gzip",
         "content-length": WASM_GZ.length,
       });
-      return void trickle(res, WASM_GZ, 32 * 1024);
+      // its count with no total comes first and lasts under a second: on a slow machine the page could still be starting
+      res.flushHeaders();
+      return void go.then(() => trickle(res, WASM_GZ, 32 * 1024));
     }
     const size = name === "python_stdlib.zip" ? STDLIB : name.endsWith(".whl") ? packageSize(name.slice(0, -4)) : 0;
     if (!size) {
@@ -128,6 +132,7 @@ test.afterAll(async () => {
 
 test.beforeEach(async ({ page }) => {
   held = new Promise((r) => (release = r));
+  go = Promise.resolve();
   await page.context().route(`${PYODIDE_URL}**`, (route) =>
     route.request().url() === `${PYODIDE_URL}pyodide.mjs`
       ? route.fulfill({
@@ -152,15 +157,12 @@ test.beforeEach(async ({ page }) => {
       contentType: "application/zip",
     }),
   );
-  // every text the engine line and the busy note beside the results show, however briefly
+  // every text the busy note beside the results shows, however briefly
   await page.addInitScript(() => {
-    const seen: Record<string, string[]> = { line: [], busy: [] };
+    const seen: Record<string, string[]> = { busy: [] };
     (window as unknown as { seen: typeof seen }).seen = seen;
     new MutationObserver(() => {
-      for (const [key, id] of [
-        ["line", "engine-status"],
-        ["busy", "busy"],
-      ]) {
+      for (const [key, id] of [["busy", "busy"]]) {
         const text = document.querySelector(`[data-testid="${id}"]`)?.textContent;
         if (text && seen[key].at(-1) !== text) seen[key].push(text);
       }
@@ -172,30 +174,36 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: { line: string[]; busy: string[] } }).seen);
+const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: { busy: string[] } }).seen);
 
-test("the engine line counts the download in megabytes", async ({ page }) => {
+test("the busy note counts the download in megabytes (#221: the engine line is gone)", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("./?preset=tweezer");
-  const line = page.getByTestId("engine-status");
+  // recorded=0: the preset's numbers must come from the engine, which is still loading: the busy note shows from the start
+  let start = () => {};
+  go = new Promise((r) => (start = r));
+  await page.goto("./?preset=tweezer&recorded=0");
+  const busy = page.getByTestId("busy");
+  // the downloads begin once the note is there to count them, whatever the machine's speed
+  await expect(busy).toBeVisible({ timeout: 30_000 });
+  start();
+  go = Promise.resolve();
   // the held package: the total holds every package
   const all = megabytes(WASM + STDLIB + PACKAGES.reduce((s, n) => s + packageSize(n), 0));
-  await expect(line).toHaveText(new RegExp(`^Engine: \\d+(\\.\\d)? of ${all.replace(".", "\\.")} MB loaded, saved for later visits$`), { timeout: 30_000 });
-  // the whole text is the line's title too, for a narrow screen that cuts it short
-  const { text, title } = await line.evaluate((el) => ({ text: el.textContent, title: el.getAttribute("title") }));
+  await expect(busy).toHaveText(new RegExp(`^Loading \\d+(\\.\\d)? of ${all.replace(".", "\\.")} MB$`), { timeout: 30_000 });
+  // the whole text is the note's title too
+  const { text, title } = await busy.evaluate((el) => ({ text: el.textContent, title: el.getAttribute("title") }));
   expect(title).toBe(text);
+  // nothing else on screen says it: the engine line is gone
+  await expect(page.getByTestId("engine-status")).toHaveCount(0);
   release();
-  await expect(line).toContainText("Saved numbers for this preset; recomputed as soon as you change anything", {
-    timeout: 30_000,
-  });
-  expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
+  await settled(page, 30_000);
 
-  const texts = (await seen(page)).line;
+  const texts = (await seen(page)).busy;
   const log = texts.join("\n");
   const counts = texts
-    .filter((t) => t.startsWith("Engine: "))
+    .filter((t) => t.startsWith("Loading "))
     .map((t) => {
-      const m = t.match(/^Engine: (\d+(?:\.\d)?)(?: of (\d+(?:\.\d)?))? MB loaded, saved for later visits$/);
+      const m = t.match(/^Loading (\d+(?:\.\d)?)(?: of (\d+(?:\.\d)?))? MB$/);
       expect(m, t).not.toBeNull();
       return { loaded: Number(m![1]), total: m![2] ?? null };
     });
@@ -213,7 +221,7 @@ test("the engine line counts the download in megabytes", async ({ page }) => {
   counts.slice(1).forEach((c, i) => expect(c.loaded, log).toBeGreaterThanOrEqual(counts[i].loaded));
   // between downloads, the stage
   expect(
-    texts.some((t) => t.startsWith("Engine starting:")),
+    texts.some((t) => t.startsWith("Starting the engine")),
     log,
   ).toBe(true);
   expect(errors).toEqual([]);
@@ -226,8 +234,6 @@ test.describe("on a phone", () => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
     await page.goto("./?preset=tweezer");
     await sceneDrawn(page);
-    // the engine line is hidden on a phone
-    await expect(page.getByTestId("engine-status")).toBeHidden();
     await selectPart(page, "field:0");
     await setField(page, "beam0-power", "100 mW");
     const busy = page.getByTestId("busy");

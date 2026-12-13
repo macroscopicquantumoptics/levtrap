@@ -6,7 +6,7 @@
  * (a tab, an inspector) may scroll the screen sideways.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, selectPart, shot, VIEWS, type Scheme, type View } from "./helpers";
+import { VIEWS, expectNoSidewaysScroll, open, openTab, selectPart, shot, type Scheme, type View } from "./helpers";
 
 /** A browser that refuses the clipboard: the API rejects, and copying a selection does nothing. */
 async function denyClipboard(page: Page) {
@@ -47,10 +47,14 @@ for (const [view, scheme] of [
       await expect(field).toHaveValue(/#setup=/);
       await stillInPlace(page);
 
-      // under the scene, so it covers none of the scene's labels
+      // under the scene, so it covers none of the scene's labels. On a wide screen the scene runs behind the
+      // dock (#220) and keeps clear of its height: the notice sits right above the results strip
       const sceneBox = (await page.getByTestId("scene").boundingBox())!;
       const noticeBox = (await notice.boundingBox())!;
-      expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
+      if (view === "desktop") {
+        const stripBox = (await page.getByTestId("results").boundingBox())!;
+        expect(noticeBox.y + noticeBox.height).toBeLessThanOrEqual(stripBox.y + 1);
+      } else expect(noticeBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 1);
       expect(noticeBox.x + noticeBox.width).toBeLessThanOrEqual(VIEWS[view].width);
 
       // focus selects the whole link, ready to copy by hand
@@ -70,7 +74,7 @@ for (const [view, scheme] of [
       await shot(page, `share-notice-${view}-${scheme}`);
 
       // what scrolled the screen sideways before: a tab, and an inspector
-      await page.getByTestId("tab-wavefront").click();
+      await openTab(page, "design");
       await stillInPlace(page);
       await selectPart(page, "field:0");
       await stillInPlace(page);

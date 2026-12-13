@@ -5,7 +5,7 @@
  * docs/tutorials.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { open, partButton, settled, shot } from "./helpers";
+import { open, partButton, settled, shot, inStripMenu } from "./helpers";
 
 /** The highlight surrounds the element. */
 async function expectHighlighted(page: Page, testId: string) {
@@ -74,7 +74,7 @@ test("the dark-trap tutorial loads its preset, waits for the radius, and opens t
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tour-next").click();
   await expect(page.getByTestId("tour-title")).toHaveText("Open More");
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await expect(page.getByTestId("tour-title")).toHaveText("Photon recoil");
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tab-sweep").click();
@@ -102,7 +102,7 @@ test("the cavity tutorial follows Add field → Cavity to the cooling rate's for
   await settled(page);
   await page.getByTestId("tour-next").click();
   await page.getByTestId("tour-next").click();
-  await page.getByTestId("more").click();
+  await inStripMenu(page, "more");
   await expect(page.getByTestId("tour-title")).toHaveText("Read the y values");
   await still(page);
   await expectHighlighted(page, "more-cavity-cooling");
@@ -146,9 +146,9 @@ test("the start window and the Tutorials button list the tutorials, each with it
   await expect(page.getByTestId("presets")).not.toBeVisible();
   await expect(page.getByTestId("tour-title")).toHaveText("The WS₂ bottle beam");
   await page.getByTestId("tour-end").click();
-  // the top right names the tutorials in words
-  await expect(page.getByTestId("tutorials")).toHaveText("Tutorials");
-  await expect(page.getByTestId("help")).toHaveText("Help");
+  // the top right: icon-only (#219), each with its name for a screen reader and for the hover
+  await expect(page.getByTestId("tutorials")).toHaveAccessibleName("Tutorials");
+  await expect(page.getByTestId("help")).toHaveAccessibleName("Help");
   await page.getByTestId("tutorials").click();
   await expect(page.getByRole("list", { name: "Tutorials" })).toBeVisible();
   await expect(page.getByTestId("tutorials-tour-cavity-page")).toHaveAttribute("href", /docs\/tutorials\/cavity-cooling\.md$/);
