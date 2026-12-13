@@ -5,10 +5,10 @@
  * the Heating tab shades the pressures below the threshold, and More explains it.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, selectPart, setField, settled, shot, type Scheme, inStripMenu } from "./helpers";
+import { expectNoSidewaysScroll, inStripMenu, open, openTab, selectPart, setField, settled, shot, type Scheme } from "./helpers";
 
 async function heating(page: Page) {
-  await page.getByTestId("tab-heating").click();
+  await openTab(page, "heating");
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "heating");
 }
 

@@ -51,15 +51,15 @@
   padding: 5px 0;
 }
 
-/* tabs that look like tabs (#200): each a bordered button with its icon, not a grey word */
+/* text tabs (#221): each a bordered button; the ones that cannot compute are not here at all */
 .tab {
   position: relative;
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   height: 28px;
-  padding: 0 10px 0 8px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface-2);
@@ -69,11 +69,6 @@
   cursor: pointer;
 }
 
-.tab svg {
-  flex: none;
-  color: var(--text-muted);
-}
-
 .tab:hover {
   border-color: var(--select);
 }
@@ -81,61 +76,10 @@
 .tab[aria-selected="true"] {
   border-color: var(--select);
   background: var(--select-soft);
-  color: var(--text);
 }
 
-.tab[aria-selected="true"] svg {
-  color: var(--text);
-}
-
-/* a tab that cannot compute for this setup: greyed and dashed, its reason above it on hover (#81, #200); it still opens, to say why */
-.tab[data-unavailable] {
-  border-style: dashed;
-  background: transparent;
-  color: var(--text-faint);
-  font-weight: 400;
-}
-
-.tab[data-unavailable] svg {
-  color: var(--text-faint);
-}
-
-.tab[data-unavailable]:hover,
-.tab[data-unavailable][aria-selected="true"] {
+.moreTab svg {
   color: var(--text-muted);
-}
-
-/* why a greyed tab cannot compute: at once, above the tab */
-.why {
-  position: fixed;
-  z-index: 50;
-  max-width: 320px;
-  padding: 6px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--island);
-  box-shadow: var(--island-shadow);
-  color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  pointer-events: none;
-}
-
-/* the line takes the room the tabs leave, and a long message is cut short rather than the tabs (#103) */
-.engine {
-  flex: 1 1 0;
-  margin: 0 0 0 auto;
-  min-width: 0;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-faint);
-  font-size: 12px;
-}
-
-.engine[data-tone="bad"] {
-  color: var(--danger);
 }
 
 /* the page and its engine come from different builds (#96): kept on narrow screens too */
@@ -148,10 +92,6 @@
   color: var(--text-muted);
   font-size: 12px;
   white-space: nowrap;
-}
-
-.stale + .engine {
-  margin-left: 0;
 }
 
 .reload {
@@ -244,8 +184,8 @@
 }
 
 @media (max-width: 720px) {
-  .engine {
-    display: none;
+  .tab {
+    padding: 0 7px;
   }
 
   .drawer,

@@ -4,7 +4,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectNoSidewaysScroll, open, partButton, settled, shot, type Scheme } from "./helpers";
+import { expectNoSidewaysScroll, open, openTab, partButton, settled, shot, type Scheme } from "./helpers";
 
 const STATES: [string, string, (page: Page) => Promise<void>][] = [
   ["start window", "", async (page) => void (await expect(page.getByTestId("presets")).toBeVisible())],
@@ -65,7 +65,7 @@ test("the keyboard alone: search opens with Ctrl+K, the plot tabs move with the 
   await expect(page.getByTestId("tab-potential")).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  await expect(page.getByTestId("tab-stability")).toBeFocused();
+  await expect(page.getByTestId("tab-spread")).toBeFocused(); // wraps to the last tab in the row; More is a menu beside it
   await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
@@ -83,11 +83,9 @@ for (const [name, size] of [["200 % zoom", { width: 640, height: 400 }], ["320 p
     await page.setViewportSize(size);
     await settled(page);
     await expectNoSidewaysScroll(page);
-    await page.getByTestId("verdict").scrollIntoViewIfNeeded();
     await expect(page.getByTestId("verdict")).toBeVisible();
     await expect(page.getByTestId("freq-x")).toBeVisible();
-    await page.getByTestId("tab-heating").scrollIntoViewIfNeeded();
-    await page.getByTestId("tab-heating").click();
+    await openTab(page, "heating");
     await expect(page.getByTestId("heating")).toBeVisible();
     await expectNoSidewaysScroll(page);
     await page.getByTestId("help").click();

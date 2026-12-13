@@ -3,6 +3,7 @@
 import { lazy, Suspense, useCallback, useState, type ReactNode } from "react";
 import type { EngineStatus } from "../engine/client.ts";
 import { busyText } from "../engine/download.ts";
+import { solveEstimate } from "../engine/estimate.ts";
 import type { Result, Setup } from "../engine/types.ts";
 import { formatKelvin, formatNumber, formatSI, siParts } from "../lib/format.ts";
 import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Verdict as VerdictText } from "./answer.ts";
@@ -83,6 +84,7 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
   // the particle's temperature, a row of the table under the depth (also under More numbers)
   const heat = result ? secondaryNumbers(result, setup).find((r) => r.id === "temperature") : undefined;
   // a calm verdict is a tag: nothing to warn of, no hint, no notice
+  const slow = pending && status?.state === "ready" ? solveEstimate(setup, status.versions.backend).text : null;
   const calm = v.tone === "ok" && v.more.length === 0 && !v.hint && !notice;
 
   return (
@@ -96,9 +98,15 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             Stable
           </span>
         )}
+        {/* a failed engine is the one status worth a tag (#221); a working one says nothing, a loading one is the busy note */}
+        {status?.state === "failed" && (
+          <span className={styles.engineBad} role="alert" title={`The engine did not start: ${status.error}`} data-testid="engine-status" data-state="failed">
+            <span aria-hidden="true">⚠</span> Engine
+          </span>
+        )}
         {/* one status: computing, the engine loading, or a saved result shown until it is computed again (#203) */}
         {pending && (
-          <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : "Computing the result for this setup; the numbers shown are the last ones")}>
+          <span className={styles.busy} data-testid="busy" title={saved ?? (loading ? busyText(status) : slow ? `Computing, ${slow}` : "Computing the result for this setup; the numbers shown are the last ones")}>
             <span className={styles.spinner} aria-hidden="true" />
             {saved ? (
               <span className={styles.savedTag} data-testid="saved-result" title={saved}>
@@ -107,7 +115,11 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             ) : loading ? (
               busyText(status)
             ) : (
-              "Computing"
+              <>
+                Computing
+                {/* a slow solve says how long it will take, and why (#165) */}
+                {slow && <span className={styles.estimate} data-testid="engine-estimate">, {slow}</span>}
+              </>
             )}
           </span>
         )}
