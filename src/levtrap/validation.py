@@ -486,7 +486,7 @@ def information_efficiency(fields, NA: float, direction, n_medium: float = 1.0) 
     return cone / total
 
 
-def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16) -> float:
+def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16, power: float = 1.0) -> float:
     """The radius [m] of the circle in the focal plane (z = 0, perpendicular
     to the beam's axis z in its own frame) through which ``fraction`` of the
     beam's power passes: P(a) = integral over rho < a of Re(E x H*) . e_z
@@ -496,10 +496,15 @@ def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, np
     ``beam`` is a regular :class:`levtrap.bsc.Bsc` (a unit beam of
     :func:`levtrap.beams.single_beam`). In the units of
     :func:`levtrap.vswf.em_field`, the power through a plane is
-    4 k^2 integral Re(E x H*) . dA (the outgoing far field carries
-    sum |a|^2 + |b|^2 = ``beam.power``), so the limit a -> infinity is the
-    beam's power, which is used for it: an overfilled aperture's focus has
-    Airy rings, whose power converges only slowly with a. The flux is
+    4 k^2 integral Re(E x H*) . dA, and the limit a -> infinity is the
+    beam's power, ``power``, which is used for it: an overfilled aperture's
+    focus has Airy rings, whose power converges only slowly with a.
+    ``power`` is the power before truncation, 1 W for a unit beam of
+    :func:`levtrap.beams.single_beam` (scaled by its far field, #157), not
+    the truncated expansion's ``beam.power``: a hard aperture's Airy tail
+    reaches orders past Nmax (at NA 0.15 and Nmax 100 the expansion holds
+    0.96 W), and taking P(infinity) from it put the 1 - e^-2 level inside
+    the first dark ring, k NA w 3.2 in place of 5.05 (#234). The flux is
     integrated out to k r = 0.8 Nmax (as far as the expansion holds the
     field): phi on ``nphi`` midpoints (the x-polarised flux has only low harmonics in
     phi), rho by the midpoint rule on ``nr`` rings, then linear
@@ -511,7 +516,7 @@ def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, np
     a, b = beam.a[:, 0], beam.b[:, 0]
     nz = np.nonzero(np.abs(a) + np.abs(b))[0]
     n, m = combined_index(nz + 1)
-    target = fraction * beam.power
+    target = fraction * power
     rmax = 0.8 * beam.Nmax / k  # the expansion holds the field out to k r ~ Nmax
     # one pass over the whole range: the 1 - e^-2 level of an overfilled lens's focus lies near the
     # plateau of its first dark ring, where a coarse first guess can land on the wrong side

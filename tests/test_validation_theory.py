@@ -319,6 +319,25 @@ def test_the_encircled_waist_of_a_gaussian_focus_is_its_1_over_e2_radius():
     assert V.encircled_waist(beam, fraction=1 - math.exp(-8)) == pytest.approx(2 * 1.55e-6 / (0.2 * math.pi), rel=1e-2)
 
 
+def test_the_encircled_waist_of_an_overfilled_lens_is_converged_at_low_na():
+    """#234: a near-uniform pupil (filling 10) has an Airy focus, whose 1 - e^-2 radius is at k NA w close
+    to the scalar 5.08 at every low NA. The expansion at Nmax 100 holds only part of the beam's 1 W (the
+    Airy tail reaches higher orders), so P(infinity) is the beam's power before truncation, not the
+    truncated sum, which put the level inside the first dark ring (3.18 at NA 0.15)."""
+    import math
+
+    from levtrap.beams import single_beam
+    lam = 1.064e-6
+    kw = {}
+    for NA in (0.15, 0.5):
+        beam = single_beam({"wavelength": lam, "mode": {"type": "lg", "indices": [0, 0]}, "polarisation": "x",
+                            "focus": {"kind": "lens", "NA": NA, "filling": 10}}, 1.0)
+        assert beam.power < 0.99  # the truncated expansion holds less than the 1 W
+        kw[NA] = 2 * math.pi / lam * NA * V.encircled_waist(beam)
+    assert kw[0.15] == pytest.approx(5.08, rel=0.01)
+    assert kw[0.15] == pytest.approx(kw[0.5], rel=2e-3)
+
+
 # --- the cavity block's numbers and its shift of the equilibrium (#150) ---------------------------
 
 def test_the_cavity_block_numbers_are_read():
