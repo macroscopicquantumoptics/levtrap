@@ -13,10 +13,11 @@ import { Inspector } from "./Inspector.tsx";
 import { canonical, partsOf, type PartId } from "./model.ts";
 import { PartsRow } from "./PartsRow.tsx";
 import { EnvironmentButton } from "./EnvironmentButton.tsx";
+import { Checks } from "./Checks.tsx";
 import type { LabelOffset, LabelOffsets } from "./scene/labelDrag.ts";
 import { PresetPicker } from "./PresetPicker.tsx";
 import type { ViewChoice } from "./scene/space.ts";
-import { DEFAULT_PRESET, presetById, presetForSetup } from "./presets.ts";
+import { DEFAULT_PRESET, presetBadge, presetById, presetForSetup } from "./presets.ts";
 import { Scene } from "./Scene.tsx";
 import { restorePin, restoreSetup, savedNote, savePin, saveSetup, type Pin, type Restored, type SavedResult } from "./autosave.ts";
 import { fileActions, type Notice } from "./files/actions.ts";
@@ -183,6 +184,8 @@ function ScreenBody({ engine }: ScreenProps) {
   const [asked, setAsked] = useState<QuestionId | null>(params.ask);
   // the lessons, open or not (#142)
   const [learning, setLearning] = useState(params.lesson !== null);
+  // "How levtrap is checked" (#224)
+  const [checking, setChecking] = useState(false);
   // the last pattern the Radiation tab computed, with the setup it belongs to: the results export carries it (#75)
   const [radiation, setRadiation] = useState<{ key: string; pattern: Pattern } | null>(null);
   const keepPattern = useCallback((of: Setup, pattern: Pattern) => {
@@ -245,6 +248,9 @@ function ScreenBody({ engine }: ScreenProps) {
   const edit = (next: Setup, pick?: PartId | null) => dispatch({ type: "edit", setup: next, select: pick });
   const named = presetForSetup(setup);
   const name = named ? named.name : `${state.preset.name} · edited`;
+  // an unedited preset whose trap type is compared with a paper (or with OTT) says so in the strip; the rest say nothing (#224)
+  const badge = named ? presetBadge(named) : null;
+  const checkTag = badge && badge.tone !== "pending" ? { tone: badge.tone, title: badge.title } : null;
 
   // compare with a pinned setup (#120): its result is kept with it, or computed on its own channel
   const [pin, setPin] = useState<Pin | null>(params.pin);
@@ -407,6 +413,7 @@ function ScreenBody({ engine }: ScreenProps) {
           onMyTrap={() => setMyTrap(true)}
           onSearch={() => setSearching(true)}
           onLearn={() => setLearning(true)}
+          onChecks={() => setChecking(true)}
         />
         {!narrow && (
           <div className={styles.corner}>
@@ -496,6 +503,8 @@ function ScreenBody({ engine }: ScreenProps) {
           onUnpin={() => setPin(null)}
           saved={savedTitle}
           sweepAsk={sweepAsk}
+          check={checkTag}
+          onCheck={() => setChecking(true)}
         />
       </div>
 
@@ -506,6 +515,14 @@ function ScreenBody({ engine }: ScreenProps) {
           <PartsRow parts={parts} selected={selected} onSelect={select} />
         </div>
       )}
+
+      <Checks
+        open={checking}
+        onClose={() => setChecking(false)}
+        onOpenPreset={(preset) => {
+          dispatch({ type: "load", preset, keep: false });
+        }}
+      />
 
       <PresetPicker
         open={picker}

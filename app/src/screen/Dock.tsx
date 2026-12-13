@@ -93,10 +93,14 @@ export interface DockProps {
   name?: string;
   /** Find the limit asked Sweep to start at this input (#200) */
   sweepAsk?: { param: string; tick: number } | null;
+  /** the unedited preset is checked against a paper, or differs from one: the strip's tag and its hover text (#224) */
+  check?: { tone: "checked" | "differs"; title: string } | null;
+  /** the tag was pressed */
+  onCheck?(): void;
 }
 
 /** The bottom of the screen: the results strip, always visible, and the plots drawer under it. */
-export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null }: DockProps) {
+export function Dock({ setup, answer, pending, status, source, tab, onTab, expanded, onToggle, onSelect, engine, recorded, onEdit, onPattern, pinned, onPin, onUnpin, saved, name, sweepAsk = null, check = null, onCheck }: DockProps) {
   // tabs that cannot compute for this setup are not offered (#221, was greyed with the reason in a tooltip, #81)
   const unavailable = unavailableTabs(setup);
   const shown = visibleTabs(unavailable, tab);
@@ -117,6 +121,8 @@ export function Dock({ setup, answer, pending, status, source, tab, onTab, expan
         onUnpin={onUnpin}
         saved={saved}
         compact={tab !== null}
+        check={check}
+        onCheck={onCheck}
       />
       <div className={styles.bar}>
         {/* on a phone the tabs scroll: the edge with more tabs past it fades, with an arrow (#103) */}

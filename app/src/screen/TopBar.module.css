@@ -355,3 +355,10 @@
     white-space: nowrap;
   }
 }
+
+/* the narrowest phones (320 px): no room for one more button; the Checked / Differs tag in the results strip opens the same panel (#224) */
+@media (max-width: 340px) {
+  .checksButton {
+    display: none;
+  }
+}

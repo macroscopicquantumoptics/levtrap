@@ -59,13 +59,15 @@ export interface TopBarProps {
   onSearch?(): void;
   /** open the lessons: predict, then reveal (#142) */
   onLearn?(): void;
+  /** open "How levtrap is checked" (#224) */
+  onChecks?(): void;
   /** the camera's view; Fit and Show's Along and Side appear only while the scene is drawn in 3D and there is room (#204) */
   view?: ViewChoice;
   onView?(view: ViewChoice): void;
 }
 
 /** The bar along the top (#219): file menu, name, undo · redo; a centred search; Show, Fit, Tutorials, Help and theme. Along and Side are in Show. */
-export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, view, onView }: TopBarProps) {
+export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, onPresets, onTour, status, files, onMyTrap, onSearch, onLearn, onChecks, view, onView }: TopBarProps) {
   const picker = useRef<HTMLInputElement>(null);
   const theme = useSyncExternalStore(subscribeTheme, currentTheme, () => "light" as const);
   const mod = useModifierKey();
@@ -333,6 +335,12 @@ export function TopBar({ name, canUndo, canRedo, onUndo, onRedo, show, onShow, o
             onClick={() => onView({ name: "fit", tick: view.tick + 1 })}
           >
             Fit
+          </button>
+        )}
+        {onChecks && (
+          <button type="button" className={`${ui.button} ${styles.checksButton}`} aria-label="Checks" title="How levtrap is checked: the papers it is compared with" data-testid="checks-button" onClick={onChecks}>
+            <Icon name="check" />
+            <span className={styles.showText}>Checks</span>
           </button>
         )}
         <span className={styles.rule} aria-hidden="true" />

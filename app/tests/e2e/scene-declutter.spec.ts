@@ -44,8 +44,11 @@ test("with the labels off, clicking the drawing selects the particle, the lens, 
   await open(page, "preset=tweezer", "desktop", "light", false);
   await settled(page);
   for (const id of ["particle", "lens:0", "field:0"]) {
-    await clickInScene(page, id);
-    await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", id);
+    // the camera may still be settling: click where the part is now, until it takes
+    await expect(async () => {
+      await clickInScene(page, id);
+      await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", id, { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("inspector")).toHaveCount(0);
   }
