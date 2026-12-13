@@ -173,11 +173,8 @@ const seen = (page: Page) => page.evaluate(() => (window as unknown as { seen: {
 
 test("the busy note counts the download in megabytes (#221: the engine line is gone)", async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto("./?preset=tweezer");
-  await sceneDrawn(page);
-  // an edit needs the engine, which is still loading
-  await selectPart(page, "field:0");
-  await setField(page, "beam0-power", "100 mW");
+  // recorded=0: the preset's numbers must come from the engine, which is still loading: the busy note shows from the start
+  await page.goto("./?preset=tweezer&recorded=0");
   const busy = page.getByTestId("busy");
   // the held package: the total holds every package
   const all = megabytes(WASM + STDLIB + PACKAGES.reduce((s, n) => s + packageSize(n), 0));

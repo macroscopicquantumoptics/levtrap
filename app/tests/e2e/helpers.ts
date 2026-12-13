@@ -22,7 +22,7 @@ export type Scheme = "light" | "dark";
  * the desktop one; `test.use({ viewport })` for another): resizing a page
  * just before a screenshot races with the browser's compositor.
  */
-export async function open(page: Page, query: string, view: View = "desktop", scheme: Scheme = "light") {
+export async function open(page: Page, query: string, view: View = "desktop", scheme: Scheme = "light", labels = true) {
   const size = VIEWS[view];
   const now = page.viewportSize();
   if (!now || now.width !== size.width || now.height !== size.height) await page.setViewportSize(size);
@@ -30,6 +30,19 @@ export async function open(page: Page, query: string, view: View = "desktop", sc
   await page.goto(local(query));
   await expect(page.getByTestId("screen")).toBeVisible();
   await sceneDrawn(page);
+  // the labels are off until Show → Labels (#222); most tests find a part by its label, so they are turned on here
+  if (labels) await showLabels(page, true);
+}
+
+/** Show → Labels, on a screen wide enough to draw them. */
+export async function showLabels(page: Page, on: boolean) {
+  if ((page.viewportSize()?.width ?? 0) <= 720) return;
+  // the start window is over the screen: its menus wait
+  if (await page.getByTestId("presets").isVisible()) return;
+  await page.getByTestId("show-menu").click();
+  const item = page.getByTestId("show-labels");
+  if ((await item.getAttribute("aria-checked")) !== String(on)) await item.click();
+  await page.keyboard.press("Escape");
 }
 
 /** Wait for the scene: the 3D one has loaded and drawn (or the flat one stands in for good). */
@@ -58,17 +71,21 @@ export const drawnPart = (page: Page, id: string) => page.getByTestId("scene-anc
  * screen, its chip under the results on a narrow one.
  */
 export async function selectPart(page: Page, id: string) {
+  // a part other than the environment is selected by its label: on a wide screen, once Show → Labels is on (#222)
+  if (id !== "environment" && !(await page.getByTestId("scene").locator("button[data-part]").count())) await showLabels(page, true);
   const label = page.getByTestId("scene").locator(`button[data-part="${id}"]`);
   const chip = page.getByTestId("parts").locator(`button[data-part="${id}"]`);
+  // the environment is not drawn: on a wide screen its button beside Add field
+  const env = page.getByTestId("environment-button").and(page.locator(`[data-part="${id}"]`));
   // the scene's labels come a moment after the scene is drawn: wait for either, not just a count
-  await expect(label.or(chip).first()).toBeVisible();
-  await (label.or(chip).first()).click();
+  await expect(label.or(chip).or(env).first()).toBeVisible();
+  await (label.or(chip).or(env).first()).click();
   await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", id);
 }
 
 /** The label of a part: in the drawing on a wide screen, the chip under the results on a narrow one. */
 export function partButton(page: Page, id: string) {
-  return page.locator(`[data-testid="scene"] button[data-part="${id}"], [data-testid="parts"] button[data-part="${id}"]`).first();
+  return page.locator(`[data-testid="scene"] button[data-part="${id}"], [data-testid="parts"] button[data-part="${id}"], [data-testid="environment-button"][data-part="${id}"]`).first();
 }
 
 /** Screenshots go to the (untracked) test output; `npm run shots` copies them to design/ for review. */

@@ -36,7 +36,7 @@ import {
 } from "./model.ts";
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
-import { DERIVED_DIGITS, NumberField, SelectField } from "./ui/fields.tsx";
+import { DERIVED_DIGITS, NumberField, SelectField, WhyTip } from "./ui/fields.tsx";
 import { Icon, type IconName } from "./ui/Icon.tsx";
 import { InfoTip } from "./ui/InfoTip.tsx";
 import ui from "./ui/ui.module.css";
@@ -91,9 +91,9 @@ export function Inspector({ setup, part, result, notice, onEdit, onClose, engine
         <span className={styles.kindIcon} data-kind={part.kind}>
           <Icon name={part.kind} />
         </span>
-        <div className={styles.titles}>
+        <div className={`${styles.titles} ${ui.reveal}`}>
           <h2 className={styles.title}>{part.name}</h2>
-          <p className={styles.kind}>{KIND_NOTE[part.kind]}</p>
+          <p className={`${styles.kind} ${ui.revealedFloat}`}>{KIND_NOTE[part.kind]}</p>
         </div>
         <button type="button" className={ui.iconButton} aria-label="Close settings" onClick={onClose}>
           <Icon name="close" />
@@ -323,20 +323,23 @@ function ParticleViews({ show, onShow, movable, onTab }: { show: ShowOptions; on
       <h3 className={styles.viewsTitle}>Show in the scene</h3>
       <div className={styles.toggles}>
         {items.map((it) => (
-          <button
-            key={it.key}
-            type="button"
-            role="switch"
-            className={ui.toggle}
-            aria-checked={show[it.key]}
-            title={it.note}
-            disabled={it.disabled}
-            onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
-            data-testid={`particle-show-${it.key}`}
-          >
-            <Icon name={it.icon} />
-            {it.title}
-          </button>
+          <span key={it.key} className={styles.toggleCell}>
+            <button
+              type="button"
+              role="switch"
+              className={ui.toggle}
+              aria-checked={show[it.key]}
+              title={it.note}
+              disabled={it.disabled}
+              onClick={() => onShow({ ...show, [it.key]: !show[it.key] })}
+              data-testid={`particle-show-${it.key}`}
+            >
+              <Icon name={it.icon} />
+              {it.title}
+            </button>
+            {/* a switch that is off for a reason says it, by tap too (#223) */}
+            {it.disabled && <WhyTip id={`particle-${it.key}`}>{it.note}</WhyTip>}
+          </span>
         ))}
       </div>
       {onTab && (
@@ -405,7 +408,7 @@ function EnvironmentEditor({ setup, prefix, onEdit }: EditorProps) {
           value={medium}
           options={MEDIA.map((m) => ({ ...m, disabled: m.value !== "gas" && noLiquid }))}
           onChange={(m) => edit(mediumPatch(m, env))}
-          note={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
+          why={noLiquid ? "A liquid is computed for ideal lenses alone, without a Paul trap or a cavity." : undefined}
         />
         <NumberField id={`${prefix}-pressure`} label="Pressure" value={env.pressure} quantity="pressure" unit="mbar" check={notNegative} onCommit={(v) => edit({ pressure: v })} />
         <SelectField
@@ -624,7 +627,7 @@ function DarkenFocus({ setup, dark, prefix, onEdit, nameOf }: EditorProps & { da
   const already = Math.abs(dark.now - dark.split) < 5e-4;
   const cancels = dark.residual < 0.01;
   return (
-    <div className={styles.darken}>
+    <div className={`${styles.darken} ${ui.reveal}`}>
       <button
         type="button"
         className={ui.button}
@@ -635,7 +638,7 @@ function DarkenFocus({ setup, dark, prefix, onEdit, nameOf }: EditorProps & { da
       >
         Darken the focus
       </button>
-      <p className={styles.aside} data-testid={`${prefix}-darken-note`}>
+      <p className={`${styles.aside} ${ui.revealed}`} data-testid={`${prefix}-darken-note`}>
         {already
           ? cancels
             ? `The focus is dark: ${share}.`
@@ -815,7 +818,7 @@ function LensEditor({ setup, beam, index, prefix, onEdit, result, engine, record
           onCommit={(v) => edit({ kind: "lens", angle_deg: v, ...mapped })}
         />
       </Advanced>
-      <p className={styles.aside}>Drawn with its true cone angle. Its distance from the focus is not to scale.</p>
+      <p className={`${styles.aside} ${styles.panelAside} ${ui.revealed}`}>Drawn with its true cone angle. Its distance from the focus is not to scale.</p>
     </>
   );
 }
@@ -902,6 +905,7 @@ function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engi
       >
         {comparing ? "Hide the comparison" : "Compare with the aligned lens"}
       </button>
+      {(!off || !engine) && <WhyTip id={`${prefix}-compare`}>{off ? "The engine is not running, so the aligned lens cannot be solved." : "The lens is aligned: nothing to compare."}</WhyTip>}
       {comparing && off && (
         <dl className={styles.readout} data-testid={`${prefix}-comparison`} data-pending={aligned.pending || undefined}>
           {comparison ? (
@@ -936,7 +940,7 @@ function AsphereEditor({ setup, beam, focus, index, prefix, onEdit, result, engi
           )}
         </dl>
       )}
-      <p className={styles.aside}>Drawn at its true size and distance, with its tilt and decentre.</p>
+      <p className={`${styles.aside} ${styles.panelAside} ${ui.revealed}`}>Drawn at its true size and distance, with its tilt and decentre.</p>
     </>
   );
 }
@@ -1005,7 +1009,7 @@ function MirrorEditor({ setup, beam, focus, index, prefix, onEdit, result }: Edi
           {deg(aRim)}
         </dd>
       </dl>
-      <p className={styles.aside}>Drawn at its true size, around the focus. Geometric optics on the mirror: no diffraction at its rim or hole.</p>
+      <p className={`${styles.aside} ${styles.panelAside} ${ui.revealed}`}>Drawn at its true size, around the focus. Geometric optics on the mirror: no diffraction at its rim or hole.</p>
     </>
   );
 }
