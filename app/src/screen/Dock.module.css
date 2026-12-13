@@ -49,7 +49,9 @@
 }
 
 .tabs {
-  padding: 5px 0;
+  /* 2 px at the end: the row's width can be a fraction of a pixel and a scroll stops on whole ones, so
+     scrolled to the end the last tab would still lose a sliver under the edge */
+  padding: 5px 2px 5px 0;
 }
 
 /* text tabs (#221): each a bordered button; the ones that cannot compute are not here at all */

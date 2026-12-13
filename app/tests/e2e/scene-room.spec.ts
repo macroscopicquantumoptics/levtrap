@@ -3,7 +3,7 @@
  * keeps a minimum height, and its labels and controls stay clear of the top bar.
  */
 import { expect, test } from "@playwright/test";
-import { inStripMenu, local, sceneDrawn, settled, shot } from "./helpers";
+import { inStripMenu, local, sceneDrawn, settled, showLabels, shot } from "./helpers";
 
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -17,6 +17,8 @@ for (const [width, height] of [
     await page.goto(local("preset=tweezer"));
     await sceneDrawn(page);
     await settled(page);
+    // the labels are off until Show → Labels (#222): on, they are what must stay clear of the top bar
+    await showLabels(page, true);
     await page.getByTestId("tab-sweep").click();
     await inStripMenu(page, "more");
     await expect(page.getByTestId("more-numbers")).toBeVisible();
