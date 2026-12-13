@@ -1,10 +1,12 @@
 """A particle's index as a table of rows [wavelength, n, k]: measured, or from refractiveindex.info."""
 
 import copy
+from pathlib import Path
 
 import pytest
 
-from levtrap.materials import get_material
+from levtrap import _nk_tables as NK
+from levtrap.materials import MATERIALS, get_material
 from levtrap.setup import DEFAULT_SETUP, NK_MAX_ROWS, SetupError, nk_at, parse
 from levtrap.solve import solve
 
@@ -74,3 +76,30 @@ def test_the_table_overrides_the_materials_index_but_not_its_density():
 def test_a_beam_outside_the_table_is_a_setup_error():
     with pytest.raises(SetupError, match="particle.nk: has no index at 1064 nm"):
         solve(tweezer(nk=[[1550e-9, 1.44, 0.0]], density=2200))
+
+
+# --- #171: silicon from refractiveindex.info is levtrap's silicon ------------------------------------------
+
+GREEN_2008 = Path(__file__).parent / "data" / "refractiveindex" / "main" / "Si" / "nk" / "Green-2008.yml"
+
+
+def green_rows() -> list:
+    """main/Si/nk/Green-2008.yml as a particle's nk table (the page, copied verbatim, CC0)."""
+    text = GREEN_2008.read_text()
+    assert "type: tabulated nk" in text
+    # its one data block: the lines of three numbers, wavelength in um, n, k (no YAML parser needed)
+    lines = [line.split() for line in text.splitlines()]
+    return [[float(w) * 1e-6, float(n), float(k)] for w, n, k in (x for x in lines if len(x) == 3 and x[0][0].isdigit())]
+
+
+def test_silicon_from_the_database_is_the_silicon_preset():
+    """#171's acceptance: the page levtrap's silicon cites, read from the database as a table,
+    solves to the same particle and the same trap as the material "Si" (at 1064 nm, in its range)."""
+    rows = green_rows()
+    assert len(rows) == len(NK.SI_GREEN)
+    assert rows == [list(r) for r in MATERIALS["Si"].nk]  # the preset's table is this page, row for row
+    by_table = solve(tweezer(nk=rows, nk_source="refractiveindex.info main/Si/nk/Green-2008", density=2330.0))
+    by_material = solve(tweezer(material="Si"))
+    for key in ("n", "k", "density"):
+        assert by_table["particle"][key] == pytest.approx(by_material["particle"][key], rel=1e-12)
+    assert [m["frequency"] for m in by_table["modes"]] == pytest.approx([m["frequency"] for m in by_material["modes"]], rel=1e-9)

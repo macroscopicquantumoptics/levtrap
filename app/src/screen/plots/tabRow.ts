@@ -11,7 +11,7 @@ import type { TabId } from "../Dock.tsx";
 export const ROW_TABS: readonly TabId[] = ["forces", "potential", "sweep", "spread"];
 
 /** Every tab, the row's first, then the ones under More in their order. */
-export const ALL_TABS: readonly TabId[] = [...ROW_TABS, "design", "radiation", "heating", "spectrum", "wavefront", "stability"];
+export const ALL_TABS: readonly TabId[] = [...ROW_TABS, "design", "radiation", "heating", "temperature", "spectrum", "wavefront", "stability"];
 
 export function visibleTabs(unavailable: Partial<Record<TabId, string>>, open: TabId | null): { row: TabId[]; more: TabId[] } {
   const row = ALL_TABS.filter((id) => (ROW_TABS.includes(id) && !unavailable[id]) || id === open);

@@ -24,7 +24,8 @@ const theory = (data.theory ?? []).map((e) => ({
   cite: e.short ?? `${surname(e.citation.authors)}${e.citation.authors.includes(",") ? " et al." : ""}, ${e.citation.journal}`,
   compares: e.compares,
   tolerance: e.tolerance,
-  script: e.script,
+  // an entry checked by a test and by digitised curves names both (#147-#150); the first is the one linked
+  script: Array.isArray(e.script) ? e.script.join(" and ") : e.script,
   status: e.status,
   why: e.why,
 }));

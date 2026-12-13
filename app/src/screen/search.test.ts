@@ -42,10 +42,11 @@ test("every input it points at is a field the inspector draws", () => {
     }
 });
 
-test("liquid results are found as stiffness, not frequency", () => {
+test("liquid results are found as corner frequency or stiffness, not trap frequency", () => {
   const water = PRESETS.find((p) => p.id === "water-bead")!;
   const liquid = searchEntries(water.setup, RECORDED["water-bead"]!);
-  assert.match(search(liquid, "stiffness")[0].id, /^output:stiffness-/);
+  assert.match(search(liquid, "corner frequency")[0].id, /^output:corner-/);
+  assert.match(search(liquid, "stiffness")[0].id, /^output:corner-/);
   assert.ok(!liquid.some((e) => e.id.startsWith("output:freq-")));
 });
 

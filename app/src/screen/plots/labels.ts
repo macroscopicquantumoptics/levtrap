@@ -210,7 +210,8 @@ export function topLabels(
     const w = textWidth(text, 11);
     const anchor: "start" | "end" = x + 4 + w > right && x - 4 - w >= left ? "end" : "start";
     const span: [number, number] = anchor === "start" ? [x + 4, x + 4 + w] : [x - 4 - w, x - 4];
-    return { x: anchor === "start" ? x + 4 : x - 4, row: take(span), anchor, span };
+    // a marker with no label (a line alone) takes no room in the rows
+    return { x: anchor === "start" ? x + 4 : x - 4, row: text ? take(span) : 0, anchor, span };
   });
   return { bands: placedBands, markers: placedMarkers };
 }

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import type { Result } from "../../engine/types.ts";
 import { PRESETS } from "../presets.ts";
 import { RECORDED } from "../recorded.ts";
-import { spreadInputs, spreadTable, spreadWords, type SpreadInput } from "./spread.ts";
+import { spreadInputs, spreadRange, spreadTable, spreadWords, type SpreadInput } from "./spread.ts";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const python = process.env.PYTHON ?? "python3";
@@ -92,7 +92,11 @@ test("the table is levtrap.spread's from the same results", () => {
   assert.equal(ours.outputs.f_x.by[0].input, "radius");
   assert.deepEqual(ours.flips.map((f) => f.sentence), ["With a 5 % smaller sphere the particle is not held.", "With a 5 % larger sphere the particle is not held."]);
   const khz = (v: number) => `${Math.round(v / 1e3)} kHz`;
-  assert.match(spreadWords(ours, "f_x", khz)!, /^\d+ kHz–\d+ kHz from radius and /);
+  assert.match(spreadWords(ours, "f_x", khz)!, /^\d+–\d+ kHz from radius and /);
+  // the unit once when both ends share it, both units when they differ (#215)
+  assert.match(spreadRange(ours, "f_x", khz)!.range, /^\d+–\d+ kHz$/);
+  const mid = (ours.outputs.f_x.low + ours.outputs.f_x.high) / 2;
+  assert.match(spreadRange(ours, "f_x", (v) => (v < mid ? `${Math.round(v)} Hz` : khz(v)))!.range, /^\d+ Hz–\d+ kHz$/);
 });
 
 test("a partial table: the inputs solved so far", () => {

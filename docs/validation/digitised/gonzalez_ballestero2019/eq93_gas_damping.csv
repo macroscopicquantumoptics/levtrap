@@ -1,0 +1,5 @@
+# Eq. (93) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1 (p. 12): gamma = 2pi x (1.1 P_mbar) kHz, the gas's viscous damping (the Beresnev 0.619 free-molecular formula Eq. 87)
+# x = gas pressure in mbar, y = gamma/2pi in kHz (1.1 kHz/mbar x 0.01 mbar)
+# typed from the paper's text by a Claude Code session, 2026-12-09 (no digitiser: printed numbers)
+pressure_mbar,gamma_over_2pi_kHz
+0.01,0.011

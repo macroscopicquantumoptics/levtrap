@@ -120,7 +120,9 @@ class Material:
         for wl, n in self.table.items():
             if abs(wavelength - wl) <= rtol * wl:
                 return complex(n), True
-        if self.nk and self.nk[0][0] <= wavelength <= self.nk[-1][0]:
+        # the table's ends with nk_at's slack: its last row 1.4500e+00 um is 1.4499999999999999e-06 m, and a beam
+        # typed at 1450 nm (1.45e-06) is at that row, not past it
+        if self.nk and self.nk[0][0] * (1 - 1e-9) <= wavelength <= self.nk[-1][0] * (1 + 1e-9):
             w = np.array([r[0] for r in self.nk])
             n = float(np.interp(wavelength, w, [r[1] for r in self.nk]))
             k = float(np.interp(wavelength, w, [r[2] for r in self.nk]))

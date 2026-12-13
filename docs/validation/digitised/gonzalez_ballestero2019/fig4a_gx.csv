@@ -1,0 +1,15 @@
+# Fig. 4(a) (p. 11) of Gonzalez-Ballestero et al., PRA 100, 013805 (2019), arXiv:1902.01282v1: |g'_x|/2pi against the place phi on the cavity standing wave
+# Table I parameters, R = 50 nm, delta' = 2pi x 400 kHz, Theta = 10 deg; x = phi/pi, y = |g'|/2pi in kHz
+# tool: PyMuPDF 2.2 (vector paths of the arXiv source figure, Bezier segments evaluated at 200 points each)
+# calibration: x ticks phi = 0 at 74.109 pt and pi at 505.352 pt (also pi/4, pi/2, 3pi/4 at 181.9, 289.7, 397.5); y ticks 0 kHz at 206.83 pt and 50 kHz at 56.0 pt (10 kHz every 30.16 pt)
+# read by a Claude Code session, 2026-12-09
+phi_over_pi,g_over_2pi_kHz
+0.1,1.70446
+0.2,3.24689
+0.3,4.47982
+0.4,5.27474
+0.5,5.54939
+0.6,5.27477
+0.7,4.4799
+0.8,3.24699
+0.9,1.70462

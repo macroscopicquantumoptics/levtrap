@@ -322,3 +322,20 @@ def test_gas_damping_is_jain_2016_eq_7_in_ultrahigh_vacuum():
     v_rms = math.sqrt(3 * KB * T / g["mass"])
     eq7 = 15.8 * R**2 * P / (mass * v_rms)
     assert rates.gas_damping(P, R, mass, g["viscosity"], g["mass"], T) == pytest.approx(eq7, rel=0.03)
+
+
+def test_hydrogen_damping_is_dania_2024_supplement_eq_i7():
+    """Dania et al., PRL 132, 133602 (2024), Supplemental Material App. I, Eq. I7: in an
+    ultrahigh vacuum of H2 at 300 K, a sphere of mass 4.3e-17 kg and radius 2^(1/3) x 150 nm
+    damps at gamma / 2 pi = a P with a = 107(10) Hz/mbar, for accommodation f = 0.9.
+    levtrap's drag is fully diffuse (f = 1): Eq. I7's factor (8 + pi f) gives 3 % more."""
+    T, m, r = 300.0, 4.3e-17, 2 ** (1 / 3) * 150e-9
+    g = rates.gas_properties("H2", T)
+    v = math.sqrt(8 * KB * T / (math.pi * g["mass"]))
+    P_mbar = 1e-9
+    P = P_mbar * 100  # Pa
+    gamma = rates.gas_damping(P, r, m, g["viscosity"], g["mass"], T)
+    eq_i7 = 4e2 / 3 * (8 + math.pi) * r**2 * P_mbar / (m * v)
+    assert gamma == pytest.approx(eq_i7, rel=1e-3)
+    a = gamma / (2 * math.pi) / P_mbar  # Hz/mbar
+    assert a * (8 + 0.9 * math.pi) / (8 + math.pi) == pytest.approx(107, abs=10)

@@ -461,3 +461,8 @@ test("a value the engine refused is a gap, not an edge of stability (#199)", () 
   assert.deepEqual(stabilityEdges([0, 1, 2, 3], [true, null, false, false]), []);
   assert.deepEqual(stabilityEdges([0, 1, 2, 3], [true, true, null, true]), []);
 });
+
+test("every sweep output has its own id: the menu and OUTPUTS.find need one per output", () => {
+  const ids = OUTPUTS.map((o) => o.id);
+  assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), []);
+});

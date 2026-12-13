@@ -1,0 +1,15 @@
+# Fig. 3(c), recoil heating rate Gamma_z/(2 pi) [kHz] against R [nm], SiO2 (red dashed), bright trap
+# PyMuPDF 2.2 (MuPDF 1.28.6) Page.get_drawings() on the arXiv source file Figure3_final_compressed.pdf: each point is a vertex of the curve's vector path (the paper's own R grid), no interpolation
+# calibration: R from the bottom-axis ticks 150, 200, ..., 450 nm (residual 0.001 pt); log10 y from the labelled left-axis ticks 10^5, 10^4, 10^3, 10^2, 10^1 kHz (residual < 0.001 pt, 26.757 pt per decade); right-hand ticks agree
+# points: the path vertex nearest each target R (every 25 nm for SiO2; every 1 nm for Si, then at least 5 nm apart in the bright bands and 2 nm in the dark ones) (within 1 nm), kept only where |ln(y_j / y_i)| / |R_j - R_i| < 0.02 per nm for every vertex j within 2 nm (smooth on both sides: no steep flank, no tip of a narrow peak or dip) and inside the frame
+# read by a Claude Code session, 2026-12-09
+R_nm,Gamma_z_over_2pi_kHz
+199.80,12.061
+225.00,15.426
+250.20,18.403
+274.80,20.406
+300.00,21.012
+325.20,19.862
+349.80,17.325
+375.00,14.698
+400.20,15.82

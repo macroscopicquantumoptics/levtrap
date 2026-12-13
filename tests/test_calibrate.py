@@ -50,7 +50,7 @@ def test_the_tweezer_over_a_real_objective(tweezer_range):
     spherical aberration) gives lower frequencies, by 15-55 % here; the ratios, which the power does not set,
     move by a few per cent only."""
     r = tweezer_range
-    assert len(r["corners"]) == 4 and all(c["stable"] for c in r["corners"])
+    assert len(r["corners"]) == 9 and all(c["stable"] for c in r["corners"])
     for axis in "xyz":
         low, high = r["range"][axis]
         assert low < high < r["ideal"][axis]
@@ -58,5 +58,6 @@ def test_the_tweezer_over_a_real_objective(tweezer_range):
     for ratio in ("y/x", "z/x", "z/y"):
         low, high = r["range"][ratio]
         assert 0 < (high - low) / low < 0.1
-    # the corners are the four objectives
-    assert {(c["filling"], c["spherical"]) for c in r["corners"]} == {(0.7, 0.0), (0.7, 0.1), (1.0, 0.0), (1.0, 0.1)}
+    # the objectives are a 3 x 3 grid: filling 0.7, 0.85, 1.0 by 0, 0.05, 0.1 waves rms
+    assert {(c["filling"], c["spherical"]) for c in r["corners"]} == {(f, a) for f in (0.7, 0.85, 1.0)
+                                                                      for a in (0.0, 0.05, 0.1)}

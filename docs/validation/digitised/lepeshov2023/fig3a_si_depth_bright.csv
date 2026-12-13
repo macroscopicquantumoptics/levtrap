@@ -1,0 +1,22 @@
+# Fig. 3(a), trap depth Delta U / k_B [K] against R [nm], Si (red solid), points in the bright bands (Delta phi = 0)
+# PyMuPDF 2.2 (MuPDF 1.28.6) Page.get_drawings() on the arXiv source file Figure3_final_compressed.pdf: each point is a vertex of the curve's vector path (the paper's own R grid), no interpolation
+# calibration: R from the bottom-axis ticks 150, 200, ..., 450 nm (least squares, residual 0.001 pt); log10 y from the labelled left-axis ticks 10^7, 10^6, 10^5, 10^4, 10^3 K (residual < 0.001 pt, 26.757 pt per decade). The right-hand ticks of panel (a) are spaced 33.84 pt per decade and match no label: ignored. Fig. S5(a), calibrated on its own axis, redraws the Si curve within 0.5-0.9 %
+# points: the path vertex nearest each target R (every 25 nm for SiO2; every 1 nm for Si, then at least 5 nm apart in the bright bands and 2 nm in the dark ones) (within 1 nm), kept only where |ln(y_j / y_i)| / |R_j - R_i| < 0.02 per nm for every vertex j within 2 nm (smooth on both sides: no steep flank, no tip of a narrow peak or dip) and inside the frame
+# dark (Delta phi = pi) for R in (195.6, 214.8), (283.5, 336.3), (433.8, 450) nm, bright (Delta phi = 0) elsewhere: from the shaded bands and the top-axis ticks of the panel; points kept 2 nm inside each band
+# read by a Claude Code session, 2026-12-09
+R_nm,depth_over_kB_K
+153.00,1.1552e+06
+159.00,1.2549e+06
+165.00,1.3323e+06
+171.00,1.3689e+06
+177.00,1.3506e+06
+229.20,4.8536e+06
+235.20,5.3103e+06
+241.20,5.6038e+06
+247.20,5.7306e+06
+253.20,5.6629e+06
+259.20,5.3553e+06
+351.60,1.5716e+06
+357.00,1.6985e+06
+363.60,1.8293e+06
+369.00,1.8899e+06
