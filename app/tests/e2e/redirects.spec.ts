@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { partButton, sceneDrawn, settled } from "./helpers";
+import { partButton, sceneDrawn, settled, showLabels } from "./helpers";
 import { LOCAL_API } from "./ports";
 
 const local = `?backend=local&api=${encodeURIComponent(LOCAL_API)}`;
@@ -15,6 +15,8 @@ test("the lens-tilt page opens the app on the tilted asphere", async ({ page }) 
   await page.goto(`lens.html${local}`);
   await expect(page.getByTestId("screen")).toBeVisible();
   await sceneDrawn(page);
+  // the scene's labels are off by default since #222: the lens's says which lens it is
+  await showLabels(page, true);
   await expect(partButton(page, "lens:0")).toContainText("354330-C · 5 mm beam · tilted 1°");
   // the query came along: the local engine answers
   await settled(page, 60_000);
