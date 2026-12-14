@@ -181,7 +181,8 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
               ? search.method === "scale"
                 ? "There is no trap now, and with light only a power scale cannot make one: every force scales alike. Change another input."
                 : "No trap was found in this search. Try other inputs to vary, or targets closer to the trap now."
-              : <Notation text="Type the trap you want and tick the inputs levtrap may change; Find searches for their values, about a second per trial in the browser. With fewer inputs than targets the best compromise is found: a tweezer's power scales every frequency, its NA the ratio along the beam to across it, and the polarisation fixes f_{x} : f_{y}. With light only, the power is not searched: f ∝ √P and depth ∝ P give it in one step." />}
+              : /* for a newcomer, in words (#218): what it does, what each input can change, no formulas */
+                "Type the trap you want, then tick the inputs levtrap may change. Find tries values for them, about a second a try in the browser, and keeps the closest. Each input moves the trap its own way: in a tweezer the power makes every direction stiffer or softer together, the lens's NA how stiff the trap is along the beam compared with across it, and the polarisation how the two directions across the beam compare. With fewer inputs ticked than targets, you get the closest compromise. If light alone holds the particle, the power needs no search: it is worked out in one step."}
         </Note>
       ) : (
         <div className={styles.tableWrap}>
@@ -220,8 +221,8 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
           </table>
           {search?.method !== "search" && !search?.running && (
             <p className={styles.designNote} data-testid="design-scale-note">
-              {search?.method === "scale" ? "The power was set in one step" : "The power was fitted for each trial, not searched"}: with light only, every force goes as the power, so each frequency goes as √P and
-              the depth as P.
+              {search?.method === "scale" ? "The power was set in one step" : "The power was worked out for each try, not searched"}: with light alone, every force grows with the power, so four
+              times the power doubles every frequency and makes the trap four times as deep.
             </p>
           )}
           {found.predicted && !search?.running && (
