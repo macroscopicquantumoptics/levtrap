@@ -29,6 +29,29 @@ export interface Paper {
   agrees: boolean | null;
   issue: number | null;
   status: string;
+  /** how an experimentalist would compare it (#281); null when not tested */
+  classification: "agrees" | "agrees after calibrating the unstated power" | "differs" | null;
+  /** "f_x": the frequency the unstated power was calibrated on, or null */
+  calibrated_on: string | null;
+  /** the misses in a phrase, with the issue, when it differs */
+  reason: string | null;
+  /** what the paper leaves out, when the power is calibrated */
+  unstated: string | null;
+  /** the power calibrated on one frequency, the others predicted (#281); null without a replication */
+  replication: Replicated[] | null;
+}
+
+/** One measured frequency of a replication (#281). */
+export interface Replicated {
+  quantity: string;
+  unit: string;
+  paper: number;
+  levtrap: number;
+  ratio: number;
+  tolerance: number;
+  /** the frequency the power was calibrated on */
+  calibrated: boolean;
+  agrees: boolean;
 }
 
 export interface Comparison {
@@ -85,6 +108,9 @@ export interface PaulRow {
 export interface Report {
   groups: CheckGroup[];
   references_intro: string;
+  /** how an experiment whose power is not stated is compared (#281) */
+  replication_intro: string;
+  differences_intro: string;
   /** one pattern across the tweezer experiments (#270), also in the Checks panel */
   axial_pattern: string;
   papers: Paper[];
@@ -98,6 +124,9 @@ export interface Report {
 }
 
 export const REPORT: Report = data as Report;
+
+/** The check groups the page lists with the theory papers that partly agree, after the exact checks (#281). */
+export const PARTLY_GROUPS = ["papers"];
 
 /** Like Python's `f"{v:.{digits}g}"`, as the README prints it; a dash for none. */
 export function g(v: number | null | undefined, digits = 3): string {
