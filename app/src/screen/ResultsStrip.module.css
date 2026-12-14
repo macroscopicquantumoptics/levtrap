@@ -856,6 +856,25 @@
     padding: 6px 4px 5px;
   }
 
+  /* the depth's row, with its word, keeps one line here whatever the font (#218): less room between
+     its parts, and the label never breaks "Trap depth" in two */
+  .cell[data-row] .number {
+    gap: 6px;
+  }
+
+  .cell[data-row] .label {
+    white-space: nowrap;
+  }
+
+  .scaleTag {
+    margin-left: 0;
+    padding: 0 5px;
+  }
+
+  .cell[data-row] .also {
+    margin-left: 2px;
+  }
+
   /* the explanation's sheet is 304 px wide here: a little less padding and smaller formulas,
      so the widest (the motion with the curl) fits without scrolling sideways (#109) */
   .explain {
