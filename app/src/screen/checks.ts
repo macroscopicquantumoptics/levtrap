@@ -4,7 +4,7 @@
  * levtrap disagrees with is shown, with the explanation: nothing is left out.
  */
 import { formatNumber, formatSI } from "../lib/format.ts";
-import { REPORT, type Comparison, type Paper } from "../validation/report.ts";
+import { REPORT, type Comparison, type Paper, type TheoryRow } from "../validation/report.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { REFERENCES } from "./references.ts";
 import { disagreementNote } from "./referenceTypes.ts";
@@ -94,8 +94,76 @@ export function checkedPapers(report = REPORT, presets: Preset[] = PRESETS): Che
   });
 }
 
-/** How many papers are compared, and how many agree or differ. */
-export function checksSummary(papers: CheckedPaper[] = checkedPapers()): { papers: number; agree: number; differ: number } {
+/** A theory or simulation paper levtrap is compared with (#265), from report.json's `theory` rows. */
+export interface TheoryPaper {
+  id: string;
+  citation: string;
+  /** the first link the report gives (Maia Neto and Mazolli give two), or null */
+  url: string | null;
+  /** what is compared, in a few words */
+  compares: string;
+  status: "agrees" | "partly agrees" | "differs" | "not read";
+  /** where levtrap misses, in one line; null when everything agrees */
+  misses: string | null;
+  /** the row on the validation page */
+  anchor: string;
+}
+
+/**
+ * What each theory check compares and where it misses, in a line each: the report's own text is a paragraph
+ * (the validation page has it). A row the report adds without a line here fails checks.test.ts.
+ */
+export const THEORY_LINES: Record<string, { compares: string; misses: string | null }> = {
+  mie_published: { compares: "Mie efficiencies and amplitudes against the published test cases (MIEV0, BHMIE)", misses: null },
+  analytic_limits: { compares: "the dipole stiffness, the Mathieu stability edges and gas damping in their limits", misses: null },
+  maia_neto_mazolli: {
+    compares: "the axial force and stiffness of a polystyrene sphere in water, at a filled objective",
+    misses: "Maia Neto and Nussenzveig agree throughout; Mazolli et al. 2003 is not read yet (not on arXiv).",
+  },
+  lepeshov2023: {
+    compares: "the dark and bright traps of a silicon sphere: radii, frequencies, depths, recoil and detection",
+    misses: "The radii and silica's detection agree; most of Fig. 3's frequencies, depths and recoil rates differ, a figure not on one footing.",
+  },
+  maurer2022: {
+    compares: "recoil localization and detection efficiency against the radius and the lens's NA",
+    misses: "47 of 60 printed efficiencies agree; the misses sit at the steep Fabry–Perot extrema and in Fig. 2(b), whose waist breaks the paper's own definition.",
+  },
+  gonzalez_ballestero2019: {
+    compares: "gas damping, recoil and the cavity couplings of a 50 nm sphere in a tweezer and a cavity",
+    misses: "Damping and recoil agree; the curves differ because levtrap cannot set up the paper's paraxial elliptical beam.",
+  },
+};
+
+/** The theory and simulation papers, in the report's order. */
+export function theoryPapers(report = REPORT): TheoryPaper[] {
+  return report.theory.map((t: TheoryRow) => {
+    const line = THEORY_LINES[t.id];
+    if (!line) throw new Error(`checks.ts: no line for the theory check ${t.id}`);
+    const status = t.status === "disagrees" ? "differs" : (t.status as TheoryPaper["status"]);
+    return {
+      id: t.id,
+      citation: t.paper,
+      url: t.url ? t.url.split(";")[0].trim() : null,
+      compares: line.compares,
+      status,
+      misses: status === "agrees" ? null : line.misses,
+      anchor: `theory-${t.id}`,
+    };
+  });
+}
+
+/** How many papers are compared, and how many agree or differ; and the theory papers, how many agree or partly. */
+export function checksSummary(
+  papers: CheckedPaper[] = checkedPapers(),
+  theory: TheoryPaper[] = theoryPapers(),
+): { papers: number; agree: number; differ: number; theory: number; theoryAgree: number; theoryPartly: number } {
   const agree = papers.filter((p) => p.agrees).length;
-  return { papers: papers.length, agree, differ: papers.length - agree };
+  return {
+    papers: papers.length,
+    agree,
+    differ: papers.length - agree,
+    theory: theory.length,
+    theoryAgree: theory.filter((t) => t.status === "agrees").length,
+    theoryPartly: theory.filter((t) => t.status === "partly agrees").length,
+  };
 }

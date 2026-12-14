@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { REPORT } from "../validation/report.ts";
-import { checkedPapers, checksSummary, formatCompared, quantityLabel } from "./checks.ts";
+import { checkedPapers, checksSummary, formatCompared, quantityLabel, THEORY_LINES, theoryPapers } from "./checks.ts";
 import { presetBadge, PRESETS } from "./presets.ts";
 
 const papers = checkedPapers();
@@ -65,4 +65,43 @@ test("every quantity has a readable label", () => {
   }
   assert.equal(quantityLabel("frequency.z/frequency.x"), "f_z / f_x");
   assert.equal(quantityLabel("depth.kT"), "Trap depth");
+});
+
+test("the theory section lists report.json's theory rows, in order, with their status and link (#265)", () => {
+  const theory = theoryPapers();
+  assert.deepEqual(
+    theory.map((t) => t.id),
+    REPORT.theory.map((t) => t.id),
+  );
+  for (const [i, t] of theory.entries()) {
+    const row = REPORT.theory[i];
+    assert.equal(t.citation, row.paper);
+    assert.equal(t.status, row.status === "disagrees" ? "differs" : row.status, t.id);
+    // the first link the report gives; a bare DOI is never a link
+    if (row.url) assert.ok(t.url && row.url.startsWith(t.url) && /^https:\/\//.test(t.url), t.id);
+    else assert.equal(t.url, null);
+    assert.equal(t.anchor, `theory-${t.id}`);
+    // a short line on what is compared; a line on the misses unless everything agrees
+    assert.ok(t.compares.length > 20 && t.compares.length < 120, t.id);
+    assert.equal(t.misses === null, t.status === "agrees", t.id);
+    if (t.misses) assert.ok(t.misses.length < 160, `${t.id}: one line`);
+  }
+  // no line is left for a row the report no longer has
+  assert.deepEqual(Object.keys(THEORY_LINES).sort(), REPORT.theory.map((t) => t.id).sort());
+  // the summary counts both
+  const s = checksSummary(papers, theory);
+  assert.equal(s.theory, REPORT.theory.length);
+  assert.equal(s.theoryAgree, REPORT.theory.filter((t) => t.status === "agrees").length);
+  assert.equal(s.theoryPartly, REPORT.theory.filter((t) => t.status === "partly agrees").length);
+});
+
+test("a theory row the report adds without a line here is caught", () => {
+  const extra = { ...REPORT, theory: [...REPORT.theory, { ...REPORT.theory[0], id: "someone2030" }] };
+  assert.throws(() => theoryPapers(extra), /no line for the theory check someone2030/);
+});
+
+test("the Checks panel still lists Jain et al. as differing (#264)", () => {
+  const jain = papers.find((p) => /^Jain et al\./.test(p.citation))!;
+  assert.equal(jain.agrees, false);
+  assert.match(jain.note ?? "", /#61/);
 });
