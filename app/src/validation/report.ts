@@ -85,6 +85,8 @@ export interface PaulRow {
 export interface Report {
   groups: CheckGroup[];
   references_intro: string;
+  /** one pattern across the tweezer experiments (#270), also in the Checks panel */
+  axial_pattern: string;
   papers: Paper[];
   comparisons: Comparison[];
   theory_intro: string;

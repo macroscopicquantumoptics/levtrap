@@ -13,7 +13,7 @@ const brief = (e, status) => ({
   title: e.citation.title,
   journal: e.citation.journal,
   doi: e.citation.doi ?? null,
-  ...(status === "verified" ? { setup: e.setup, schema_gaps: e.schema_gaps ?? [], disagrees: e.known_disagreement?.issue ?? null, check: e.check ?? null } : {}),
+  ...(status === "verified" ? { setup: e.setup, schema_gaps: e.schema_gaps ?? [], disagrees: e.known_disagreement?.issue ?? null, check: e.check ?? null, ratios_only: e.expected.every((x) => x.quantity.includes("/")) } : {}),
 });
 const entries = [...data.verified.map((e) => brief(e, "verified")), ...data.wanted.map((e) => brief(e, "wanted"))];
 // the theory papers (#151): Help → Validation lists each with its status and script

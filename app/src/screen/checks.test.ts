@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { REPORT } from "../validation/report.ts";
-import { checkedPapers, checksSummary, formatCompared, quantityLabel, THEORY_LINES, theoryPapers } from "./checks.ts";
+import { AXIAL_LINE, checkedPapers, checksSummary, formatCompared, quantityLabel, THEORY_LINES, theoryPapers } from "./checks.ts";
 import { presetBadge, PRESETS } from "./presets.ts";
 
 const papers = checkedPapers();
@@ -104,4 +104,25 @@ test("the Checks panel still lists Jain et al. as differing (#264)", () => {
   const jain = papers.find((p) => /^Jain et al\./.test(p.citation))!;
   assert.equal(jain.agrees, false);
   assert.match(jain.note ?? "", /#61/);
+});
+
+test("the new checks of #270 and #271: Tebbenjohanns et al. agrees on its ratios, sets no preset; the Paul trap's aside", () => {
+  const teb = papers.find((p) => /^Tebbenjohanns et al\./.test(p.citation))!;
+  assert.equal(teb.agrees, true);
+  assert.equal(teb.note, null);
+  // ratios only: it does not replace the tweezer's example values
+  assert.equal(teb.preset, null);
+  assert.equal(PRESETS.find((p) => p.id === "tweezer")!.source, "Example values, not from a paper yet");
+  const theory = theoryPapers();
+  const gupta = theory.find((t) => t.id === "gupta2026_paul")!;
+  assert.equal(gupta.status, "agrees");
+  assert.equal(gupta.aside, "levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57.");
+  assert.equal(theory.find((t) => t.id === "dania2024_h2")!.status, "agrees");
+  assert.ok(theory.filter((t) => t.id !== "gupta2026_paul").every((t) => t.aside === null));
+});
+
+test("the Checks panel's axial line opens as the validation page's paragraph does (#270)", () => {
+  const opening = "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones";
+  assert.ok(AXIAL_LINE.startsWith(opening));
+  assert.ok(REPORT.axial_pattern.startsWith(opening));
 });

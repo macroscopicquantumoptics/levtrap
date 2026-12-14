@@ -283,8 +283,9 @@ const BASE: Base[] = [
 export function buildPresets(references: readonly Reference[]): Preset[] {
   return BASE.map((base) => {
     const forSlot = references.filter((r) => r.slot === base.slot);
-    // a paper levtrap disagrees with (C4) is named, not used: the example stays until the disagreement is resolved
-    const paper = forSlot.find((r) => r.status === "verified" && r.setup && !r.schema_gaps?.length && !r.disagrees);
+    // a paper levtrap disagrees with (C4) is named, not used: the example stays until the disagreement is resolved;
+    // one that compares ratios only (no stated power at the focus, #270) checks the focus but sets no numbers
+    const paper = forSlot.find((r) => r.status === "verified" && r.setup && !r.schema_gaps?.length && !r.disagrees && !r.ratios_only);
     // only the trap type's first preset is the paper's setup; a later one is a variation of it
     const first = BASE.find((b) => b.slot === base.slot) === base;
     if (paper && first) {

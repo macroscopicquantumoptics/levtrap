@@ -110,6 +110,7 @@
   }
  ],
  "references_intro": "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read: [`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets an issue, and its test is marked `xfail` with the issue number.",
+ "axial_pattern": "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones, with the lens each comparison uses: f_z/f_y is 12 % high for Jain et al. (#61), and f_y/f_z is 7 % low for Zheng et al. (#70) and 3 % low for Tebbenjohanns et al. (#270, within its ±5 %). Three of three points at the optics model rather than one paper's missing input; the candidates are the real lens (an asphere does not obey the sine condition of levtrap's ideal objective, and may be aberrated) and a beam that uses less than the lens's stated NA. For Tebbenjohanns et al. the ideal filled objective goes the other way: its axial frequency is too soft, f_y/f_z 15 % or more high at every filling.",
  "papers": [
   {
    "id": "jain2016_recoil",
@@ -146,6 +147,15 @@
    "agrees": true,
    "issue": null,
    "status": "agrees: frequency.z, frequency.x, frequency.y, frequency.z/frequency.x, equilibrium.z, depth.kT"
+  },
+  {
+   "id": "tebbenjohanns2021_ratios",
+   "citation": "Tebbenjohanns et al., Nature 595, 378 (2021)",
+   "url": "https://doi.org/10.1038/s41586-021-03617-w",
+   "tested": true,
+   "agrees": true,
+   "issue": null,
+   "status": "agrees: frequency.y/frequency.x, frequency.y/frequency.z"
   },
   {
    "id": "yoneda2017_standing_wave",
@@ -418,6 +428,30 @@
    "tolerance": 0.15,
    "agrees": true,
    "model": "mie"
+  },
+  {
+   "reference": "tebbenjohanns2021_ratios",
+   "issue": null,
+   "quantity": "frequency.y/frequency.x",
+   "unit": "",
+   "paper": 1.23,
+   "levtrap": 1.2235375224615817,
+   "ratio": 0.9947459532207981,
+   "tolerance": 0.05,
+   "agrees": true,
+   "model": "mie"
+  },
+  {
+   "reference": "tebbenjohanns2021_ratios",
+   "issue": null,
+   "quantity": "frequency.y/frequency.z",
+   "unit": "",
+   "paper": 3.21,
+   "levtrap": 3.101299080020388,
+   "ratio": 0.9661367850530804,
+   "tolerance": 0.05,
+   "agrees": true,
+   "model": "mie"
   }
  ],
  "theory_intro": "Theory papers state every input, so they test the physics directly ([`theory.md`](theory.md) gives the method, issue #151). Numbers a paper prints are compared by a test; a figure is digitised into [`digitised/`](digitised/README.md) and [`run.py`](../../examples/validation/run.py) compares it point by point. Each tolerance is set before computing.",
@@ -551,6 +585,44 @@
    "status": "partly agrees",
    "digitised": "disagrees",
    "why": "Printed numbers: the gas damping (1.096 against 1.1 kHz/mbar) and the recoil (0.090, 0.154, 1.892 against 0.09, 0.15, 1.89 kHz, with the paper's heating = 2 Gamma, from the paper's own intensity) agree. Digitised curves, with the whole case solved by levtrap: 2 of 28 curves agree, the gas damping (0.4 %) and the dispersive shift (0.5 %). The paper's tweezer is a paraxial elliptical Gaussian fitted to measured frequencies (W_t = 1.08 um, A_x = 1.03, A_y = 0.89, Gouy phase dropped), which levtrap cannot set up: its vector focus of that waist gives Omega_x, Omega_y, Omega_z 0.875, 0.873, 1.19 of the paper's (its x/y ratio matches, 1.164 against 1.167) and E0^2 0.917, and keeps the Gouy phase (k_eff/k0 = 0.883 from both the z coupling and the z recoil). Through these the couplings (g_z 0.78), recoil (z 0.64, where the test, from the paper's inputs, agrees), cooling rates (0.72-0.96), occupations (1.14-1.37; far detuned they are T over the paper's Omega, 1/0.875) and photons (0.90-0.98) part. levtrap's 'x' mode is the cavity-hybridised one, turned about 1.1 deg toward y, which adds 10.7 % to |g_x| at the node. The cavity's displacement of the equilibrium (Fig. 3a) is where the paper disagrees with itself: its own Appendix A at leading order (Eqs. A3, A5, A15) gives +0.667, +2.78 and -91 nm at Table I's numbers, which levtrap matches within 1 % once scaled for its E0^2, Omega^2 and Gouy factor, while the figure plots -0.36, -1.51 and -39.7 nm: the opposite sign along x and y, and 0.43-0.54 of the appendix's size."
+  },
+  {
+   "id": "gupta2026_paul",
+   "paper": "Gupta et al., Phys. Rev. Research 8, 043205 (2026)",
+   "url": "https://arxiv.org/abs/2511.21495",
+   "issue": 271,
+   "compares": "the secular frequencies of the nanoparticle in the Innsbruck linear Paul trap (Bykov et al., PRL 135, 213602 (2025)), from the paper's Table 1 inputs",
+   "tolerance": "the paper's printed digits on the axial frequency (1.06 kHz, ±0.5 %); the radial frequencies against an independent Floquet integration of the Mathieu equation with the paper's a and q, to 0.1 %",
+   "script": "tests/test_theory_papers.py",
+   "script_path": "tests/test_theory_papers.py",
+   "scripts": [
+    {
+     "script": "tests/test_theory_papers.py",
+     "path": "tests/test_theory_papers.py"
+    }
+   ],
+   "status": "agrees",
+   "digitised": null,
+   "why": "The axial frequency agrees: Ωz² = 2 αdc Qp U0z / (Mp dz²) gives 1.063 kHz, the paper's 1.06. The radial frequencies, 1.330 and 1.216 kHz, are the exact Floquet solution at a = −0.036, −0.056 and q = 0.57; the paper's Eq. 11 (a Lindstedt–Poincaré expansion) gives 1.385 and 1.270 kHz with the same a and q. levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57; the pseudopotential alone gives 1.24 and 1.14 kHz. The measured 1.5 kHz radial (and 1.0 kHz axial) are the experiment's, not compared: the paper's own model misses the radial one too."
+  },
+  {
+   "id": "dania2024_h2",
+   "paper": "Dania et al., Phys. Rev. Lett. 132, 133602 (2024)",
+   "url": "https://doi.org/10.1103/PhysRevLett.132.133602",
+   "issue": 271,
+   "compares": "gas damping in H₂ of the paper's nanoparticle (two fused spheres of radius 150 nm, mass 4.3 × 10⁻¹⁷ kg), against the paper's own kinetic theory",
+   "tolerance": "the paper's own uncertainty on its theory, 107(10) Hz/mbar",
+   "script": "tests/test_theory_papers.py",
+   "script_path": "tests/test_theory_papers.py",
+   "scripts": [
+    {
+     "script": "tests/test_theory_papers.py",
+     "path": "tests/test_theory_papers.py"
+    }
+   ],
+   "status": "agrees",
+   "digitised": null,
+   "why": "levtrap gives γ/2π = 111 Hz/mbar in H₂ at room temperature for the volume-equivalent sphere (r = 2^(1/3) × 150 nm); the paper's theory gives 107(10). The measured 900(200) Hz/mbar is the paper's own question, not levtrap's. The paper does not give its trap voltages, so its frequencies are not compared."
   }
  ],
  "mie_vs_dipole_intro": "The default tweezer (1064 nm, 200 mW, NA 0.8, silica, in vacuum) at growing radius: the stiffness along each eigen-axis at the Mie equilibrium in the dipole approximation, over the Mie stiffness (the same central difference on the same cut). Small spheres agree to a fraction of a percent; the two part by a few percent at k a ≈ 0.6 and by tens of percent at k a ≈ 1.2, where the dipole approximation also misplaces the axial equilibrium. At 400 nm Mie theory finds no stable trap at NA 0.8.",
