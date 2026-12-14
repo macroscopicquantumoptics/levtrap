@@ -42,14 +42,24 @@ export interface Form {
 export const DEFAULT_FORM: Form = { material: "SiO2", radius: 100, wavelength: 1064, power: 200, NA: 0.8, wavelengthB: 1550, NAB: 0.8 };
 
 /** Plain labels with the unit written out. */
+/** Each input's label: short, so two fit side by side; what it means goes under it (#218) */
 export const LABELS: Record<FormKey, string> = {
   material: "Particle material",
-  radius: "Particle radius, in nanometres",
-  wavelength: "Laser wavelength, in nanometres",
-  power: "Laser power, in milliwatts",
-  NA: "Lens numerical aperture (how steeply it focuses, 0.1 to 0.95)",
-  wavelengthB: "B: laser wavelength, in nanometres",
-  NAB: "B: lens numerical aperture",
+  radius: "Radius (nm)",
+  wavelength: "Wavelength (nm)",
+  power: "Power (mW)",
+  NA: "Lens NA",
+  wavelengthB: "B: wavelength (nm)",
+  NAB: "B: lens NA",
+};
+
+/** The line under an input, for a newcomer (#218) */
+export const HINTS: Partial<Record<FormKey, string>> = {
+  radius: "Of the sphere, in nanometres: 100 is a typical silica bead",
+  wavelength: "Of the laser, in nanometres: 1064 and 1550 are common",
+  power: "Of the laser at the lens, in milliwatts",
+  NA: "Numerical aperture: how steeply the lens focuses, 0.1 to 0.95",
+  NAB: "The second lens's numerical aperture",
 };
 
 const BASE: FormKey[] = ["material", "radius", "wavelength", "power", "NA"];
@@ -180,10 +190,36 @@ export function compareAnswer(a: Result, b: Result, f: Form): Plain {
   });
   if (!held(a) && !held(b)) return { yes: false, sentence: "Neither holds the particle.", numbers };
   if (held(a) !== held(b)) return { yes: true, sentence: `${held(a) ? name("A") : name("B")}: only it holds the particle.`, numbers };
-  const ratio = a.depth.kT / b.depth.kT;
-  const [win, times] = ratio >= 1 ? ["A", ratio] : ["B", 1 / ratio];
-  const sentence = times < 1.05 ? "Both hold it about equally deep." : `${name(win as "A" | "B")}: its trap is ${formatNumber(times, 2, true)} times deeper.`;
-  return { yes: true, sentence, numbers };
+  // one line per criterion, not the depth alone (#218): depth, stiffness, and the heating per swing
+  const criteria = [
+    { label: "Deeper", verb: "is deeper", a: a.depth.kT, b: b.depth.kT, more: true, what: "times deeper" },
+    { label: "Stiffer", verb: "is stiffer", a: stiffness(a), b: stiffness(b), more: true, what: "times faster wobbles" },
+    { label: "Heats less per swing", verb: "heats less per swing", a: perSwing(a), b: perSwing(b), more: false, what: "times less heating per swing (Γ/Ω)" },
+  ].flatMap((c) => {
+    if (c.a == null || c.b == null || !(c.a > 0) || !(c.b > 0)) return [];
+    const r = c.a / c.b;
+    const win: "A" | "B" | null = Math.abs(Math.log(r)) < Math.log(1.05) ? null : (r > 1) === c.more ? "A" : "B";
+    const times = r >= 1 ? r : 1 / r;
+    return [{ label: c.label, verb: c.verb, win, value: win ? `${win}, ${formatNumber(times, 2, true)} ${c.what}` : "about the same" }];
+  });
+  const depth = criteria[0];
+  const head = !depth.win ? "Both hold it about equally deep." : `${name(depth.win)}: its trap is ${depth.value.slice(3)}.`;
+  // when the criteria disagree, say so: which matters is the experiment's choice
+  const others = criteria.filter((c) => c.win && depth.win && c.win !== depth.win);
+  const sentence = others.length ? `${head} But ${others[0].win} ${others.map((c) => c.verb).join(" and ")}: which matters depends on the experiment.` : head;
+  return { yes: true, sentence, numbers: [...numbers, ...criteria.map((c) => ({ label: c.label, value: c.value }))] };
+}
+
+/** Hz: the geometric mean of the trap frequencies, one number for how stiff the trap is */
+function stiffness(r: Result): number | null {
+  const f = r.modes.map((m) => m.frequency).filter((v): v is number => v != null && v > 0);
+  return f.length ? Math.exp(f.reduce((s, v) => s + Math.log(v), 0) / f.length) : null;
+}
+
+/** the largest recoil heating per oscillation, Γ/Ω, over the modes (what a quantum experiment cares about) */
+function perSwing(r: Result): number | null {
+  const v = (r.recoil_ratio?.modes ?? []).map((m) => m.levtrap).filter((x): x is number => x != null && x > 0);
+  return v.length ? Math.max(...v) : null;
 }
 
 /** The power of the form's beam, for tests and the editor's note. */

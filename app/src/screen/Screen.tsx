@@ -337,8 +337,9 @@ function ScreenBody({ engine }: ScreenProps) {
     else if (g.action === "png") void files.exportPng();
     else if (g.action === "save") files.save();
     else if (g.action === "report") files.report();
+    if (g.ask) setAsked(g.ask);
     // an action that opens its own window needs no highlight; one that needs a file chosen points at the File menu
-    if (!g.action || g.action === "open") setFound(entry);
+    if ((!g.action && !g.ask) || g.action === "open") setFound(entry);
   };
 
   const closePicker = () => {

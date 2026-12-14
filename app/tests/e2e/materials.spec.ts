@@ -11,7 +11,8 @@ test("diamond, polystyrene and Si3N4 are in the material list with their values"
   await selectPart(page, "particle");
   const material = page.getByTestId("field-particle-material");
   const options = await material.locator("option").allTextContents();
-  for (const name of ["Diamond", "Polystyrene", "Si₃N₄", "Custom"]) expect(options).toContain(name);
+  // by formula, with the name a newcomer knows where it has one (#218)
+  for (const name of ["Diamond", "Polystyrene", "Si₃N₄ (silicon nitride)", "Custom"]) expect(options).toContain(name);
   const inspector = page.getByTestId("inspector");
   // the tweezer's beam is 1064 nm
   await material.selectOption("Diamond");
@@ -32,7 +33,7 @@ test("GaP is in the material list, with Bond's index at 1064 nm (#120)", async (
   await open(page, "preset=tweezer");
   await selectPart(page, "particle");
   const material = page.getByTestId("field-particle-material");
-  expect(await material.locator("option").allTextContents()).toContain("GaP");
+  expect(await material.locator("option").allTextContents()).toContain("GaP (gallium phosphide)");
   const inspector = page.getByTestId("inspector");
   // the tweezer's beam is 1064 nm
   await material.selectOption("GaP");

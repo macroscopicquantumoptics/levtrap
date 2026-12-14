@@ -61,3 +61,13 @@ test("the particle's temperature is found by the words a newcomer uses (#219)", 
   assert.ok(temperature, "the tweezer preset shows the particle's temperature among its numbers");
   for (const q of ["internal temperature", "how hot", "bead temperature", "melting", "overheating"]) assert.equal(first(q), "output:more-temperature", q);
 });
+
+test("the start window's questions are found from the editor too, and open their own window (#218)", () => {
+  const entries = searchEntries(PRESETS[0].setup, null);
+  const top = (q: string) => search(entries, q)[0];
+  assert.equal(top("which is better").go.ask, "compare");
+  assert.equal(top("1064 or 1550").go.ask, "compare");
+  assert.equal(top("will my particle be held").go.ask, "held");
+  // the presets are already an action of their own
+  assert.ok(!entries.some((e) => e.go.ask === "paper"));
+});

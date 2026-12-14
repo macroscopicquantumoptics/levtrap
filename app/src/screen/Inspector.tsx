@@ -33,6 +33,7 @@ import {
   withParticle,
   type Part,
   type PartId,
+  materialLabel,
 } from "./model.ts";
 import { getMaterial, MATERIAL_NAMES, MATERIALS } from "../engine/materials.ts";
 import { angleFromNA, angleFromWaist, modeOrder, naFromAngle, radiusFromMass, sphereMass, waistFromAngle } from "../lib/linked.ts";
@@ -135,6 +136,8 @@ function FindLimit({ what, testId, onClick }: { what: string; testId: string; on
   return (
     <button type="button" className={styles.findLimit} aria-label={`Find the limit: sweep the ${what}`} title={`Find the limit: sweep the ${what} and see where the trap stops working`} data-testid={`sweep-${testId}`} onClick={onClick}>
       <Icon name="sweep" size={14} />
+      {/* the word too: the icon alone said nothing to a newcomer (#218) */}
+      <span aria-hidden="true">Sweep</span>
     </button>
   );
 }
@@ -234,7 +237,7 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           id={`${prefix}-material`}
           label="Material"
           value={p.material ?? "custom"}
-          options={[...MATERIAL_NAMES.map((m) => ({ value: m, label: subscript(m) })), { value: "custom", label: "Custom" }]}
+          options={[...MATERIAL_NAMES.map((m) => ({ value: m, label: materialLabel(m) })), { value: "custom", label: "Custom" }]}
           onChange={(m) =>
             edit(m === "custom" ? { material: null, n: table ? undefined : n, k: table ? undefined : k, density } : { material: m, n: undefined, k: undefined, density: undefined })
           }
@@ -260,7 +263,17 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
             edit({ nk: t.nk, nk_source: t.nk_source, n: undefined, k: undefined, ...(custom ? { density } : {}) });
           }}
         />
-        <NumberField id={`${prefix}-radius`} label="Radius" value={p.radius} quantity="length" unit="nm" check={positive} onCommit={(v) => edit({ radius: v })} />
+        <NumberField
+          id={`${prefix}-radius`}
+          label="Radius"
+          value={p.radius}
+          quantity="length"
+          unit="nm"
+          check={positive}
+          onCommit={(v) => edit({ radius: v })}
+          // beside the input it sweeps, the radius, not the diameter below it (#218)
+          action={onSweep && <FindLimit what="radius" testId={`${prefix}-radius`} onClick={() => onSweep("particle-radius")} />}
+        />
         {/* linked to the radius: one sphere. Beside it, since spheres are sold by their diameter (#119) */}
         <NumberField
           id={`${prefix}-diameter`}
@@ -270,7 +283,6 @@ function ParticleEditor({ setup, prefix, onEdit, onSweep }: EditorProps & { resu
           unit="nm"
           check={positive}
           onCommit={(v) => edit({ radius: v / 2 })}
-          action={onSweep && <FindLimit what="size" testId={`${prefix}-diameter`} onClick={() => onSweep("particle-radius")} />}
         />
         {charged && charge}
       </Fields>

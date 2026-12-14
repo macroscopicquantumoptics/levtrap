@@ -31,6 +31,21 @@ const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
 /** "SiO2" -> "SiO₂" */
 export const subscript = (text: string) => text.replace(/\d/g, (d) => SUBSCRIPT[Number(d)]);
 
+/** Plain names for the materials a newcomer knows by another name (#218: "glass" in #137's task 1). */
+const COMMON_NAMES: Record<string, string> = {
+  SiO2: "silica, glass",
+  Si: "silicon",
+  Si3N4: "silicon nitride",
+  TiO2: "titania",
+  GaP: "gallium phosphide",
+  PMMA: "acrylic",
+  Au: "gold",
+  Ag: "silver",
+};
+
+/** A material as a menu lists it, the same everywhere: "SiO₂ (silica, glass)", "Polystyrene", "WS₂". */
+export const materialLabel = (name: string) => (COMMON_NAMES[name] ? `${subscript(name)} (${COMMON_NAMES[name]})` : subscript(name));
+
 export const DEFAULT_DIRECTION: Vec3 = [0, 0, 1];
 export const DEFAULT_G: Vec3 = [0, -9.81, 0];
 export const DEFAULT_ENVIRONMENT: Required<Environment> = { pressure: 1e-4, temperature: 300, gas: "N2", medium_index: 1, liquid: null, viscosity: null, liquid_density: null };
