@@ -12,7 +12,7 @@ test("the Checks button opens the panel: the papers, the numbers, the difference
   const panel = page.getByTestId("checks");
   await expect(panel).toBeVisible();
   await expect(page.getByTestId("checks-summary")).toContainText(
-    "Compared with 6 theory papers (2 agree, 4 partly) and 3 experiments (1 agrees, 2 differ)",
+    "Compared with 8 theory papers (4 agree, 4 partly) and 4 experiments (2 agree, 2 differ)",
   );
   // the theory and simulation papers come first, each linked to its row of the validation page (#265)
   const theory = page.getByTestId("checks-theory-paper");
@@ -30,6 +30,15 @@ test("the Checks button opens the panel: the papers, the numbers, the difference
   await expect(maurer.getByTestId("checks-theory-misses")).toContainText("Fabry–Perot extrema");
   await expect(maurer.getByTestId("checks-theory-link")).toHaveAttribute("href", /\/validation\/#theory-maurer2022$/);
   await expect(theory.filter({ hasText: "Wiscombe" }).getByTestId("checks-theory-misses")).toHaveCount(0);
+  // the Paul trap agrees, and says neutrally where the paper's approximation parts from the exact solution (#271)
+  const gupta = theory.filter({ hasText: "Gupta et al." });
+  await expect(gupta).toHaveAttribute("data-status", "agrees");
+  await expect(gupta.getByTestId("checks-theory-aside")).toHaveText("levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57.");
+  // the axial pattern across the tweezer experiments, said once above them (#270)
+  await expect(page.getByTestId("checks-axial-pattern")).toContainText("In all three tweezer experiments the axial frequency comes out too stiff");
+  const teb = page.getByTestId("checks-paper").filter({ hasText: "Tebbenjohanns et al." });
+  await expect(teb.getByTestId("checks-note")).toHaveCount(0);
+  await expect(teb.getByTestId("checks-table")).toContainText("3.21");
   // the two Jain et al. spheres are one paper with two tables
   const jain = page.getByTestId("checks-paper").filter({ hasText: "Jain et al." });
   await expect(jain).toHaveCount(1);

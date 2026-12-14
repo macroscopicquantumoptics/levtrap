@@ -9,7 +9,7 @@
 import { useEffect, useRef } from "react";
 import { VALIDATION_URL } from "../lib/version.ts";
 import { subscripts } from "../validation/report.ts";
-import { checkedPapers, checksSummary, theoryPapers, type CheckedPaper, type TheoryPaper } from "./checks.ts";
+import { AXIAL_LINE, checkedPapers, checksSummary, theoryPapers, type CheckedPaper, type TheoryPaper } from "./checks.ts";
 import type { Preset } from "./presets.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -80,6 +80,9 @@ export function Checks({ open, onClose, onOpenPreset }: ChecksProps) {
           <h3 className={styles.heading} data-testid="checks-experiments">
             Experiments
           </h3>
+          <p className={styles.note} data-testid="checks-axial-pattern">
+            {AXIAL_LINE}
+          </p>
           <ul className={styles.papers}>
             {PAPERS.map((p) => (
               <PaperCard key={p.id} paper={p} onOpenPreset={(preset) => { onClose(); onOpenPreset(preset); }} />
@@ -123,6 +126,11 @@ function TheoryCard({ paper }: { paper: TheoryPaper }) {
       <p className={styles.note}>
         <Symbol text={paper.compares} />
       </p>
+      {paper.aside && (
+        <p className={styles.note} data-testid="checks-theory-aside">
+          {paper.aside}
+        </p>
+      )}
       {paper.misses && (
         <p className={styles.note} data-testid="checks-theory-misses">
           {paper.misses}

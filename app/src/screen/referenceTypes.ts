@@ -21,6 +21,11 @@ export interface Reference {
    * after the citation (#111). tests/test_literature.py holds it.
    */
   check?: string | null;
+  /**
+   * A verified entry that compares frequency ratios only (where the power was measured is not stated):
+   * it checks the trap type's focus but sets no preset, whose absolute numbers it cannot vouch for (#270).
+   */
+  ratios_only?: boolean;
 }
 
 /**

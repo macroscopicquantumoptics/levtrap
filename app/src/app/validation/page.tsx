@@ -217,6 +217,9 @@ export default function ValidationPage() {
               </tbody>
             </table>
           </div>
+          <p className={styles.intro} data-testid="validation-axial-pattern">
+            <Prose text={REPORT.axial_pattern} />
+          </p>
         </section>
 
         <section id="theory" className={styles.section} aria-labelledby="theory-title">

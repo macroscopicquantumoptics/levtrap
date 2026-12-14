@@ -94,6 +94,13 @@ export function checkedPapers(report = REPORT, presets: Preset[] = PRESETS): Che
   });
 }
 
+/**
+ * The one pattern across the tweezer experiments (#270), in a sentence: the validation page says it in full
+ * (report.json's axial_pattern, which tests/test_literature.py holds). checks.test.ts keeps the two in step.
+ */
+export const AXIAL_LINE =
+  "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones; the likely cause is the lens model: a real asphere's apodization or aberration, or a beam that uses less than the lens's stated NA.";
+
 /** A theory or simulation paper levtrap is compared with (#265), from report.json's `theory` rows. */
 export interface TheoryPaper {
   id: string;
@@ -105,6 +112,8 @@ export interface TheoryPaper {
   status: "agrees" | "partly agrees" | "differs" | "not read";
   /** where levtrap misses, in one line; null when everything agrees */
   misses: string | null;
+  /** what to know even when it agrees, in one line (Gupta et al.: the paper's approximation, #271), or null */
+  aside: string | null;
   /** the row on the validation page */
   anchor: string;
 }
@@ -113,7 +122,7 @@ export interface TheoryPaper {
  * What each theory check compares and where it misses, in a line each: the report's own text is a paragraph
  * (the validation page has it). A row the report adds without a line here fails checks.test.ts.
  */
-export const THEORY_LINES: Record<string, { compares: string; misses: string | null }> = {
+export const THEORY_LINES: Record<string, { compares: string; misses: string | null; aside?: string }> = {
   mie_published: { compares: "Mie efficiencies and amplitudes against the published test cases (MIEV0, BHMIE)", misses: null },
   analytic_limits: { compares: "the dipole stiffness, the Mathieu stability edges and gas damping in their limits", misses: null },
   maia_neto_mazolli: {
@@ -132,6 +141,15 @@ export const THEORY_LINES: Record<string, { compares: string; misses: string | n
     compares: "gas damping, recoil and the cavity couplings of a 50 nm sphere in a tweezer and a cavity",
     misses: "Damping and recoil agree; the curves differ because levtrap cannot set up the paper's paraxial elliptical beam.",
   },
+  gupta2026_paul: {
+    compares: "the secular frequencies of a nanoparticle in the Innsbruck linear Paul trap, from the paper's inputs",
+    misses: null,
+    aside: "levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57.",
+  },
+  dania2024_h2: {
+    compares: "gas damping in H₂ against the paper's own theory (111 against 107 ± 10 Hz/mbar)",
+    misses: null,
+  },
 };
 
 /** The theory and simulation papers, in the report's order. */
@@ -147,6 +165,7 @@ export function theoryPapers(report = REPORT): TheoryPaper[] {
       compares: line.compares,
       status,
       misses: status === "agrees" ? null : line.misses,
+      aside: line.aside ?? null,
       anchor: `theory-${t.id}`,
     };
   });
