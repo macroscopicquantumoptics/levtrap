@@ -365,3 +365,28 @@ def test_a_curve_sets_its_own_inputs_and_sweeps_an_angle():
     assert R.curve_setup(s, {}) == s and s["trap"]["fields"][0]["power"] == 1
     # a cavity axis at Theta to y in the x-y plane: [sin Theta, cos Theta, 0]
     assert R.unit_vector(0.3, ["y", "x"]) == pytest.approx([0.29552, 0.95534, 0.0], abs=1e-5)
+
+
+def test_the_depth_along_one_axis_is_that_modes_depth():
+    """depth.<unit>.<axis> (#233): a paper that reads its depth along x gets the x mode's, not the lowest barrier."""
+    kb = 1.380_649e-23
+    r = {"depth": {"J": 2e-20, "K": 2e-20 / kb, "kT": 2e-20 / (kb * 300)},
+         "modes": [{"name": "x", "depth": 5e-20}, {"name": "y", "depth": 2e-20}, {"name": "z", "depth": None}]}
+    assert V.quantity(r, "depth.K") == pytest.approx(2e-20 / kb)
+    assert V.quantity(r, "depth.J.x") == 5e-20
+    assert V.quantity(r, "depth.K.x") == pytest.approx(5e-20 / kb)
+    assert V.quantity(r, "depth.kT.x") == pytest.approx(5e-20 / (kb * 300))
+    assert V.quantity(r, "depth.K.z") is None  # no depth found along z
+    assert V.quantity(r, "depth.K.q") is None  # no such mode
+    with pytest.raises(KeyError):
+        V.quantity(r, "depth.eV.x")
+
+
+def test_the_lepeshov_si_depths_read_along_x():
+    """#233 item 3, recorded in the case: Si's depth curves read along x, the paper's radial direction."""
+    import json
+    case = json.loads((V.ROOT / "docs/validation/digitised/lepeshov2023/case.json").read_text())
+    depth = {c["source"]: c["quantity"] for c in case["curves"] if c["quantity"].startswith("depth")}
+    assert [q for s, q in depth.items() if s.startswith("Fig. 3(a), Si ")] == ["depth.K.x", "depth.K.x"]
+    assert [q for s, q in depth.items() if s.startswith("Fig. 3(a), SiO2")] == ["depth.K"]
+    assert any("#233, item 3" in n for n in case["notes"])
