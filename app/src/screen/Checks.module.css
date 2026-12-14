@@ -90,6 +90,14 @@
   color: var(--warn);
 }
 
+.status[data-tone="muted"] {
+  color: var(--text-faint);
+}
+
+.more {
+  color: var(--focus-ring);
+}
+
 .note {
   margin: 6px 0 0;
   color: var(--text-muted);

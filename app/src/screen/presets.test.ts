@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { BeamField } from "../engine/types.ts";
 import { canonical, withParticle } from "./model.ts";
-import { buildPresets, presetBadge, presetDetails, PRESETS } from "./presets.ts";
+import { agreeingTheory, buildPresets, presetBadge, presetDetails, PRESETS } from "./presets.ts";
 import type { Reference } from "./referenceTypes.ts";
 import { disagreementNote, shortCitation } from "./referenceTypes.ts";
 import { RECORDED } from "./recorded.ts";
-import { REFERENCES } from "./references.ts";
+import { REFERENCES, THEORY } from "./references.ts";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 
@@ -135,21 +135,25 @@ test("the counter-propagating bottle beams are the WS2 pair from both sides, hol
   assert.ok(Math.abs(f.x / f.y - 1) < 1e-6 && f.z > f.x);
 });
 
-test("each card carries one badge for what its numbers are checked against (#119)", () => {
+test("each preset's check (the strip's tag) says what its numbers are checked against (#119; the cards carry none, #266)", () => {
   const badges = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).text]));
   assert.deepEqual(badges, {
-    // OTT's own benchmark holds, but on another sphere, and Jain et al. (#61) and Zheng et al. (#70) give other numbers
-    tweezer: "differs from a paper",
+    // OTT's benchmark and the analytic limits agree; Jain et al. (#61) and Zheng et al. (#70) give other numbers,
+    // which the hover text names (#264)
+    tweezer: "checked against OTT",
+    // Maurer et al.'s standing waves agree only in part
     counter: "paper comparison pending",
     "paul-linear": "paper comparison pending",
-    "paul-ring": "paper comparison pending",
+    // the Mathieu edges of the analytic limits are solved on a ring trap
+    "paul-ring": "checked against theory",
     "ws2-bottle": "from a checked paper",
     "ws2-counter-bottle": "after a checked paper",
     // Viana et al. (#144) is still to be read
     "water-bead": "paper comparison pending",
   });
   const tones = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).tone]));
-  assert.equal(tones.tweezer, "differs");
+  assert.equal(tones.tweezer, "checked");
+  assert.equal(tones["paul-ring"], "checked");
   assert.equal(tones["ws2-bottle"], "checked");
   assert.equal(tones["ws2-counter-bottle"], "pending");
   // the OTT checks name their tests (docs/validation/README.md) and how they differ from the preset:
@@ -165,7 +169,10 @@ test("each card carries one badge for what its numbers are checked against (#119
   // the badge's hover text: the paper, which outweighs the OTT sentence (still in Help → Validation)
   assert.equal(presetBadge(ws2).title, "The setup of Illetschek et al., arXiv:2607.09896 (2026), whose numbers levtrap reproduces.");
   assert.match(presetBadge(PRESETS.find((p) => p.id === "ws2-counter-bottle")!).title, /^A variation of the setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces; this trap's own numbers are not compared with a paper\./);
-  assert.match(presetBadge(PRESETS.find((p) => p.id === "tweezer")!).title, /differ from a paper's; an issue tracks it/);
+  assert.equal(
+    presetBadge(PRESETS.find((p) => p.id === "tweezer")!).title,
+    "Checked against OTT and the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
+  );
   // a verified paper levtrap agrees with, once used, makes the badge the paper's
   const paper: Reference = {
     id: "someone2030",
@@ -203,4 +210,25 @@ test("Help → Validation keeps what the cards no longer say: the source and eac
   assert.deepEqual(ws2.papers, []);
   const both = presetDetails(PRESETS.find((p) => p.id === "ws2-counter-bottle")!);
   assert.deepEqual(both.papers.map((x) => x.note), ["A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026); its own numbers are not compared with the paper"]);
+});
+
+test("Differs only when nothing agrees: no OTT check, no theory check in full, no paper (#264)", () => {
+  const tweezer = PRESETS.find((p) => p.id === "tweezer")!;
+  // without OTT and the analytic limits, the experiments that differ decide
+  const bare = { ...tweezer, ott: undefined, theory: ["maia_neto_mazolli", "maurer2022"] };
+  assert.equal(presetBadge(bare).tone, "differs");
+  assert.equal(presetBadge(bare).text, "differs from a paper");
+  // a theory check that agrees in full is enough without OTT, and still names what differs
+  const theoryOnly = { ...tweezer, ott: undefined };
+  assert.deepEqual(presetBadge(theoryOnly), {
+    text: "checked against theory",
+    tone: "checked",
+    title: "Checked against the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
+  });
+  // a partial agreement is not enough: the counter-propagating beams' Maurer et al. keeps them pending
+  assert.deepEqual(agreeingTheory(PRESETS.find((p) => p.id === "counter")!), []);
+  // nothing is hidden: Help → Validation (and the Checks panel) still name the papers that differ
+  assert.deepEqual(presetDetails(tweezer).papers.map((x) => x.reference.disagrees), [61, 70]);
+  // every theory id a preset names is a theory check
+  for (const p of PRESETS) for (const id of p.theory ?? []) assert.ok(THEORY.some((t) => t.id === id), `${p.id}: ${id}`);
 });

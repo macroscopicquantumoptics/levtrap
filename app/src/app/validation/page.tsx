@@ -236,7 +236,7 @@ export default function ValidationPage() {
               </thead>
               <tbody>
                 {theory.map((t) => (
-                  <tr key={t.id}>
+                  <tr key={t.id} id={`theory-${t.id}`}>
                     <td className={styles.paper}>
                       {t.url ? <a href={t.url}>{t.paper}</a> : t.paper} (<a href={issueUrl(t.issue)}>#{t.issue}</a>)
                     </td>
