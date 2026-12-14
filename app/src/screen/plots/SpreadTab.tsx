@@ -124,6 +124,10 @@ export function SpreadTab({ setup, engine }: { setup: Setup; engine: (() => Engi
           </li>
         ))}
       </ul>
+      {/* the ranges looked editable and are not (#218): say where they come from and where another range is set */}
+      <p className={styles.noteText} data-testid="spread-fixed">
+        These ranges are levtrap&apos;s, the same for every setup, around the values you gave; they cannot be changed here. For another range, sweep that input, or in Python pass your own: <code>solve(setup, spread=&#123;&quot;radius&quot;: 0.1&#125;)</code>.
+      </p>
       {table && <SpreadResults table={table} />}
     </div>
   );

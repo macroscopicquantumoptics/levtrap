@@ -492,7 +492,7 @@ function Figure({ id, row, label, value, unit, also, range, extra, meaning, tag,
           {label}
           {tag && (
             <span className={styles.scaleTag} data-tone={tag.tone} title={tag.title} data-testid={`${id}-scale`}>
-              <span className={styles.scaleWord}>{tag.word}</span>
+              {tag.word}
             </span>
           )}
         </span>{" "}

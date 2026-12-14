@@ -823,30 +823,7 @@
     padding: 6px 6px 5px;
   }
 
-  /* on a phone the depth's scale is a dot in its colour, the word kept for a screen reader (#202) */
-  .scaleTag {
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    flex: none;
-  }
-
-  .scaleTag[data-tone="solid"] {
-    background: var(--ok);
-  }
-
-  .scaleTag[data-tone="weak"] {
-    background: var(--warn);
-  }
-
-  .scaleWord {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  /* the depth's word stays on a phone too: a dot alone said nothing to a newcomer (#218); since #220 the depth is a row with room for it */
 
   /* on a phone the compare line drops "Compared with" (#120) */
   .compareLead,
@@ -877,6 +854,25 @@
 
   .number {
     padding: 6px 4px 5px;
+  }
+
+  /* the depth's row, with its word, keeps one line here whatever the font (#218): less room between
+     its parts, and the label never breaks "Trap depth" in two */
+  .cell[data-row] .number {
+    gap: 6px;
+  }
+
+  .cell[data-row] .label {
+    white-space: nowrap;
+  }
+
+  .scaleTag {
+    margin-left: 0;
+    padding: 0 5px;
+  }
+
+  .cell[data-row] .also {
+    margin-left: 2px;
   }
 
   /* the explanation's sheet is 304 px wide here: a little less padding and smaller formulas,
