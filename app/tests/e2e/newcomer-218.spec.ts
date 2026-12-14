@@ -32,3 +32,23 @@ test("the particle's Sweep button is beside Radius, and says Sweep", async ({ pa
   await sweep.click();
   await expect(page.getByTestId("drawer")).toHaveAttribute("data-tab", "sweep");
 });
+
+test("How sure? says its ranges are fixed and where another range is set", async ({ page }) => {
+  await open(page, "preset=tweezer");
+  await settled(page);
+  await page.getByTestId("tab-spread").click();
+  await expect(page.getByTestId("spread-fixed")).toContainText("cannot be changed here");
+  await expect(page.getByTestId("spread-fixed")).toContainText('spread={"radius": 0.1}');
+});
+
+test("on a 320 px phone the depth says very deep in words, on one line", async ({ page }) => {
+  await open(page, "preset=tweezer", "phone");
+  await page.setViewportSize({ width: 320, height: 760 });
+  await settled(page);
+  const tag = page.getByTestId("depth-scale");
+  await expect(tag).toHaveText("very deep");
+  expect((await tag.boundingBox())!.width).toBeGreaterThan(40);
+  const row = page.getByTestId("depth");
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect((await row.boundingBox())!.height).toBeLessThan(40);
+});
