@@ -814,6 +814,11 @@
           "value": "air",
           "source": "not stated; the frequencies do not depend on it",
           "flag": "assumed"
+        },
+        "environment.medium_index": {
+          "value": 1.0,
+          "source": "vacuum (3 × 10⁻⁹ mbar)",
+          "flag": "inferred"
         }
       },
       "expected": [
