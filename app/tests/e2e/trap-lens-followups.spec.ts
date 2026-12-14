@@ -33,7 +33,8 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await page.getByTestId("file-menu").click();
   await page.getByTestId("open-presets").click();
   await expect(page.getByTestId("preset-ws2-counter-bottle-illustrative")).toContainText("illustrative");
-  await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveText("after a checked paper");
+  // its badge, after a checked paper, is in Help → Validation, not on the card (#266)
+  await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveCount(0);
   await page.getByTestId("preset-ws2-counter-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)

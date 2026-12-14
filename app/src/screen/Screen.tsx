@@ -39,7 +39,6 @@ import { Search } from "./Search.tsx";
 import { searchEntries, type Entry } from "./search.ts";
 import { Tour } from "./tour/Tour.tsx";
 import { tourById, type Tour as TourData, type TourId } from "./tour/tours.ts";
-import type { Try } from "./tries.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
 import styles from "./Screen.module.css";
@@ -175,7 +174,8 @@ function ScreenBody({ engine }: ScreenProps) {
   // the guided tour on screen (tour/tours.ts)
   const [tour, setTour] = useState<TourData | null>(params.tour);
   // the thing to try just made from the picker (#113), with the setup it made: its line shows while that setup is on screen
-  const [tried, setTried] = useState<{ key: string; change: Try } | null>(null);
+  // a line kept on screen while the setup is the one it describes: the fitted power's (#143)
+  const [tried, setTried] = useState<{ key: string; change: { label: string; look: string } } | null>(null);
   // "My trap" (#143): its dialog, open or not
   const [myTrap, setMyTrap] = useState(false);
   // the powers as typed and as fitted by My trap (#143): while the beams carry the fitted powers, its range is taken at the typed
@@ -555,14 +555,6 @@ function ScreenBody({ engine }: ScreenProps) {
           dispatch({ type: "load", preset, keep: startingOver });
           closePicker();
         }}
-        onTry={(preset, change) => {
-          // the preset, then the change as one edit: Undo goes back to the preset
-          const next = change.apply(preset.setup);
-          dispatch({ type: "load", preset, keep: startingOver });
-          dispatch({ type: "edit", setup: next, select: null });
-          setTried({ key: canonical(next), change });
-          closePicker();
-        }}
         onClose={closePicker}
         onAsk={(q) => {
           closePicker();
@@ -623,7 +615,7 @@ function ScreenBody({ engine }: ScreenProps) {
           setCalibration(fittedPowers(setup, next, calibration));
           // the power is fitted: the screen says so while this setup is on it (#143); Undo goes back
           edit(next, null);
-          setTried({ key: canonical(next), change: { id: "calibrated", label: "Power fitted", look: note, apply: (s) => s } });
+          setTried({ key: canonical(next), change: { label: "Power fitted", look: note } });
         }}
       />
 

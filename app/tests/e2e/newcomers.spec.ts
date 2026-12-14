@@ -177,81 +177,9 @@ test.describe("3: Play on a phone", () => {
   });
 });
 
-test.describe("4: things to try", () => {
-  test("every preset's card lists two or three", async ({ page }) => {
-    await open(page, "");
-    for (const id of ["tweezer", "counter", "paul-linear", "paul-ring", "ws2-bottle", "ws2-counter-bottle"]) {
-      const n = await page.getByTestId(`preset-${id}-tries`).locator("button").count();
-      expect(n, id).toBeGreaterThanOrEqual(2);
-      expect(n, id).toBeLessThanOrEqual(3);
-    }
-  });
-
-  for (const view of ["desktop", "phone"] as View[]) {
-    for (const scheme of SCHEMES) {
-      test(`double the tweezer's power, then undo, ${view} ${scheme}`, async ({ page }) => {
-        await open(page, "", view, scheme);
-        await page.getByTestId("try-tweezer-power").click();
-        await expect(page.getByTestId("presets")).not.toBeVisible();
-        const notice = page.getByTestId("try-notice");
-        await expect(notice).toContainText("Double the power.");
-        await expect(notice).toContainText("The particle swings about 1.4 times faster along every axis, and the depth doubles.");
-        await settled(page);
-        // what the line says: 227 → 322 kHz along x, 386 → 773 k_BT
-        expect(await frequencies(page)).toEqual(["322 kHz", "403 kHz", "137 kHz"]);
-        await expect(page.getByTestId("depth")).toContainText("773");
-        await expect(page.getByTestId("setup-name")).toContainText("edited");
-        await expectNoSidewaysScroll(page);
-        await shot(page, `newcomers-try-${view}-${scheme}`);
-        // one undo step back to the preset; the line goes with the change
-        await page.getByTestId("undo").click();
-        await settled(page);
-        expect(await frequencies(page)).toEqual(["227 kHz", "285 kHz", "96.8 kHz"]);
-        await expect(notice).toHaveCount(0);
-        await expect(page.getByTestId("undo")).toBeDisabled();
-        // redo brings the change back, and its line
-        await page.getByTestId("redo").click();
-        await expect(notice).toBeVisible();
-      });
-    }
-  }
-
-  for (const view of ["narrow", "phone"] as View[]) {
-    test(`on a phone the line leaves the view buttons in reach, ${view}`, async ({ page }) => {
-      await open(page, "", view);
-      await page.getByTestId("try-tweezer-power").click();
-      const notice = page.getByTestId("try-notice");
-      await expect(notice).toBeVisible();
-      await settled(page);
-      const n = await box(notice);
-      for (const name of ["fit", "along", "side"]) {
-        const button = page.getByTestId(`view-${name}`);
-        expect(overlaps(n, await box(button)), `the line covers ${name}`).toBe(false);
-        await button.click();
-        await expect(button).toHaveAttribute("aria-pressed", "true");
-      }
-      await expect(notice).toBeVisible();
-    });
-  }
-
-  test("halving the Paul trap's RF frequency loses the trap, as its line says", async ({ page }) => {
-    await open(page, "");
-    await page.getByTestId("try-paul-linear-frequency").click();
-    await settled(page);
-    await expect(page.getByTestId("verdict")).toContainText("No stable trap along x and y");
-    await expect(page.getByTestId("verdict")).toHaveAttribute("data-tone", "bad");
-    await page.getByTestId("try-notice").getByRole("button", { name: "Dismiss" }).click();
-    await expect(page.getByTestId("try-notice")).toHaveCount(0);
-  });
-
-  test("raising the dark trap's pressure stops the spiral, as its line says", async ({ page }) => {
-    // a dark trap takes the engine longest (as in dynamic-stability.spec.ts)
-    test.setTimeout(180_000);
-    await open(page, "");
-    await page.getByTestId("try-ws2-counter-bottle-pressure").click();
-    await settled(page);
-    await expect(page.getByTestId("verdict")).toHaveAttribute("data-tone", "ok");
-    // two beams cancelling at the focus: dark to rounding (#139)
-    await expect(page.getByTestId("verdict")).toHaveAttribute("title", "Stable dark trap: the particle sits where the light is less than 0.01 % of its peak.");
-  });
+test("4: the cards no longer list things to try (#266)", async ({ page }) => {
+  await open(page, "");
+  await expect(page.getByTestId("presets")).toBeVisible();
+  await expect(page.getByTestId("presets")).not.toContainText("Things to try");
+  await expect(page.locator('[data-testid^="try-"]')).toHaveCount(0);
 });

@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { PRESETS, presetBadge, type Preset } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
-import { TRIES, type Try } from "./tries.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { SceneThumbnail } from "./Scene.tsx";
 import { Icon } from "./ui/Icon.tsx";
@@ -17,8 +16,6 @@ export interface PresetPickerProps {
   /** the preset the screen holds now */
   current: Preset;
   onPick(preset: Preset): void;
-  /** open the preset with one of its things to try made (#113) */
-  onTry(preset: Preset, change: Try): void;
   onClose(): void;
   /** close the picker and start a guided tour: the screen's, or a tutorial's */
   onTour?(id: TourId): void;
@@ -26,9 +23,13 @@ export interface PresetPickerProps {
   onAsk?(question: QuestionId): void;
 }
 
-/** What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover. */
+/**
+ * What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover.
+ * A comparison still pending is not shown on the card (#266): Help → Validation and the Checks panel say it.
+ */
 function Badge({ preset }: { preset: Preset }) {
   const badge = presetBadge(preset);
+  if (badge.tone === "pending") return null;
   return (
     <span
       className={`${ui.tag} ${styles.badge}`}
@@ -47,10 +48,10 @@ export const START_HERE = "tweezer";
 /**
  * Start from a trap, never from an empty form: one card per trap type. Two
  * sentences on top say what levitation is and what the screen does (#113);
- * each card lists its things to try (tries.ts) and carries a badge for what
- * its numbers are checked against; the details are in Help → Validation (#119).
+ * a card carries a badge when its numbers are checked against something, or
+ * differ from a paper; the details are in Help → Validation (#119).
  */
-export function PresetPicker({ open, current, onPick, onTry, onClose, onTour, onAsk }: PresetPickerProps) {
+export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -150,36 +151,11 @@ export function PresetPicker({ open, current, onPick, onTry, onClose, onTour, on
                     </span>
                   </span>
                 </button>
-                {TRIES[preset.id].length > 0 && (
-                  <div className={styles.tries} data-testid={`preset-${preset.id}-tries`}>
-                    <p className={styles.triesHead} id={`tries-${preset.id}`}>
-                      Things to try
-                    </p>
-                    <ul aria-labelledby={`tries-${preset.id}`}>
-                      {TRIES[preset.id].map((t) => (
-                        <li key={t.id}>
-                          <button
-                            type="button"
-                            className={styles.try}
-                            data-testid={`try-${preset.id}-${t.id}`}
-                            aria-describedby={`try-${preset.id}-${t.id}-look`}
-                            onClick={() => onTry(preset, t)}
-                          >
-                            {t.label}
-                          </button>{" "}
-                          <span className={styles.look} id={`try-${preset.id}-${t.id}-look`}>
-                            {t.look}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
               </li>
             ))}
           </ul>
           <p className={styles.foot} data-testid="presets-foot">
-            What each trap is checked against, and the papers still to compare: Help (?) → Validation.
+            What each trap is checked against, and the papers still to compare: Help (?) → Validation, or Checks at the top.
             {" "}The tutorials are also under Tutorials, at the top right.
           </p>
         </div>

@@ -16,8 +16,8 @@
 import { DEFAULT_SETUP } from "../engine/setup.ts";
 import type { Setup } from "../engine/types.ts";
 import { addField, canonical, newBeam, newGravity, newPaulTrap } from "./model.ts";
-import { disagreementNote, shortCitation, type Reference, type Slot } from "./referenceTypes.ts";
-import { REFERENCES } from "./references.ts";
+import { disagreementNote, shortCitation, type Reference, type Slot, type TheoryCheck } from "./referenceTypes.ts";
+import { REFERENCES, THEORY } from "./references.ts";
 
 export type PresetId = "tweezer" | "counter" | "paul-linear" | "paul-ring" | "ws2-bottle" | "ws2-counter-bottle" | "water-bead";
 
@@ -46,6 +46,12 @@ export interface Preset {
    * paper levtrap disagrees with says otherwise (presetBadge).
    */
   ott?: string;
+  /**
+   * The theory and simulation checks (references.json's `theory`, #151) that run levtrap on this trap type's own
+   * physics: one that agrees in full makes the trap type checked, as OTT does (#264). The Mie test cases hold
+   * for every optical trap alike, so they are in the Checks panel but make no trap type checked on their own.
+   */
+  theory?: string[];
   setup: Setup;
 }
 
@@ -64,15 +70,50 @@ export interface PresetBadge {
 
 const SEE_HELP = "Help → Validation has the details.";
 
+/** How the badge names a theory check: a few words, the full citation is in the Checks panel. */
+const THEORY_NAME: Record<string, string> = {
+  mie_published: "the published Mie test cases",
+  analytic_limits: "the analytic limits",
+  maia_neto_mazolli: "Maia Neto and Nussenzveig",
+  lepeshov2023: "Lepeshov et al.",
+  maurer2022: "Maurer et al.",
+  gonzalez_ballestero2019: "Gonzalez-Ballestero et al.",
+};
+
+/** "Jain et al. 2016": the first author and the year, as a one-line hover text names a paper. */
+export function authorYear(r: Reference): string {
+  const year = r.journal.match(/\((\d{4})\)\s*$/)?.[1];
+  const name = shortCitation(r).split(",")[0];
+  return year ? `${name} ${year}` : name;
+}
+
+/** The theory checks of a preset's trap type that agree in full (#264). */
+export function agreeingTheory(p: Preset, theory: readonly TheoryCheck[] = THEORY): TheoryCheck[] {
+  return theory.filter((t) => p.theory?.includes(t.id) && t.status === "pass");
+}
+
+const COUNT = ["no", "one", "two", "three", "four", "five"];
+
 export function presetBadge(p: Preset): PresetBadge {
   // buildPresets uses a verified paper levtrap agrees with: the preset is that paper's setup
   const agreed = p.references.find((r) => r.status === "verified" && !r.disagrees);
   if (agreed) return { text: "from a checked paper", tone: "checked", title: `The setup of ${shortCitation(agreed)}, whose numbers levtrap reproduces.` };
-  // a paper levtrap disagrees with outweighs an OTT check made on another sphere: the card must not look checked
-  if (p.references.some((r) => r.disagrees)) {
+  // each paper levtrap disagrees with, once (Jain et al. compared two spheres)
+  const differing = p.references.filter((r) => r.disagrees).filter((r, i, all) => all.findIndex((o) => o.journal === r.journal) === i);
+  const theory = agreeingTheory(p);
+  // OTT or a theory check that agrees outweighs an experiment that differs (#264): the trap type is checked, and the
+  // hover text names the experiments that differ; it is Differs only when nothing agrees
+  if (p.ott || theory.length) {
+    const against = [p.ott ? "OTT" : null, ...theory.map((t) => THEORY_NAME[t.id] ?? t.cite)].filter(Boolean).join(" and ");
+    const text = p.ott ? "checked against OTT" : "checked against theory";
+    if (!differing.length) return { text, tone: "checked", title: p.ott ?? `levtrap agrees with ${against} on this trap type; its numbers are not compared with an experiment's yet. ${SEE_HELP}` };
+    const n = differing.length;
+    const list = differing.map((r) => `${authorYear(r)}, #${r.disagrees}`).join("; ");
+    return { text, tone: "checked", title: `Checked against ${against}; ${COUNT[n] ?? n} experiment${n === 1 ? " differs" : "s differ"} (${list}). See Checks.` };
+  }
+  if (differing.length) {
     return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
   }
-  if (p.ott) return { text: "checked against OTT", tone: "checked", title: p.ott };
   if (p.after) {
     return {
       text: "after a checked paper",
@@ -121,6 +162,10 @@ const BASE: Base[] = [
     source: EXAMPLE,
     // tests/test_examples.py: OTT v1's testExamples.m sphere benchmark
     ott: "levtrap reproduces OTT v1's own test of a sphere in a single focused beam: its equilibrium and its stiffness along and across the beam. That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water, in a beam given by its angle rather than through a lens.",
+    // the dipole limit of a focused beam's stiffness (tests/test_analytic_limits.py); a filled objective (Maia Neto
+    // and Nussenzveig); one focused beam's recoil and detection (Maurer et al.); a tweezer's recoil and gas damping
+    // (Gonzalez-Ballestero et al.)
+    theory: ["analytic_limits", "maia_neto_mazolli", "maurer2022", "gonzalez_ballestero2019"],
     setup: DEFAULT_SETUP,
   },
   {
@@ -129,6 +174,8 @@ const BASE: Base[] = [
     name: "Counter-propagating beams",
     blurb: "Two opposing beams share one focus, so their scattering forces cancel.",
     source: EXAMPLE,
+    // standing waves of two counter-propagating beams (Maurer et al., Figs. 6 and 9)
+    theory: ["maurer2022"],
     setup: addField(DEFAULT_SETUP, newBeam(DEFAULT_SETUP, "counter")),
   },
   {
@@ -145,6 +192,8 @@ const BASE: Base[] = [
     name: "Ring Paul trap",
     blurb: "A charged nanosphere at the centre of an RF ring electrode.",
     source: EXAMPLE,
+    // the Mathieu stability edges at a != 0, solved on a ring trap (tests/test_analytic_limits.py)
+    theory: ["analytic_limits"],
     setup: addField(addField(charged, newPaulTrap("ring")), newGravity()),
   },
   {

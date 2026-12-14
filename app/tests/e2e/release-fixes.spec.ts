@@ -113,17 +113,20 @@ for (const [view, scheme] of [
       expect(d.width).toBeGreaterThan(50);
       expect(d.height).toBeGreaterThan(50);
     }
-    // the tweezer's OTT check is on another sphere, and two papers on its trap type give other numbers (#61, #70)
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("differs from a paper");
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "differs");
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("title", /differ from a paper's; an issue tracks it/);
-    await expect(page.getByTestId("preset-paul-linear-badge")).toHaveText("paper comparison pending");
+    // OTT and the analytic limits agree on the tweezer's trap type; the two papers that differ are named on hover (#264)
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "checked");
+    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("title", /two experiments differ \(Jain et al\. 2016, #61; Zheng et al\. 2020, #70\)/);
+    // the ring trap's Mathieu edges are among the analytic limits; the linear trap's comparison is pending, not on its card (#266)
+    await expect(page.getByTestId("preset-paul-ring-badge")).toHaveText("checked against theory");
+    await expect(page.getByTestId("preset-paul-linear-badge")).toHaveCount(0);
     // the WS2 bottle beam is a verified paper's setup (#108); its variation from both sides says it is one
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("from a checked paper");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("data-tone", "checked");
     await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /The setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces/);
     await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveCount(0);
-    await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveText("after a checked paper");
+    await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveCount(0);
+    await expect(picker).not.toContainText("pending");
     await expect(picker).not.toContainText("not from a paper yet");
     await expect(picker).not.toContainText("Papers waiting");
     await shot(page, `fixes-picker-${view}-${scheme}`);
@@ -136,7 +139,7 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   const checks = page.getByTestId("help-checks");
   await checks.locator("summary").click();
   const tweezer = page.getByTestId("help-checks-tweezer");
-  await expect(tweezer).toContainText("differs from a paper");
+  await expect(tweezer).toContainText("checked against OTT");
   // the OTT benchmark says it is another sphere; the papers that differ are named with their issues
   await expect(tweezer).toContainText("OTT v1's own test");
   await expect(tweezer).toContainText("That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water");
@@ -144,7 +147,10 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await expect(tweezer).toContainText("(issue #70)");
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("P. Illetschek et al., arXiv:2607.09896 (2026).");
   await expect(page.getByTestId("help-checks-ws2-counter-bottle")).toContainText("A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026)");
-  await expect(page.getByTestId("help-checks-paul-ring")).toContainText("paper comparison pending");
+  await expect(page.getByTestId("help-checks-paul-ring")).toContainText("checked against theory");
+  // a comparison still pending stays in Help, though the card no longer shows it (#266)
+  await expect(page.getByTestId("help-checks-paul-linear")).toContainText("paper comparison pending");
+  await expect(page.getByTestId("help-checks-ws2-counter-bottle")).toContainText("after a checked paper");
   await expect(checks.getByRole("link", { name: "How levtrap is checked" })).toBeVisible();
   await shot(page, "fixes-help-validation-desktop-light");
 });

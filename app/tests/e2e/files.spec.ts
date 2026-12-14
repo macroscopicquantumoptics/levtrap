@@ -121,9 +121,10 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
 test("the picker's badges say what each preset is checked against; Help → Validation says where the values come from (#119)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await fileMenu(page, "open-presets");
-  // OTT's benchmark for the tweezer is another sphere, and two papers give other numbers: it must not look checked
-  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("differs from a paper");
-  await expect(page.getByTestId("preset-counter-badge")).toHaveText("paper comparison pending");
+  // OTT and the analytic limits agree on the tweezer's trap type; two experiments differ, which its hover names (#264)
+  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
+  // a comparison still pending is not on the card (#266)
+  await expect(page.getByTestId("preset-counter-badge")).toHaveCount(0);
   // the cards no longer carry the source, the issue numbers or the papers; the dialog no longer ends with the papers waiting
   await expect(page.getByTestId("presets")).not.toContainText("Example values");
   await expect(page.getByTestId("presets")).not.toContainText("#61");
@@ -133,7 +134,7 @@ test("the picker's badges say what each preset is checked against; Help → Vali
   await page.getByTestId("help").click();
   await page.getByTestId("help-checks").locator("summary").click();
   const tweezer = page.getByTestId("help-checks-tweezer");
-  await expect(tweezer).toContainText("differs from a paper");
+  await expect(tweezer).toContainText("checked against OTT");
   await expect(tweezer).toContainText("Example values, not from a paper yet");
   // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); what does match is said (#111)
   await expect(tweezer).toContainText(
