@@ -318,3 +318,14 @@
   font-size: var(--text-md);
   font-weight: 600;
 }
+
+/* "Reproduce it from its table" (#272): a link inside the sentence */
+.paperLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
