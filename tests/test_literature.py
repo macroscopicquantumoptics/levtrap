@@ -189,3 +189,36 @@ def test_pseudopotential_against_exact_mathieu():
     # |q_z| = 1.0, beyond 0.908: no stable solution along z
     last = rows[-1]
     assert last["q_z"] == pytest.approx(1.0) and last["exact"]["z"] is None and not last["stable"]
+
+
+def test_tebbenjohanns_the_filled_objective_misses_the_axial_ratio():
+    """tebbenjohanns2021_ratios (#270) passes with the Gaussian-NA lens. The ideal filled objective of the
+    same NA, physically the closer model, is kept visible: at every filling from 0.5 to 2 its f_y/f_z is
+    at least 15 % above the measured 3.21 (its axial frequency too soft), and f_y/f_x below 1.23."""
+    entry = next(e for e in REFS["verified"] if e["id"] == "tebbenjohanns2021_ratios")
+    paper = {e["quantity"]: e["value"] for e in entry["expected"]}
+    for filling in (0.5, 0.7, 1.0, 1.5, 2.0):
+        setup = copy.deepcopy(entry["setup"])
+        setup["trap"]["fields"][0]["focus"]["filling"] = filling
+        result = solve(setup)
+        assert V.quantity(result, "frequency.y/frequency.z") > 1.15 * paper["frequency.y/frequency.z"], filling
+        assert V.quantity(result, "frequency.y/frequency.x") < paper["frequency.y/frequency.x"], filling
+
+
+def test_the_axial_frequency_is_too_stiff_in_every_tweezer_experiment():
+    """AXIAL_PATTERN (#270), on the validation page and in the app's Checks panel: with the lens each entry
+    uses, levtrap's axial frequency is stiffer against the transverse ones than measured in all three
+    tweezer experiments; f_z/f_y about 12 % high for Jain et al., f_y/f_z 7 % and 3 % low for Zheng et al.
+    and Tebbenjohanns et al."""
+    expected = {"jain2016_recoil": ("frequency.z/frequency.y", 1.12), "zheng2020_ratios": ("frequency.y/frequency.z", 0.93),
+                "tebbenjohanns2021_ratios": ("frequency.y/frequency.z", 0.966)}
+    for entry in REFS["verified"]:
+        if entry["id"] not in expected:
+            continue
+        q, ratio = expected[entry["id"]]
+        row = next(r for r in V.compare_reference(entry) if r["quantity"] == q)
+        assert row["ratio"] == pytest.approx(ratio, abs=0.01), (entry["id"], row["ratio"])
+    # Jain et al.'s second sphere compares no ratio; it is the same experiment
+    assert {e["id"] for e in REFS["verified"] if e["slot"] == "single_beam_tweezer"} - {"jain2016_recoil_r527"} == set(expected)
+    for words in ("all three", "Jain", "Zheng", "Tebbenjohanns", "#61", "#70", "#270"):
+        assert words in V.AXIAL_PATTERN

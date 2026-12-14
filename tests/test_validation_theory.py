@@ -42,7 +42,8 @@ def test_each_entry_is_complete(entry):
 
 
 def test_every_issue_of_the_plan_has_an_entry():
-    assert sorted(e["issue"] for e in THEORY) == [145, 146, 147, 148, 149, 150]
+    # #151's plan, then the Innsbruck Paul trap and its H2 damping (#271)
+    assert sorted(e["issue"] for e in THEORY) == [145, 146, 147, 148, 149, 150, 271, 271]
 
 
 def test_an_entry_not_read_says_what_to_read():

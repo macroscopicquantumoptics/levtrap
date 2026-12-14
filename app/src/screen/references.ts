@@ -50,7 +50,8 @@ export const REFERENCES: Reference[] = [
     },
     "schema_gaps": [],
     "disagrees": 61,
-    "check": "levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling"
+    "check": "levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling",
+    "ratios_only": false
   },
   {
     "id": "jain2016_recoil_r527",
@@ -100,7 +101,8 @@ export const REFERENCES: Reference[] = [
     },
     "schema_gaps": [],
     "disagrees": 61,
-    "check": null
+    "check": null,
+    "ratios_only": false
   },
   {
     "id": "zheng2020_ratios",
@@ -150,7 +152,8 @@ export const REFERENCES: Reference[] = [
     },
     "schema_gaps": [],
     "disagrees": 70,
-    "check": null
+    "check": null,
+    "ratios_only": true
   },
   {
     "id": "illetschek2026_ws2_dark_trap",
@@ -217,7 +220,58 @@ export const REFERENCES: Reference[] = [
     },
     "schema_gaps": [],
     "disagrees": null,
-    "check": null
+    "check": null,
+    "ratios_only": false
+  },
+  {
+    "id": "tebbenjohanns2021_ratios",
+    "slot": "single_beam_tweezer",
+    "status": "verified",
+    "authors": "F. Tebbenjohanns, M. L. Mattana, M. Rossi, M. Frimmer, L. Novotny",
+    "title": "Quantum control of a nanoparticle optically levitated in cryogenic free space",
+    "journal": "Nature 595, 378 (2021)",
+    "doi": "10.1038/s41586-021-03617-w",
+    "setup": {
+      "version": 1,
+      "particle": {
+        "radius": 5.3e-8,
+        "n": 1.45,
+        "k": 0,
+        "density": 2200
+      },
+      "environment": {
+        "pressure": 3e-7,
+        "temperature": 44,
+        "gas": "air",
+        "medium_index": 1
+      },
+      "trap": {
+        "fields": [
+          {
+            "kind": "beam",
+            "id": "beam1",
+            "wavelength": 0.00000155,
+            "power": 1.2,
+            "focus": {
+              "kind": "lens",
+              "NA": 0.75
+            },
+            "mode": {
+              "type": "lg",
+              "indices": [
+                0,
+                0
+              ]
+            },
+            "polarisation": "x"
+          }
+        ]
+      }
+    },
+    "schema_gaps": [],
+    "disagrees": null,
+    "check": null,
+    "ratios_only": true
   },
   {
     "id": "yoneda2017_standing_wave",
@@ -371,5 +425,25 @@ export const THEORY: TheoryCheck[] = [
     "script": "tests/test_theory_papers.py and examples/validation/run.py gonzalez_ballestero2019",
     "status": "partly",
     "why": "Printed numbers: the gas damping (1.096 against 1.1 kHz/mbar) and the recoil (0.090, 0.154, 1.892 against 0.09, 0.15, 1.89 kHz, with the paper's heating = 2 Gamma, from the paper's own intensity) agree. Digitised curves, with the whole case solved by levtrap: 2 of 28 curves agree, the gas damping (0.4 %) and the dispersive shift (0.5 %). The paper's tweezer is a paraxial elliptical Gaussian fitted to measured frequencies (W_t = 1.08 um, A_x = 1.03, A_y = 0.89, Gouy phase dropped), which levtrap cannot set up: its vector focus of that waist gives Omega_x, Omega_y, Omega_z 0.875, 0.873, 1.19 of the paper's (its x/y ratio matches, 1.164 against 1.167) and E0^2 0.917, and keeps the Gouy phase (k_eff/k0 = 0.883 from both the z coupling and the z recoil). Through these the couplings (g_z 0.78), recoil (z 0.64, where the test, from the paper's inputs, agrees), cooling rates (0.72-0.96), occupations (1.14-1.37; far detuned they are T over the paper's Omega, 1/0.875) and photons (0.90-0.98) part. levtrap's 'x' mode is the cavity-hybridised one, turned about 1.1 deg toward y, which adds 10.7 % to |g_x| at the node. The cavity's displacement of the equilibrium (Fig. 3a) is where the paper disagrees with itself: its own Appendix A at leading order (Eqs. A3, A5, A15) gives +0.667, +2.78 and -91 nm at Table I's numbers, which levtrap matches within 1 % once scaled for its E0^2, Omega^2 and Gouy factor, while the figure plots -0.36, -1.51 and -39.7 nm: the opposite sign along x and y, and 0.43-0.54 of the appendix's size."
+  },
+  {
+    "id": "gupta2026_paul",
+    "issue": 271,
+    "cite": "Gupta et al., Phys. Rev. Research 8, 043205 (2026)",
+    "compares": "the secular frequencies of the nanoparticle in the Innsbruck linear Paul trap (Bykov et al., PRL 135, 213602 (2025)), from the paper's Table 1 inputs",
+    "tolerance": "the paper's printed digits on the axial frequency (1.06 kHz, ±0.5 %); the radial frequencies against an independent Floquet integration of the Mathieu equation with the paper's a and q, to 0.1 %",
+    "script": "tests/test_theory_papers.py",
+    "status": "pass",
+    "why": "The axial frequency agrees: Ωz² = 2 αdc Qp U0z / (Mp dz²) gives 1.063 kHz, the paper's 1.06. The radial frequencies, 1.330 and 1.216 kHz, are the exact Floquet solution at a = −0.036, −0.056 and q = 0.57; the paper's Eq. 11 (a Lindstedt–Poincaré expansion) gives 1.385 and 1.270 kHz with the same a and q. levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57; the pseudopotential alone gives 1.24 and 1.14 kHz. The measured 1.5 kHz radial (and 1.0 kHz axial) are the experiment's, not compared: the paper's own model misses the radial one too."
+  },
+  {
+    "id": "dania2024_h2",
+    "issue": 271,
+    "cite": "Dania et al., Phys. Rev. Lett. 132, 133602 (2024)",
+    "compares": "gas damping in H₂ of the paper's nanoparticle (two fused spheres of radius 150 nm, mass 4.3 × 10⁻¹⁷ kg), against the paper's own kinetic theory",
+    "tolerance": "the paper's own uncertainty on its theory, 107(10) Hz/mbar",
+    "script": "tests/test_theory_papers.py",
+    "status": "pass",
+    "why": "levtrap gives γ/2π = 111 Hz/mbar in H₂ at room temperature for the volume-equivalent sphere (r = 2^(1/3) × 150 nm); the paper's theory gives 107(10). The measured 900(200) Hz/mbar is the paper's own question, not levtrap's. The paper does not give its trap voltages, so its frequencies are not compared."
   }
 ];

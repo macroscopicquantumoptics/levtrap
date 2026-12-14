@@ -16,6 +16,7 @@ journal version may differ, the entry says so.
 |---|---|---|
 | Single-beam high-NA tweezer, silica, vacuum | Jain 2016 | **verified** (two entries); disagrees as stated, issue #61. With the objective filled to 0.7, which the paper does not give, levtrap gives the paper's frequencies within about 6 % (the entry's `check`) |
 | Single-beam high-NA tweezer, silica, vacuum | Zheng 2020 | **verified**, frequency ratios only; f_y/f_x agrees, f_y/f_z disagrees, issue #70 |
+| Single-beam high-NA tweezer, silica, cryogenic vacuum | Tebbenjohanns 2021 | **verified**, frequency ratios only (#270); both agree with the Gaussian-NA lens; the ideal filled objective misses f_y/f_z by 15 % or more (a test keeps that visible) |
 | Counter-propagating / standing wave | Yoneda and Aikawa 2017 | read; not verifiable: elliptical focus, return pass not described |
 | Linear Paul trap, nanoparticle | Dania 2024 | read; not verifiable: trap drive and geometry not reported |
 | Ring / wheel Paul trap | Millen 2015 | read; not verifiable, and not a ring trap: a better paper is wanted |
@@ -180,6 +181,24 @@ ideal objective.
 disagrees): its axial frequency is too stiff, as for Jain 2016 (z/y 7–10 %
 high at any filling). In the dipole limit levtrap gives 1.311 and 2.879,
 next to the paper's model. Tracked in issue #70.
+
+### Tebbenjohanns *et al.* 2021: single-beam tweezer, frequency ratios
+
+Nature 595, 378 (2021). Read by hand in issue #270; this entry takes its
+numbers from that issue (arxiv.org and nature.com are not reachable from
+the session that wrote it), so each provenance names #270, not a page.
+
+- 1550 nm, 1.2 W (where it is measured: not stated); an asphere of NA 0.75
+  (Lightpath 355617), its filling not stated; linear polarisation along x.
+- Silica, diameter 106 ± 5 nm (from the gas damping, SI II.2); 3 × 10⁻⁹ mbar,
+  the cryostat at 44 K.
+- Measured Ωx, Ωy, Ωz / 2π = 202, 249, 77.6 kHz: f_y/f_x = 1.23, f_y/f_z = 3.21.
+
+Compared: the two ratios, ±5 % (set before running). levtrap's Gaussian-NA
+lens gives 1.224 and 3.10. The ideal filled objective gives f_y/f_z 3.70-3.91
+at fillings 0.5-2 (`test_tebbenjohanns_the_filled_objective_misses_the_axial_ratio`).
+Not done yet: the real asphere (#274) and the recoil convention of the
+paper's SI I (#270).
 
 ## Read, not verifiable
 

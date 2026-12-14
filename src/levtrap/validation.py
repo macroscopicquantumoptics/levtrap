@@ -36,6 +36,7 @@ from .solve import solve
 
 __all__ = [
     "CHECK_GROUPS",
+    "AXIAL_PATTERN",
     "CHECKS",
     "REFERENCES",
     "report",
@@ -847,6 +848,17 @@ REFERENCES_INTRO = (
     "entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets "
     "an issue, and its test is marked `xfail` with the issue number."
 )
+#: One pattern across the tweezer experiments (#270), said on this page and in the app's Checks panel;
+#: tests/test_literature.py::test_the_axial_frequency_is_too_stiff_in_every_tweezer_experiment holds its numbers.
+AXIAL_PATTERN = (
+    "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones, "
+    "with the lens each comparison uses: f_z/f_y is 12 % high for Jain et al. (#61), and f_y/f_z is 7 % low "
+    "for Zheng et al. (#70) and 3 % low for Tebbenjohanns et al. (#270, within its ±5 %). Three of three points "
+    "at the optics model rather than one paper's missing input; the candidates are the real lens (an asphere "
+    "does not obey the sine condition of levtrap's ideal objective, and may be aberrated) and a beam that uses "
+    "less than the lens's stated NA. For Tebbenjohanns et al. the ideal filled objective goes the other way: "
+    "its axial frequency is too soft, f_y/f_z 15 % or more high at every filling."
+)
 MIE_VS_DIPOLE_INTRO = (
     "The default tweezer (1064 nm, 200 mW, NA 0.8, silica, in vacuum) at growing radius: the stiffness along "
     "each eigen-axis at the Mie equilibrium in the dipole approximation, over the Mie stiffness (the same "
@@ -930,6 +942,7 @@ def report() -> dict:
         "groups": [{"id": g["id"], "title": g["title"], "intro": g["intro"],
                     "checks": [{"title": t, "text": text} for t, text in g["checks"]]} for g in CHECK_GROUPS],
         "references_intro": REFERENCES_INTRO,
+        "axial_pattern": AXIAL_PATTERN,
         "papers": papers,
         "comparisons": comparisons,
         "theory_intro": THEORY_INTRO,
@@ -973,6 +986,7 @@ def readme(data: dict | None = None) -> str:
             lines.append(f"| {name} | {c['quantity']} | {_fmt(c['paper'])}{unit} | {_fmt(c['levtrap'])}{unit} "
                          f"| {_fmt(c['ratio'])} | ±{_fmt(100 * c['tolerance'], 2)} % | {_fmt(c['agrees'])} | {c['model']} |")
         lines.append("")
+        lines += [data["axial_pattern"], ""]
     else:
         lines += ["No entry is verified yet, so nothing is compared.", ""]
     lines += theory_section(data)

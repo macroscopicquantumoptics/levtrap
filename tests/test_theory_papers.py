@@ -253,3 +253,84 @@ def test_gonzalez_ballestero_node_and_antinode():
     assert node["z"] < 1e-6 * node["x"] and antinode["x"] < 1e-6 * antinode["z"]
     assert node["x"] > quarter["x"] and antinode["z"] > quarter["z"]
     assert np.all([quarter["x"] > 0, quarter["z"] > 0])
+
+
+# --- #271: Gupta et al., Phys. Rev. Research 8, 043205 (2026): the Innsbruck Paul trap ---------------
+
+E = 1.602176634e-19
+GUPTA = dict(Rp=134e-9, Mp=2.0e-17, Qp=750 * E, dr=0.9e-3, dz=1.7e-3, a_ac=0.93, a_dc=0.19, U0z=56.5, Us=80.0,
+             f_rf=7000.0, U0xy=0.68)
+
+
+def gupta_setup() -> dict:
+    """The paper's Table 1 as a levtrap Setup: radial factor alpha_ac, axial alpha_dc, r0 = dr, z0 = dz."""
+    g = GUPTA
+    return {"version": 1,
+            "particle": {"radius": g["Rp"], "n": 1.45, "k": 0.0, "density": g["Mp"] / (4 / 3 * math.pi * g["Rp"] ** 3),
+                         "charge": round(g["Qp"] / E)},
+            "environment": {"pressure": 7e-9, "temperature": 300.0, "gas": "air", "medium_index": 1.0},
+            "trap": {"fields": [{"kind": "paul", "id": "paul1", "geometry": "linear", "rf_voltage": g["Us"],
+                                 "rf_frequency": g["f_rf"], "dc_voltage": g["U0xy"], "endcap_voltage": g["U0z"],
+                                 "r0": g["dr"], "z0": g["dz"],
+                                 "geometry_factors": {"radial": g["a_ac"], "axial": g["a_dc"]}}]}}
+
+
+def floquet_frequency(a: float, q: float, f_rf: float) -> float:
+    """The secular frequency of x'' + (a - 2 q cos 2 xi) x = 0 (xi = Omega t / 2) from its monodromy
+    matrix over one period, integrated here with scipy: independent of levtrap.fields.paul."""
+    from scipy.integrate import solve_ivp
+
+    def rhs(xi, y):
+        return [y[1], -(a - 2 * q * math.cos(2 * xi)) * y[0]]
+
+    cols = [solve_ivp(rhs, (0, math.pi), y0, rtol=1e-11, atol=1e-13).y[:, -1] for y0 in ([1, 0], [0, 1])]
+    beta = math.acos((cols[0][0] + cols[1][1]) / 2) / math.pi
+    return beta * f_rf / 2
+
+
+def test_gupta_axial_frequency():
+    """Omega_z^2 = 2 alpha_dc Q U0z / (M dz^2): the paper prints 1.06 kHz; levtrap 1.063 kHz."""
+    from levtrap.solve import solve
+
+    g = GUPTA
+    by_hand = math.sqrt(2 * g["a_dc"] * g["Qp"] * g["U0z"] / (g["Mp"] * g["dz"] ** 2)) / (2 * math.pi)
+    fz = solve(gupta_setup())["paul"]["secular"]["exact"]["z"]
+    assert fz == pytest.approx(by_hand, rel=1e-6)
+    assert fz == pytest.approx(1.06e3, rel=0.005)
+
+
+def test_gupta_radial_frequencies_are_the_exact_floquet_solution():
+    """At q = 0.57 the radial frequencies are levtrap's exact Mathieu solution, 1329.6 and 1215.7 Hz, the
+    same as an independent Floquet integration with the paper's a and q. The paper's Eq. 11 (a
+    Lindstedt-Poincare expansion) gives 1384.7 and 1269.6 Hz with the same a and q: levtrap's exact
+    solution differs from the paper's approximation by 4 % (#271)."""
+    from levtrap.solve import solve
+
+    g = GUPTA
+    Om = 2 * math.pi * g["f_rf"]
+    k = g["Qp"] / (g["Mp"] * Om ** 2)
+    q = 2 * k * g["a_ac"] * g["Us"] / g["dr"] ** 2
+    e = g["a_dc"] * g["U0z"] / g["dz"] ** 2
+    a = {"x": 4 * k * (g["a_ac"] * g["U0xy"] / g["dr"] ** 2 - e), "y": 4 * k * (-g["a_ac"] * g["U0xy"] / g["dr"] ** 2 - e)}
+    assert q == pytest.approx(0.57, abs=0.005)
+    paul = solve(gupta_setup())["paul"]
+    eq11 = {"x": 1384.7, "y": 1269.6}
+    for axis in "xy":
+        exact = paul["secular"]["exact"][axis]
+        assert exact == pytest.approx(floquet_frequency(a[axis], q, g["f_rf"]), rel=1e-3)
+        assert 0.955 < exact / eq11[axis] < 0.965
+    assert [round(paul["secular"]["exact"][ax], 1) for ax in "xy"] == pytest.approx([1329.6, 1215.7], abs=0.2)
+
+
+# --- #271: Dania et al., Phys. Rev. Lett. 132, 133602 (2024): gas damping in H2 ---------------------
+
+def test_dania_hydrogen_damping():
+    """The paper's theory: gamma / 2 pi = 107(10) Hz/mbar in H2 for its particle (two fused 150 nm spheres,
+    4.3e-17 kg; levtrap takes the sphere of the same volume). levtrap: 111 Hz/mbar at room temperature."""
+    from levtrap.rates import gas_damping, gas_properties
+
+    r, m, p = 2 ** (1 / 3) * 150e-9, 4.3e-17, 1e-3 * 100  # 1e-3 mbar, free-molecular
+    for T in (293.0, 300.0):
+        g = gas_properties("H2", T)
+        per_mbar = gas_damping(p, r, m, g["viscosity"], g["mass"], T) / (2 * math.pi) / 1e-3
+        assert abs(per_mbar - 107) <= 10, (T, per_mbar)
