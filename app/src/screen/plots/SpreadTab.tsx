@@ -14,8 +14,8 @@ import type { Result, Setup } from "../../engine/types.ts";
 import { formatNumber, formatSI } from "../../lib/format.ts";
 import { canonical } from "../model.ts";
 import ui from "../ui/ui.module.css";
-import { spreadInputs, spreadTable, type SpreadInput, type SpreadRow, type SpreadTable } from "./spread.ts";
-import { setSpread, useSpread } from "./spreadStore.ts";
+import { hasLensModel, LENS_NOTE, spreadInputs, spreadTable, type SpreadInput, type SpreadRow, type SpreadTable } from "./spread.ts";
+import { setLensUnknown, setSpread, useLensUnknown, useSpread } from "./spreadStore.ts";
 import styles from "./tabs.module.css";
 
 /** A value in its unit: "227 kHz", "386 kT", "301 K", "95 nm", "1.45". */
@@ -27,6 +27,7 @@ export function spreadValue(v: number | null, unit: string): string {
 }
 
 function inputRange(i: Omit<SpreadInput, "setups" | "words">): string {
+  if (i.id.startsWith("lens:")) return `the Gaussian of the NA (as given) against the ideal objective filled to ${Number(i.low.toPrecision(3))} to ${Number(i.high.toPrecision(3))}`;
   if (i.unit === "") return `${formatNumber(i.low, 3)} to ${formatNumber(i.high, 3)}`;
   return `${spreadValue(i.low, i.unit)} to ${spreadValue(i.high, i.unit)}`;
 }
@@ -40,7 +41,9 @@ function share(row: SpreadRow, b: SpreadRow["by"][number]): number {
 }
 
 export function SpreadTab({ setup, engine }: { setup: Setup; engine: (() => Engine) | null }) {
-  const inputs = spreadInputs(setup);
+  const lensUnknown = useLensUnknown();
+  const lensModel = hasLensModel(setup);
+  const inputs = spreadInputs(setup, { lens: lensUnknown && lensModel });
   const table = useSpread(setup);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,9 +119,23 @@ export function SpreadTab({ setup, engine }: { setup: Setup; engine: (() => Engi
               ? `Stopped after ${table.done} of ${inputs.length} inputs.`
               : null}
       </p>
+      {lensModel && (
+        <label className={styles.noteText} data-testid="spread-lens" title={LENS_NOTE}>
+          <input
+            type="checkbox"
+            checked={lensUnknown}
+            onChange={(e) => {
+              ctrl.current?.abort();
+              setLensUnknown(e.target.checked);
+            }}
+            data-testid="spread-lens-unknown"
+          />{" "}
+          Lens not stated: add the lens model (the Gaussian of the NA, as now, against the ideal objective filled to 0.7–1.0)
+        </label>
+      )}
       <ul className={styles.spreadInputs} data-testid="spread-inputs">
         {inputs.map((i) => (
-          <li key={i.id}>
+          <li key={i.id} title={i.note}>
             <b>{i.label}</b> {inputRange(i)}
             {i.note && <span className={styles.noteText}> ({i.note})</span>}
           </li>

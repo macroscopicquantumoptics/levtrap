@@ -10,7 +10,7 @@ import { firstSentence, issueUrl, shownFrequency, verdict, type Answer, type Ver
 import { changeDirection, headlineChanges, rowChanges, setupChanges, verdictChange, type Change } from "./compare.ts";
 import { DEPTH_MEANING, cornerMeaning, depthScale, explainDepth, explainFrequency, explainLiquidStiffness, frequencyMeaning, secondaryNumbers, type Explanation } from "./explain.ts";
 import { useDismiss } from "./hooks.ts";
-import { spreadRange } from "./plots/spread.ts";
+import { LENS_NOTE, spreadRange } from "./plots/spread.ts";
 import { useSpread } from "./plots/spreadStore.ts";
 import { partsOf, type PartId } from "./model.ts";
 import { HOT_RISE, temperatureTone } from "./plots/temperature.ts";
@@ -508,7 +508,7 @@ function Figure({ id, row, label, value, unit, also, range, extra, meaning, tag,
           )}
         </span>
         {range && (
-          <span className={styles.range} data-testid={`${id}-range`} title={`${range.range}, moved most by ${range.from} (How sure?)`}>
+          <span className={styles.range} data-testid={`${id}-range`} title={`${range.range}, moved most by ${range.from} (How sure?)${range.from.includes("lens model") ? `. ${LENS_NOTE}` : ""}`}>
             {range.range}
           </span>
         )}

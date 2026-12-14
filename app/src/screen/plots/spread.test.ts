@@ -6,10 +6,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { Result } from "../../engine/types.ts";
+import type { BeamField, Result, Setup } from "../../engine/types.ts";
+import { withField } from "../model.ts";
 import { PRESETS } from "../presets.ts";
 import { RECORDED } from "../recorded.ts";
-import { spreadInputs, spreadRange, spreadTable, spreadWords, type SpreadInput } from "./spread.ts";
+import { hasLensModel, LENS_NOTE, spreadInputs, spreadRange, spreadTable, spreadWords, type SpreadInput } from "./spread.ts";
 
 const repo = fileURLToPath(new URL("../../../../", import.meta.url));
 const python = process.env.PYTHON ?? "python3";
@@ -33,7 +34,7 @@ test("the inputs and their ends are levtrap.spread's, on every preset", () => {
       "print(json.dumps(out))",
     ].join("\n"),
     setups,
-  ) as { id: string; label: string; value: number; low: number; high: number; words: string[]; note: string | null; setups: unknown[] }[][];
+  ) as { id: string; label: string; value: number | null; low: number; high: number; words: string[]; note: string | null; setups: unknown[] }[][];
   PRESETS.forEach((p, i) => {
     const ours = spreadInputs(p.setup);
     assert.deepEqual(ours.map((x) => x.id), got[i].map((x) => x.id), p.id);
@@ -42,7 +43,10 @@ test("the inputs and their ends are levtrap.spread's, on every preset", () => {
       assert.equal(x.label, py.label, `${p.id} ${x.id}`);
       assert.deepEqual(x.words, py.words, `${p.id} ${x.id}`);
       assert.equal(x.note ?? null, py.note, `${p.id} ${x.id}`);
-      for (const k of ["value", "low", "high"] as const) assert.ok(same(x[k], py[k]), `${p.id} ${x.id}.${k}: ${x[k]} vs ${py[k]}`);
+      for (const k of ["value", "low", "high"] as const) {
+        const [a, b] = [x[k], py[k]];
+        assert.ok(a === null || b === null ? a === b : same(a, b), `${p.id} ${x.id}.${k}: ${a} vs ${b}`);
+      }
     });
   });
 });
@@ -107,4 +111,53 @@ test("a partial table: the inputs solved so far", () => {
   assert.deepEqual(t.outputs.f_x.by.map((b) => b.input), ["radius"]);
   assert.equal(t.flips.length, 0);
   assert.equal(spreadWords(spreadTable(base, inputs, []), "f_x", String), null);
+});
+
+/** Tebbenjohanns et al. 2021 (#270): NA 0.75, its filling not stated. */
+const TEBBENJOHANNS: Setup = {
+  version: 1,
+  particle: { radius: 5.3e-8, n: 1.45, k: 0, density: 2200 },
+  environment: { pressure: 3e-7, temperature: 44, gas: "air", medium_index: 1 },
+  trap: { fields: [{ kind: "beam", id: "beam1", wavelength: 1.55e-6, power: 1.2, focus: { kind: "lens", NA: 0.75 }, mode: { type: "lg", indices: [0, 0] }, polarisation: "x" }] },
+} as Setup;
+
+test("the lens model (#273): asked for, it is levtrap.spread's {lens: True}, ends and words", () => {
+  assert.ok(hasLensModel(TEBBENJOHANNS));
+  assert.ok(!spreadInputs(TEBBENJOHANNS).some((i) => i.id.startsWith("lens:")));
+  const ours = spreadInputs(TEBBENJOHANNS, { lens: true });
+  const got = runPython(
+    [
+      "import json, sys",
+      "from levtrap.spread import inputs, LENS_NOTE",
+      "s = json.load(sys.stdin)",
+      "spec = dict(radius=True, density=True, n=True, power=True, filling=True, lens=True)",
+      "out = [dict(id=i['id'], label=i['label'], value=i['value'], low=i['low'], high=i['high'], words=list(i['words']), note=i.get('note'),",
+      "            focus=[e['trap']['fields'][0]['focus'] for e in i['setups']]) for i in inputs(s, spec)]",
+      "print(json.dumps(dict(inputs=out, note=LENS_NOTE)))",
+    ].join("\n"),
+    TEBBENJOHANNS,
+  ) as { inputs: { id: string; label: string; value: number | null; low: number; high: number; words: string[]; note: string | null; focus: unknown[] }[]; note: string };
+  assert.equal(LENS_NOTE, got.note);
+  assert.deepEqual(ours.map((i) => i.id), got.inputs.map((i) => i.id));
+  const lens = ours.find((i) => i.id === "lens:beam1")!;
+  const py = got.inputs.find((i) => i.id === "lens:beam1")!;
+  assert.deepEqual([lens.label, lens.value, lens.low, lens.high, lens.note], [py.label, py.value, py.low, py.high, py.note]);
+  assert.deepEqual(lens.words, py.words);
+  const focus = (s: Setup) => (s.trap.fields[0] as { focus: unknown }).focus;
+  assert.deepEqual(lens.setups.map(focus), py.focus);
+  // a filled objective varies its filling instead; a setup without a beam has no lens to bracket
+  const filled = withField<BeamField>(TEBBENJOHANNS, 0, { focus: { kind: "lens", NA: 0.75, filling: 0.9 } as BeamField["focus"] });
+  assert.ok(!hasLensModel(filled));
+  assert.ok(!spreadInputs(filled, { lens: true }).some((i) => i.id.startsWith("lens:")));
+});
+
+test("the ratios are followed, labelled, and do not move with a uniform scale of the frequencies (#273)", () => {
+  const base = RECORDED.tweezer!;
+  const inputs = spreadInputs(PRESETS.find((p) => p.id === "tweezer")!.setup);
+  const t = spreadTable(base, inputs, inputs.map(() => [scaled(base, 0.9), scaled(base, 1.1)]));
+  for (const key of ["f_y/f_x", "f_y/f_z", "f_x/f_z"]) {
+    assert.equal(t.outputs[key].label, `Ratio ${key}`);
+    assert.equal(t.outputs[key].unit, "");
+    assert.deepEqual(t.outputs[key].by, [], key);
+  }
 });

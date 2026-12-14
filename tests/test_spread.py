@@ -8,7 +8,7 @@ import pathlib
 import pytest
 
 from levtrap.solve import solve, solve_json
-from levtrap.spread import DEFAULTS, headline, inputs, range_words, spread
+from levtrap.spread import DEFAULTS, LENS_NOTE, headline, inputs, range_words, spread
 
 CASES = {c["name"]: c["setup"] for c in json.loads(
     (pathlib.Path(__file__).parent / "fixtures" / "solve_regression.json").read_text())["cases"]}
@@ -120,4 +120,47 @@ def test_bad_specs_are_named(spec, message):
 
 def test_headline_reads_what_the_app_shows():
     assert headline({"stable": False, "modes": [{"name": "x", "frequency": None}], "depth": {"kT": 3}}) == {"stable": False}
-    assert set(DEFAULTS) == {"radius", "density", "n", "k", "power", "filling"}
+    assert set(DEFAULTS) == {"radius", "density", "n", "k", "power", "filling", "lens"}
+
+
+# --- #273: the lens model, when the lens is not stated ------------------------------------------
+
+#: Tebbenjohanns et al., Nature 595, 378 (2021) (#270): NA 0.75, the lens's filling not stated
+TEBBENJOHANNS = {"version": 1, "particle": {"radius": 5.3e-08, "n": 1.45, "k": 0.0, "density": 2200.0},
+                 "environment": {"pressure": 3e-07, "temperature": 44.0, "gas": "air", "medium_index": 1.0},
+                 "trap": {"fields": [{"kind": "beam", "id": "beam1", "wavelength": 1.55e-06, "power": 1.2,
+                                      "focus": {"kind": "lens", "NA": 0.75}, "mode": {"type": "lg", "indices": [0, 0]},
+                                      "polarisation": "x"}]}}
+
+
+def test_the_lens_model_is_asked_for_by_name():
+    assert "lens:beam1" not in {i["id"] for i in inputs(TEBBENJOHANNS)}
+    lens = next(i for i in inputs(TEBBENJOHANNS, {"lens": True}) if i["id"] == "lens:beam1")
+    assert (lens["label"], lens["value"], lens["low"], lens["high"]) == ("Lens model", None, 0.7, 1.0)
+    assert lens["words"] == ("the ideal objective filled to 0.7", "the ideal objective filled to 1")
+    assert lens["note"] == LENS_NOTE
+    for end, fill in zip(lens["setups"], (0.7, 1.0), strict=True):
+        assert end["trap"]["fields"][0]["focus"] == {"kind": "lens", "NA": 0.75, "filling": fill}
+    # only a Gaussian-NA focus has another model: a filled objective varies its filling instead
+    filled = json.loads(json.dumps(TEBBENJOHANNS))
+    filled["trap"]["fields"][0]["focus"]["filling"] = 0.9
+    assert [i["id"] for i in inputs(filled, {"lens": True, "filling": True})] == ["filling:beam1"]
+
+
+def test_tebbenjohanns_f_z_range_holds_the_measured_frequency():
+    """#273's acceptance: with the lens unknown, f_z spans the Gaussian-NA lens (96.5 kHz) and the filled
+    objective (50.3 kHz at 0.7), which holds the measured 77.6 kHz; f_y/f_z holds the measured 3.21."""
+    out = spread(TEBBENJOHANNS, {"lens": True})["outputs"]
+    assert (out["f_z"]["low"], out["f_z"]["high"]) == pytest.approx((50325.6, 96524.3), rel=1e-3)
+    assert out["f_z"]["low"] < 77.6e3 < out["f_z"]["high"]
+    assert out["f_y/f_z"]["low"] < 3.21 < out["f_y/f_z"]["high"]
+    assert out["f_y/f_x"]["low"] < 1.23 < out["f_y/f_x"]["high"] * 1.01  # the Gaussian-NA end is 1.224
+    assert [b["input"] for b in out["f_z"]["by"]] == ["lens:beam1"]
+    assert out["f_y/f_z"]["label"] == "Ratio f_y/f_z" and out["f_y/f_z"]["unit"] == ""
+
+
+def test_ratios_do_not_move_with_the_power(tweezer):
+    out = tweezer["spread"]["outputs"]
+    for key in ("f_y/f_x", "f_y/f_z", "f_x/f_z"):
+        assert "power:beam1" not in [b["input"] for b in out[key]["by"]], key
+    assert out["f_y/f_x"]["value"] == pytest.approx(out["f_y"]["value"] / out["f_x"]["value"])

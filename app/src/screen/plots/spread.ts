@@ -10,14 +10,36 @@ import { getMaterial } from "../../engine/materials.ts";
 import { withField, withParticle } from "../model.ts";
 
 /** The issue's defaults, as `levtrap.spread.DEFAULTS`. */
-export const SPREAD_DEFAULTS = { radius: 0.05, density: 0.03, n: 0.01, k: 10, power: 0.1, filling: [0.7, 1.0] as [number, number] };
+export const SPREAD_DEFAULTS = { radius: 0.05, density: 0.03, n: 0.01, k: 10, power: 0.1, filling: [0.7, 1.0] as [number, number], lens: [0.7, 1.0] as [number, number] };
+
+/** What the lens model's two ends mean, in a line (#273), as `levtrap.spread.LENS_NOTE`. */
+export const LENS_NOTE = "Real lenses fall between these two models; the axial frequency depends most on how the lens's edge focuses.";
+
+/** The frequency ratios followed, as `levtrap.spread.RATIOS`: they do not depend on the power (#273). */
+export const SPREAD_RATIOS: [string, string][] = [
+  ["y", "x"],
+  ["y", "z"],
+  ["x", "z"],
+];
+
+/** A focus that is the Gaussian of its NA (the default lens), as `levtrap.spread.gaussian_na`: the ideal objective is the other model (#273). */
+export function gaussianNA(focus: BeamField["focus"]): boolean {
+  const f = focus as { kind?: string; NA?: number | null; filling?: number | null; aberration?: unknown };
+  return (f.kind ?? "lens") === "lens" && f.NA != null && f.filling == null && f.aberration == null;
+}
+
+/** Whether this setup has a lens the lens model can bracket: a beam focused as the Gaussian of its NA. */
+export function hasLensModel(setup: Setup): boolean {
+  return setup.trap.fields.some((f) => f.kind === "beam" && gaussianNA(f.focus));
+}
 
 export interface SpreadInput {
-  /** "radius", "density", "n", "k", "power:<beam>", "filling:<beam>" */
+  /** "radius", "density", "n", "k", "power:<beam>", "filling:<beam>", "lens:<beam>" */
   id: string;
   label: string;
   unit: string;
-  value: number;
+  /** null for the lens model: the setup's own lens is the Gaussian of the NA, not a filling */
+  value: number | null;
   low: number;
   high: number;
   /** the setup at each end */
@@ -34,8 +56,11 @@ function firstBeam(setup: Setup): BeamField | undefined {
   return setup.trap.fields.find((f): f is BeamField => f.kind === "beam");
 }
 
-/** The inputs to vary for this setup, as `levtrap.spread.inputs(setup)` with every default. */
-export function spreadInputs(setup: Setup): SpreadInput[] {
+/**
+ * The inputs to vary for this setup, as `levtrap.spread.inputs(setup)` with every default; with `lens`, the
+ * lens model too (`{"lens": True}`), for a lens that is not stated (#273).
+ */
+export function spreadInputs(setup: Setup, opts: { lens?: boolean } = {}): SpreadInput[] {
   const p = setup.particle;
   const beam = firstBeam(setup);
   const material = p.material ? getMaterial(p.material, beam?.wavelength ?? 1.064e-6) : null;
@@ -98,6 +123,14 @@ export function spreadInputs(setup: Setup): SpreadInput[] {
         setups: [at(lo), at(hi)], words: [`a filling of ${g(lo)}${which}`, `a filling of ${g(hi)}${which}`],
       });
     }
+    if (opts.lens && gaussianNA(f.focus)) {
+      const [lo, hi] = SPREAD_DEFAULTS.lens;
+      const at = (v: number) => withField<BeamField>(setup, i, { focus: { ...f.focus, filling: v } as BeamField["focus"] });
+      add({
+        id: `lens:${name}`, label: `Lens model${which}`, unit: "", value: null, low: lo, high: hi,
+        setups: [at(lo), at(hi)], words: [`the ideal objective filled to ${g(lo)}${which}`, `the ideal objective filled to ${g(hi)}${which}`], note: LENS_NOTE,
+      });
+    }
   });
   return out;
 }
@@ -106,6 +139,10 @@ export function spreadInputs(setup: Setup): SpreadInput[] {
 export function spreadHeadline(result: Result): Record<string, number | boolean> {
   const out: Record<string, number | boolean> = { stable: result.stable };
   for (const m of result.modes) if (m.frequency != null) out[`f_${m.name}`] = m.frequency;
+  for (const [top, bottom] of SPREAD_RATIOS) {
+    const [a, b] = [out[`f_${top}`], out[`f_${bottom}`]] as (number | undefined)[];
+    if (a != null && b) out[`f_${top}/f_${bottom}`] = a / b;
+  }
   if (result.stable && result.depth?.kT != null) out.depth = result.depth.kT;
   if (result.thermal?.temperature != null) out.temperature = result.thermal.temperature;
   return out;
@@ -137,7 +174,7 @@ export interface SpreadTable {
 }
 
 const LABELS: Record<string, [string, string]> = { depth: ["Trap depth", "kT"], temperature: ["Particle temperature", "K"] };
-const labelOf = (key: string): [string, string] => (key.startsWith("f_") ? [`Frequency ${key.slice(2)}`, "Hz"] : LABELS[key]);
+const labelOf = (key: string): [string, string] => (key.includes("/") ? [`Ratio ${key}`, ""] : key.startsWith("f_") ? [`Frequency ${key.slice(2)}`, "Hz"] : LABELS[key]);
 
 /**
  * The table from the base result and, per input in order, the results at

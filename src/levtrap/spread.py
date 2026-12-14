@@ -16,12 +16,16 @@ chooses the inputs and their ranges::
 
 Values: a fraction for ``radius``, ``density`` and ``power`` (+-10 %, +-5 %),
 an absolute step for ``n`` (+-0.01), a factor for ``k`` (x10 either way), a
-``[low, high]`` pair for ``filling``; ``None`` (or ``False``) leaves the input
+``[low, high]`` pair for ``filling``, and for ``lens`` the fillings of the
+ideal objective that bracket a Gaussian-NA focus (#273: the lens model, when
+the lens is not stated); ``None`` (or ``False``) leaves the input
 out, ``True`` takes its default (:data:`DEFAULTS`). Inputs not named are
-left out, unless ``spread`` is ``True``, which takes every default.
+left out, unless ``spread`` is ``True``, which takes every default but the
+lens model (:data:`OPT_IN`: only asked for by name, ``{"lens": True}``).
 
 Costs two solves per input. Outputs: the verdict (``stable``), each mode's
-frequency, the depth in kT and, in a gas, the particle's temperature.
+frequency, the frequency ratios f_y/f_x, f_y/f_z and f_x/f_z (which do not
+depend on the power), the depth in kT and, in a gas, the particle's temperature.
 """
 
 from __future__ import annotations
@@ -41,7 +45,16 @@ DEFAULTS: dict[str, tuple[str, Any]] = {
     "k": ("factor", 10.0),  # by default only when the material's source says k is an upper bound
     "power": ("relative", 0.10),  # each beam alone
     "filling": ("range", (0.7, 1.0)),  # each filled objective alone
+    # each beam focused as a Gaussian of its NA (the default lens, no filling given) against the ideal
+    # objective of that NA filled from low to high: real lenses fall between the two models (#273)
+    "lens": ("range", (0.7, 1.0)),
 }
+
+#: what the lens model's two ends mean, in a line (#273)
+LENS_NOTE = "Real lenses fall between these two models; the axial frequency depends most on how the lens's edge focuses."
+
+#: the frequency ratios followed, as f_<top>/f_<bottom>: they do not depend on the power (#273)
+RATIOS = (("y", "x"), ("y", "z"), ("x", "z"))
 
 #: the outputs, in order: id -> (label, unit)
 OUTPUTS = {"depth": ("Trap depth", "kT"), "temperature": ("Particle temperature", "K")}
@@ -67,11 +80,15 @@ def _pct(x: float) -> str:
     return f"{x * 100:.3g} %"
 
 
+#: inputs only varied when asked for by name: the lens model is for a lens that is not stated (#273)
+OPT_IN = {"lens"}
+
+
 def _choose(spec, name: str):
     """The range asked for ``name``: None to leave it out."""
     kind, default = DEFAULTS[name]
     if spec is True:
-        return default
+        return None if name in OPT_IN else default
     value = spec.get(name)
     if value is None or value is False:
         return None
@@ -149,6 +166,7 @@ def inputs(setup: dict | str, spec: bool | dict = True) -> list[dict]:
             e["value"] = k
     dp = _choose(spec, "power")
     fill = _choose(spec, "filling")
+    lens = _choose(spec, "lens")
     beams = [(i, f) for i, f in enumerate(s["trap"]["fields"]) if f["kind"] == "beam"]
     for i, f in beams:
         name = f.get("id") or f"beam {beams.index((i, f)) + 1}"
@@ -172,7 +190,25 @@ def inputs(setup: dict | str, spec: bool | dict = True) -> list[dict]:
                 return new
             add(f"filling:{name}", f"Filling{which}", "", lo, hi, (with_fill(lo), with_fill(hi)),
                 (f"a filling of {lo:g}{which}", f"a filling of {hi:g}{which}"))["value"] = float(f["focus"]["filling"])
+        if lens is not None and gaussian_na(f["focus"]):
+            lo, hi = lens
+
+            def as_objective(v, i=i):
+                new = copy.deepcopy(raw)
+                new["trap"]["fields"][i]["focus"]["filling"] = v
+                return new
+            # value None: the setup's own lens is the Gaussian of the NA, not a filling
+            add(f"lens:{name}", f"Lens model{which}", "", lo, hi, (as_objective(lo), as_objective(hi)),
+                (f"the ideal objective filled to {lo:g}{which}", f"the ideal objective filled to {hi:g}{which}"),
+                LENS_NOTE)
     return out
+
+
+def gaussian_na(focus: dict) -> bool:
+    """A focus that is the Gaussian of its NA (the default lens): no filling, no traced lens or mirror.
+    The ideal objective of the same NA is the other model a stated lens could be (#273)."""
+    return (focus.get("kind", "lens") == "lens" and focus.get("NA") is not None and focus.get("filling") is None
+            and focus.get("aberration") is None)
 
 
 def headline(result: dict) -> dict:
@@ -182,6 +218,10 @@ def headline(result: dict) -> dict:
     for m in result.get("modes") or []:
         if m.get("frequency") is not None:
             out[f"f_{m['name']}"] = float(m["frequency"])
+    for top, bottom in RATIOS:
+        a, b = out.get(f"f_{top}"), out.get(f"f_{bottom}")
+        if a is not None and b:
+            out[f"f_{top}/f_{bottom}"] = a / b
     depth = result.get("depth") or {}
     if result.get("stable") and depth.get("kT") is not None:
         out["depth"] = float(depth["kT"])
@@ -192,6 +232,8 @@ def headline(result: dict) -> dict:
 
 
 def _label(key: str) -> tuple[str, str]:
+    if "/" in key:
+        return f"Ratio {key}", ""
     if key.startswith("f_"):
         return f"Frequency {key[2:]}", "Hz"
     return OUTPUTS[key]

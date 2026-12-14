@@ -27,3 +27,24 @@ export function useSpread(setup: Setup): SpreadTable | null {
   const snap = useSyncExternalStore(subscribe, () => current, () => null);
   return snap && snap.key === canonical(setup) ? snap.table : null;
 }
+
+/**
+ * "Lens: not stated" (#273): How sure? adds the lens model, the Gaussian of the NA against the ideal objective
+ * filled to 0.7-1.0, as one more input. One choice for the session (paper mode sets it for a paper whose lens
+ * is not stated, #272).
+ */
+let lensUnknown = false;
+const lensListeners = new Set<() => void>();
+
+export function setLensUnknown(on: boolean): void {
+  lensUnknown = on;
+  for (const l of lensListeners) l();
+}
+
+export function useLensUnknown(): boolean {
+  return useSyncExternalStore(
+    (l) => (lensListeners.add(l), () => void lensListeners.delete(l)),
+    () => lensUnknown,
+    () => false,
+  );
+}
