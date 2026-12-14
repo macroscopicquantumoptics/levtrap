@@ -72,18 +72,10 @@ Three more rules came out of building it:
 
 **For newcomers (#113).** No second mode: plain words go into the places
 that already exist. The picker's two sentences and "start here" are above.
-Each preset's card lists two or three **things to try**, each a one-click
-change with a line on what to look for ("Double the power: the particle
-swings about 1.4 times faster along every axis, and the depth doubles.").
-They are on the card, not a hint under the verdict, so they never take room
-on the screen itself, and on a phone they cost nothing until the picker is
-opened. A click opens the preset and makes the change as one edit, so Undo
-goes back to the preset; the line shows at the top of the scene, under the
-top bar, with a Dismiss button, while the setup is that one
-(`src/screen/tries.ts`). On a phone it sits under the view buttons, so Fit,
-Along and Side stay in reach. Every line was
-read off the engine, and `tries.test.ts` runs the engine for each change
-and checks its line against the numbers. On a phone, Play sits in the
+The cards once listed two or three one-click **things to try**; they were
+taken off in #266 to keep the start window short. A card carries a badge only
+when its numbers are checked against something, or differ from a paper; a
+comparison still pending is in Help → Validation and the Checks panel. On a phone, Play sits in the
 scene's lower left corner, as on the desktop: a button on the drawing is
 found by looking at it, while Motion in the Show menu is two taps away and
 hidden behind a menu (the axes, the scale bar, Sketch | To scale and the view

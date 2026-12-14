@@ -83,9 +83,9 @@ is none yet.
 * **Optical, Paul and hybrid traps on one screen:** up to twelve fields: beams
   (direction, focus, mode, polarisation, interference), linear and ring Paul
   traps, gravity. Every number explains itself, in a plain sentence first
-  and then its formula; each preset carries a badge for what its numbers
-  are checked against (the details in Help → Validation) and lists a few
-  one-click things to try, and Play shows the particle's motion, on a phone
+  and then its formula; a preset that is checked carries a badge for what
+  its numbers are checked against (the details in Help → Validation and the
+  Checks panel), and Play shows the particle's motion, on a phone
   too; plots of the forces, potential, sweeps, radiation pattern and heating,
   and a Paul trap's Mathieu stability map; setups saved as files or shared as
   links. Pin a setup to compare with: while you edit, each number says how it
