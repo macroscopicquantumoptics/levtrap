@@ -32,7 +32,7 @@ const TABS: { id: TabId; label: string; about: string }[] = [
   { id: "sweep", label: "Sweep", about: "Change one input over a range: where does the trap stop working?" },
   // each number's range as each uncertain input moves (#159)
   { id: "spread", label: "How sure?", about: "Each number's range as the uncertain inputs move" },
-  { id: "design", label: "Design", about: "Finds the inputs that give the frequencies or the depth you want" },
+  { id: "design", label: "Find inputs", about: "Finds the inputs that give the frequencies or the depth you want" },
   { id: "radiation", label: "Radiation", about: "Where the particle scatters the light, and how much a lens collects" },
   { id: "heating", label: "Heating", about: "How fast the gas and the light heat the motion" },
   // how hot the light it absorbs makes the particle, against the pressure (#160)

@@ -26,7 +26,7 @@ test("the plot that is open stays visible, in the row, even if it cannot compute
   assert.deepEqual(b.row.slice(0, 4), ["forces", "potential", "sweep", "spread"]);
 });
 
-test("every preset offers its row and at least Design under More", () => {
+test("every preset offers its row and at least Find inputs under More", () => {
   for (const p of PRESETS) {
     const { row, more } = visibleTabs(unavailableTabs(p.setup), null);
     assert.equal(row.length, 4, p.id);

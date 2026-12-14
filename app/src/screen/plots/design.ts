@@ -1,5 +1,5 @@
 /**
- * The Design tab's model: the trap you want (its frequencies, its depth) and
+ * The Find inputs tab's model (the "design" tab): the trap you want (its frequencies, its depth) and
  * the inputs levtrap may change to get it. The search is Nelder–Mead on the
  * mismatch Σ ln²(achieved / wanted), one engine solve per trial; each input
  * is searched on a scale that keeps it in its allowed range (a log scale for

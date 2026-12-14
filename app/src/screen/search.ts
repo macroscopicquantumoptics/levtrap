@@ -129,7 +129,7 @@ const PLOTS: [TabId, string, string[]][] = [
   ["potential", "Potential plot", ["potential energy", "trap depth curve", "well", "landscape"]],
   ["sweep", "Sweep", ["radius sweep", "power sweep", "scan", "parameter scan", "vary", "plot against"]],
   ["spread", "How sure? (uncertainty)", ["uncertainty", "error bar", "sensitivity", "how sure", "tolerance", "which input matters"]],
-  ["design", "Design plot", ["which radius", "best size", "optimise", "optimize"]],
+  ["design", "Find inputs", ["design", "which radius", "best size", "optimise", "optimize", "target frequency", "inverse"]],
   ["radiation", "Radiation pattern", ["scattering pattern", "collection efficiency", "detection", "information", "where the light goes"]],
   ["heating", "Heating plot", ["heating against pressure", "gas heating", "recoil heating"]],
   ["temperature", "Particle temperature plot", ["internal temperature", "particle temperature", "melting", "absorption heating", "how hot", "burn"]],
