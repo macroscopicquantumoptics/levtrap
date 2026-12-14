@@ -34,10 +34,11 @@ test("on a desktop there is no row of part chips: Environment is one button besi
   await expect(page.getByTestId("inspector")).toHaveCount(0);
 });
 
-test("a phone keeps the chips", async ({ page }) => {
+test("a phone keeps the chips for the drawn parts; the environment is its button, as on a wide screen (#218)", async ({ page }) => {
   await open(page, "preset=tweezer", "phone");
-  await expect(page.getByTestId("parts").locator('button[data-part="environment"]')).toBeVisible();
-  await expect(page.getByTestId("environment-button")).toHaveCount(0);
+  await expect(page.getByTestId("parts").locator('button[data-part="particle"]')).toBeVisible();
+  await expect(page.getByTestId("parts").locator('button[data-part="environment"]')).toHaveCount(0);
+  await expect(page.getByTestId("environment-button")).toBeInViewport({ ratio: 1 });
 });
 
 test("with the labels off, clicking the drawing selects the particle, the lens, the beam and the gravity arrow", async ({ page }) => {

@@ -316,8 +316,9 @@
 
 /* phones up to 420 px: search keeps its button in the bar, as its icon (#218), since a newcomer looks
    for it there and not in the File menu. It takes the wordmark's room (the name, the search and the
-   right island need 405 px side by side); the tab and the menu still carry the name */
-@media (max-width: 420px) {
+   right island need 405 px side by side, 460 px with a touch screen's 38 px buttons); the tab and the menu
+   still carry the name */
+@media (max-width: 420px), (pointer: coarse) and (max-width: 470px) {
   .wordmark {
     position: absolute;
     width: 1px;
@@ -329,10 +330,10 @@
   }
 }
 
-/* the narrowest phones (320 px, #109): with a touch screen's 38 px buttons the right island ran
+/* phones (320 px first, #109): with a touch screen's 38 px buttons the right island ran
    17 px past the window (the theme button itself, 13 px). The three islands no longer keep the middle one centred (that needs the
-   two sides equally wide); they share the row, with smaller gaps */
-@media (max-width: 380px) {
+   two sides equally wide); they share the row, with smaller gaps: up to 420 px, where the search's button needs them too (#218) */
+@media (max-width: 420px) {
   .bar {
     left: 6px;
     right: 6px;
@@ -350,6 +351,14 @@
 
   .start {
     gap: 3px;
+  }
+}
+
+/* a touch screen's 38 px buttons leave no room for the search's below 375 px (360 px is 12 px short, 320 px 16):
+   there it is in the File menu, as Start from a preset is */
+@media (pointer: coarse) and (max-width: 374px) {
+  .searchBar {
+    display: none;
   }
 }
 

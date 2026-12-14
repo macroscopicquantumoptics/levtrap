@@ -72,6 +72,28 @@ test("a phone's top bar has the search button, at every width, over nothing else
   await expect(page.getByTestId("search-input")).toBeFocused();
 });
 
+test.describe("with a touch screen's 38 px buttons", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("the top bar never overlaps, and has the search button from 375 px; below, it is in the File menu", async ({ page }) => {
+    await open(page, "preset=tweezer", "narrow");
+    for (let width = 320; width <= 720; width += 5) {
+      await page.setViewportSize({ width, height: 760 });
+      const search = page.getByTestId("search-open");
+      if (width >= 375) await expect(search, `at ${width} px`).toBeInViewport({ ratio: 1 });
+      else await expect(search, `at ${width} px`).toBeHidden();
+      const boxes = await page.locator("header").getByRole("button").evaluateAll((els) =>
+        els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ name: e.getAttribute("aria-label") ?? e.textContent, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })),
+      );
+      for (let i = 1; i < boxes.length; i++) expect(boxes[i].left, `${boxes[i].name} at ${width} px`).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.getByTestId("file-menu").click();
+    await page.getByTestId("open-search").click();
+    await expect(page.getByTestId("search-input")).toBeFocused();
+  });
+});
+
 test("on a phone the environment is a button beside Add field, not a chip out of sight", async ({ page }) => {
   for (const view of ["phone", "narrow"] as const) {
     await open(page, "preset=tweezer", view);
