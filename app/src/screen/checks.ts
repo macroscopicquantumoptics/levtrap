@@ -126,7 +126,7 @@ export const THEORY_LINES: Record<string, { compares: string; misses: string | n
   },
   maurer2022: {
     compares: "recoil localization and detection efficiency against the radius and the lens's NA",
-    misses: "47 of 60 printed efficiencies agree; the NA 0.10 standing wave is high by about 6 %, a levtrap bug in coherent beam groups.",
+    misses: "47 of 60 printed efficiencies agree; the misses sit at the steep Fabry–Perot extrema and in Fig. 2(b), whose waist breaks the paper's own definition.",
   },
   gonzalez_ballestero2019: {
     compares: "gas damping, recoil and the cavity couplings of a 50 nm sphere in a tweezer and a cavity",
