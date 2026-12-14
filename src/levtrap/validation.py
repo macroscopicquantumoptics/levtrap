@@ -30,6 +30,7 @@ from typing import Any
 
 import numpy as np
 
+from .derived import KB
 from .setup import DEFAULT_SETUP
 from .solve import solve
 
@@ -75,7 +76,9 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
 
     * ``frequency.x`` / ``.y`` / ``.z``: a mode's frequency [Hz], by name;
     * ``frequency.max`` / ``frequency.min``: the highest / lowest mode;
-    * ``depth.kT``, ``depth.K``: the trap depth;
+    * ``depth.kT``, ``depth.K``: the trap depth, the lowest barrier over the
+      mode axes and the diagonals; ``depth.<J|K|kT>.<axis>`` the depth along
+      one mode's axis, by name (#233: a paper that reads its depth along x);
     * ``equilibrium.x`` / ``.y`` / ``.z``: where the particle rests [m];
     * ``gas_damping``: [1/s];
     * ``secular.exact.<axis>`` / ``secular.pseudopotential.<axis>``: Paul secular frequencies [Hz];
@@ -165,7 +168,22 @@ def quantity(result: dict, name: str, NA: float | None = None) -> float | None:
             return min(freqs.values(), default=None)
         return freqs.get(tail)
     if head == "depth":
-        return result["depth"].get(tail)
+        unit, _, axis = tail.partition(".")
+        if not axis:
+            return result["depth"].get(unit)
+        # along one mode's axis (#233): the mode's own depth [J], in the units of the reported depth
+        mode = next((m for m in result.get("modes") or [] if m["name"] == axis), None)
+        if mode is None or mode.get("depth") is None:
+            return None
+        if unit not in ("J", "K", "kT"):
+            raise KeyError(f"unknown quantity {name!r}")
+        J = float(mode["depth"])
+        if unit == "J":
+            return J
+        if unit == "K":
+            return J / KB
+        reported = result["depth"]
+        return J * reported["kT"] / reported["J"] if reported.get("J") else None
     if head == "equilibrium":
         eq = result.get("equilibrium")
         return None if eq is None else eq["xyz".index(tail)]
