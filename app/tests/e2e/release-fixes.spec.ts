@@ -113,19 +113,8 @@ for (const [view, scheme] of [
       expect(d.width).toBeGreaterThan(50);
       expect(d.height).toBeGreaterThan(50);
     }
-    // OTT and the analytic limits agree on the tweezer's trap type; the two papers that differ are named on hover (#264)
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("data-tone", "checked");
-    await expect(page.getByTestId("preset-tweezer-badge")).toHaveAttribute("title", /two experiments differ \(Jain et al\. 2016, #61; Zheng et al\. 2020, #70\)/);
-    // the ring trap's Mathieu edges are among the analytic limits; the linear trap's comparison is pending, not on its card (#266)
-    await expect(page.getByTestId("preset-paul-ring-badge")).toHaveText("checked against theory");
-    await expect(page.getByTestId("preset-paul-linear-badge")).toHaveCount(0);
-    // the WS2 bottle beam is a verified paper's setup (#108); its variation from both sides says it is one
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("from a checked paper");
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("data-tone", "checked");
-    await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveAttribute("title", /The setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces/);
-    await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveCount(0);
-    await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveCount(0);
+    // a card is its picture, its name and one plain line: no badges at all (#266); the strip's tag and Checks say what is checked
+    await expect(picker.locator('[data-testid$="-badge"], [data-testid$="-illustrative"], [data-testid$="-pending"]')).toHaveCount(0);
     await expect(picker).not.toContainText("pending");
     await expect(picker).not.toContainText("not from a paper yet");
     await expect(picker).not.toContainText("Papers waiting");

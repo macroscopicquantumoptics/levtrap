@@ -135,7 +135,7 @@ test("the counter-propagating bottle beams are the WS2 pair from both sides, hol
   assert.ok(Math.abs(f.x / f.y - 1) < 1e-6 && f.z > f.x);
 });
 
-test("each card carries one badge for what its numbers are checked against (#119)", () => {
+test("each preset's check (the strip's tag) says what its numbers are checked against (#119; the cards carry none, #266)", () => {
   const badges = Object.fromEntries(PRESETS.map((p) => [p.id, presetBadge(p).text]));
   assert.deepEqual(badges, {
     // OTT's benchmark and the analytic limits agree; Jain et al. (#61) and Zheng et al. (#70) give other numbers,
@@ -171,7 +171,7 @@ test("each card carries one badge for what its numbers are checked against (#119
   assert.match(presetBadge(PRESETS.find((p) => p.id === "ws2-counter-bottle")!).title, /^A variation of the setup of Illetschek et al\., arXiv:2607\.09896 \(2026\), whose numbers levtrap reproduces; this trap's own numbers are not compared with a paper\./);
   assert.equal(
     presetBadge(PRESETS.find((p) => p.id === "tweezer")!).title,
-    "Checked against OTT and the analytic limits; two experiments differ (Jain et al. 2016, #61; Zheng et al. 2020, #70). See Checks.",
+    "Checked against OTT and the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
   );
   // a verified paper levtrap agrees with, once used, makes the badge the paper's
   const paper: Reference = {
@@ -223,7 +223,7 @@ test("Differs only when nothing agrees: no OTT check, no theory check in full, n
   assert.deepEqual(presetBadge(theoryOnly), {
     text: "checked against theory",
     tone: "checked",
-    title: "Checked against the analytic limits; two experiments differ (Jain et al. 2016, #61; Zheng et al. 2020, #70). See Checks.",
+    title: "Checked against the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
   });
   // a partial agreement is not enough: the counter-propagating beams' Maurer et al. keeps them pending
   assert.deepEqual(agreeingTheory(PRESETS.find((p) => p.id === "counter")!), []);

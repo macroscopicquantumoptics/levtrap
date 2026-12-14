@@ -118,13 +118,17 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
   expect(png.data.length).toBeGreaterThan(20_000);
 });
 
-test("the picker's badges say what each preset is checked against; Help → Validation says where the values come from (#119)", async ({ page }) => {
+test("the picker's cards carry no badge; Help → Validation says where the values come from (#119, #266)", async ({ page }) => {
   await open(page, "preset=tweezer");
   await fileMenu(page, "open-presets");
-  // OTT and the analytic limits agree on the tweezer's trap type; two experiments differ, which its hover names (#264)
-  await expect(page.getByTestId("preset-tweezer-badge")).toHaveText("checked against OTT");
-  // a comparison still pending is not on the card (#266)
-  await expect(page.getByTestId("preset-counter-badge")).toHaveCount(0);
+  // whether a trap is checked is in the strip's tag and the Checks panel, not on the cards (#266)
+  await expect(page.getByTestId("presets").locator('[data-testid$="-badge"]')).toHaveCount(0);
+  // an even grid: three cards a row on a laptop, all the same width (#266)
+  const boxes = await Promise.all(["tweezer", "counter", "paul-linear", "paul-ring"].map((id) => page.getByTestId(`preset-${id}`).boundingBox()));
+  expect(boxes[1]!.y).toBeCloseTo(boxes[0]!.y, 0);
+  expect(boxes[2]!.y).toBeCloseTo(boxes[0]!.y, 0);
+  expect(boxes[3]!.y).toBeGreaterThan(boxes[0]!.y + 50);
+  for (const b of boxes) expect(b!.width).toBeCloseTo(boxes[0]!.width, 0);
   // the cards no longer carry the source, the issue numbers or the papers; the dialog no longer ends with the papers waiting
   await expect(page.getByTestId("presets")).not.toContainText("Example values");
   await expect(page.getByTestId("presets")).not.toContainText("#61");

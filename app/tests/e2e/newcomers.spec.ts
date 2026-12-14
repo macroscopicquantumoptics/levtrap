@@ -38,15 +38,14 @@ test.describe("1: the picker says what levitation is and where to start", () => 
         expect((await box(intro)).y).toBeLessThan((await box(page.getByTestId("preset-tweezer"))).y);
         await expect(page.getByTestId("preset-tweezer").getByTestId("preset-start-here")).toHaveText("start here");
         await expect(page.getByTestId("preset-start-here")).toHaveCount(1);
-        // a first visit has the tweezer open: its card carries both "start here" and "open now", and
-        // neither the tags nor the text under them run out of the card (they wrap)
+        // the tweezer's card carries "start here" and nothing else (#266: no "open now", no badges), and neither
+        // the tag nor the text run out of the card (they wrap)
         const card = page.getByTestId("preset-tweezer");
         const cardBox = await box(card);
-        for (const tag of [card.getByTestId("preset-start-here"), card.getByText("open now", { exact: true })]) {
-          const t = await box(tag);
-          expect(t.x + t.width, "the tag is inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width);
-        }
-        const text = card.locator("span", { has: page.getByTestId("preset-tweezer-badge") }).last();
+        await expect(card).not.toContainText("open now");
+        const t = await box(card.getByTestId("preset-start-here"));
+        expect(t.x + t.width, "the tag is inside the card").toBeLessThanOrEqual(cardBox.x + cardBox.width);
+        const text = card.locator("span", { has: page.getByTestId("preset-start-here") }).last();
         const { scrollWidth, clientWidth } = await text.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
         expect(scrollWidth, "the card's text fits its width").toBeLessThanOrEqual(clientWidth);
         await expectNoSidewaysScroll(page);

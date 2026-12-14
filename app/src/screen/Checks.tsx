@@ -62,6 +62,9 @@ export function Checks({ open, onClose, onOpenPreset }: ChecksProps) {
               <p className={styles.lead} data-testid="checks-summary">
                 Compared with {summary.theory} theory papers ({summary.theoryAgree} agree, {summary.theoryPartly} partly) and {summary.papers} experiments ({summary.agree} {summary.agree === 1 ? "agrees" : "agree"}, {summary.differ} {summary.differ === 1 ? "differs" : "differ"}). A difference is shown, with what we know of it.
               </p>
+              <p className={styles.lead} data-testid="checks-expect">
+                <b>What to expect from a paper:</b> levtrap predicts the shape of a trap (the frequency ratios) within a few %. Absolute frequencies need the power at the focus, which papers rarely state: calibrate it on one measured frequency (File → My trap → Calibrate), and the other frequencies become predictions.
+              </p>
             </div>
             <button type="button" className={ui.iconButton} aria-label="Close" onClick={onClose}>
               <Icon name="close" />
