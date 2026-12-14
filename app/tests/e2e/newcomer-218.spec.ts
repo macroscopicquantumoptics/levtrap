@@ -56,3 +56,34 @@ for (const fonts of ["webfonts", "fallback fonts"]) {
     expect((await row.boundingBox())!.height).toBeLessThan(40);
   });
 }
+
+test("a phone's top bar has the search button, at every width, over nothing else", async ({ page }) => {
+  await open(page, "preset=tweezer", "phone");
+  for (let width = 320; width <= 720; width += 10) {
+    await page.setViewportSize({ width, height: 760 });
+    await expect(page.getByTestId("search-open")).toBeInViewport({ ratio: 1 });
+    const ids = ["file-menu", "redo", "search-open", "show-menu", "theme-toggle"];
+    const boxes = await Promise.all(ids.map(async (id) => (await page.getByTestId(id).boundingBox())!));
+    for (let i = 0; i + 1 < boxes.length; i++) expect(boxes[i].x + boxes[i].width, `${ids[i]} and ${ids[i + 1]} at ${width} px`).toBeLessThanOrEqual(boxes[i + 1].x + 0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 375, height: 760 });
+  await page.getByTestId("search-open").click();
+  await expect(page.getByTestId("search-input")).toBeFocused();
+});
+
+test("on a phone the environment is a button beside Add field, not a chip out of sight", async ({ page }) => {
+  for (const view of ["phone", "narrow"] as const) {
+    await open(page, "preset=tweezer", view);
+    await settled(page);
+    const env = page.getByTestId("environment-button");
+    await expect(env).toBeInViewport({ ratio: 1 });
+    await expect(env).toHaveAccessibleName("Environment");
+    await expect(page.getByTestId("parts").locator('[data-part="environment"]')).toHaveCount(0);
+    await env.click();
+    await expect(page.getByTestId("inspector")).toHaveAttribute("data-part", "environment");
+    // with a part open, Add field steps aside; the environment stays one tap away
+    await expect(env).toBeInViewport({ ratio: 1 });
+    await expect(env).toHaveAttribute("aria-pressed", "true");
+  }
+});

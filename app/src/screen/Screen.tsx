@@ -532,7 +532,11 @@ function ScreenBody({ engine }: ScreenProps) {
       {narrow && (
         <div className={styles.sheet} data-selected={inspectorOpen || undefined}>
           {!part && <AddField setup={setup} onEdit={edit} />}
-          <PartsRow parts={parts} selected={selected} onSelect={select} />
+          {/* the environment is not drawn: its button, not a chip at the far end of the row, out of sight (#218) */}
+          {parts.filter((p) => p.kind === "environment").map((p) => (
+            <EnvironmentButton key={p.id} part={p} selected={selected} onSelect={select} compact />
+          ))}
+          <PartsRow parts={parts.filter((p) => p.kind !== "environment")} selected={selected} onSelect={select} />
         </div>
       )}
 
