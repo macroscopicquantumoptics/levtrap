@@ -3,3 +3,11 @@
   color: var(--text);
   font-weight: 500;
 }
+
+/* the environment's button on a phone, its icon only: as tall as Add field beside it */
+.icon {
+  flex: none;
+  height: auto;
+  align-self: stretch;
+  color: var(--text);
+}

@@ -279,10 +279,14 @@
 }
 
 @media (max-width: 720px) {
+  /* side by side, never over each other: centring the search between two 1fr columns let it cover
+     Redo where the left island was the wider one (381 to 405 px) */
   .bar {
     top: 8px;
     left: 8px;
     right: 8px;
+    grid-template-columns: auto auto auto;
+    justify-content: space-between;
     gap: 6px;
   }
 
@@ -310,41 +314,11 @@
   }
 }
 
-/* the narrowest phones (320 px, #109): with a touch screen's 38 px buttons the right island ran
-   17 px past the window (the theme button itself, 13 px). The three islands no longer keep the middle one centred (that needs the
-   two sides equally wide); they share the row, with smaller gaps and a smaller wordmark */
-@media (max-width: 380px) {
-  .bar {
-    left: 6px;
-    right: 6px;
-    grid-template-columns: auto auto;
-    justify-content: space-between;
-    gap: 3px;
-  }
-
-  .island {
-    gap: 0;
-    padding: 2px;
-  }
-
-  .wordmark {
-    margin: 0 3px 0 0;
-    font-size: 0.95rem;
-  }
-
-  /* no room for the search bar (#141): search is in the File menu too, so is Start from a preset */
-  .searchBar {
-    display: none;
-  }
-
-  .start {
-    gap: 3px;
-  }
-}
-
-/* 320 px with a touch screen's 38 px buttons: the Tutorials button took the room the wordmark had,
-   so the narrowest phones keep the menu and drop the name (the tab and the menu still carry it) */
-@media (max-width: 340px) {
+/* phones up to 420 px: search keeps its button in the bar, as its icon (#218), since a newcomer looks
+   for it there and not in the File menu. It takes the wordmark's room (the name, the search and the
+   right island need 405 px side by side, 460 px with a touch screen's 38 px buttons); the tab and the menu
+   still carry the name */
+@media (max-width: 420px), (pointer: coarse) and (max-width: 470px) {
   .wordmark {
     position: absolute;
     width: 1px;
@@ -353,6 +327,38 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* phones (320 px first, #109): with a touch screen's 38 px buttons the right island ran
+   17 px past the window (the theme button itself, 13 px). The three islands no longer keep the middle one centred (that needs the
+   two sides equally wide); they share the row, with smaller gaps: up to 420 px, where the search's button needs them too (#218) */
+@media (max-width: 420px) {
+  .bar {
+    left: 6px;
+    right: 6px;
+    gap: 3px;
+  }
+
+  .island {
+    gap: 0;
+    padding: 2px;
+  }
+
+  .searchBar {
+    padding: 0 10px;
+  }
+
+  .start {
+    gap: 3px;
+  }
+}
+
+/* a touch screen's 38 px buttons leave no room for the search's below 375 px (360 px is 12 px short, 320 px 16):
+   there it is in the File menu, as Start from a preset is */
+@media (pointer: coarse) and (max-width: 374px) {
+  .searchBar {
+    display: none;
   }
 }
 
