@@ -72,18 +72,11 @@ Three more rules came out of building it:
 
 **For newcomers (#113).** No second mode: plain words go into the places
 that already exist. The picker's two sentences and "start here" are above.
-Each preset's card lists two or three **things to try**, each a one-click
-change with a line on what to look for ("Double the power: the particle
-swings about 1.4 times faster along every axis, and the depth doubles.").
-They are on the card, not a hint under the verdict, so they never take room
-on the screen itself, and on a phone they cost nothing until the picker is
-opened. A click opens the preset and makes the change as one edit, so Undo
-goes back to the preset; the line shows at the top of the scene, under the
-top bar, with a Dismiss button, while the setup is that one
-(`src/screen/tries.ts`). On a phone it sits under the view buttons, so Fit,
-Along and Side stay in reach. Every line was
-read off the engine, and `tries.test.ts` runs the engine for each change
-and checks its line against the numbers. On a phone, Play sits in the
+The cards once listed two or three one-click **things to try**; they were
+taken off in #266 to keep the start window short, and with them every badge:
+a card is its picture, its name and one plain line of about ten words, in an
+even grid; whether a trap is checked is in the strip's tag and the Checks
+panel. On a phone, Play sits in the
 scene's lower left corner, as on the desktop: a button on the drawing is
 found by looking at it, while Motion in the Show menu is two taps away and
 hidden behind a menu (the axes, the scale bar, Sketch | To scale and the view
@@ -644,8 +637,9 @@ gravity, a beam's direction and focus position.
 * The unit-aware fields are written here, not ported from QUOP (its code was
   not reachable from this work). Radius, diameter and mass are linked, as
   are NA, waist and half-angle (`src/lib/linked.ts`).
-* Presets are example values. Each card carries one small badge for what its
-  numbers are checked against (#119, `presetBadge`): "from a checked paper"
+* Presets are example values. What their numbers are checked against
+  (#119, `presetBadge`) is the strip's tag and the Checks panel; the cards
+  carried it as a badge until #266: "from a checked paper"
   (green) once a verified paper replaces the example; "differs from a paper"
   (amber) where a verified paper on the trap type gives other numbers (C4:
   the tweezer, Jain et al. #61 and Zheng et al. #70), even though OTT v1's
@@ -653,7 +647,7 @@ gravity, a beam's direction and focus position.
   (1.2 µm polystyrene in water, a beam given by its angle); "checked against
   OTT" (green) where the tests run OTT on the preset's own beams (the WS₂
   bottle beam: OTT run in MATLAB, its forces on a sphere 2 nm smaller); and
-  "paper comparison pending" otherwise. Hovering the badge says why in a
+  "paper comparison pending" otherwise. Hovering the tag says why in a
   sentence, and each OTT sentence says how its test differs from the
   preset. The rest, which used to crowd every card and close
   the dialog (the source, issue numbers, the papers waiting), is in

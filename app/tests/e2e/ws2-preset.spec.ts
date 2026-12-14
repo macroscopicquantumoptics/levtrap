@@ -6,12 +6,11 @@ test("the WS2 bottle beam is offered as a checked paper's setup, and opens a dar
   await open(page, "preset=tweezer");
   await page.getByTestId("file-menu").click();
   await page.getByTestId("open-presets").click();
-  await expect(page.getByTestId("preset-ws2-bottle-illustrative")).toHaveCount(0);
-  // the setup of Illetschek et al. with the authors' beam (#108); the rest is in Help → Validation (#119)
-  await expect(page.getByTestId("preset-ws2-bottle-badge")).toHaveText("from a checked paper");
+  // the setup of Illetschek et al. with the authors' beam (#108): the strip's tag and Checks say so, not the card (#266)
+  await expect(page.getByTestId("preset-ws2-bottle")).toContainText("A sphere held in the dark centre of two beams.");
   // the picture shows its card, below the fold of the picker's list
   await page.getByTestId("preset-ws2-bottle").scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("preset-ws2-bottle-badge")).toBeInViewport();
+  await expect(page.getByTestId("preset-ws2-bottle")).toBeInViewport();
   await shot(page, "presets-ws2-desktop-light");
   await page.getByTestId("preset-ws2-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();

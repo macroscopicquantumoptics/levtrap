@@ -32,8 +32,8 @@ test("the counter-propagating bottle beams: a preset, held at the dark focus; th
   await open(page, "preset=tweezer");
   await page.getByTestId("file-menu").click();
   await page.getByTestId("open-presets").click();
-  await expect(page.getByTestId("preset-ws2-counter-bottle-illustrative")).toContainText("illustrative");
-  await expect(page.getByTestId("preset-ws2-counter-bottle-badge")).toHaveText("after a checked paper");
+  // no badge on the card, not even "illustrative": Help → Validation says it is a variation (#266)
+  await expect(page.getByTestId("preset-ws2-counter-bottle")).toHaveText(/The same dark trap, with beams from both sides\./);
   await page.getByTestId("preset-ws2-counter-bottle").click();
   await expect(page.getByTestId("presets")).toBeHidden();
   // held at the dark focus by the force; the light's spin spirals it out in vacuum (#101)

@@ -4,13 +4,35 @@
  */
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, open, selectPart, setField, settled, shot } from "./helpers";
+import { REPORT } from "../../src/validation/report.ts";
 
 test("the Checks button opens the panel: the papers, the numbers, the differences, how to repeat, the full page", async ({ page }) => {
   await open(page, "preset=tweezer");
   await page.getByTestId("checks-button").click();
   const panel = page.getByTestId("checks");
   await expect(panel).toBeVisible();
-  await expect(page.getByTestId("checks-summary")).toContainText(/compared with 3 papers: 1 agrees, 2 differ/);
+  await expect(page.getByTestId("checks-summary")).toContainText(
+    "Compared with 6 theory papers (2 agree, 4 partly) and 3 experiments (1 agrees, 2 differ)",
+  );
+  // what to expect from a paper, under the summary (#265)
+  await expect(page.getByTestId("checks-expect")).toContainText("What to expect from a paper: levtrap predicts the shape of a trap (the frequency ratios) within a few %.");
+  await expect(page.getByTestId("checks-expect")).toContainText("File → My trap → Calibrate");
+  // the theory and simulation papers come first, each linked to its row of the validation page (#265)
+  const theory = page.getByTestId("checks-theory-paper");
+  await expect(theory).toHaveCount(REPORT.theory.length);
+  const first = await page.evaluate(() => {
+    const t = document.querySelector('[data-testid="checks-theory"]')!;
+    const e = document.querySelector('[data-testid="checks-experiments"]')!;
+    return Boolean(t.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(first).toBe(true);
+  const maurer = theory.filter({ hasText: "Maurer et al." });
+  await expect(maurer).toHaveAttribute("data-status", "partly agrees");
+  await expect(maurer).toContainText("Partly agrees");
+  await expect(maurer.getByRole("link", { name: /Maurer et al\./ })).toHaveAttribute("href", "https://doi.org/10.1103/PhysRevA.108.033714");
+  await expect(maurer.getByTestId("checks-theory-misses")).toContainText("Fabry–Perot extrema");
+  await expect(maurer.getByTestId("checks-theory-link")).toHaveAttribute("href", /\/validation\/#theory-maurer2022$/);
+  await expect(theory.filter({ hasText: "Wiscombe" }).getByTestId("checks-theory-misses")).toHaveCount(0);
   // the two Jain et al. spheres are one paper with two tables
   const jain = page.getByTestId("checks-paper").filter({ hasText: "Jain et al." });
   await expect(jain).toHaveCount(1);
@@ -46,13 +68,17 @@ test("Open this setup for the Illetschek paper loads its preset: Checked on the 
   await shot(page, "checks-checked-desktop-light");
 });
 
-test("the tag: Checked, Differs (on the tweezer too), none once edited or with no comparison; a click opens the panel", async ({ page }) => {
+test("the tag: Checked (on the tweezer too, which names the experiments that differ), none once edited or with no comparison; a click opens the panel", async ({ page }) => {
   await open(page, "preset=ws2-bottle");
   await expect(page.getByTestId("check-tag")).toHaveText("Checked");
   await expect(page.getByTestId("check-tag")).toHaveAttribute("title", /whose numbers levtrap reproduces/);
   await open(page, "preset=tweezer");
-  await expect(page.getByTestId("check-tag")).toHaveText("Differs");
-  await expect(page.getByTestId("check-tag")).toHaveAttribute("title", /differ from a paper/);
+  // OTT and the analytic limits agree on the tweezer; the two experiments that differ are named on hover (#264)
+  await expect(page.getByTestId("check-tag")).toHaveText("Checked");
+  await expect(page.getByTestId("check-tag")).toHaveAttribute(
+    "title",
+    "Checked against OTT and the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
+  );
   await page.getByTestId("check-tag").click();
   await expect(page.getByTestId("checks")).toBeVisible();
   await page.keyboard.press("Escape");

@@ -117,9 +117,10 @@
   font-size: 12px;
 }
 
+/* an even grid (#266): three cards a row where they fit, two on a narrower laptop window, one on a phone */
 .cards {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -173,55 +174,6 @@
   color: var(--text);
 }
 
-.tries {
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--border);
-}
-
-.triesHead {
-  margin: 0 0 5px;
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.tries ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tries li {
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.try {
-  margin-right: 2px;
-  padding: 1px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.try:hover {
-  border-color: var(--select);
-}
-
-.try:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-
-.look {
-  color: var(--text-muted);
-}
 
 .picture {
   position: relative;
@@ -234,7 +186,7 @@
   display: grid;
   /* one column that can shrink: a long name and its tags wrap instead of widening the card (#113) */
   grid-template-columns: minmax(0, 1fr);
-  /* a card stretched to its row's height keeps its lines at the top, and its badges their own height (#119) */
+  /* a card stretched to its row's height keeps its lines at the top (#119) */
   align-content: start;
   gap: 2px;
   padding: 9px 12px 10px;
@@ -253,26 +205,6 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   line-height: 1.35;
-}
-
-/* the badges under the blurb: what the numbers are checked against (#119) */
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 4px;
-  margin-top: 4px;
-}
-
-.badge[data-tone="checked"] {
-  background: color-mix(in srgb, var(--ok) 12%, transparent);
-  color: var(--ok);
-}
-
-/* a paper on this trap type gives other numbers (#119) */
-.badge[data-tone="differs"] {
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
-  color: var(--warn);
 }
 
 .foot {
