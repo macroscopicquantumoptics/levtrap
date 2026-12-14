@@ -25,6 +25,7 @@ export interface Preset {
   id: PresetId;
   name: string;
   /** one line: what is trapped, and how */
+  /** one plain line, at most about ten words (#266) */
   blurb: string;
   /** where the values come from */
   source: string;
@@ -108,8 +109,11 @@ export function presetBadge(p: Preset): PresetBadge {
     const text = p.ott ? "checked against OTT" : "checked against theory";
     if (!differing.length) return { text, tone: "checked", title: p.ott ?? `levtrap agrees with ${against} on this trap type; its numbers are not compared with an experiment's yet. ${SEE_HELP}` };
     const n = differing.length;
-    const list = differing.map((r) => `${authorYear(r)}, #${r.disagrees}`).join("; ");
-    return { text, tone: "checked", title: `Checked against ${against}; ${COUNT[n] ?? n} experiment${n === 1 ? " differs" : "s differ"} (${list}). See Checks.` };
+    // each experiment once, by author and year (#268 review): the issues are in the Checks panel
+    const names = differing.map(authorYear);
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+    const count = COUNT[n] ?? String(n);
+    return { text, tone: "checked", title: `Checked against ${against}. ${count[0].toUpperCase() + count.slice(1)} experiment${n === 1 ? " differs" : "s differ"}: ${list} (see Checks).` };
   }
   if (differing.length) {
     return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
@@ -158,7 +162,7 @@ const BASE: Base[] = [
     id: "tweezer",
     slot: "single_beam_tweezer",
     name: "Optical tweezer",
-    blurb: "A silica nanosphere held at the focus of one 1064 nm beam.",
+    blurb: "A glass sphere held at the focus of one laser.",
     source: EXAMPLE,
     // tests/test_examples.py: OTT v1's testExamples.m sphere benchmark
     ott: "levtrap reproduces OTT v1's own test of a sphere in a single focused beam: its equilibrium and its stiffness along and across the beam. That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water, in a beam given by its angle rather than through a lens.",
@@ -172,7 +176,7 @@ const BASE: Base[] = [
     id: "counter",
     slot: "counter_propagating_or_standing_wave",
     name: "Counter-propagating beams",
-    blurb: "Two opposing beams share one focus, so their scattering forces cancel.",
+    blurb: "Two opposing beams hold a sphere where their pushes cancel.",
     source: EXAMPLE,
     // standing waves of two counter-propagating beams (Maurer et al., Figs. 6 and 9)
     theory: ["maurer2022"],
@@ -182,7 +186,7 @@ const BASE: Base[] = [
     id: "paul-linear",
     slot: "linear_paul",
     name: "Linear Paul trap",
-    blurb: "A charged nanosphere between four RF rods and two end caps.",
+    blurb: "A charged sphere held by oscillating voltages on four rods.",
     source: EXAMPLE,
     setup: addField(addField(charged, newPaulTrap("linear")), newGravity()),
   },
@@ -190,7 +194,7 @@ const BASE: Base[] = [
     id: "paul-ring",
     slot: "ring_paul",
     name: "Ring Paul trap",
-    blurb: "A charged nanosphere at the centre of an RF ring electrode.",
+    blurb: "A charged sphere held inside an oscillating ring electrode.",
     source: EXAMPLE,
     // the Mathieu stability edges at a != 0, solved on a ring trap (tests/test_analytic_limits.py)
     theory: ["analytic_limits"],
@@ -201,7 +205,7 @@ const BASE: Base[] = [
     id: "ws2-bottle",
     slot: "dark_trap",
     name: "WS₂ bottle beam (dark trap)",
-    blurb: "A 300 nm WS₂ sphere held above a dark focus: two coherent circularly polarised LG beams, opposite in phase.",
+    blurb: "A sphere held in the dark centre of two beams.",
     // replaced by the verified entry's source (buildPresets); kept for buildPresets without it
     source:
       "After Illetschek et al., arXiv:2607.09896, with the beam from the authors' own code (#108): an LG₀₀ of NA 0.311 minus an LG₁₀ of NA 0.5703, powers 1 : 2.082, 0.8 W in all",
@@ -235,7 +239,7 @@ const BASE: Base[] = [
     id: "ws2-counter-bottle",
     slot: "dark_trap",
     name: "WS₂ counter-propagating bottle beams",
-    blurb: "The WS₂ bottle beam from both sides: two LG₀₀ + LG₁₀ pairs, one along +z and one along −z, share one dark focus and hold the sphere at it.",
+    blurb: "The same dark trap, with beams from both sides.",
     source:
       "Illustrative, not validated: the mirror-symmetric trap of #71, after Illetschek et al., arXiv:2607.09896. Each pair is the WS₂ bottle beam (the authors' NAs and power ratio, #108) at half its power",
     illustrative: true,
@@ -260,7 +264,7 @@ const BASE: Base[] = [
     id: "water-bead",
     slot: "liquid_tweezer",
     name: "Bead in water",
-    blurb: "A 1 µm polystyrene bead held in water by a 1064 nm beam through an NA 1.2 water-immersion objective.",
+    blurb: "A plastic bead held by a laser in water.",
     source: EXAMPLE,
     setup: {
       version: 1,

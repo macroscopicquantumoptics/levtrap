@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { PRESETS, presetBadge, type Preset } from "./presets.ts";
+import { PRESETS, type Preset } from "./presets.ts";
 import { RECORDED } from "./recorded.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { SceneThumbnail } from "./Scene.tsx";
@@ -23,33 +23,14 @@ export interface PresetPickerProps {
   onAsk?(question: QuestionId): void;
 }
 
-/**
- * What the card's numbers are checked against, in a few words (presetBadge); the sentence behind it on hover.
- * A comparison still pending is not shown on the card (#266): Help → Validation and the Checks panel say it.
- */
-function Badge({ preset }: { preset: Preset }) {
-  const badge = presetBadge(preset);
-  if (badge.tone === "pending") return null;
-  return (
-    <span
-      className={`${ui.tag} ${styles.badge}`}
-      data-tone={badge.tone}
-      data-testid={`preset-${preset.id}-badge`}
-      title={badge.title}
-    >
-      {badge.text}
-    </span>
-  );
-}
-
 /** The preset a newcomer should start from (#113): the simplest trap, marked on its card. */
 export const START_HERE = "tweezer";
 
 /**
  * Start from a trap, never from an empty form: one card per trap type. Two
- * sentences on top say what levitation is and what the screen does (#113);
- * a card carries a badge when its numbers are checked against something, or
- * differ from a paper; the details are in Help → Validation (#119).
+ * sentences on top say what levitation is and what the screen does (#113).
+ * A card is its picture, its name and one plain line (#266): no badges; whether
+ * a trap is checked is in the strip's tag and the Checks panel.
  */
 export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -133,22 +114,8 @@ export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk }: 
                           start here
                         </span>
                       )}
-                      {preset.id === current.id && <span className={ui.tag}>open now</span>}
                     </span>
                     <span className={styles.blurb}>{preset.blurb}</span>
-                    <span className={styles.badges}>
-                      <Badge preset={preset} />
-                      {preset.illustrative && (
-                        <span className={ui.tag} data-testid={`preset-${preset.id}-illustrative`} title="Its values are an illustration, not a paper's setup">
-                          illustrative
-                        </span>
-                      )}
-                      {preset.pending && (
-                        <span className={ui.tag} data-testid={`preset-${preset.id}-pending`}>
-                          not computed yet
-                        </span>
-                      )}
-                    </span>
                   </span>
                 </button>
               </li>

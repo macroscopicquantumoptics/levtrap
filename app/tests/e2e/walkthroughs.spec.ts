@@ -39,7 +39,7 @@ for (const v of VARIANTS) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(local());
       await expect(page.getByTestId("presets")).toBeVisible();
-      await expect(page.getByTestId("preset-tweezer")).toContainText("open now");
+      await expect(page.getByTestId("preset-tweezer")).toHaveAttribute("aria-current", "true");
       await frame(page, "w1-1-first-visit", true);
 
       await page.getByTestId("preset-tweezer").click();

@@ -14,6 +14,9 @@ test("the Checks button opens the panel: the papers, the numbers, the difference
   await expect(page.getByTestId("checks-summary")).toContainText(
     "Compared with 8 theory papers (4 agree, 4 partly) and 4 experiments (2 agree, 2 differ)",
   );
+  // what to expect from a paper, under the summary (#265)
+  await expect(page.getByTestId("checks-expect")).toContainText("What to expect from a paper: levtrap predicts the shape of a trap (the frequency ratios) within a few %.");
+  await expect(page.getByTestId("checks-expect")).toContainText("File → My trap → Calibrate");
   // the theory and simulation papers come first, each linked to its row of the validation page (#265)
   const theory = page.getByTestId("checks-theory-paper");
   await expect(theory).toHaveCount(REPORT.theory.length);
@@ -83,7 +86,7 @@ test("the tag: Checked (on the tweezer too, which names the experiments that dif
   await expect(page.getByTestId("check-tag")).toHaveText("Checked");
   await expect(page.getByTestId("check-tag")).toHaveAttribute(
     "title",
-    "Checked against OTT and the analytic limits; two experiments differ (Jain et al. 2016, #61; Zheng et al. 2020, #70). See Checks.",
+    "Checked against OTT and the analytic limits. Two experiments differ: Jain et al. 2016 and Zheng et al. 2020 (see Checks).",
   );
   await page.getByTestId("check-tag").click();
   await expect(page.getByTestId("checks")).toBeVisible();
