@@ -114,3 +114,24 @@
 .table tbody tr + tr > * {
   border-top: 1px solid var(--border);
 }
+
+/* "Not stated" under a field of a paper's table (#272) */
+.notStated {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* a link-like button inside a sentence */
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
