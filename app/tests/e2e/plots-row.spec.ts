@@ -14,7 +14,7 @@ test("the row is four text tabs and More; the others are in More, in order", asy
   await expect(row.locator("svg")).toHaveCount(0);
   await expect(page.getByTestId("tabs-more")).toHaveText("More");
   await page.getByTestId("tabs-more").click();
-  await expect(page.getByRole("menuitem")).toContainText([/Design/, /Radiation/, /Heating/, /Spectrum/]);
+  await expect(page.getByRole("menuitem")).toContainText([/Find inputs/, /Radiation/, /Heating/, /Spectrum/]);
   // a tab in the menu says what it plots
   await expect(page.getByTestId("tab-heating")).toContainText("How fast the gas and the light heat the motion");
   await shot(page, "plots-row-more-desktop-light");

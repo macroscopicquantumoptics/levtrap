@@ -50,7 +50,7 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
   useEffect(() => () => ctrl.current?.abort(), [setupKey]);
   if (search && search.key !== setupKey && !search.running) setSearch(null);
 
-  if (!engine) return <Note title="Design">This preview has no engine, so it cannot search.</Note>;
+  if (!engine) return <Note title="Find inputs">This preview has no engine, so it cannot search.</Note>;
 
   const now = (id: TargetId) => readTarget(result, id);
   const target = (id: TargetId) => wanted[id] ?? now(id);
@@ -174,7 +174,7 @@ export function DesignTab({ setup, result, engine, onEdit }: { setup: Setup; res
       </div>
 
       {!found ? (
-        <Note title="Design">
+        <Note title="Find inputs">
           {search?.running
             ? "Searching: each trial is one solve of the trap."
             : search
