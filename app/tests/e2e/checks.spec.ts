@@ -27,7 +27,7 @@ test("the Checks button opens the panel: the papers, the numbers, the difference
   await expect(maurer).toHaveAttribute("data-status", "partly agrees");
   await expect(maurer).toContainText("Partly agrees");
   await expect(maurer.getByRole("link", { name: /Maurer et al\./ })).toHaveAttribute("href", "https://doi.org/10.1103/PhysRevA.108.033714");
-  await expect(maurer.getByTestId("checks-theory-misses")).toContainText("standing wave");
+  await expect(maurer.getByTestId("checks-theory-misses")).toContainText("Fabry–Perot extrema");
   await expect(maurer.getByTestId("checks-theory-link")).toHaveAttribute("href", /\/validation\/#theory-maurer2022$/);
   await expect(theory.filter({ hasText: "Wiscombe" }).getByTestId("checks-theory-misses")).toHaveCount(0);
   // the two Jain et al. spheres are one paper with two tables
