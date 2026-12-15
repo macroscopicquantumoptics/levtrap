@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * "How levtrap is checked" (#224): the theory and simulation papers levtrap is compared with (#265), then the
- * experiments, each with its numbers beside levtrap's, the differences with their explanation, and how to repeat
- * a check. Opened from the top bar's Checks button
- * and from the results strip's Checked / Differs tag.
+ * "How levtrap is checked" (#224): what levtrap reproduces (#281). The exact checks and the theory and simulation
+ * papers that agree (#265), then the experiments reproduced, each with its numbers beside levtrap's; then one line
+ * counting the papers with an open difference, which the validation page lists with their reasons; and how to
+ * repeat a check. Opened from the top bar's Checks button and from the results strip's Checked tag.
  */
 import { useEffect, useRef } from "react";
 import { VALIDATION_URL } from "../lib/version.ts";
 import { subscripts } from "../validation/report.ts";
-import { AXIAL_LINE, checkedPapers, checksSummary, theoryPapers, type CheckedPaper, type TheoryPaper } from "./checks.ts";
+import { checkedPapers, checksSummary, exactChecks, reproducedPapers, theoryPapers, type CheckedPaper, type TheoryPaper } from "./checks.ts";
 import type { Preset } from "./presets.ts";
 import { Icon } from "./ui/Icon.tsx";
 import ui from "./ui/ui.module.css";
@@ -24,8 +24,11 @@ export interface ChecksProps {
 
 const PAPERS = checkedPapers();
 const THEORY = theoryPapers();
+const REPRODUCED = reproducedPapers(PAPERS);
+const AGREEING = THEORY.filter((t) => t.status === "agrees");
+const EXACT = exactChecks();
 
-const STATUS_TONE: Record<TheoryPaper["status"], "ok" | "warn" | "muted"> = { agrees: "ok", "partly agrees": "warn", differs: "warn", "not read": "muted" };
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** "f_x", "k_BT": the symbol and its subscript. */
 function Symbol({ text }: { text: string }) {
@@ -60,7 +63,7 @@ export function Checks({ open, onClose, onOpenPreset }: ChecksProps) {
                 How levtrap is checked
               </h2>
               <p className={styles.lead} data-testid="checks-summary">
-                Compared with {summary.theory} theory papers ({summary.theoryAgree} agree, {summary.theoryPartly} partly) and {summary.papers} experiments ({summary.agree} {summary.agree === 1 ? "agrees" : "agree"}, {summary.differ} {summary.differ === 1 ? "differs" : "differ"}). A difference is shown, with what we know of it.
+                levtrap reproduces {plural(summary.theory, "theory paper", "theory papers")} and {plural(summary.experiments, "experiment", "experiments")}.
               </p>
               <p className={styles.lead} data-testid="checks-expect">
                 <b>What to expect from a paper:</b> levtrap predicts the shape of a trap (the frequency ratios) within a few %. Absolute frequencies need the power at the focus, which papers rarely state: calibrate it on one measured frequency (File → My trap → Calibrate), and the other frequencies become predictions.
@@ -70,27 +73,46 @@ export function Checks({ open, onClose, onOpenPreset }: ChecksProps) {
               <Icon name="close" />
             </button>
           </header>
+          <section aria-labelledby="checks-exact" data-testid="checks-exact">
+            <h3 id="checks-exact" className={styles.heading}>
+              Exact checks
+            </h3>
+            <ul className={styles.exact}>
+              {EXACT.map((g) => (
+                <li key={g.id}>
+                  <a href={`${VALIDATION_URL}#${g.id}`} target="_blank" rel="noreferrer">
+                    {g.title}
+                  </a>
+                  : {plural(g.count, "check", "checks")}
+                </li>
+              ))}
+            </ul>
+          </section>
           <section aria-labelledby="checks-theory" data-testid="checks-theory">
             <h3 id="checks-theory" className={styles.heading}>
               Theory and simulation papers
             </h3>
             <ul className={styles.papers}>
-              {THEORY.map((t) => (
+              {AGREEING.map((t) => (
                 <TheoryCard key={t.id} paper={t} />
               ))}
             </ul>
           </section>
           <h3 className={styles.heading} data-testid="checks-experiments">
-            Experiments
+            Experiments reproduced
           </h3>
-          <p className={styles.note} data-testid="checks-axial-pattern">
-            {AXIAL_LINE}
-          </p>
           <ul className={styles.papers}>
-            {PAPERS.map((p) => (
+            {REPRODUCED.map((p) => (
               <PaperCard key={p.id} paper={p} onOpenPreset={(preset) => { onClose(); onOpenPreset(preset); }} />
             ))}
           </ul>
+          <p className={styles.note} data-testid="checks-also">
+            Also compared: {plural(summary.open, "paper", "papers")} with an open difference, each with its reason, on{" "}
+            <a href={VALIDATION_URL} target="_blank" rel="noreferrer" data-testid="checks-also-link">
+              the validation page
+            </a>
+            .
+          </p>
           <section className={styles.how} data-testid="checks-how">
             <h3 className={styles.heading}>Repeat a check</h3>
             <p>
@@ -122,8 +144,8 @@ function TheoryCard({ paper }: { paper: TheoryPaper }) {
             paper.citation
           )}
         </h4>
-        <span className={styles.status} data-tone={STATUS_TONE[paper.status]}>
-          {paper.status[0].toUpperCase() + paper.status.slice(1)}
+        <span className={styles.status} data-tone="ok">
+          Agrees
         </span>
       </div>
       <p className={styles.note}>
@@ -132,11 +154,6 @@ function TheoryCard({ paper }: { paper: TheoryPaper }) {
       {paper.aside && (
         <p className={styles.note} data-testid="checks-theory-aside">
           {paper.aside}
-        </p>
-      )}
-      {paper.misses && (
-        <p className={styles.note} data-testid="checks-theory-misses">
-          {paper.misses}
         </p>
       )}
       <p className={styles.note}>
@@ -150,7 +167,7 @@ function TheoryCard({ paper }: { paper: TheoryPaper }) {
 
 function PaperCard({ paper, onOpenPreset }: { paper: CheckedPaper; onOpenPreset(preset: Preset): void }) {
   return (
-    <li className={styles.paper} data-testid="checks-paper" data-id={paper.id} data-agrees={paper.agrees}>
+    <li className={styles.paper} data-testid="checks-paper" data-id={paper.id} data-calibrated={paper.calibratedOn !== null}>
       <div className={styles.paperHead}>
         <h4 className={styles.citation}>
           {paper.url ? (
@@ -161,13 +178,13 @@ function PaperCard({ paper, onOpenPreset }: { paper: CheckedPaper; onOpenPreset(
             paper.citation
           )}
         </h4>
-        <span className={styles.status} data-tone={paper.agrees ? "ok" : "warn"}>
-          {paper.agrees ? "Agrees" : "Differs"}
+        <span className={styles.status} data-tone="ok">
+          {paper.calibratedOn ? "Reproduced" : "Agrees"}
         </span>
       </div>
-      {paper.note && (
-        <p className={styles.note} data-testid="checks-note">
-          {paper.note}
+      {paper.calibratedOn && (
+        <p className={styles.note} data-testid="checks-calibrated">
+          Power not stated ({paper.unstated}): calibrated on <Symbol text={paper.calibratedOn} />, the other frequencies predicted.
         </p>
       )}
       {paper.spheres.map((s, i) => (
@@ -185,15 +202,19 @@ function PaperCard({ paper, onOpenPreset }: { paper: CheckedPaper; onOpenPreset(
           </thead>
           <tbody>
             {s.rows.map((r) => (
-              <tr key={r.quantity} data-agrees={r.agrees}>
+              <tr key={r.quantity} data-agrees={r.agrees} data-calibrated={r.calibrated}>
                 <th scope="row">
                   <Symbol text={r.quantity} />
                 </th>
                 <td>{r.paper}</td>
                 <td>{r.levtrap}</td>
-                <td className={styles.mark} data-agrees={r.agrees} aria-label={r.agrees ? "agrees" : "differs"}>
-                  {r.agrees ? "✓" : "✗"}
-                </td>
+                {r.calibrated ? (
+                  <td className={styles.calibratedMark}>calibrated</td>
+                ) : (
+                  <td className={styles.mark} data-agrees={r.agrees} aria-label="agrees">
+                    ✓
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

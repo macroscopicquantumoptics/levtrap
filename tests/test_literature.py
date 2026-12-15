@@ -222,3 +222,66 @@ def test_the_axial_frequency_is_too_stiff_in_every_tweezer_experiment():
     assert {e["id"] for e in REFS["verified"] if e["slot"] == "single_beam_tweezer"} - {"jain2016_recoil_r527"} == set(expected)
     for words in ("all three", "Jain", "Zheng", "Tebbenjohanns", "#61", "#70", "#270"):
         assert words in V.AXIAL_PATTERN
+
+
+# --- experiments compared as experimentalists do (#281) -------------------------------------------
+
+#: Each experiment's verdict (#281), held here: a change needs a cause (#282), never a wider tolerance.
+VERDICTS = {
+    "jain2016_recoil": V.DIFFERS,  # after calibrating on f_x: f_y +14 %, f_z +28 % (#61)
+    "jain2016_recoil_r527": V.DIFFERS,  # the reheating, 0.57 times the measured (#61)
+    "zheng2020_ratios": V.DIFFERS,  # after calibrating on f_x: f_z +10 % (#70)
+    "illetschek2026_ws2_dark_trap": V.AGREES,  # every input given, nothing calibrated
+    "tebbenjohanns2021_ratios": V.CALIBRATED,  # after calibrating on f_x: f_y −0.7 %, f_z +2.7 %
+}
+
+
+def test_every_experiment_has_a_verdict():
+    assert set(VERDICTS) == {e["id"] for e in REFS["verified"]}
+
+
+@pytest.mark.parametrize("entry", REFS["verified"], ids=lambda e: e["id"])
+def test_experiment_verdict(entry):
+    rows, replication = V.compare_reference(entry), V.replicate(entry)
+    verdict = V.classify(entry, rows, replication)
+    assert verdict["kind"] == VERDICTS[entry["id"]], verdict
+    if verdict["kind"] == V.DIFFERS:
+        assert verdict["reason"] and (not entry.get("known_disagreement") or f"#{entry['known_disagreement']['issue']}" in verdict["reason"])
+
+
+@pytest.mark.parametrize("entry", [e for e in REFS["verified"] if e.get("replication")], ids=lambda e: e["id"])
+def test_a_replication_calibrates_one_transverse_frequency_and_predicts_the_rest(entry):
+    """The rule set before running (#281): the power on f_x, the other frequencies within ±5 %, the lens as committed."""
+    rep = entry["replication"]
+    assert rep["calibrate_on"] == "frequency.x" and rep["tolerance_rel"] == 0.05 and rep["unstated"]
+    assert {m["quantity"] for m in rep["measured"]} == {"frequency.x", "frequency.y", "frequency.z"}
+    rows = V.replicate(entry)
+    calibrated = [r for r in rows if r["calibrated"]]
+    assert len(calibrated) == 1 and calibrated[0]["ratio"] == pytest.approx(1, abs=2e-4)
+
+
+def test_tebbenjohanns_calibrated_on_f_x_predicts_f_y_and_f_z():
+    """The paper-mode example (#272) and the validation page say the same: f_y −0.7 %, f_z +2.7 %."""
+    entry = next(e for e in REFS["verified"] if e["id"] == "tebbenjohanns2021_ratios")
+    got = {r["quantity"]: r["ratio"] for r in V.replicate(entry)}
+    assert got["frequency.y"] == pytest.approx(0.993, abs=0.002)
+    assert got["frequency.z"] == pytest.approx(1.027, abs=0.002)
+
+
+def test_the_page_lists_reproduced_experiments_before_the_differences():
+    """The validation page's order (#281): the exact checks, what levtrap reproduces, what partly agrees, then the
+    open differences; every comparison stays on it."""
+    text = V.README.read_text()
+    order = ["## Against other codes", "## Theory and simulation papers that agree", "## Experiments reproduced",
+             "## Theory and simulation papers that partly agree", "## Open differences", "## Every comparison"]
+    at = [text.index(h) for h in order]
+    assert at == sorted(at)
+    reproduced = text[text.index("## Experiments reproduced"):text.index("## Theory and simulation papers that partly agree")]
+    differences = text[text.index("## Open differences"):text.index("## Not compared yet")]
+    for entry, verdict in VERDICTS.items():
+        assert (f"({entry})" in differences) == (verdict == V.DIFFERS), entry
+        if verdict != V.DIFFERS:
+            assert f"| {entry} |" in reproduced, entry
+    every = text[text.index("## Every comparison"):]
+    for e in REFS["verified"]:
+        assert f"| {e['id']} " in every

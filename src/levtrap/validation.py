@@ -399,6 +399,68 @@ def compare_reference(entry: dict) -> list[dict]:
     return out
 
 
+# --- experiments compared as experimentalists do (#281) ---------------------------------------
+
+#: How an experiment compares, in the order the validation page lists them (#281).
+AGREES, CALIBRATED, DIFFERS = "agrees", "agrees after calibrating the unstated power", "differs"
+
+
+def _axis_label(q: str) -> str:
+    """"frequency.x" -> "f_x", "reheating.y" -> "the reheating rate along y"."""
+    if q.startswith("frequency."):
+        return "f_" + q.removeprefix("frequency.")
+    if q.startswith("reheating."):
+        return "the reheating rate along " + q.removeprefix("reheating.")
+    return q
+
+
+def replicate(entry: dict) -> list[dict] | None:
+    """An experiment whose power at the focus is not stated, compared as its authors would (#281): the power is
+    calibrated on the entry's ``replication.calibrate_on`` (levtrap.calibrate.calibrate_power), and every other
+    measured frequency is predicted with the entry's lens as committed. One row per measured frequency: the paper's
+    value, levtrap's, their ratio, ``calibrated`` for the one the power was set on, and ``ok`` (within the
+    tolerance; the calibrated one trivially). None for an entry without ``replication``."""
+    rep = entry.get("replication")
+    if not rep:
+        return None
+    from .calibrate import calibrate_power
+
+    on = rep["calibrate_on"]
+    measured = {m["quantity"]: m["value"] for m in rep["measured"]}
+    fit = calibrate_power(entry["setup"], on.removeprefix("frequency."), measured[on])
+    rows = []
+    for m in rep["measured"]:
+        got = quantity(fit["result"], m["quantity"])
+        calibrated = m["quantity"] == on
+        ok = calibrated or (got is not None and abs(got / m["value"] - 1) <= rep["tolerance_rel"])
+        rows.append(dict(quantity=m["quantity"], reference=m["value"], computed=got, unit="Hz",
+                         ratio=None if got is None else got / m["value"], tolerance_rel=rep["tolerance_rel"],
+                         calibrated=calibrated, ok=ok))
+    return rows
+
+
+def classify(entry: dict, rows: list[dict], replication: list[dict] | None) -> dict:
+    """One experiment's verdict (#281): ``kind`` is AGREES (every stated input given, nothing calibrated, every
+    compared number within its tolerance), CALIBRATED (the unstated power calibrated on one frequency, every other
+    frequency predicted within its tolerance) or DIFFERS; ``calibrated_on`` ("f_x") and ``reason``, the misses in a
+    phrase ("after calibrating the power on f_x, f_z is 10 % high"), with the issue that tracks them."""
+    known = entry.get("known_disagreement")
+    issue = f" (issue #{known['issue']})" if known else ""
+    if replication is not None:
+        on = _axis_label(entry["replication"]["calibrate_on"])
+        bad = [r for r in replication if not r["ok"]]
+        if not bad:
+            return dict(kind=CALIBRATED, calibrated_on=on, reason=None)
+        misses = ", ".join(f"{_axis_label(r['quantity'])} is {abs(100 * (r['ratio'] - 1)):.0f} % "
+                           f"{'high' if r['ratio'] > 1 else 'low'}" for r in bad)
+        return dict(kind=DIFFERS, calibrated_on=on, reason=f"after calibrating the power on {on}, {misses}{issue}")
+    bad = [r for r in rows if not r["ok"]]
+    if not bad:
+        return dict(kind=AGREES, calibrated_on=None, reason=None)
+    misses = ", ".join(f"{_axis_label(r['quantity'])} is {_fmt(r['ratio'])} times the paper's" for r in bad)
+    return dict(kind=DIFFERS, calibrated_on=None, reason=f"{misses}{issue}")
+
+
 # --- the particle held at a point (#149) ---------------------------------------------------
 
 HBAR = 1.054_571_817e-34  # reduced Planck constant [J s]
@@ -848,6 +910,17 @@ REFERENCES_INTRO = (
     "entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets "
     "an issue, and its test is marked `xfail` with the issue number."
 )
+#: The check groups the page lists after the exact checks, with the theory papers that partly agree (#281).
+PARTLY_GROUPS = ("papers",)
+REPLICATION_INTRO = (
+    "Most experiments do not state the power at the focus, and no simulation predicts absolute frequencies without it. "
+    "Such an experiment is compared as experimental groups compare their own: the power is calibrated on one transverse "
+    "frequency and the others are predictions, with the lens as the entry gives it and nothing else fitted; the "
+    "tolerance (±5 %) is set before running (#281). An experiment that states every input is compared as it is."
+)
+DIFFERENCES_INTRO = (
+    "Each with its reason and the issue that tracks it (#282: the cause is looked for, a tolerance is never widened)."
+)
 #: One pattern across the tweezer experiments (#270), said on this page and in the app's Checks panel;
 #: tests/test_literature.py::test_the_axial_frequency_is_too_stiff_in_every_tweezer_experiment holds its numbers.
 AXIAL_PATTERN = (
@@ -906,10 +979,13 @@ def report() -> dict:
     docs/validation/README.md; ``app/src/validation/report.json`` is the same, for the site's page."""
     refs = load_references()
     compared = {e["id"]: compare_reference(e) for e in refs["verified"]}
+    replicated = {e["id"]: replicate(e) for e in refs["verified"]}
     papers = []
     for e in refs["verified"] + refs["wanted"]:
         rows = compared.get(e["id"])
         known = e.get("known_disagreement")
+        verdict = classify(e, rows, replicated[e["id"]]) if rows is not None else None
+        rep = replicated.get(e["id"])
         papers.append({
             "id": e["id"],
             "citation": short_citation(e),
@@ -918,6 +994,15 @@ def report() -> dict:
             "agrees": None if rows is None else all(r["ok"] for r in rows),
             "issue": known["issue"] if known else None,
             "status": reference_status(e, rows),
+            # how an experimentalist would compare it (#281): agrees, agrees after calibrating the unstated power, differs
+            "classification": verdict and verdict["kind"],
+            "calibrated_on": verdict and verdict["calibrated_on"],
+            "reason": verdict and verdict["reason"],
+            "unstated": (e.get("replication") or {}).get("unstated"),
+            "replication": None if rep is None else [
+                {"quantity": r["quantity"], "unit": r["unit"], "paper": _num(r["reference"]), "levtrap": _num(r["computed"]),
+                 "ratio": _num(r["ratio"]), "tolerance": _num(r["tolerance_rel"]), "calibrated": r["calibrated"], "agrees": bool(r["ok"])}
+                for r in rep],
         })
     comparisons = []
     for e in refs["verified"]:
@@ -942,6 +1027,8 @@ def report() -> dict:
         "groups": [{"id": g["id"], "title": g["title"], "intro": g["intro"],
                     "checks": [{"title": t, "text": text} for t, text in g["checks"]]} for g in CHECK_GROUPS],
         "references_intro": REFERENCES_INTRO,
+        "replication_intro": REPLICATION_INTRO,
+        "differences_intro": DIFFERENCES_INTRO,
         "axial_pattern": AXIAL_PATTERN,
         "papers": papers,
         "comparisons": comparisons,
@@ -968,28 +1055,67 @@ def readme(data: dict | None = None) -> str:
         "the tests; CI runs them on every push.",
         "",
     ]
+    def group(g: dict) -> list[str]:
+        return [f"## {g['title']}", "", g["intro"], ""] + [f"- **{c['title']}.** {c['text']}" for c in g["checks"]] + [""]
+
+    # the exact checks first; the printed numbers of the theory papers that only partly agree go with them, below (#281)
     for g in data["groups"]:
-        lines += [f"## {g['title']}", "", g["intro"], ""]
-        lines += [f"- **{c['title']}.** {c['text']}" for c in g["checks"]]
+        if g["id"] not in PARTLY_GROUPS:
+            lines += group(g)
+    theory = data["theory"]
+    lines += theory_section(data, [t for t in theory if t["status"] == "agrees"], "Theory and simulation papers that agree",
+                            data["theory_intro"])
+    experiments = [p for p in data["papers"] if p["tested"]]
+    lines += ["## Experiments reproduced", "", data["references_intro"], "", data["replication_intro"], "",
+              "| Paper | Entry | How |", "|---|---|---|"]
+    for p in experiments:
+        if p["classification"] == "differs":
+            continue
+        how = p["classification"] + (f" on {p['calibrated_on']} (not stated: {p['unstated']})" if p["calibrated_on"] else "")
+        lines.append(f"| {p['citation']} | {p['id']} | {how} |")
+    lines.append("")
+    replicated = [p for p in experiments if p["replication"]]
+    if replicated:
+        lines += ["The power calibrated on one frequency, the others predicted:", "",
+                  "| Entry | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees |", "|---|---|---|---|---|---|---|"]
+        for p in replicated:
+            for r in p["replication"]:
+                agrees = "calibrated" if r["calibrated"] else _fmt(r["agrees"])
+                lines.append(f"| {p['id']} | {r['quantity']} | {_fmt(r['paper'])} Hz | {_fmt(r['levtrap'])} Hz | {_fmt(r['ratio'])} "
+                             f"| ±{_fmt(100 * r['tolerance'], 2)} % | {agrees} |")
         lines.append("")
-    lines += ["## Published experiments", "", data["references_intro"], "",
-              "| Paper | Entry | Status |", "|---|---|---|"]
+    lines += theory_section(data, [t for t in theory if t["status"] == "partly agrees"], "Theory and simulation papers that partly agree")
+    for g in data["groups"]:
+        if g["id"] in PARTLY_GROUPS:
+            lines += group(g)
+    lines += ["## Open differences", "", data["differences_intro"], ""]
+    for p in experiments:
+        if p["classification"] == "differs":
+            lines.append(f"- **{p['citation']}** ({p['id']}): {p['reason']}.")
+    for t in theory:
+        if t["status"] not in ("agrees", "partly agrees", "not read"):
+            lines.append(f"- **{t['paper']}** ({t['id']}): {t['status']} (issue #{t['issue']}).")
+    lines += ["", data["axial_pattern"], ""]
+    lines += ["## Not compared yet", "", "| Paper | Entry | Status |", "|---|---|---|"]
     for p in data["papers"]:
-        lines.append(f"| {p['citation']} | {p['id']} | {p['status']} |")
+        if not p["tested"]:
+            lines.append(f"| {p['citation']} | {p['id']} | {p['status']} |")
+    for t in theory:
+        if t["status"] == "not read":
+            lines.append(f"| {t['paper']} | {t['id']} | not read (issue #{t['issue']}) |")
     lines.append("")
     if data["comparisons"]:
-        lines += ["Every comparison:", "",
-                  "| Reference | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees | Model |", "|---|---|---|---|---|---|---|---|"]
+        lines += ["## Every comparison", "", "Each experiment's numbers as its paper states them, nothing calibrated; the status "
+                  "is the entry's at its own tolerances.", "",
+                  "| Paper | Entry | Status |", "|---|---|---|"]
+        lines += [f"| {p['citation']} | {p['id']} | {p['status']} |" for p in experiments]
+        lines += ["", "| Reference | Quantity | Paper | levtrap | Ratio | Tolerance | Agrees | Model |", "|---|---|---|---|---|---|---|---|"]
         for c in data["comparisons"]:
             name = f"{c['reference']} (#{c['issue']})" if c["issue"] else c["reference"]
             unit = f" {c['unit']}" if c["unit"] else ""
             lines.append(f"| {name} | {c['quantity']} | {_fmt(c['paper'])}{unit} | {_fmt(c['levtrap'])}{unit} "
                          f"| {_fmt(c['ratio'])} | ±{_fmt(100 * c['tolerance'], 2)} % | {_fmt(c['agrees'])} | {c['model']} |")
         lines.append("")
-        lines += [data["axial_pattern"], ""]
-    else:
-        lines += ["No entry is verified yet, so nothing is compared.", ""]
-    lines += theory_section(data)
     lines += ["## Mie theory against the dipole approximation", "", data["mie_vs_dipole_intro"], "",
               "| Radius | k a | x | y | z |", "|---|---|---|---|---|"]
     for row in data["mie_vs_dipole"]:
@@ -1035,14 +1161,19 @@ def theory_rows(refs: dict) -> list[dict]:
     return rows
 
 
-def theory_section(data: dict) -> list[str]:
-    """The README's table of the theory and simulation papers, from :func:`report`'s ``theory``."""
-    lines = ["## Theory and simulation papers", "", data["theory_intro"], "",
+def theory_section(data: dict, rows: list[dict] | None = None, title: str = "Theory and simulation papers",
+                   intro: str | None = None) -> list[str]:
+    """A README table of theory and simulation papers, from :func:`report`'s ``theory`` (or ``rows`` of it), under
+    ``title``. The page lists those that agree before the experiments and those that partly agree after (#281)."""
+    rows = data["theory"] if rows is None else rows
+    if not rows:
+        return []
+    lines = [f"## {title}", ""] + ([intro, ""] if intro else []) + [
              "| Paper | Compares | Tolerance | Script | Status |", "|---|---|---|---|---|"]
-    for t in data["theory"]:
+    for t in rows:
         links = "; ".join(f"[`{c['script']}`](../../{c['path']})" for c in t["scripts"])
         status = t["status"] if t["digitised"] is None else f"{t['status']}; digitised curves: {t['digitised']}"
-        lines.append(f"| {t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {links} | **{status}**: {t['why']} |")
+        lines.append(f"| <a id=\"theory-{t['id']}\"></a>{t['paper']} (#{t['issue']}) | {t['compares']} | {t['tolerance']} | {links} | **{status}**: {t['why']} |")
     lines.append("")
     return lines
 

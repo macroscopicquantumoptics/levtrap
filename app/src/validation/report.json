@@ -110,6 +110,8 @@
   }
  ],
  "references_intro": "The references are [`references.json`](references.json) (C3, issue #15; how they were chosen and read: [`references.md`](references.md)). Only *verified* entries, whose numbers were read from the paper with their page, figure or table (or, where the paper leaves out an input, from the authors' code, which the entry's provenance names), are compared. A disagreement is not fixed by loosening a tolerance: it gets an issue, and its test is marked `xfail` with the issue number.",
+ "replication_intro": "Most experiments do not state the power at the focus, and no simulation predicts absolute frequencies without it. Such an experiment is compared as experimental groups compare their own: the power is calibrated on one transverse frequency and the others are predictions, with the lens as the entry gives it and nothing else fitted; the tolerance (±5 %) is set before running (#281). An experiment that states every input is compared as it is.",
+ "differences_intro": "Each with its reason and the issue that tracks it (#282: the cause is looked for, a tolerance is never widened).",
  "axial_pattern": "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones, with the lens each comparison uses: f_z/f_y is 12 % high for Jain et al. (#61), and f_y/f_z is 7 % low for Zheng et al. (#70) and 3 % low for Tebbenjohanns et al. (#270, within its ±5 %). Three of three points at the optics model rather than one paper's missing input; the candidates are the real lens (an asphere does not obey the sine condition of levtrap's ideal objective, and may be aberrated) and a beam that uses less than the lens's stated NA. For Tebbenjohanns et al. the ideal filled objective goes the other way: its axial frequency is too soft, f_y/f_z 15 % or more high at every filling.",
  "papers": [
   {
@@ -119,7 +121,43 @@
    "tested": true,
    "agrees": false,
    "issue": 61,
-   "status": "disagrees (issue #61); levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling"
+   "status": "disagrees (issue #61); levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling",
+   "classification": "differs",
+   "calibrated_on": "f_x",
+   "reason": "after calibrating the power on f_x, f_y is 14 % high, f_z is 28 % high (issue #61)",
+   "unstated": "where the 70 mW was measured, and how the objective is filled",
+   "replication": [
+    {
+     "quantity": "frequency.x",
+     "unit": "Hz",
+     "paper": 123000.0,
+     "levtrap": 122999.99999999983,
+     "ratio": 0.9999999999999986,
+     "tolerance": 0.05,
+     "calibrated": true,
+     "agrees": true
+    },
+    {
+     "quantity": "frequency.y",
+     "unit": "Hz",
+     "paper": 150000.0,
+     "levtrap": 171038.2406571504,
+     "ratio": 1.140254937714336,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": false
+    },
+    {
+     "quantity": "frequency.z",
+     "unit": "Hz",
+     "paper": 49000.0,
+     "levtrap": 62715.30261743624,
+     "ratio": 1.2799041350497191,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": false
+    }
+   ]
   },
   {
    "id": "jain2016_recoil_r527",
@@ -128,7 +166,12 @@
    "tested": true,
    "agrees": false,
    "issue": 61,
-   "status": "disagrees (issue #61)"
+   "status": "disagrees (issue #61)",
+   "classification": "differs",
+   "calibrated_on": null,
+   "reason": "f_y is 1.41 times the paper's, the reheating rate along y is 0.566 times the paper's (issue #61)",
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "zheng2020_ratios",
@@ -137,7 +180,43 @@
    "tested": true,
    "agrees": false,
    "issue": 70,
-   "status": "agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70)"
+   "status": "agrees: frequency.y/frequency.x; disagrees: frequency.y/frequency.z (issue #70)",
+   "classification": "differs",
+   "calibrated_on": "f_x",
+   "reason": "after calibrating the power on f_x, f_z is 10 % high (issue #70)",
+   "unstated": "where the ~200 mW was measured",
+   "replication": [
+    {
+     "quantity": "frequency.x",
+     "unit": "Hz",
+     "paper": 135450.0,
+     "levtrap": 135450.00000000003,
+     "ratio": 1.0000000000000002,
+     "tolerance": 0.05,
+     "calibrated": true,
+     "agrees": true
+    },
+    {
+     "quantity": "frequency.y",
+     "unit": "Hz",
+     "paper": 172021.5,
+     "levtrap": 176354.00605471924,
+     "ratio": 1.0251858404601706,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": true
+    },
+    {
+     "quantity": "frequency.z",
+     "unit": "Hz",
+     "paper": 56033.06,
+     "levtrap": 61681.00019909164,
+     "ratio": 1.1007965690092893,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": false
+    }
+   ]
   },
   {
    "id": "illetschek2026_ws2_dark_trap",
@@ -146,7 +225,12 @@
    "tested": true,
    "agrees": true,
    "issue": null,
-   "status": "agrees: frequency.z, frequency.x, frequency.y, frequency.z/frequency.x, equilibrium.z, depth.kT"
+   "status": "agrees: frequency.z, frequency.x, frequency.y, frequency.z/frequency.x, equilibrium.z, depth.kT",
+   "classification": "agrees",
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "tebbenjohanns2021_ratios",
@@ -155,7 +239,43 @@
    "tested": true,
    "agrees": true,
    "issue": null,
-   "status": "agrees: frequency.y/frequency.x, frequency.y/frequency.z"
+   "status": "agrees: frequency.y/frequency.x, frequency.y/frequency.z",
+   "classification": "agrees after calibrating the unstated power",
+   "calibrated_on": "f_x",
+   "reason": null,
+   "unstated": "where the 1.2 W was measured, and how the asphere is filled",
+   "replication": [
+    {
+     "quantity": "frequency.x",
+     "unit": "Hz",
+     "paper": 202000.0,
+     "levtrap": 202000.0000000001,
+     "ratio": 1.0000000000000004,
+     "tolerance": 0.05,
+     "calibrated": true,
+     "agrees": true
+    },
+    {
+     "quantity": "frequency.y",
+     "unit": "Hz",
+     "paper": 249000.0,
+     "levtrap": 247154.5795372393,
+     "ratio": 0.9925886728403185,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": true
+    },
+    {
+     "quantity": "frequency.z",
+     "unit": "Hz",
+     "paper": 77600.0,
+     "levtrap": 79693.88735654396,
+     "ratio": 1.0269830844915457,
+     "tolerance": 0.05,
+     "calibrated": false,
+     "agrees": true
+    }
+   ]
   },
   {
    "id": "yoneda2017_standing_wave",
@@ -164,7 +284,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the elliptical focus cannot be expressed, and the returning pass is not described"
+   "status": "not tested: the elliptical focus cannot be expressed, and the returning pass is not described",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "dania2024_linear_paul",
@@ -173,7 +298,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the paper does not report its trap drive or electrode geometry"
+   "status": "not tested: the paper does not report its trap drive or electrode geometry",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "millen2015_ring_paul_cavity",
@@ -182,7 +312,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the electrode geometry is neither ring nor linear and r0 is not given; it does not fill the ring slot, and a better ring/wheel paper is wanted"
+   "status": "not tested: the electrode geometry is neither ring nor linear and r0 is not given; it does not fill the ring slot, and a better ring/wheel paper is wanted",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "conangla2020_hybrid",
@@ -191,7 +326,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: only parameter ranges are given and no run records a complete set"
+   "status": "not tested: only parameter ranges are given and no run records a complete set",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "bonvin2024_hybrid_large_access",
@@ -200,7 +340,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the combined trap's frequencies are not reported, and the wheel trap's geometry factors are not given"
+   "status": "not tested: the combined trap's frequencies are not reported, and the wheel trap's geometry factors are not given",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "vovrosh2017_parabolic_mirror",
@@ -209,7 +354,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the input beam and the power at the focus are not stated, so the frequencies cannot be predicted"
+   "status": "not tested: the input beam and the power at the focus are not stated, so the frequencies cannot be predicted",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "kamba2023_standing_wave",
@@ -218,7 +368,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the power at the focus, the exact returned fraction and the relative focus positions are not stated, and the axial frequency depends on all three"
+   "status": "not tested: the power at the focus, the exact returned fraction and the relative focus positions are not stated, and the axial frequency depends on all three",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "bykov2019_linear_paul",
@@ -227,7 +382,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the charge was found from the radial frequencies (so they cannot test levtrap), the axial frequency is only read off a spectrum, and the paper's axial formula and its quoted charge disagree by a factor of two in the end-cap term"
+   "status": "not tested: the charge was found from the radial frequencies (so they cannot test levtrap), the axial frequency is only read off a spectrum, and the paper's axial formula and its quoted charge disagree by a factor of two in the end-cap term",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "dinter2024_parabolic_mirror",
@@ -236,7 +396,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam"
+   "status": "not tested: the beam diameter is given only as an undefined filling factor of about one, and levtrap's weak transverse frequency changes by a quarter between a 3 and a 4 mm beam",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   },
   {
    "id": "viana2007_liquid_tweezer",
@@ -245,7 +410,12 @@
    "tested": false,
    "agrees": null,
    "issue": null,
-   "status": "not tested: not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on"
+   "status": "not tested: not read yet; and levtrap does not model the glass-water interface the paper's stiffness depends on",
+   "classification": null,
+   "calibrated_on": null,
+   "reason": null,
+   "unstated": null,
+   "replication": null
   }
  ],
  "comparisons": [

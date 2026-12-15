@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { REPO_URL, SITE_NAME } from "@/lib/site";
-import { g, paperTone, pieces, REPORT, subscripts, theoryTone, type Paper } from "@/validation/report";
+import { g, paperTone, PARTLY_GROUPS, pieces, REPORT, subscripts, theoryTone, type CheckGroup, type Paper, type TheoryRow } from "@/validation/report";
 import styles from "@/validation/Validation.module.css";
 
 /**
@@ -84,10 +84,78 @@ function Status({ paper }: { paper: Paper }) {
 
 const unitOf = (u: string) => (u === "kT" ? "k_BT" : u);
 
+function Group({ group }: { group: CheckGroup }) {
+  return (
+    <section id={group.id} className={styles.section} aria-labelledby={`${group.id}-title`}>
+      <h2 id={`${group.id}-title`}>{group.title}</h2>
+      <p className={styles.intro}>
+        <Sub text={group.intro} />
+      </p>
+      <ul className={styles.checks}>
+        {group.checks.map((c) => (
+          <li key={c.title} className={styles.check} data-testid="validation-check">
+            <h3>{c.title}</h3>
+            <p>
+              <Prose text={c.text} />
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function TheoryTable({ rows, testid }: { rows: TheoryRow[]; testid: string }) {
+  return (
+    <div className={styles.scroll}>
+      <table className={styles.table} data-testid={testid}>
+        <thead>
+          <tr>
+            <th>Paper</th>
+            <th>Compares</th>
+            <th>Tolerance</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((t) => (
+            <tr key={t.id} id={`theory-${t.id}`}>
+              <td className={styles.paper}>
+                {t.url ? <a href={t.url}>{t.paper}</a> : t.paper} (<a href={issueUrl(t.issue)}>#{t.issue}</a>)
+              </td>
+              <td>
+                <Sub text={t.compares} />
+              </td>
+              <td>{t.tolerance}</td>
+              <td>
+                <span className={styles.badge} data-tone={theoryTone(t)}>
+                  {t.status}
+                </span>{" "}
+                <span className={styles.status}>
+                  {t.why}{" "}
+                  <a href={`${REPO_URL}/blob/main/${t.script_path}`} className={styles.code}>
+                    {t.script}
+                  </a>
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function ValidationPage() {
   const { groups, papers, comparisons, theory } = REPORT;
   const tested = papers.filter((p) => p.tested);
-  const agreeing = tested.filter((p) => p.agrees);
+  // the page's order (#281): the exact checks, what levtrap reproduces, what partly agrees, the open differences
+  const exact = groups.filter((x) => !PARTLY_GROUPS.includes(x.id));
+  const partlyGroups = groups.filter((x) => PARTLY_GROUPS.includes(x.id));
+  const reproduced = tested.filter((p) => p.classification !== "differs");
+  const differing = tested.filter((p) => p.classification === "differs");
+  const agreeingTheory = theory.filter((t) => t.status === "agrees");
+  const partlyTheory = theory.filter((t) => t.status === "partly agrees");
   const checks = groups.flatMap((x) => x.checks).length;
   return (
     <div className={styles.page}>
@@ -109,7 +177,7 @@ export default function ValidationPage() {
         </p>
 
         <dl className={styles.stats} data-testid="validation-stats">
-          {groups.map((x) => (
+          {exact.map((x) => (
             <div key={x.id}>
               <dt>{x.title}</dt>
               <dd>
@@ -120,49 +188,141 @@ export default function ValidationPage() {
             </div>
           ))}
           <div>
-            <dt>Published experiments</dt>
+            <dt>Theory and simulation papers</dt>
             <dd>
-              <a href="#experiments">
-                {agreeing.length} of {tested.length} agree
-              </a>
-              <span className={styles.statNote}>{papers.length - tested.length} more papers to compare</span>
+              <a href="#theory">{agreeingTheory.length} agree</a>
+              <span className={styles.statNote}>{partlyTheory.length} partly</span>
             </dd>
           </div>
           <div>
-            <dt>Theory and simulation papers</dt>
+            <dt>Published experiments</dt>
             <dd>
-              <a href="#theory">
-                {theory.filter((t) => t.status === "agrees").length} of {theory.length} agree
-              </a>
-              <span className={styles.statNote}>{theory.filter((t) => t.status === "not read").length} not read yet</span>
+              <a href="#experiments">{reproduced.length} reproduced</a>
+              <span className={styles.statNote}>
+                {differing.length} with an open difference, {papers.length - tested.length} more to compare
+              </span>
             </dd>
           </div>
         </dl>
 
-        {groups.map((group) => (
-          <section key={group.id} id={group.id} className={styles.section} aria-labelledby={`${group.id}-title`}>
-            <h2 id={`${group.id}-title`}>{group.title}</h2>
-            <p className={styles.intro}>
-              <Sub text={group.intro} />
-            </p>
-            <ul className={styles.checks}>
-              {group.checks.map((c) => (
-                <li key={c.title} className={styles.check} data-testid="validation-check">
-                  <h3>{c.title}</h3>
-                  <p>
-                    <Prose text={c.text} />
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {exact.map((group) => (
+          <Group key={group.id} group={group} />
         ))}
 
+        <section id="theory" className={styles.section} aria-labelledby="theory-title">
+          <h2 id="theory-title">Theory and simulation papers that agree</h2>
+          <p className={styles.intro}>
+            <Prose text={REPORT.theory_intro} />
+          </p>
+          <TheoryTable rows={agreeingTheory} testid="validation-theory" />
+        </section>
+
         <section id="experiments" className={styles.section} aria-labelledby="experiments-title">
-          <h2 id="experiments-title">Published experiments</h2>
+          <h2 id="experiments-title">Experiments reproduced</h2>
           <p className={styles.intro}>
             <Prose text={REPORT.references_intro} />
           </p>
+          <p className={styles.intro}>
+            <Prose text={REPORT.replication_intro} />
+          </p>
+          <div className={styles.scroll}>
+            <table className={styles.table} data-testid="validation-reproduced">
+              <thead>
+                <tr>
+                  <th>Paper</th>
+                  <th>How</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reproduced.map((p) => (
+                  <tr key={p.id} data-id={p.id}>
+                    <td className={styles.paper}>{p.url ? <a href={p.url}>{p.citation}</a> : p.citation}</td>
+                    <td>
+                      <span className={styles.badge} data-tone="agrees">
+                        {p.classification}
+                      </span>{" "}
+                      {p.calibrated_on && (
+                        <span className={styles.status}>
+                          on <Sub text={p.calibrated_on} /> (not stated: {p.unstated})
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h3 className={styles.subhead}>The power calibrated on one frequency, the others predicted</h3>
+          <div className={styles.scroll}>
+            <table className={`${styles.table} ${styles.numbers}`} data-testid="validation-replication">
+              <thead>
+                <tr>
+                  <th>Entry</th>
+                  <th>Quantity</th>
+                  <th>Paper</th>
+                  <th>levtrap</th>
+                  <th>Ratio</th>
+                  <th>Tolerance</th>
+                  <th>Agrees</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tested.flatMap((p) =>
+                  (p.replication ?? []).map((r) => (
+                    <tr key={`${p.id}-${r.quantity}`} data-agrees={r.agrees}>
+                      <td>{p.id}</td>
+                      <td>{r.quantity}</td>
+                      <td>{g(r.paper)} Hz</td>
+                      <td>{g(r.levtrap)} Hz</td>
+                      <td>{g(r.ratio)}</td>
+                      <td>±{g(100 * r.tolerance, 2)} %</td>
+                      <td>{r.calibrated ? "calibrated" : r.agrees ? "yes" : "no"}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="partly" className={styles.section} aria-labelledby="partly-title">
+          <h2 id="partly-title">Theory and simulation papers that partly agree</h2>
+          <TheoryTable rows={partlyTheory} testid="validation-theory-partly" />
+        </section>
+        {partlyGroups.map((group) => (
+          <Group key={group.id} group={group} />
+        ))}
+
+        <section id="differences" className={styles.section} aria-labelledby="differences-title">
+          <h2 id="differences-title">Open differences</h2>
+          <p className={styles.intro}>
+            <Prose text={REPORT.differences_intro} />
+          </p>
+          <ul className={styles.checks} data-testid="validation-differences">
+            {differing.map((p) => (
+              <li key={p.id} className={styles.check} data-id={p.id}>
+                <p>
+                  <b>{p.url ? <a href={p.url}>{p.citation}</a> : p.citation}</b> ({p.id}): <Sub text={p.reason ?? ""} />.
+                </p>
+              </li>
+            ))}
+            {theory
+              .filter((t) => t.status === "disagrees")
+              .map((t) => (
+                <li key={t.id} className={styles.check} data-id={t.id}>
+                  <p>
+                    <b>{t.paper}</b> ({t.id}): {t.status} (<a href={issueUrl(t.issue)}>#{t.issue}</a>).
+                  </p>
+                </li>
+              ))}
+          </ul>
+          <p className={styles.intro} data-testid="validation-axial-pattern">
+            <Prose text={REPORT.axial_pattern} />
+          </p>
+        </section>
+
+        <section id="untested" className={styles.section} aria-labelledby="untested-title">
+          <h2 id="untested-title">Not compared yet</h2>
           <div className={styles.scroll}>
             <table className={styles.table} data-testid="validation-papers">
               <thead>
@@ -172,7 +332,42 @@ export default function ValidationPage() {
                 </tr>
               </thead>
               <tbody>
-                {papers.map((p) => (
+                {papers
+                  .filter((p) => !p.tested)
+                  .map((p) => (
+                    <tr key={p.id}>
+                      <td className={styles.paper}>{p.url ? <a href={p.url}>{p.citation}</a> : p.citation}</td>
+                      <td>
+                        <Status paper={p} />
+                      </td>
+                    </tr>
+                  ))}
+                {theory
+                  .filter((t) => t.status === "not read")
+                  .map((t) => (
+                    <tr key={t.id}>
+                      <td className={styles.paper}>{t.paper}</td>
+                      <td>not read (#{t.issue})</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="comparisons" className={styles.section} aria-labelledby="comparisons-title">
+          <h2 id="comparisons-title">Every comparison</h2>
+          <p className={styles.intro}>Each experiment&apos;s numbers as its paper states them, nothing calibrated; the status is the entry&apos;s at its own tolerances.</p>
+          <div className={styles.scroll}>
+            <table className={styles.table} data-testid="validation-tested">
+              <thead>
+                <tr>
+                  <th>Paper</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tested.map((p) => (
                   <tr key={p.id}>
                     <td className={styles.paper}>{p.url ? <a href={p.url}>{p.citation}</a> : p.citation}</td>
                     <td>
@@ -183,8 +378,6 @@ export default function ValidationPage() {
               </tbody>
             </table>
           </div>
-
-          <h3 className={styles.subhead}>Every comparison</h3>
           <div className={styles.scroll}>
             <table className={`${styles.table} ${styles.numbers}`} data-testid="validation-comparisons">
               <thead>
@@ -212,52 +405,6 @@ export default function ValidationPage() {
                     <td>{g(c.ratio)}</td>
                     <td>±{g(100 * c.tolerance, 2)} %</td>
                     <td>{c.agrees ? "yes" : "no"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className={styles.intro} data-testid="validation-axial-pattern">
-            <Prose text={REPORT.axial_pattern} />
-          </p>
-        </section>
-
-        <section id="theory" className={styles.section} aria-labelledby="theory-title">
-          <h2 id="theory-title">Theory and simulation papers</h2>
-          <p className={styles.intro}>
-            <Prose text={REPORT.theory_intro} />
-          </p>
-          <div className={styles.scroll}>
-            <table className={styles.table} data-testid="validation-theory">
-              <thead>
-                <tr>
-                  <th>Paper</th>
-                  <th>Compares</th>
-                  <th>Tolerance</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {theory.map((t) => (
-                  <tr key={t.id} id={`theory-${t.id}`}>
-                    <td className={styles.paper}>
-                      {t.url ? <a href={t.url}>{t.paper}</a> : t.paper} (<a href={issueUrl(t.issue)}>#{t.issue}</a>)
-                    </td>
-                    <td>
-                      <Sub text={t.compares} />
-                    </td>
-                    <td>{t.tolerance}</td>
-                    <td>
-                      <span className={styles.badge} data-tone={theoryTone(t)}>
-                        {t.status}
-                      </span>{" "}
-                      <span className={styles.status}>
-                        {t.why}{" "}
-                        <a href={`${REPO_URL}/blob/main/${t.script_path}`} className={styles.code}>
-                          {t.script}
-                        </a>
-                      </span>
-                    </td>
                   </tr>
                 ))}
               </tbody>

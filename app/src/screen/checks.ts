@@ -1,13 +1,14 @@
 /**
- * "How levtrap is checked" (#224): the papers levtrap is compared with, each with its numbers beside levtrap's,
- * from the validation report (src/validation/report.json, the data behind the /validation page). A paper
- * levtrap disagrees with is shown, with the explanation: nothing is left out.
+ * "How levtrap is checked" (#224): what levtrap reproduces, each paper with its numbers beside levtrap's, from the
+ * validation report (src/validation/report.json, the data behind the /validation page). The app lists only what
+ * levtrap reproduces (#281): an experiment that states every input and agrees, or one whose unstated power is
+ * calibrated on one frequency and whose other frequencies are then predicted. Every other comparison, each
+ * difference with its reason, is on the validation page, which the panel counts and links.
  */
 import { formatNumber, formatSI } from "../lib/format.ts";
-import { REPORT, type Comparison, type Paper, type TheoryRow } from "../validation/report.ts";
+import { PARTLY_GROUPS, REPORT, type Comparison, type Paper, type Replicated, type TheoryRow } from "../validation/report.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { REFERENCES } from "./references.ts";
-import { disagreementNote } from "./referenceTypes.ts";
 
 export interface CheckRow {
   /** as plain text with `_` subscripts: "f_x", "f_x / f_y" */
@@ -16,6 +17,8 @@ export interface CheckRow {
   paper: string;
   levtrap: string;
   agrees: boolean;
+  /** the frequency the unstated power was calibrated on (#281): equal by construction, not a prediction */
+  calibrated: boolean;
 }
 
 /** One entry of the paper's setups: Jain et al. compared two spheres. */
@@ -32,11 +35,15 @@ export interface CheckedPaper {
   ids: string[];
   citation: string;
   url: string | null;
-  /** every compared number within its tolerance */
+  /** every compared number within its tolerance, as the paper states its inputs */
   agrees: boolean;
+  /** levtrap reproduces it (#281): it agrees, or agrees after calibrating the unstated power */
+  reproduced: boolean;
+  /** "f_x" when the unstated power was calibrated on it, else null */
+  calibratedOn: string | null;
+  /** what the paper does not state, when the power is calibrated */
+  unstated: string | null;
   spheres: CheckSphere[];
-  /** why levtrap differs, as the preset card says it (disagreementNote); null when it agrees */
-  note: string | null;
   /** the preset that carries this paper's setup, or null: "no preset yet" */
   preset: Preset | null;
 }
@@ -64,7 +71,16 @@ export function formatCompared(unit: string, value: number): string {
   return formatNumber(value, 3);
 }
 
-const row = (c: Comparison): CheckRow => ({ quantity: quantityLabel(c.quantity), paper: formatCompared(c.unit, c.paper), levtrap: formatCompared(c.unit, c.levtrap), agrees: c.agrees });
+const row = (c: Comparison | Replicated): CheckRow => ({
+  quantity: quantityLabel(c.quantity),
+  paper: formatCompared(c.unit, c.paper),
+  levtrap: formatCompared(c.unit, c.levtrap),
+  agrees: c.agrees,
+  calibrated: "calibrated" in c && c.calibrated,
+});
+
+/** A replicated experiment's rows (#281): the power calibrated on one frequency, the others predicted; else the comparisons. */
+const rowsOf = (report: typeof REPORT, p: Paper): CheckRow[] => (p.replication ?? report.comparisons.filter((c) => c.reference === p.id)).map(row);
 
 /** The compared papers: the two Jain et al. spheres are one paper with two spheres. */
 export function checkedPapers(report = REPORT, presets: Preset[] = PRESETS): CheckedPaper[] {
@@ -77,9 +93,9 @@ export function checkedPapers(report = REPORT, presets: Preset[] = PRESETS): Che
     const ids = entries.map((e) => e.id);
     const spheres: CheckSphere[] = entries.map((e) => {
       const radius = REFERENCES.find((r) => r.id === e.id)?.setup?.particle.radius;
-      return { label: entries.length > 1 && radius ? `r = ${formatSI(radius, "m", 3, true)}` : null, rows: report.comparisons.filter((c) => c.reference === e.id).map(row) };
+      return { label: entries.length > 1 && radius ? `r = ${formatSI(radius, "m", 3, true)}` : null, rows: rowsOf(report, e) };
     });
-    const disagreeing = REFERENCES.find((r) => ids.includes(r.id) && r.disagrees);
+    const calibrated = entries.find((e) => e.calibrated_on);
     const preset = presets.find((p) => p.references.some((r) => ids.includes(r.id))) ?? presets.find((p) => p.after && ids.includes(p.after.id)) ?? null;
     return {
       id: ids[0],
@@ -87,19 +103,14 @@ export function checkedPapers(report = REPORT, presets: Preset[] = PRESETS): Che
       citation: entries[0].citation,
       url: entries[0].url,
       agrees: entries.every((e) => e.agrees === true),
+      reproduced: entries.every((e) => e.classification !== null && e.classification !== "differs"),
+      calibratedOn: calibrated?.calibrated_on ?? null,
+      unstated: calibrated?.unstated ?? null,
       spheres,
-      note: disagreeing ? disagreementNote(disagreeing) : null,
       preset,
     };
   });
 }
-
-/**
- * The one pattern across the tweezer experiments (#270), in a sentence: the validation page says it in full
- * (report.json's axial_pattern, which tests/test_literature.py holds). checks.test.ts keeps the two in step.
- */
-export const AXIAL_LINE =
-  "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones; the likely cause is the lens model: a real asphere's apodization or aberration, or a beam that uses less than the lens's stated NA.";
 
 /** A theory or simulation paper levtrap is compared with (#265), from report.json's `theory` rows. */
 export interface TheoryPaper {
@@ -171,18 +182,28 @@ export function theoryPapers(report = REPORT): TheoryPaper[] {
   });
 }
 
-/** How many papers are compared, and how many agree or differ; and the theory papers, how many agree or partly. */
+/** The experiments levtrap reproduces (#281), in the report's order. */
+export function reproducedPapers(papers: CheckedPaper[] = checkedPapers()): CheckedPaper[] {
+  return papers.filter((p) => p.reproduced);
+}
+
+/** The exact checks (#281): the validation page's check groups apart from the theory papers that partly agree. */
+export function exactChecks(report = REPORT): { id: string; title: string; count: number }[] {
+  return report.groups.filter((g) => !PARTLY_GROUPS.includes(g.id)).map((g) => ({ id: g.id, title: g.title, count: g.checks.length }));
+}
+
+/**
+ * What the panel counts (#281): the theory papers and the experiments levtrap reproduces, and the papers compared
+ * with an open difference (a theory paper that partly agrees or differs, an experiment that differs), which the
+ * panel names only by their number, with a link to the validation page.
+ */
 export function checksSummary(
   papers: CheckedPaper[] = checkedPapers(),
   theory: TheoryPaper[] = theoryPapers(),
-): { papers: number; agree: number; differ: number; theory: number; theoryAgree: number; theoryPartly: number } {
-  const agree = papers.filter((p) => p.agrees).length;
+): { theory: number; experiments: number; open: number } {
   return {
-    papers: papers.length,
-    agree,
-    differ: papers.length - agree,
-    theory: theory.length,
-    theoryAgree: theory.filter((t) => t.status === "agrees").length,
-    theoryPartly: theory.filter((t) => t.status === "partly agrees").length,
+    theory: theory.filter((t) => t.status === "agrees").length,
+    experiments: papers.filter((p) => p.reproduced).length,
+    open: theory.filter((t) => t.status === "partly agrees" || t.status === "differs").length + papers.filter((p) => !p.reproduced).length,
   };
 }

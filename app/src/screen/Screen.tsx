@@ -269,7 +269,7 @@ function ScreenBody({ engine }: ScreenProps) {
   const name = named ? named.name : `${state.preset.name} · edited`;
   // an unedited preset whose trap type is compared with a paper (or with OTT) says so in the strip; the rest say nothing (#224)
   const badge = named ? presetBadge(named) : null;
-  const checkTag = badge && badge.tone !== "pending" ? { tone: badge.tone, title: badge.title } : null;
+  const checkTag = badge && badge.tone === "checked" ? { tone: badge.tone, title: badge.title } : null;
 
   // compare with a pinned setup (#120): its result is kept with it, or computed on its own channel
   const [pin, setPin] = useState<Pin | null>(params.pin);

@@ -95,8 +95,8 @@ export interface DockProps {
   name?: string;
   /** Find the limit asked Sweep to start at this input (#200) */
   sweepAsk?: { param: string; tick: number } | null;
-  /** the unedited preset is checked against a paper, or differs from one: the strip's tag and its hover text (#224) */
-  check?: { tone: "checked" | "differs"; title: string } | null;
+  /** the unedited preset is checked against OTT, theory or a paper levtrap reproduces: the strip's tag and its hover text (#224, #281) */
+  check?: { tone: "checked"; title: string } | null;
   /** the tag was pressed */
   onCheck?(): void;
 }
