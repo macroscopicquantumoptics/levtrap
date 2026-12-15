@@ -9,6 +9,13 @@ heating and temperature. The same engine runs the
 ## Install
 
 ```bash
+pip install levtrap
+```
+
+or, for the code on `main` (or any commit, as File → Copy as Python on the
+web page gives it):
+
+```bash
 pip install "git+https://github.com/macroscopicquantumoptics/levtrap@main"
 ```
 

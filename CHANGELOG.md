@@ -12,6 +12,21 @@ here.
 
 ## Unreleased
 
+## 0.1.1 (2026-12-15)
+
+No numbers changed: the engine, the presets and every headline number are
+those of 0.1.0. Only the version and the documentation changed.
+
+- **On PyPI:** `pip install levtrap` installs the release. 0.1.0 is there
+  too, uploaded by its release run.
+- **A DOI:** 0.1.1 is the first release Zenodo archives, so it is the first
+  with a DOI.
+- **The docs match the release** (#290, #291): the README's install line,
+  this file's 0.1.0 section, `docs/releases/0.1.0.md` as published, and
+  `CITATION.cff`'s release date.
+- The presets are recorded again with the 0.1.1 engine; their numbers are
+  unchanged.
+
 ## 0.1.0 (2026-12-15)
 
 The first release. Preset baselines in `app/src/screen/headlines.json` start

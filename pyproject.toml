@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "levtrap"
-version = "0.1.0"
+version = "0.1.1"
 description = "Optical forces on spheres (Mie T-matrix, focused beams): a Python port of a subset of the Optical Tweezers Toolbox v1"
 readme = "README.md"
 license = { text = "CC-BY-NC-4.0" }
