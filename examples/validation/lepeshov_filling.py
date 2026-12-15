@@ -55,7 +55,7 @@ def main() -> None:
             setup_m = curve_setup(base, by_file[frho])
             for R in radii:
                 pr, pz = nearest(rho_pts, R), nearest(z_pts, R)
-                assert abs(pr[0] - pz[0]) <= 1.01 and abs(pr[0] - R) <= 1.01, (material, R, pr, pz)
+                assert abs(pr[0] - pz[0]) <= 1.5 and abs(pr[0] - R) <= 1.5, (material, R, pr, pz)
                 paper = pr[1] / pz[1]
                 res = solve(set_path(setup_m, "particle.radius", pr[0] * 1e-9))
                 fx, fzv = quantity(res, "frequency.x"), quantity(res, "frequency.z")

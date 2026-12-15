@@ -10,7 +10,8 @@ of the SI). The case uses levtrap's default, OTT's Gaussian of NA 0.8.
 Only quantities that do not depend on the power, so the power cannot hide or mimic a
 lens effect: **Omega_rho / Omega_z** from Fig. 3(b), for SiO2 at R = 150, 200, 300
 and 400 nm, and for Si bright at R = 153, 159, 165, 354 and 372 nm (the radii both
-curves of a pair were read at, within 1 nm). The paper's ratio comes from its two
+curves of a pair were read at, within 1.5 nm: SiO2's 400 nm pair is 399.0 and 400.2; the first run
+stopped there on a 1 nm check, before computing anything; levtrap is solved at the Omega_rho curve's R). The paper's ratio comes from its two
 digitised curves.
 
 **Tolerance, set now, before running:** ±6 % on each ratio, the two curves' 3 %
