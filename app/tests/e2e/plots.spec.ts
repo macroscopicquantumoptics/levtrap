@@ -1,6 +1,7 @@
 /** The plots drawer (D5, issue #21): one tab per plot, each with its own data. */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { RECORDED } from "../../src/screen/recorded.ts";
 import { collectErrors, expectNoSidewaysScroll, open, openTab, shot, VIEWS, type Scheme } from "./helpers";
 
 async function tab(page: Page, id: string) {
@@ -121,7 +122,7 @@ test("a plot exports as CSV, SVG and PNG", async ({ page }) => {
   const csv = (await save("csv")).toString("utf8").split("\n");
   // the first line says where the numbers came from: the preset's recording, with its version and no
   // invented time, not the page's build; then when the file was written (#111)
-  expect(csv[0]).toMatch(/^# levtrap 0\.1\.0, recorded with the preset \(the time of the recording is not kept\); exported \d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  expect(csv[0]).toMatch(new RegExp(`^# levtrap ${RECORDED.tweezer!.engine.replace(/\./g, "\\.")}, recorded with the preset \\(the time of the recording is not kept\\); exported \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z$`));
   expect(csv[1]).toBe("series,Displacement from the equilibrium [m],Force [N]");
   expect(csv.length).toBe(2 + 3 * 61 + 1);
   expect(csv[2]).toMatch(/^along x,-0\.0000015,[-\d.e]+$/);
