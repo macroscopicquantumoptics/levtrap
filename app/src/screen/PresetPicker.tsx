@@ -21,6 +21,8 @@ export interface PresetPickerProps {
   onTour?(id: TourId): void;
   /** close the picker and ask a question (#140) */
   onAsk?(question: QuestionId): void;
+  /** close the picker and open My trap, to reproduce a paper from its table (#272) */
+  onMyTrap?(): void;
 }
 
 /** The preset a newcomer should start from (#113): the simplest trap, marked on its card. */
@@ -32,7 +34,7 @@ export const START_HERE = "tweezer";
  * A card is its picture, its name and one plain line (#266): no badges; whether
  * a trap is checked is in the strip's tag and the Checks panel.
  */
-export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk }: PresetPickerProps) {
+export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk, onMyTrap }: PresetPickerProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -99,6 +101,15 @@ export function PresetPicker({ open, current, onPick, onClose, onTour, onAsk }: 
           <h3 id="presets-cards" className={styles.cardsTitle}>
             Or start from a trap
           </h3>
+          {onMyTrap && (
+            <p className={styles.lead} data-testid="presets-paper">
+              A paper of your own?{" "}
+              <button type="button" className={styles.paperLink} onClick={onMyTrap} data-testid="presets-reproduce">
+                Reproduce it from its table
+              </button>
+              : the inputs it does not state are calibrated or shown as a range.
+            </p>
+          )}
           <ul className={styles.cards}>
             {PRESETS.map((preset) => (
               <li key={preset.id} className={styles.item}>

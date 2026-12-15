@@ -564,6 +564,10 @@ function ScreenBody({ engine }: ScreenProps) {
           closePicker();
           startTour(id);
         }}
+        onMyTrap={() => {
+          closePicker();
+          setMyTrap(true);
+        }}
       />
 
       <Ask
@@ -611,6 +615,10 @@ function ScreenBody({ engine }: ScreenProps) {
           setMyTrap(false);
         }}
         typed={typedPowerSetup(setup, calibration)}
+        onChecks={() => {
+          setMyTrap(false);
+          setChecking(true);
+        }}
         onCalibrated={(next, note) => {
           setCalibration(fittedPowers(setup, next, calibration));
           // the power is fitted: the screen says so while this setup is on it (#143); Undo goes back

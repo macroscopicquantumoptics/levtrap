@@ -47,3 +47,50 @@ test("after a calibration, the range is taken at the power typed", async ({ page
   await expect(page.getByTestId("mytrap-range")).toBeEnabled();
   await shot(page, "mytrap-range-typed-desktop-light");
 });
+
+// #272: reproduce a paper. Tebbenjohanns et al. 2021 (#270) with the power at the focus and the lens's filling
+// not stated, calibrated on the measured f_x: f_y and f_z within 5 % with the default lens, ratios first
+test("reproduce a paper: Tebbenjohanns et al. calibrated on f_x gives f_y and f_z within 5 %", async ({ page }) => {
+  test.setTimeout(240_000);
+  await open(page, "preset=tweezer");
+  await settled(page);
+  // from the start window: a paper of one's own is reproduced from its table
+  await page.getByTestId("file-menu").click();
+  await page.getByTestId("open-presets").click();
+  await page.getByTestId("presets-reproduce").click();
+  await expect(page.getByTestId("presets")).toBeHidden();
+  await expect(page.getByTestId("mytrap-paper")).toBeVisible();
+  await page.getByTestId("mytrap-example").click();
+  await expect(page.getByTestId("mt-power-unstated")).toBeChecked();
+  await expect(page.getByTestId("mt-lens-unstated")).toBeChecked();
+  await expect(page.getByTestId("field-mt-power")).toBeDisabled();
+  await page.getByTestId("mytrap-reproduce").click();
+  const table = page.getByTestId("mytrap-comparison");
+  await expect(table).toBeVisible({ timeout: 200_000 });
+  // ratios first, then the frequencies; f_x is the calibration, not a prediction
+  const rows = table.locator("tbody tr");
+  await expect(rows.first()).toHaveAttribute("data-testid", "mytrap-row-f_y/f_x");
+  await expect(page.getByTestId("mytrap-row-f_x")).toHaveAttribute("data-calibrated", "true");
+  await expect(page.getByTestId("mytrap-row-f_x")).toContainText("calibrated");
+  for (const axis of ["y", "z"]) {
+    const diff = await page.getByTestId(`mytrap-row-f_${axis}`).locator("td").last().textContent();
+    const value = Number(diff!.replace("−", "-").replace(/[ %+]/g, ""));
+    expect(Math.abs(value), `f_${axis}: ${diff}`).toBeLessThan(5);
+  }
+  await expect(table).toContainText("Over the lens models");
+  await expect(table).toContainText("they do not depend on the power");
+  await shot(page, "mytrap-paper-desktop-light");
+  // used: the screen holds the calibrated setup, says the power is fitted, and How sure? has the lens model on
+  await page.getByTestId("mytrap-load").click();
+  await expect(page.getByTestId("mytrap")).toBeHidden();
+  await expect(page.getByTestId("freq-x")).toContainText("202");
+  await page.getByTestId("tab-spread").click();
+  await expect(page.getByTestId("spread-lens-unknown")).toBeChecked();
+  // and the paper's entry in Checks is one click away
+  await page.getByTestId("file-menu").click();
+  await page.getByTestId("open-mytrap").click();
+  await page.getByTestId("mytrap-example").click();
+  await page.getByTestId("mytrap-reproduce").click();
+  await page.getByTestId("mytrap-checks").click({ timeout: 200_000 });
+  await expect(page.getByTestId("checks")).toBeVisible();
+});
