@@ -919,6 +919,19 @@ REPLICATION_INTRO = (
     "frequency and the others are predictions, with the lens as the entry gives it and nothing else fitted; the "
     "tolerance (±5 %) is set before running (#281). An experiment that states every input is compared as it is."
 )
+#: What each outcome of #282 means, as the page says it.
+CAUSE_OUTCOMES = {
+    "a": "outcome (a), a levtrap bug, fixed with a test",
+    "b": "outcome (b), a missing physical effect, added and validated",
+    "c": "outcome (c), an input the paper does not give",
+    "c-part": "outcome (c) for part of it, an input the paper does not give; the rest is open",
+    "paper": "the paper's side, shown by a calculation apart from levtrap",
+    "open": "no cause found yet",
+}
+CAUSES_INTRO = (
+    "What has been found for each difference, with levtrap's experiments and with the theory papers that partly "
+    "agree (#282). Each test's prediction was written before it ran; the notes hold them."
+)
 DIFFERENCES_INTRO = (
     "Each with its reason and the issue that tracks it (#282: the cause is looked for, a tolerance is never widened)."
 )
@@ -1000,6 +1013,7 @@ def report() -> dict:
             "calibrated_on": verdict and verdict["calibrated_on"],
             "reason": verdict and verdict["reason"],
             "unstated": (e.get("replication") or {}).get("unstated"),
+            "cause": e.get("cause"),
             "replication": None if rep is None else [
                 {"quantity": r["quantity"], "unit": r["unit"], "paper": _num(r["reference"]), "levtrap": _num(r["computed"]),
                  "ratio": _num(r["ratio"]), "tolerance": _num(r["tolerance_rel"]), "calibrated": r["calibrated"], "agrees": bool(r["ok"])}
@@ -1030,6 +1044,8 @@ def report() -> dict:
         "references_intro": REFERENCES_INTRO,
         "replication_intro": REPLICATION_INTRO,
         "differences_intro": DIFFERENCES_INTRO,
+        "causes_intro": CAUSES_INTRO,
+        "cause_outcomes": CAUSE_OUTCOMES,
         "axial_pattern": AXIAL_PATTERN,
         "papers": papers,
         "comparisons": comparisons,
@@ -1097,6 +1113,15 @@ def readme(data: dict | None = None) -> str:
         if t["status"] not in ("agrees", "partly agrees", "not read"):
             lines.append(f"- **{t['paper']}** ({t['id']}): {t['status']} (issue #{t['issue']}).")
     lines += ["", data["axial_pattern"], ""]
+    causes = [(p["citation"], p["id"], p["cause"]) for p in experiments if p.get("cause")] + [
+        (t["paper"], t["id"], t["cause"]) for t in theory if t.get("cause")]
+    if causes:
+        lines += ["### What has been found", "", data["causes_intro"], ""]
+        for paper, ident, c in causes:
+            notes = ", ".join(f"[{n.rsplit('/', 1)[-1]}](../../{n})" for n in c["diagnostics"])
+            lines.append(f"- **{paper}** ({ident}): **{data['cause_outcomes'][c['outcome']]}.** {c['text']}"
+                         + (f" Notes: {notes}." if notes else ""))
+        lines.append("")
     lines += ["## Not compared yet", "", "| Paper | Entry | Status |", "|---|---|---|"]
     for p in data["papers"]:
         if not p["tested"]:
@@ -1158,6 +1183,7 @@ def theory_rows(refs: dict) -> list[dict]:
             "scripts": [{"script": c, "path": c.split(" ")[0]} for c in scripts],
             "status": THEORY_STATUS[e["status"]], "digitised": None if digitised is None else THEORY_STATUS[digitised],
             "why": e["why"],
+            "cause": e.get("cause"),
         })
     return rows
 

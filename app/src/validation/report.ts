@@ -39,6 +39,16 @@ export interface Paper {
   unstated: string | null;
   /** the power calibrated on one frequency, the others predicted (#281); null without a replication */
   replication: Replicated[] | null;
+  /** what has been found about its difference (#282); null when none is recorded */
+  cause: Cause | null;
+}
+
+/** What has been found about a difference with levtrap (#282): references.json's ``cause``. */
+export interface Cause {
+  outcome: "a" | "b" | "c" | "c-part" | "paper" | "open";
+  text: string;
+  /** the notes under docs/validation/diagnostics/ that hold the predictions and runs */
+  diagnostics: string[];
 }
 
 /** One measured frequency of a replication (#281). */
@@ -85,6 +95,8 @@ export interface TheoryRow {
   /** the digitised curves' own result, where the entry also checks printed numbers */
   digitised: "agrees" | "disagrees" | null;
   why: string;
+  /** what has been found about its difference (#282); null when none is recorded */
+  cause: Cause | null;
 }
 
 export interface MieRow {
@@ -111,6 +123,9 @@ export interface Report {
   /** how an experiment whose power is not stated is compared (#281) */
   replication_intro: string;
   differences_intro: string;
+  causes_intro: string;
+  /** what each Cause outcome means, as the page says it */
+  cause_outcomes: Record<Cause["outcome"], string>;
   /** one pattern across the tweezer experiments (#270), also in the Checks panel */
   axial_pattern: string;
   papers: Paper[];
