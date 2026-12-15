@@ -12,6 +12,11 @@ here.
 
 ## Unreleased
 
+## 0.1.0 (2026-12-15)
+
+The first release. Preset baselines in `app/src/screen/headlines.json` start
+here.
+
 ### Numbers that changed
 
 - **A filled objective (`focus.filling`)**: the beam of a pupil with an edge is
@@ -79,8 +84,3 @@ here.
   why levtrap's own recoil differs; "Heating of the motion, in phonons/s"
   for "Reheating in phonons/s"; a preset's status line says its numbers are
   saved and recomputed as soon as you change anything.
-
-## 0.1.0
-
-The first release. Preset baselines in `app/src/screen/headlines.json` start
-here.
