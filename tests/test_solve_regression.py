@@ -30,6 +30,8 @@ import sys
 
 import pytest
 
+import levtrap
+
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "fixtures"))
 
 from record_solve_regression import FIXTURE, machine, run  # noqa: E402
@@ -79,9 +81,22 @@ def same(got, want, path="result", tol=SAME_MACHINE, scale=0.0, depth=0):
         raise TypeError(path)
 
 
+def as_today(output):
+    """The recording with ``result.engine`` set to today's package version.
+
+    ``engine`` names the version that computed a result, not a number the
+    engine computes: it follows ``levtrap.__version__`` (0.1.0 when the
+    fixture was recorded), while everything else must stay as recorded."""
+    out = json.loads(json.dumps(output))
+    if isinstance(out.get("result"), dict) and "engine" in out["result"]:
+        out["result"]["engine"] = levtrap.__version__
+    return out
+
+
 @pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
 def test_solve_gives_what_it_gave(case):
-    same(run(case), case["output"], case["name"], SAME_MACHINE if machine() == RECORDED["machine"] else OTHER_MACHINE)
+    same(run(case), as_today(case["output"]), case["name"],
+         SAME_MACHINE if machine() == RECORDED["machine"] else OTHER_MACHINE)
 
 
 def test_the_comparison_catches_a_change_and_lets_round_off_pass():
