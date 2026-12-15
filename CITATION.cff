@@ -15,7 +15,7 @@ authors:
   - given-names: Kelvin
     family-names: Ho
     affiliation: Macroscopic Quantum Optics, Aalto University
-version: 0.1.0
+version: 0.1.1
 date-released: 2026-12-15
 license: CC-BY-NC-4.0
 repository-code: https://github.com/macroscopicquantumoptics/levtrap

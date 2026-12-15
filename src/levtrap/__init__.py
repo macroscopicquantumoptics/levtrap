@@ -4,4 +4,4 @@ Derivative of the Optical Tweezers Toolbox v1 (c) The University of
 Queensland, CC BY-NC 4.0.  See LICENSE.md.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"

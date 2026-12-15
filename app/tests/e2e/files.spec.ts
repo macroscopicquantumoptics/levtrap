@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { PRESETS, presetDetails } from "../../src/screen/presets.ts";
+import { RECORDED } from "../../src/screen/recorded.ts";
 import { frequencies, local, open, partButton, sceneDrawn, selectPart, setField, showLabels, settled, shot } from "./helpers";
 
 async function fileMenu(page: Page, item: string) {
@@ -107,7 +108,7 @@ test("results export as CSV and JSON, the scene as PNG", async ({ page }) => {
   expect(csv.name).toBe("levtrap-optical-tweezer-results.csv");
   const lines = csv.data.toString("utf8").split("\n");
   // the preset's recorded numbers: said so, with the version they were recorded with (#111)
-  expect(lines[0]).toBe("# levtrap 0.1.0, recorded with the preset (the time of the recording is not kept)");
+  expect(lines[0]).toBe(`# levtrap ${RECORDED.tweezer!.engine}, recorded with the preset (the time of the recording is not kept)`);
   expect(lines[1]).toBe("quantity,axis,value,unit,model");
   expect(lines).toContain("trap frequency,x,227499.7,Hz,mie (ok)");
   const json = JSON.parse((await saved(page, "file-results-json")).data.toString("utf8"));
