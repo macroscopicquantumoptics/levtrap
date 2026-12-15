@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples" / "validation"))
 import gonzalez_ballestero_2019 as GB  # noqa: E402
+import gonzalez_ballestero_paraxial as GBP  # noqa: E402
 import lepeshov_2023 as LEP  # noqa: E402
 import maia_neto_2000 as MN  # noqa: E402
 import maurer_2022 as MAU  # noqa: E402
@@ -232,6 +233,21 @@ def test_gonzalez_ballestero_gas_damping():
 def test_gonzalez_ballestero_photon_recoil():
     """Table II: Gamma^(r) / 2 pi = 0.09, 0.15, 1.89 kHz (levtrap: 0.090, 0.154, 1.892)."""
     assert GB.recoil_khz() == pytest.approx(list(GB.RECOIL_KHZ), abs=GB.RECOIL_TOLERANCE)
+
+
+def test_gonzalez_ballestero_paraxial_model_gives_its_frequencies():
+    """#235: the paper's own elliptical paraxial tweezer (W_t, A_x, A_y, Eq. 14's intensity), coded apart
+    from levtrap's engine in the dipole limit, gives Eq. 92 / Fig. 6(a)'s 119.8, 139.8, 39.9 kHz within 1 %
+    (a tolerance set before computing): the paper's numbers follow from its model, so levtrap's 0.875,
+    0.873 and 1.19 of them are the beam model, not the paper's arithmetic."""
+    assert GBP.frequencies_khz() == pytest.approx(list(GBP.PAPER_KHZ), rel=GBP.FREQ_TOL)
+
+
+def test_gonzalez_ballestero_paraxial_gouy_phase_is_most_of_levtraps_factor():
+    """#235: the paraxial Gouy phase's slope at the focus, k_eff / k0 = 1 - 1 / (k0 z_R) = 0.896, is within
+    2 % of levtrap's 0.883 for its vector focus of the same W_t (set before computing)."""
+    assert GBP.gouy_factor() == pytest.approx(0.8957, abs=1e-4)
+    assert GBP.LEVTRAP_GOUY == pytest.approx(GBP.gouy_factor(), rel=0.02)
 
 
 def test_gonzalez_ballestero_node_and_antinode():

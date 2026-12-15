@@ -43,3 +43,42 @@ levtrap.
      Gouy phase. The remaining factor, 0.642 / 0.859 = 0.75, should be what levtrap's
      own frequencies and peak intensity give. That is (1/1.19) from Omega_z (a rate
      in phonons goes as 1/Omega) times 0.917 from E0^2: 0.77. Within 3 % of 0.75.
+
+## Result (run after the test above was committed)
+
+`python examples/validation/gonzalez_ballestero_paraxial.py`:
+
+| Check | Paraxial model (paper's inputs) | Compared with | Ratio | Tolerance |
+|---|---|---|---|---|
+| Omega_x / 2pi | 120.72 kHz | paper 119.8 kHz | 1.0077 | ±1 %: ok |
+| Omega_y / 2pi | 139.71 kHz | paper 139.8 kHz | 0.9994 | ±1 %: ok |
+| Omega_z / 2pi | 40.17 kHz | paper 39.9 kHz | 1.0067 | ±1 %: ok |
+| k_eff / k0 (Gouy phase) | 0.8957 | levtrap's 0.883 | 0.986 | ±2 %: ok |
+| z-recoil factor not from the Gouy phase | 0.642 / 0.8587 = 0.748 | levtrap's E0^2 / Omega_z factors, 0.917 / 1.19 = 0.771 | 0.970 | ±3 %: ok |
+
+All three predictions hold.
+
+1. **The paper's numbers follow from its model.** Its elliptical paraxial Gaussian,
+   with the inputs it gives, reproduces Eq. 92 within 0.8 %. So levtrap's 0.875,
+   0.873 and 1.19 of the paper's frequencies are the beam model: a round, exact
+   vector focus against an elliptical paraxial one. They are not an error in the
+   paper's arithmetic or in levtrap. This is outcome (c): levtrap has no input for
+   the paper's beam.
+2. **The Gouy phase is real, and paraxial optics already gives most of it.** Dropping
+   it is what puts the paper's z coupling and z recoil above levtrap's. The paraxial
+   Gouy slope, 0.896, is within 1.4 % of levtrap's 0.883; the rest is the
+   non-paraxial focus. So on g_z and the z recoil the paper's approximation, not
+   levtrap, is the side that differs.
+3. **The z recoil factorises.** levtrap's 0.642 of Table II is 0.859 from the Gouy
+   phase, times 0.748 from levtrap's own frequency and intensity. Those factors predict
+   0.771, 3 % away, inside ±3 %. Of the 3 %, 1.4 % is the Gouy slope's own
+   non-paraxial difference.
+
+Two tests now hold this: `test_gonzalez_ballestero_paraxial_model_gives_its_frequencies`
+and `test_gonzalez_ballestero_paraxial_gouy_phase_is_most_of_levtraps_factor`.
+
+**Not done here.** The absolute couplings and the cooling rates (Figs. 4, 6(b), 9)
+need the cavity field's normalisation coded independently as well, and were not
+attempted. The figure-against-appendix disagreement of Fig. 3(a) (#235, part 4)
+is unchanged. An elliptical focus inside levtrap (option 2) is after the release
+(#275).
