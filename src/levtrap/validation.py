@@ -567,7 +567,8 @@ def information_efficiency(fields, NA: float, direction, n_medium: float = 1.0) 
     return cone / total
 
 
-def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16, power: float = 1.0) -> float:
+def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, nphi: int = 16, power: float = 1.0,
+                    reach: float = 0.8) -> float:
     """The radius [m] of the circle in the focal plane (z = 0, perpendicular
     to the beam's axis z in its own frame) through which ``fraction`` of the
     beam's power passes: P(a) = integral over rho < a of Re(E x H*) . e_z
@@ -586,7 +587,7 @@ def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, np
     reaches orders past Nmax (at NA 0.15 and Nmax 100 the expansion holds
     0.96 W), and taking P(infinity) from it put the 1 - e^-2 level inside
     the first dark ring, k NA w 3.2 in place of 5.05 (#234). The flux is
-    integrated out to k r = 0.8 Nmax (as far as the expansion holds the
+    integrated out to k r = ``reach`` x Nmax (0.8: as far as the expansion holds the
     field): phi on ``nphi`` midpoints (the x-polarised flux has only low harmonics in
     phi), rho by the midpoint rule on ``nr`` rings, then linear
     interpolation of the cumulative power."""
@@ -598,7 +599,7 @@ def encircled_waist(beam, fraction: float = 1 - math.exp(-2), nr: int = 1200, np
     nz = np.nonzero(np.abs(a) + np.abs(b))[0]
     n, m = combined_index(nz + 1)
     target = fraction * power
-    rmax = 0.8 * beam.Nmax / k  # the expansion holds the field out to k r ~ Nmax
+    rmax = reach * beam.Nmax / k  # the expansion holds the field out to k r ~ Nmax
     # one pass over the whole range: the 1 - e^-2 level of an overfilled lens's focus lies near the
     # plateau of its first dark ring, where a coarse first guess can land on the wrong side
     rho = (np.arange(nr) + 0.5) * rmax / nr
