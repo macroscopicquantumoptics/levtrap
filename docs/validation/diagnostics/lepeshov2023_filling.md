@@ -41,3 +41,49 @@ So the prediction is:
 If (2) holds, the likely cause is outcome (c): the paper's focus is wider than the
 Gaussian of its stated NA. The case would then say so, and its lens would **not** be
 changed to fit. If no single lens fits both materials, the lens is not the whole story.
+
+## Result (run after the prediction above was committed)
+
+`python examples/validation/lepeshov_filling.py`. Each cell is levtrap's
+Omega_rho / Omega_z over the paper's; * is outside ±6 %.
+
+| Lens | within ±6 % | SiO2 150 | 200 | 300 | 400 | Si bright 153 | 159 | 165 | 354 | 372 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Gaussian NA 0.6 | 2/9 | 0.890* | 0.893* | 0.910* | 0.992 | 0.842* | 0.843* | 0.845* | 0.968 | 0.201* |
+| **Gaussian NA 0.7** | **7/9** | 1.021 | 1.022 | 1.030 | 1.066* | 0.965 | 0.966 | 0.967 | 1.010 | 1.432* |
+| Gaussian NA 0.8 (the case) | 0/9 | 1.166* | 1.164* | 1.160* | 1.137* | 1.100* | 1.100* | 1.101* | 1.083* | 1.301* |
+| objective NA 0.8, filling 0.5 | 0/9 | 0.712* | 0.717* | 0.742* | 0.867* | 0.674* | 0.676* | 0.678* | 0.261* | 0.365* |
+| objective NA 0.8, filling 0.7 | 2/9 | 0.891* | 0.895* | 0.912* | 0.992 | 0.843* | 0.845* | 0.847* | 0.984 | 0.173* |
+| **objective NA 0.8, filling 1.0** | **7/9** | 1.013 | 1.015 | 1.024 | 1.064* | 0.958 | 0.959 | 0.961 | 1.015 | 1.416* |
+| objective NA 0.8, filling 2.0 | 3/9 | 1.109* | 1.109* | 1.110* | 1.117* | 1.048 | 1.049 | 1.051 | 1.066* | 1.224* |
+
+Against the prediction:
+
+1. **Holds.** A wider focus lowers levtrap's ratio for both materials together, by
+   nearly the same factor at every R away from resonances.
+2. **Holds at 7 of 9 points.** One lens, the Gaussian of NA 0.7 or the objective
+   filled to 1.0 (two lenses with nearly the same focus), puts SiO2 at 150-300 nm and
+   Si bright at 153-165 and 354 nm inside ±6 % at once (1.4-3.3 % off). Two points
+   miss with every lens:
+   - SiO2 at 400 nm, 1.064-1.066 at best;
+   - Si at 372 nm, 1.42-1.43, next to a resonance where the ratio moves steeply with R.
+3. **Half wrong.** NA 0.6, and filling 0.7, overshoot as predicted, and filling 2.0
+   is worse than 1.0. But filling 1.0 is not worse than the case: it is as good as
+   the Gaussian of NA 0.7. I had expected every filled objective to be stiffer than
+   the case's Gaussian. In fact the objective filled to 1.0 has a wider focus than
+   OTT's Gaussian of NA 0.8, and only filling 2.0 comes near it.
+
+**Outcome (c), for the shape of the trap:** the paper's Omega_rho / Omega_z, for both
+materials at once, fits a focus wider than OTT's Gaussian of its stated NA 0.8. The
+Gaussian of NA 0.7 and an objective of NA 0.8 filled to 1.0 both have such a focus.
+The paper does not state its waist, so this is an input it leaves out. The case's
+lens is **not** changed to fit: the comparison stays at the stated NA 0.8, and the
+README line for #233 should say this.
+
+**What this does not explain.** A wider focus lowers the intensity, and with it both
+materials' absolute frequencies. At NA 0.8, levtrap's SiO2 frequencies are 1.5-1.7
+times the paper's and its Si frequencies 0.8-0.9. So no lens and power together can
+fix both materials' absolute frequencies at once: SiO2 needs lower, Si higher. That
+is the material ratio #233 already records: the paper's Si/SiO2 ratio of Omega^2 is
+3.3-3.6 times a two-dipole estimate made apart from levtrap, which levtrap
+reproduces. It stays open, along with SiO2's depth / k_z.
