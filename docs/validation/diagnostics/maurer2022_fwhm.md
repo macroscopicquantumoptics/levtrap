@@ -63,7 +63,7 @@ on.
 **Outcome.** The paper's w is neither the encircled radius its appendix defines
 (`maurer2022_waist.md`: 1.53-1.60x at every NA) nor the azimuthal full width at
 half maximum of the vector focus (above NA 0.6). At low NA it is consistent with a
-scalar focus's FWHM. Fig. 2(b) stays a disagreement, outcome (c): the figure's w is
+scalar focus's FWHM. Fig. 2(b) stays a disagreement, outcome (d), the paper's side: the figure's w is
 not a quantity the paper defines in a way levtrap can reproduce. No further reading
 is tried here. A third candidate chosen after seeing two misses would be fitting the
 definition.
