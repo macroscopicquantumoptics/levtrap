@@ -17,6 +17,7 @@ authors:
     affiliation: Macroscopic Quantum Optics, Aalto University
 version: 0.1.1
 date-released: 2026-12-15
+doi: 10.5281/zenodo.25250352
 license: CC-BY-NC-4.0
 repository-code: https://github.com/macroscopicquantumoptics/levtrap
 url: https://macroscopicquantumoptics.github.io/levtrap/

@@ -1,5 +1,7 @@
 # levtrap
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25250352.svg)](https://doi.org/10.5281/zenodo.25250352)
+
 **Optical and Paul traps for levitated particles, in your browser.**
 levtrap computes the trap frequencies, depth, heating rates and detection
 efficiency of a levitated sphere in optical, Paul and hybrid traps, in vacuum,
@@ -48,11 +50,16 @@ version you used:
   title        = {levtrap},
   year         = {2026},
   version      = {0.1.1},
+  doi          = {10.5281/zenodo.25250352},
   url          = {https://macroscopicquantumoptics.github.io/levtrap/},
   organization = {Macroscopic Quantum Optics, Aalto University},
   note         = {Source: https://github.com/macroscopicquantumoptics/levtrap}
 }
 ```
+
+This DOI is Zenodo's concept DOI: it always resolves to the latest version.
+The DOI of each version is on the
+[Zenodo record](https://doi.org/10.5281/zenodo.25250352).
 
 Please cite the Optical Tweezers Toolbox as well; levtrap's optical forces
 are a port of it:
