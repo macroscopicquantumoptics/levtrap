@@ -285,3 +285,26 @@ def test_the_page_lists_reproduced_experiments_before_the_differences():
     every = text[text.index("## Every comparison"):]
     for e in REFS["verified"]:
         assert f"| {e['id']} " in every
+
+
+def test_every_open_difference_says_what_has_been_found():
+    """#282: every experiment that differs, and every theory entry whose figures disagree, carries a cause: an
+    outcome from the list, what was found, and notes that exist. The page lists each under Open differences."""
+    root = V.README.parents[2]
+    theory = [e for e in REFS["theory"] if e["status"] == "fail" or e.get("digitised_status") == "fail"]
+    differing = [e for e in REFS["verified"] if VERDICTS.get(e["id"]) == V.DIFFERS]
+    assert differing and theory
+    text = V.README.read_text()
+    found = text[text.index("### What has been found"):text.index("## Not compared yet")]
+    for e in differing + theory:
+        c = e.get("cause")
+        assert c, e["id"]
+        assert c["outcome"] in V.CAUSE_OUTCOMES, e["id"]
+        assert c["text"].strip(), e["id"]
+        for note in c["diagnostics"]:
+            assert note.startswith("docs/validation/diagnostics/") and (root / note).is_file(), note
+        assert f"({e['id']}): **{V.CAUSE_OUTCOMES[c['outcome']]}.**" in found, e["id"]
+    # an entry that agrees carries no cause: there is nothing to explain
+    for e in REFS["verified"]:
+        if VERDICTS.get(e["id"]) != V.DIFFERS:
+            assert "cause" not in e, e["id"]

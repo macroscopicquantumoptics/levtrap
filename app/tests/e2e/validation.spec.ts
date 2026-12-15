@@ -48,6 +48,12 @@ test("the page leads with what levtrap reproduces; the differences come last, ea
   const differences = page.getByTestId("validation-differences");
   await expect(differences.locator("li")).toHaveCount(report.papers.filter((p) => p.classification === "differs").length);
   await expect(differences.locator('li[data-id="zheng2020_ratios"]')).toContainText("after calibrating the power on fx, fz is 10 % high (issue #70)");
+  // what has been found for each difference (#282): every recorded cause, with its outcome and its notes
+  const causes = page.getByTestId("validation-causes");
+  const recorded = report.papers.filter((p) => p.tested && p.cause).length + report.theory.filter((t) => t.cause).length;
+  await expect(causes.locator("li")).toHaveCount(recorded);
+  await expect(causes.locator('li[data-id="gonzalez_ballestero2019"]')).toHaveAttribute("data-outcome", "paper");
+  await expect(causes.locator('li[data-id="lepeshov2023"] a')).toHaveCount(2);
   // the replication's numbers: Tebbenjohanns et al. calibrated on f_x
   const rep = page.getByTestId("validation-replication");
   await expect(rep.locator("tbody tr").filter({ hasText: "tebbenjohanns2021_ratios" })).toHaveCount(3);

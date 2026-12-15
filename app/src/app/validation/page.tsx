@@ -156,6 +156,11 @@ export default function ValidationPage() {
   const differing = tested.filter((p) => p.classification === "differs");
   const agreeingTheory = theory.filter((t) => t.status === "agrees");
   const partlyTheory = theory.filter((t) => t.status === "partly agrees");
+  // what has been found about each difference (#282): the experiments, then the theory papers
+  const causes = [
+    ...tested.flatMap((p) => (p.cause ? [{ paper: p.citation, id: p.id, cause: p.cause }] : [])),
+    ...theory.flatMap((t) => (t.cause ? [{ paper: t.paper, id: t.id, cause: t.cause }] : [])),
+  ];
   const checks = groups.flatMap((x) => x.checks).length;
   return (
     <div className={styles.page}>
@@ -319,6 +324,38 @@ export default function ValidationPage() {
           <p className={styles.intro} data-testid="validation-axial-pattern">
             <Prose text={REPORT.axial_pattern} />
           </p>
+          {causes.length > 0 && (
+            <>
+              <h3 id="causes-title">What has been found</h3>
+              <p className={styles.intro}>
+                <Prose text={REPORT.causes_intro} />
+              </p>
+              <ul className={styles.checks} data-testid="validation-causes" aria-labelledby="causes-title">
+                {causes.map(({ paper, id, cause }) => (
+                  <li key={id} className={styles.check} data-id={id} data-outcome={cause.outcome}>
+                    <p>
+                      <b>{paper}</b> ({id}): <b>{REPORT.cause_outcomes[cause.outcome]}.</b> <Sub text={cause.text} />
+                      {cause.diagnostics.length > 0 && (
+                        <>
+                          {" "}
+                          Notes:{" "}
+                          {cause.diagnostics.map((n, i) => (
+                            <span key={n}>
+                              {i > 0 && ", "}
+                              <a href={`${REPO_URL}/blob/main/${n}`} className={styles.code}>
+                                {n.split("/").pop()}
+                              </a>
+                            </span>
+                          ))}
+                          .
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
 
         <section id="untested" className={styles.section} aria-labelledby="untested-title">
