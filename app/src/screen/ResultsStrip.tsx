@@ -37,8 +37,8 @@ export interface ResultsStripProps {
   saved?: string | null;
   /** a plot is open: the strip is a row again, the depth and the temperature beside the frequencies, so the plot keeps its room (#220) */
   compact?: boolean;
-  /** the unedited preset is checked against a paper, or differs from one: a tag that opens "How levtrap is checked" (#224) */
-  check?: { tone: "checked" | "differs"; title: string } | null;
+  /** the unedited preset is checked against OTT, theory or a paper levtrap reproduces: a tag that opens "How levtrap is checked" (#224, #281) */
+  check?: { tone: "checked"; title: string } | null;
   onCheck?(): void;
   /** open the Temperature tab: the badge that says the particle runs hot (#160) */
   onTemperature?(): void;
@@ -107,10 +107,10 @@ export function ResultsStrip({ setup, answer, pending, status, expanded, onToggl
             Stable
           </span>
         )}
-        {/* the unedited preset is checked against a paper, or differs from one: a tag that opens How levtrap is checked (#224) */}
+        {/* the unedited preset is checked against OTT, theory or a paper levtrap reproduces: a tag that opens How levtrap is checked (#224); never Differs (#281) */}
         {check && (
           <button type="button" className={styles.checkTag} data-tone={check.tone} title={check.title} data-testid="check-tag" onClick={onCheck}>
-            {check.tone === "checked" ? "Checked" : "Differs"}
+            Checked
           </button>
         )}
         {/* a failed engine is the one status worth a tag (#221); a working one says nothing, a loading one is the busy note */}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { formatNumber, formatSI } from "../lib/format.ts";
 import { REPORT } from "../validation/report.ts";
-import { AXIAL_LINE, checkedPapers, checksSummary, formatCompared, quantityLabel, THEORY_LINES, theoryPapers } from "./checks.ts";
+import { checkedPapers, checksSummary, exactChecks, formatCompared, quantityLabel, reproducedPapers, THEORY_LINES, theoryPapers } from "./checks.ts";
 import { presetBadge, PRESETS } from "./presets.ts";
 
 const papers = checkedPapers();
@@ -18,15 +18,33 @@ test("the compared papers are the report's tested ones, the two Jain et al. sphe
   assert.ok(papers.filter((p) => p.spheres.length === 1).every((p) => p.spheres[0].label === null));
 });
 
-test("the summary counts the papers that agree and those that differ", () => {
-  const s = checksSummary(papers);
-  assert.equal(s.papers, s.agree + s.differ);
-  assert.equal(s.agree, papers.filter((p) => p.agrees).length);
-  assert.ok(s.differ >= 1, "a difference is shown, not hidden");
+test("the summary counts what levtrap reproduces, and the papers with an open difference (#281)", () => {
+  const theory = theoryPapers();
+  const s = checksSummary(papers, theory);
+  assert.equal(s.theory, REPORT.theory.filter((t) => t.status === "agrees").length);
+  assert.equal(s.experiments, reproducedPapers(papers).length);
+  // Tebbenjohanns et al. (calibrated on f_x) and Illetschek et al.; Jain et al. and Zheng et al. differ
+  assert.deepEqual(reproducedPapers(papers).map((p) => p.id).sort(), ["illetschek2026_ws2_dark_trap", "tebbenjohanns2021_ratios"]);
+  // the open differences: the theory papers that partly agree, and Jain et al. and Zheng et al. (Jain's two spheres once)
+  assert.equal(s.open, REPORT.theory.filter((t) => t.status === "partly agrees" || t.status === "disagrees").length + 2);
 });
 
-test("a paper levtrap differs from says why, and one that agrees has no note", () => {
-  for (const p of papers) assert.equal(p.note !== null, !p.agrees, p.citation);
+test("a reproduced experiment shows its numbers; a calibrated one marks the frequency its power was set on (#281)", () => {
+  for (const p of reproducedPapers(papers)) assert.ok(p.spheres.every((s) => s.rows.every((r) => r.agrees)), p.id);
+  const teb = papers.find((p) => p.id === "tebbenjohanns2021_ratios")!;
+  assert.equal(teb.calibratedOn, "f_x");
+  assert.match(teb.unstated ?? "", /1\.2 W/);
+  assert.deepEqual(teb.spheres[0].rows.map((r) => [r.quantity, r.calibrated]), [["f_x", true], ["f_y", false], ["f_z", false]]);
+  assert.equal(teb.spheres[0].rows[0].paper, "202 kHz");
+  const ill = papers.find((p) => p.id === "illetschek2026_ws2_dark_trap")!;
+  assert.equal(ill.calibratedOn, null);
+  assert.ok(ill.spheres[0].rows.every((r) => !r.calibrated));
+});
+
+test("the exact checks are the validation page's groups, the partly agreeing theory papers' printed numbers apart (#281)", () => {
+  const exact = exactChecks();
+  assert.deepEqual(exact.map((g) => g.id), REPORT.groups.map((g) => g.id).filter((id) => id !== "papers"));
+  assert.ok(exact.every((g) => g.count > 0));
 });
 
 test("every 'Open this setup' loads the preset its paper names", () => {
@@ -88,11 +106,6 @@ test("the theory section lists report.json's theory rows, in order, with their s
   }
   // no line is left for a row the report no longer has
   assert.deepEqual(Object.keys(THEORY_LINES).sort(), REPORT.theory.map((t) => t.id).sort());
-  // the summary counts both
-  const s = checksSummary(papers, theory);
-  assert.equal(s.theory, REPORT.theory.length);
-  assert.equal(s.theoryAgree, REPORT.theory.filter((t) => t.status === "agrees").length);
-  assert.equal(s.theoryPartly, REPORT.theory.filter((t) => t.status === "partly agrees").length);
 });
 
 test("a theory row the report adds without a line here is caught", () => {
@@ -100,16 +113,16 @@ test("a theory row the report adds without a line here is caught", () => {
   assert.throws(() => theoryPapers(extra), /no line for the theory check someone2030/);
 });
 
-test("the Checks panel still lists Jain et al. as differing (#264)", () => {
+test("Jain et al. is compared, and not reproduced: the panel only counts it (#281)", () => {
   const jain = papers.find((p) => /^Jain et al\./.test(p.citation))!;
-  assert.equal(jain.agrees, false);
-  assert.match(jain.note ?? "", /#61/);
+  assert.equal(jain.reproduced, false);
+  assert.equal(jain.calibratedOn, "f_x");
 });
 
 test("the new checks of #270 and #271: Tebbenjohanns et al. agrees on its ratios, sets no preset; the Paul trap's aside", () => {
   const teb = papers.find((p) => /^Tebbenjohanns et al\./.test(p.citation))!;
   assert.equal(teb.agrees, true);
-  assert.equal(teb.note, null);
+  assert.equal(teb.reproduced, true);
   // ratios only: it does not replace the tweezer's example values
   assert.equal(teb.preset, null);
   assert.equal(PRESETS.find((p) => p.id === "tweezer")!.source, "Example values, not from a paper yet");
@@ -119,10 +132,4 @@ test("the new checks of #270 and #271: Tebbenjohanns et al. agrees on its ratios
   assert.equal(gupta.aside, "levtrap's exact Floquet solution differs from the paper's approximation by 4 % at q = 0.57.");
   assert.equal(theory.find((t) => t.id === "dania2024_h2")!.status, "agrees");
   assert.ok(theory.filter((t) => t.id !== "gupta2026_paul").every((t) => t.aside === null));
-});
-
-test("the Checks panel's axial line opens as the validation page's paragraph does (#270)", () => {
-  const opening = "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones";
-  assert.ok(AXIAL_LINE.startsWith(opening));
-  assert.ok(REPORT.axial_pattern.startsWith(opening));
 });

@@ -18,6 +18,7 @@ import type { Setup } from "../engine/types.ts";
 import { addField, canonical, newBeam, newGravity, newPaulTrap } from "./model.ts";
 import { disagreementNote, shortCitation, type Reference, type Slot, type TheoryCheck } from "./referenceTypes.ts";
 import { REFERENCES, THEORY } from "./references.ts";
+import { REPORT } from "../validation/report.ts";
 
 export type PresetId = "tweezer" | "counter" | "paul-linear" | "paul-ring" | "ws2-bottle" | "ws2-counter-bottle" | "water-bead";
 
@@ -53,6 +54,11 @@ export interface Preset {
    * for every optical trap alike, so they are in the Checks panel but make no trap type checked on their own.
    */
   theory?: string[];
+  /**
+   * The experiments on this trap type that levtrap reproduces (#281): the validation report classifies each as
+   * agreeing, or agreeing after calibrating the unstated power on one frequency. A paper that differs is not here.
+   */
+  reproduces: Reference[];
   setup: Setup;
 }
 
@@ -60,11 +66,10 @@ export interface Preset {
 export interface PresetBadge {
   text: string;
   /**
-   * "checked": against OTT or a paper; "differs": a paper on this trap type
-   * gives other numbers (C4: an issue tracks it); "pending": the paper
-   * comparison is still to come
+   * "checked": against OTT, a theory paper or an experiment levtrap reproduces; "pending": nothing reproduced
+   * yet. Never "differs" (#281): the differences are on the validation page, not on a tag
    */
-  tone: "checked" | "differs" | "pending";
+  tone: "checked" | "pending";
   /** the badge's hover text, a sentence */
   title: string;
 }
@@ -95,28 +100,34 @@ export function agreeingTheory(p: Preset, theory: readonly TheoryCheck[] = THEOR
 
 const COUNT = ["no", "one", "two", "three", "four", "five"];
 
+/** "A, B and C". */
+function joinAnd(names: string[]): string {
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : (names[0] ?? "");
+}
+
+/** Each paper once (Jain et al. compared two spheres). */
+const onePerPaper = (refs: Reference[]) => refs.filter((r, i, all) => all.findIndex((o) => o.journal === r.journal) === i);
+
+/**
+ * The verified references the validation report says levtrap reproduces (#281): they agree, or agree after
+ * calibrating the unstated power on one frequency. A reference the report does not know is not reproduced.
+ */
+export function reproducedReferences(references: readonly Reference[], report = REPORT): Reference[] {
+  const verdict = new Map(report.papers.map((p) => [p.id, p.classification]));
+  return references.filter((r) => r.status === "verified" && !r.disagrees && verdict.has(r.id) && verdict.get(r.id) !== "differs" && verdict.get(r.id) !== null);
+}
+
 export function presetBadge(p: Preset): PresetBadge {
   // buildPresets uses a verified paper levtrap agrees with: the preset is that paper's setup
   const agreed = p.references.find((r) => r.status === "verified" && !r.disagrees);
   if (agreed) return { text: "from a checked paper", tone: "checked", title: `The setup of ${shortCitation(agreed)}, whose numbers levtrap reproduces.` };
-  // each paper levtrap disagrees with, once (Jain et al. compared two spheres)
-  const differing = p.references.filter((r) => r.disagrees).filter((r, i, all) => all.findIndex((o) => o.journal === r.journal) === i);
+  // what agrees, never what differs (#281): OTT, the theory checks that agree in full (#264), the experiments reproduced
   const theory = agreeingTheory(p);
-  // OTT or a theory check that agrees outweighs an experiment that differs (#264): the trap type is checked, and the
-  // hover text names the experiments that differ; it is Differs only when nothing agrees
-  if (p.ott || theory.length) {
-    const against = [p.ott ? "OTT" : null, ...theory.map((t) => THEORY_NAME[t.id] ?? t.cite)].filter(Boolean).join(" and ");
-    const text = p.ott ? "checked against OTT" : "checked against theory";
-    if (!differing.length) return { text, tone: "checked", title: p.ott ?? `levtrap agrees with ${against} on this trap type; its numbers are not compared with an experiment's yet. ${SEE_HELP}` };
-    const n = differing.length;
-    // each experiment once, by author and year (#268 review): the issues are in the Checks panel
-    const names = differing.map(authorYear);
-    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
-    const count = COUNT[n] ?? String(n);
-    return { text, tone: "checked", title: `Checked against ${against}. ${count[0].toUpperCase() + count.slice(1)} experiment${n === 1 ? " differs" : "s differ"}: ${list} (see Checks).` };
-  }
-  if (differing.length) {
-    return { text: "differs from a paper", tone: "differs", title: `levtrap's numbers for this trap type differ from a paper's; an issue tracks it. ${SEE_HELP}` };
+  const experiments = onePerPaper(p.reproduces);
+  const against = [...(p.ott ? ["OTT"] : []), ...theory.map((t) => THEORY_NAME[t.id] ?? t.cite), ...experiments.map(authorYear)];
+  if (against.length) {
+    const text = p.ott ? "checked against OTT" : experiments.length ? "checked against a paper" : "checked against theory";
+    return { text, tone: "checked", title: `Checked against ${joinAnd(against)}.` };
   }
   if (p.after) {
     return {
@@ -134,21 +145,29 @@ export function presetBadge(p: Preset): PresetBadge {
  * levtrap disagrees with (with its issue). The card shows only the badge.
  */
 export function presetDetails(p: Preset): { check: string | null; source: string; papers: { reference: Reference; note: string }[] } {
+  const calibrated = new Map(REPORT.papers.map((x) => [x.id, x.calibrated_on]));
   return {
     check: p.ott ?? null,
     source: `${p.source}.`,
-    // one line per paper: a paper can give several entries (Jain et al.: two particles), the first says it
-    papers: p.references
-      .filter((r) => r.status === "wanted" || r.disagrees)
-      .filter((r, i, all) => all.findIndex((o) => (o.doi ?? o.title) === (r.doi ?? r.title)) === i)
-      .map((r) => ({ reference: r, note: r.disagrees ? disagreementNote(r) : `To be checked against ${shortCitation(r)}` }))
+    // what levtrap reproduces and what is still to compare, one line per paper (#281): a difference is on the
+    // validation page, not here
+    papers: onePerPaper(p.reproduces)
+      // the preset's own paper (the WS2 bottle's) is its source, said above
+      .filter((r) => !p.references.some((o) => o.id === r.id))
+      .map((r) => {
+        const on = calibrated.get(r.id);
+        return { reference: r, note: on ? `Reproduces ${shortCitation(r)}, its power calibrated on ${on.replace("_", "")} (the paper does not state it)` : `Reproduces ${shortCitation(r)}` };
+      })
+      .concat(
+        onePerPaper(p.references.filter((r) => r.status === "wanted")).map((r) => ({ reference: r, note: `To be checked against ${shortCitation(r)}` })),
+      )
       .concat(p.after ? [{ reference: p.after, note: `A variation of the setup of ${shortCitation(p.after)}; its own numbers are not compared with the paper` }] : []),
   };
 }
 
 const EXAMPLE = "Example values, not from a paper yet";
 
-type Base = Omit<Preset, "references">;
+type Base = Omit<Preset, "references" | "reproduces">;
 
 /** The same sphere with 30 elementary charges, for the Paul traps. */
 const charged: Setup = {
@@ -288,11 +307,12 @@ export function buildPresets(references: readonly Reference[]): Preset[] {
     const paper = forSlot.find((r) => r.status === "verified" && r.setup && !r.schema_gaps?.length && !r.disagrees && !r.ratios_only);
     // only the trap type's first preset is the paper's setup; a later one is a variation of it
     const first = BASE.find((b) => b.slot === base.slot) === base;
+    const reproduces = reproducedReferences(forSlot);
     if (paper && first) {
-      return { ...base, setup: paper.setup!, source: `${paper.authors.split(",")[0]} et al., ${paper.journal}`, illustrative: false, references: [paper] };
+      return { ...base, setup: paper.setup!, source: `${paper.authors.split(",")[0]} et al., ${paper.journal}`, illustrative: false, references: [paper], reproduces };
     }
-    if (paper) return { ...base, after: paper, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees) };
-    return { ...base, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees) };
+    if (paper) return { ...base, after: paper, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees), reproduces: [] };
+    return { ...base, references: forSlot.filter((r) => r.status === "wanted" || r.disagrees), reproduces };
   });
 }
 

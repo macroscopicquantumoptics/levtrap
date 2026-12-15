@@ -10,6 +10,7 @@ import type { FileActions } from "./files/actions.ts";
 import { useDismiss, useModifierKey } from "./hooks.ts";
 import { VIEWS, type ViewChoice } from "./scene/space.ts";
 import { PRESETS, presetBadge, presetDetails } from "./presets.ts";
+import { checksSummary } from "./checks.ts";
 import { THEORY } from "./references.ts";
 import { TOURS, type TourId } from "./tour/tours.ts";
 import { Icon } from "./ui/Icon.tsx";
@@ -19,7 +20,9 @@ import styles from "./TopBar.module.css";
 
 /** A theory paper's status (#151) in Help's word and badge tone: a partial agreement warns, as a disagreement does. */
 const THEORY_WORD = { pass: "agrees", partly: "partly agrees", fail: "disagrees", "not read": "not read yet" } as const;
-const THEORY_TONE = { pass: "checked", partly: "differs", fail: "differs", "not read": "pending" } as const;
+const THEORY_TONE = { pass: "checked", partly: "pending", fail: "pending", "not read": "pending" } as const;
+/** The papers compared with an open difference, counted as the Checks panel counts them (#281). */
+const OPEN = checksSummary().open;
 
 export interface ShowOptions {
   labels: boolean;
@@ -475,7 +478,8 @@ function Validation() {
         })}
         <div data-testid="help-theory">
           <dt>Theory papers</dt>
-          {THEORY.map((t) => (
+          {/* only what levtrap reproduces (#281); the others are counted below, with the validation page */}
+          {THEORY.filter((t) => t.status === "pass").map((t) => (
             <dd key={t.id} data-testid={`help-theory-${t.id}`}>
               <span className={`${ui.tag} ${styles.checkBadge}`} data-tone={THEORY_TONE[t.status]}>
                 {THEORY_WORD[t.status]}
@@ -491,6 +495,9 @@ function Validation() {
             </dd>
           ))}
         </div>
+        <dd className={styles.checksMore} data-testid="help-open-count">
+          Also compared: {OPEN} papers with an open difference, each with its reason, on the validation page.
+        </dd>
         <dd className={styles.checksMore}>
           Every check, every comparison with its tolerance, and the test behind each:{" "}
           <a href={VALIDATION_URL} target="_blank" rel="noreferrer">

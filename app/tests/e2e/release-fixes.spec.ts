@@ -129,11 +129,15 @@ test("3: Help → Validation keeps the details the cards gave up", async ({ page
   await checks.locator("summary").click();
   const tweezer = page.getByTestId("help-checks-tweezer");
   await expect(tweezer).toContainText("checked against OTT");
-  // the OTT benchmark says it is another sphere; the papers that differ are named with their issues
+  // the OTT benchmark says it is another sphere; only what levtrap reproduces is listed, the differences are counted (#281)
   await expect(tweezer).toContainText("OTT v1's own test");
   await expect(tweezer).toContainText("That test is not this preset: its sphere is polystyrene, 1.2 µm in radius, in water");
-  await expect(tweezer).toContainText("(issue #61)");
-  await expect(tweezer).toContainText("(issue #70)");
+  await expect(tweezer).toContainText("Reproduces Tebbenjohanns et al.");
+  await expect(checks).not.toContainText("issue #61");
+  await expect(page.getByTestId("help-open-count")).toHaveText("Also compared: 6 papers with an open difference, each with its reason, on the validation page.");
+  // the theory papers: only those that agree
+  await expect(page.getByTestId("help-theory-maurer2022")).toHaveCount(0);
+  await expect(page.getByTestId("help-theory-gupta2026_paul")).toContainText("agrees");
   await expect(page.getByTestId("help-checks-ws2-bottle")).toContainText("P. Illetschek et al., arXiv:2607.09896 (2026).");
   await expect(page.getByTestId("help-checks-ws2-counter-bottle")).toContainText("A variation of the setup of Illetschek et al., arXiv:2607.09896 (2026)");
   await expect(page.getByTestId("help-checks-paul-ring")).toContainText("checked against theory");

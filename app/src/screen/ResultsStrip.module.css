@@ -73,10 +73,6 @@
   color: var(--ok);
 }
 
-.checkTag[data-tone="differs"] {
-  color: var(--warn);
-}
-
 .checkTag:hover {
   background: var(--surface-2);
 }

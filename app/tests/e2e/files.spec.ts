@@ -140,15 +140,13 @@ test("the picker's cards carry no badge; Help → Validation says where the valu
   const tweezer = page.getByTestId("help-checks-tweezer");
   await expect(tweezer).toContainText("checked against OTT");
   await expect(tweezer).toContainText("Example values, not from a paper yet");
-  // the tweezer's paper is read (C3) and its stated setup disagrees, so it is not used (#61); what does match is said (#111)
-  await expect(tweezer).toContainText(
-    "Jain et al., Phys. Rev. Lett. 116, 243601 (2016): levtrap gives the paper's frequencies within about 6 % with the objective filled to 0.7; the paper does not give its filling (issue #61)",
-  );
-  await expect(tweezer).not.toContainText("levtrap disagrees with Jain");
+  // only what levtrap reproduces (#281): Tebbenjohanns et al., its unstated power calibrated; not the papers that differ
+  await expect(tweezer).toContainText("Reproduces Tebbenjohanns et al., Nature 595, 378 (2021), its power calibrated on fx (the paper does not state it)");
+  await expect(tweezer).not.toContainText("Jain");
   await expect(page.getByTestId("help-checks-counter")).toContainText("To be checked against Yoneda and Aikawa");
   // the WS2 paper is verified with the authors' beam (#108): its preset is the paper's setup, nothing left to check
   await expect(page.getByTestId("help-checks-ws2-bottle")).not.toContainText("To be checked against");
-  // each paper with a DOI is linked, under its preset: Jain et al., Yoneda and Aikawa, Dania et al., Millen et al., Viana et al. (#144)
+  // each paper with a DOI is linked, under its preset: Tebbenjohanns et al., Yoneda and Aikawa, Dania et al., Millen et al., Viana et al. (#144)
   await expect(page.getByTestId("help-checks").locator('a[href^="https://doi.org/"]')).toHaveCount(5);
   for (const p of PRESETS) {
     const dois = presetDetails(p).papers.flatMap(({ reference: r }) => (r.doi ? [r.doi] : []));
