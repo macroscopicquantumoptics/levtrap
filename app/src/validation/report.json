@@ -118,7 +118,7 @@
   "b": "outcome (b), a missing physical effect, added and validated",
   "c": "outcome (c), an input the paper does not give",
   "c-part": "outcome (c) for part of it, an input the paper does not give; the rest is open",
-  "paper": "the paper's side, shown by a calculation apart from levtrap",
+  "paper": "outcome (d), the paper's side, shown by a calculation apart from levtrap",
   "open": "no cause found yet"
  },
  "axial_pattern": "In all three tweezer experiments the axial frequency comes out too stiff against the transverse ones, with the lens each comparison uses: f_z/f_y is 12 % high for Jain et al. (#61), and f_y/f_z is 7 % low for Zheng et al. (#70) and 3 % low for Tebbenjohanns et al. (#270, within its ±5 %). Three of three points at the optics model rather than one paper's missing input; the candidates are the real lens (an asphere does not obey the sine condition of levtrap's ideal objective, and may be aberrated) and a beam that uses less than the lens's stated NA. For Tebbenjohanns et al. the ideal filled objective goes the other way: its axial frequency is too soft, f_y/f_z 15 % or more high at every filling.",

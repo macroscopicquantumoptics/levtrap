@@ -925,7 +925,7 @@ CAUSE_OUTCOMES = {
     "b": "outcome (b), a missing physical effect, added and validated",
     "c": "outcome (c), an input the paper does not give",
     "c-part": "outcome (c) for part of it, an input the paper does not give; the rest is open",
-    "paper": "the paper's side, shown by a calculation apart from levtrap",
+    "paper": "outcome (d), the paper's side, shown by a calculation apart from levtrap",
     "open": "no cause found yet",
 }
 CAUSES_INTRO = (

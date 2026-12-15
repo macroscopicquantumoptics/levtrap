@@ -62,8 +62,8 @@ All three predictions hold.
    with the inputs it gives, reproduces Eq. 92 within 0.8 %. So levtrap's 0.875,
    0.873 and 1.19 of the paper's frequencies are the beam model: a round, exact
    vector focus against an elliptical paraxial one. They are not an error in the
-   paper's arithmetic or in levtrap. This is outcome (c): levtrap has no input for
-   the paper's beam.
+   paper's arithmetic or in levtrap. levtrap has no input for the paper's beam;
+   with (2), the entry is classed outcome (d), the paper's side.
 2. **The Gouy phase is real, and paraxial optics already gives most of it.** Dropping
    it is what puts the paper's z coupling and z recoil above levtrap's. The paraxial
    Gouy slope, 0.896, is within 1.4 % of levtrap's 0.883; the rest is the
