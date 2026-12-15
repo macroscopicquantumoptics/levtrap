@@ -198,8 +198,13 @@ that open in Colab, are at
 [macroscopicquantumoptics.github.io/levtrap/docs](https://macroscopicquantumoptics.github.io/levtrap/docs/)
 (built from `pydocs/` and `examples/notebooks/` by `mkdocs build`).
 
-Install the release from GitHub (levtrap is not on PyPI yet; once it is,
-`pip install levtrap` will work too, see `docs/RELEASING.md`):
+Install the release from PyPI:
+
+```bash
+pip install levtrap
+```
+
+Or install a release from GitHub:
 
 ```bash
 pip install "git+https://github.com/macroscopicquantumoptics/levtrap@v0.1.0"
