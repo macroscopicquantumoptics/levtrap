@@ -10,7 +10,8 @@ import { resultRows, resultsCsv, resultsJson, withPattern, type Row } from "./re
 import LZString from "lz-string";
 import { filledDefaults, headline, headlineChanges, linkChangeText, linkFragment, readLinkFragment, readSetupText, roundNumber, setupFileText, shareUrl } from "./setupText.ts";
 
-const RECORDING: Provenance = { engine: "0.1.0", computed: null, recorded: true };
+/** a preset's numbers, as recorded with the package version of the time (npm run record) */
+const RECORDING: Provenance = { engine: RECORDED.tweezer!.engine, computed: null, recorded: true };
 const COMPUTED: Provenance = { engine: "0.1.0+c48e3c4", computed: "2026-12-01T09:30:00.000Z", recorded: false };
 
 /** Every preset, and each edited a little: what people save and share. */
@@ -157,7 +158,7 @@ test("every results export says which levtrap computed it, and when (#111)", () 
   assert.equal(json.result.recorded, undefined);
   assert.ok("levtrap" in json);
   // recorded with a preset: said so, its version, and no time made up
-  assert.equal(resultsCsv(r, RECORDING).split("\n")[0], "# levtrap 0.1.0, recorded with the preset (the time of the recording is not kept)");
+  assert.equal(resultsCsv(r, RECORDING).split("\n")[0], `# levtrap ${r.engine}, recorded with the preset (the time of the recording is not kept)`);
   const recorded = JSON.parse(resultsJson(PRESETS[0].setup, r, RECORDING));
   assert.equal(recorded.result.engine, r.engine);
   assert.equal(recorded.result.recorded, true);

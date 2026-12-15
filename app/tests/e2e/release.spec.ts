@@ -6,6 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { RECORDED } from "../../src/screen/recorded.ts";
 import { expectedBuild, expectNoSidewaysScroll, open, selectPart, setField, settled, shot, VIEWS, type Scheme, type View } from "./helpers";
 
 const REPO = "https://github.com/macroscopicquantumoptics/levtrap";
@@ -103,10 +104,10 @@ test("the results files say which levtrap computed them and when, or that they w
   await open(page, "preset=tweezer");
   const build = await expectedBuild(page);
   // the preset's recorded numbers: recorded, with their version, and no time
-  expect((await saved(page, "file-results-csv")).split("\n")[0]).toBe("# levtrap 0.1.0, recorded with the preset (the time of the recording is not kept)");
+  expect((await saved(page, "file-results-csv")).split("\n")[0]).toBe(`# levtrap ${RECORDED.tweezer!.engine}, recorded with the preset (the time of the recording is not kept)`);
   const recorded = JSON.parse(await saved(page, "file-results-json"));
   expect(recorded.result.recorded).toBe(true);
-  expect(recorded.result.engine).toBe("0.1.0");
+  expect(recorded.result.engine).toBe(RECORDED.tweezer!.engine);
   expect(recorded.result.computed).toBeUndefined();
 
   // computed on the page: the engine and the time, ISO 8601
